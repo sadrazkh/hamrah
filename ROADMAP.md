@@ -2,7 +2,7 @@
 
 ## Current state
 
-The guest vertical slice works on Android and the web. Both clients use local storage. Software acceptance covers the shared bilingual scenarios. Device testing belongs to the tester handoff. The C# host has health probes, PostgreSQL migrations, Identity mappings and an internal workspace bootstrap transaction. See [verified scope](docs/41-server.md) and [local checks](reports/local/README.md).
+The guest vertical slice works on Android and the web. Both clients use local storage. Software acceptance covers the shared bilingual scenarios. Device testing belongs to the tester handoff. The C# host supports verified email, web and Android sessions, task sync and receipt recovery. Guest transfer is contract only. See [verified scope](docs/42-connected.md) and [local checks](reports/local/README.md).
 
 ## Delivery order
 

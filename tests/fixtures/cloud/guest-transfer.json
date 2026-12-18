@@ -1,0 +1,116 @@
+{
+  "status": "Contract only. Synthetic IDs and placeholder digests. No production proof material.",
+  "labels": {
+    "fa-IR": "زمان پیشنهادی از ۱۰ به ۱۱ تغییر کرده است. قبل از انتقال دوباره بررسی کنید.",
+    "en": "The proposed time changed from 10:00 to 11:00. Review again before transfer."
+  },
+  "cases": {
+    "preview": {
+      "GuestPreview": {
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000002",
+        "sourceSpaceId": "00000000-0000-4000-8000-000000000003",
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "includePrivate": false,
+        "items": [
+          {
+            "sourceId": "00000000-0000-4000-8000-000000000004",
+            "kind": "task",
+            "version": "1",
+            "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        ]
+      },
+      "GuestPlan": {
+        "importId": "00000000-0000-4000-8000-000000000006",
+        "reviewDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "expiresAt": "2027-01-02T03:15:00Z",
+        "revision": "0",
+        "items": [
+          {
+            "sourceId": "00000000-0000-4000-8000-000000000004",
+            "targetId": "00000000-0000-4000-8000-000000000005",
+            "classification": "new",
+            "targetVersion": "0"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "GuestApproval": {
+        "importId": "00000000-0000-4000-8000-000000000006",
+        "reviewDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mode": "transfer",
+        "decisions": [
+          {
+            "sourceId": "00000000-0000-4000-8000-000000000004",
+            "targetId": "00000000-0000-4000-8000-000000000005",
+            "action": "create"
+          }
+        ]
+      }
+    },
+    "lostResponse": {
+      "GuestChunk": {
+        "importId": "00000000-0000-4000-8000-000000000006",
+        "reviewDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "part": "0",
+        "final": true,
+        "items": [
+          {
+            "sourceId": "00000000-0000-4000-8000-000000000004",
+            "command": {
+              "operationId": "00000000-0000-4000-8000-000000000007",
+              "type": "CreateTask",
+              "entityId": "00000000-0000-4000-8000-000000000005",
+              "baseVersion": null,
+              "payload": {
+                "title": "تماس",
+                "dueDate": "2027-01-03",
+                "dueTime": "10:00",
+                "timeZone": "Asia/Tehran"
+              }
+            }
+          }
+        ]
+      },
+      "GuestStatus": {
+        "importId": "00000000-0000-4000-8000-000000000006",
+        "state": "completed",
+        "nextPart": "1",
+        "mappings": [
+          {
+            "sourceId": "00000000-0000-4000-8000-000000000004",
+            "targetId": "00000000-0000-4000-8000-000000000005",
+            "classification": "new",
+            "targetVersion": "0"
+          }
+        ]
+      }
+    },
+    "changedTime": {
+      "GuestPlan": {
+        "importId": "00000000-0000-4000-8000-000000000006",
+        "reviewDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "expiresAt": "2027-01-02T03:15:00Z",
+        "revision": "0",
+        "items": [
+          {
+            "sourceId": "00000000-0000-4000-8000-000000000004",
+            "targetId": "00000000-0000-4000-8000-000000000005",
+            "classification": "changedInterpretation",
+            "targetVersion": "0"
+          }
+        ]
+      },
+      "Problem": {
+        "type": "about:blank",
+        "status": 409,
+        "title": "Review again",
+        "traceId": "synthetic",
+        "code": "guest.review_required"
+      }
+    }
+  }
+}

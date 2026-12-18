@@ -1,5 +1,5 @@
 {
-  "edition": "0.9",
+  "edition": "0.10",
   "status": "design-only",
   "audience": "first-party",
   "previousVersionOverlapMonths": 6,

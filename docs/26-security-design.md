@@ -1,6 +1,6 @@
 # Identity, authorization and data protection
 
-**Status** — Target controls. Current migrations and internal revocation are partial foundations. No public sign-in or cloud transfer is enabled.
+**Status** — Target controls. See [connected delivery](42-connected.md) for implemented email and session controls. Guest import is contract only.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

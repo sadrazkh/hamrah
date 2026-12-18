@@ -32,6 +32,27 @@ class Connected(unittest.TestCase):
         validator("LoginResult").validate(session)
         self.assertFalse(validator("LoginResult").is_valid(dict(session, accessToken="x" * 43)))
 
+    def test_guest_mapping_survives_response_loss_but_requires_fresh_review_on_change(self):
+        cases = read("tests/fixtures/cloud/guest-transfer.json")["cases"]
+        for examples in cases.values():
+            for schema, value in examples.items():
+                validator(schema).validate(value)
+        plan = cases["preview"]["GuestPlan"]
+        approval = cases["approve"]["GuestApproval"]
+        part = cases["lostResponse"]["GuestChunk"]
+        status = cases["lostResponse"]["GuestStatus"]
+        for record in (approval, part, status):
+            self.assertEqual(record["importId"], plan["importId"])
+        self.assertEqual(plan["reviewDigest"], approval["reviewDigest"])
+        self.assertEqual(approval["reviewDigest"], part["reviewDigest"])
+        self.assertEqual(status["mappings"], plan["items"])
+        self.assertEqual(part["items"][0]["command"]["entityId"], status["mappings"][0]["targetId"])
+        self.assertEqual(int(status["nextPart"]), int(part["part"]) + 1)
+        changed = cases["changedTime"]
+        self.assertNotEqual(changed["GuestPlan"]["reviewDigest"], approval["reviewDigest"])
+        self.assertEqual(changed["GuestPlan"]["items"][0]["classification"], "changedInterpretation")
+        self.assertEqual(changed["Problem"]["status"], 409)
+
     def test_import_needs_explicit_review(self):
         item = dict(sourceId=ID, kind="task", version="1", digest=DIGEST)
         data = dict(workspaceId=ID, epoch=ID, sourceSpaceId=ID, sourceDigest=DIGEST,
