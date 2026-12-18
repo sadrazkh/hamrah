@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="src/Hamrah.Contracts/Hamrah.Contracts.csproj" />
+  <Project Path="src/Hamrah.Persistence/Hamrah.Persistence.csproj" />
+  <Project Path="src/Modules/Hamrah.Access/Hamrah.Access.csproj" />
+  <Project Path="src/Modules/Hamrah.Sync/Hamrah.Sync.csproj" />
+  <Project Path="src/Hamrah.Workflows/Hamrah.Workflows.csproj" />
+  <Project Path="src/Hamrah.Host/Hamrah.Host.csproj" />
+  <Project Path="tests/Hamrah.Architecture.Tests/Hamrah.Architecture.Tests.csproj" />
+  <Project Path="tests/Hamrah.Integration.Tests/Hamrah.Integration.Tests.csproj" />
+</Solution>

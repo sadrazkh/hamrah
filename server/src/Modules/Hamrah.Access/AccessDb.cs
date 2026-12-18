@@ -1,0 +1,103 @@
+using Hamrah.Contracts;
+using Hamrah.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hamrah.Access;
+
+public static class Registration
+{
+    public static void AddAccess(this IServiceCollection services)
+    {
+        services.Register<AccessDb>("access");
+        services.AddIdentityCore<AppUser>(o =>
+        {
+            o.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+            o.SignIn.RequireConfirmedEmail = true;
+        }).AddEntityFrameworkStores<AccessDb>();
+        services.AddScoped<IAccessCommands, AccessCommands>();
+    }
+}
+
+internal sealed class AppUser : IdentityUser<Guid>
+{
+    public string DisplayName { get; set; } = "";
+    public string Locale { get; set; } = "fa-IR";
+    public string State { get; set; } = "active";
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+}
+
+internal sealed record Workspace(Guid Id, string Name, string Kind, string TimeZone, string Calendar,
+    string DisplayUnit, string Locale, DateTimeOffset? ArchivedAt, DateTimeOffset CreatedAt, long Version,
+    DateTimeOffset UpdatedAt);
+internal sealed record Membership(Guid WorkspaceId, Guid Id, Guid UserId, string Role, string State,
+    DateTimeOffset JoinedAt, DateTimeOffset? EndedAt, DateTimeOffset CreatedAt);
+internal sealed record Device(Guid Id, Guid UserId, string Platform, string Label,
+    DateTimeOffset? LastSeenAt, DateTimeOffset? RevokedAt, DateTimeOffset CreatedAt);
+internal sealed record Session(Guid Id, Guid UserId, Guid? DeviceId, string Channel, byte[] StampDigest,
+    DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, DateTimeOffset? RevokedAt);
+
+internal sealed class AccessDb(DbContextOptions<AccessDb> options)
+    : IdentityUserContext<AppUser, Guid>(options), IParticipant
+{
+    public DbContext Context => this;
+    public int Order => 10;
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.HasDefaultSchema("access");
+        var user = builder.Entity<AppUser>();
+        user.ToTable("app_user");
+        user.Property(u => u.UserName).IsRequired();
+        user.Property(u => u.NormalizedUserName).IsRequired();
+        user.Property(u => u.SecurityStamp).IsRequired();
+        user.Property(u => u.ConcurrencyStamp).IsRequired();
+        user.HasIndex(u => u.NormalizedEmail).IsUnique().HasFilter("normalized_email IS NOT NULL");
+        builder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claim");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("user_token");
+        builder.Entity<IdentityUserPasskey<Guid>>().ToTable("passkey");
+        builder.Entity<IdentityUserPasskey<Guid>>().ComplexProperty(p => p.Data).ToJson("data");
+        var login = builder.Entity<IdentityUserLogin<Guid>>();
+        login.ToTable("identity");
+        login.Property<Guid>("Id").HasDefaultValueSql("uuidv7()");
+        login.HasIndex("Id").IsUnique();
+        login.Property<DateTimeOffset>("CreatedAt").HasDefaultValueSql("CURRENT_TIMESTAMP");
+        login.Property<DateTimeOffset?>("VerifiedAt");
+        login.Property<DateTimeOffset?>("RevokedAt");
+
+        var workspace = builder.Entity<Workspace>();
+        workspace.ToTable("workspace", t => t.HasCheckConstraint("personal_workspace", "kind = 'personal' AND version > 0"));
+        workspace.Property(w => w.Version).IsConcurrencyToken();
+        var member = builder.Entity<Membership>();
+        member.ToTable("membership", t => t.HasCheckConstraint("owner_only",
+            "role = 'owner' AND ((state = 'active' AND ended_at IS NULL) OR (state = 'ended' AND ended_at IS NOT NULL))"));
+        member.HasKey(m => new { m.WorkspaceId, m.Id });
+        member.HasIndex(m => new { m.WorkspaceId, m.UserId }).IsUnique();
+        member.HasIndex(m => m.WorkspaceId).IsUnique().HasFilter("state = 'active' AND role = 'owner'");
+        member.HasOne<Workspace>().WithMany().HasForeignKey(m => m.WorkspaceId);
+        member.HasOne<AppUser>().WithMany().HasForeignKey(m => m.UserId);
+
+        var device = builder.Entity<Device>();
+        device.ToTable("device");
+        device.HasOne<AppUser>().WithMany().HasForeignKey(d => d.UserId);
+        device.HasAlternateKey(d => new { d.UserId, d.Id });
+        var session = builder.Entity<Session>();
+        session.ToTable("auth_session", t => t.HasCheckConstraint("valid_session",
+            "expires_at > created_at AND octet_length(stamp_digest) = 32"));
+        session.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId);
+        session.HasOne<Device>().WithMany().HasForeignKey(s => new { s.UserId, s.DeviceId })
+            .HasPrincipalKey(d => new { d.UserId, d.Id });
+        session.HasIndex(s => new { s.UserId, s.RevokedAt });
+        session.HasIndex(s => s.ExpiresAt);
+
+        foreach (var type in builder.Model.GetEntityTypes().Where(t => !t.IsOwned()))
+            foreach (var key in type.GetForeignKeys()) key.DeleteBehavior = DeleteBehavior.NoAction;
+        builder.UseColumnNames();
+        login.Property(l => l.LoginProvider).HasColumnName("provider");
+        login.Property(l => l.ProviderKey).HasColumnName("subject");
+    }
+}
