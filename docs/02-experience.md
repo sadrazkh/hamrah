@@ -1,103 +1,61 @@
-# تجربهٔ کاربر | مسیرها و آزمون‌های پذیرش
+# Capture, review and correction
 
-نسخهٔ کاری ۰٫۲ · مکمل [تصمیم‌های محصول](01-product.md) و [طرح‌های اولیه](04-interface.html)
+**Status** — Target behavior. See the first-flow specification for the implemented subset.
 
-**وضعیت** این سند رفتار پیشنهادی برای آزمون با کاربر را تعریف می‌کند. هیچ‌یک از آزمون‌ها روی محصول اجرا نشده است. متن دکمه‌ها نمونه است. جزئیات فراتر از تصمیم‌های تأییدشده برای بازبینی طراحی‌اند.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-## ۱. مسیر کوتاه ثبت
+## Interaction contract
 
-۱. کاربر از «امروز»، ربات یا هر صفحهٔ اصلی تایپ می‌کند یا ویس می‌دهد. انتخاب قبلیِ «مالی» یا «کار» لازم نیست.
+Today shows a single composer, an actionable agenda and a compact financial summary. Keep secondary tools discoverable through navigation and settings. Do not place all modules on the home screen. A hidden tool retains its state. Allow switching language, calendar, amount unit, tone and visible modules independently.
 
-۲. هر دستور یک پیش‌نویس قابل ویرایش دارد. مبلغ، واحد، حساب، نوع عملیات و زمان مرتبط در دید اول باشند. بخش‌هایی که از حدس یا پیش‌فرض آمده‌اند قابل تشخیص باشند.
+1. Accept typing or speech and preserve the original capture instant and zone. Show the transcript for correction. Recording, working, cancelled, failed, local and pending states must be distinguishable.
+2. Split the input into independent review cards. Show the inferred title, account, category, amount, unit and date, or task title and schedule. Mark inferred preferences as editable.
+3. For an ambiguous amount, show the likely interpretations and a manual field. Preserve all unaffected fields. Telegram accepts a typed reply. A suggestion never changes a posted balance.
+4. Let the user choose a subset, confirm all resolved cards, edit, defer or dismiss. Warn about duplicates, negative balances and bulk effects before confirmation. Keep unselected cards open.
+5. Present a durable result, location and next action. Use reversal for financial corrections. Show pending delivery separately from local success.
 
-۳. برای هر ابهام، پرسش کوتاه کنار همان بخش ظاهر شود. گزینه‌های مناسب، «مقدار دیگر» و امکان تایپ در دسترس باشند. کاربر بتواند چند بخش را با یک جمله اصلاح کند.
+## Usability study
 
-۴. تأیید، ویرایش، کنار گذاشتن یک مورد و لغو کل درخواست از هم متمایز باشند. تأیید یک مورد روشن نباید به رفع ابهام سایر موارد وابسته باشد، مگر وقتی اجزای یک عملیات مالی به هم وابسته‌اند.
+For each language and channel record build, input mode, ambiguous fields, corrections, completion time, abandoned steps, duplicates, consent choices and stored outcome. Use pseudonymous cases. Do not save raw user material in the report. Compare the Persian UI prototypes with the English equivalents using synthetic data.
 
-۵. پس از تأیید، نتیجه، وضعیت همگام‌سازی و امکان بازگردانی در صورت پشتیبانی نشان داده شود. هیچ پیش‌نویسی در جمع هزینه، موجودی، تقویم قطعی یا اعلان زمان‌بندی‌شده اثر ندارد.
+## Acceptance criteria
 
-## ۲. نمونهٔ محوری اصلاح سریع
+| ID | Trigger and required outcome |
+|---|---|
+| AC-001 | Misheard lunch amount. Type 120000 without losing category or date. Balance stays unchanged before approval. |
+| AC-002 | Reject both suggestions. Enter another amount without rerecording or navigating back. |
+| AC-003 | Correct the fuel amount in an English expense and call. Preserve the call time and LTR review. |
+| AC-004 | Of four proposals confirm two, discard one and leave one open. Persist exactly two effects. |
+| AC-005 | Resolve an editable main-card alias to Mellat. After removing the alias ask again when needed. Preserve tone separately. |
+| AC-006 | Preview the three unfinished tasks from yesterday before bulk deletion. Cancel safely or allow recovery after confirmation. |
+| AC-007 | Deny or revoke SMS permission. Retain manual and voice entry, stop reading and avoid repeated prompts. |
+| AC-008 | Match a 2,500,000 IRR debit to 250,000 toman. Ignore the balance field and offer same purchase, separate purchase or dismissal. |
+| AC-009 | A delayed SMS or voice report resembles a saved expense. Require a choice. Linking evidence leaves totals unchanged. |
+| AC-010 | Ignore OTP and unrelated messages without creating a draft, notification, log or history entry. |
+| AC-011 | Transfer 3 million from balances of 10 and 2 million. End at 7 and 5 million with zero income or expense. |
+| AC-012 | Lend 2 million and collect 500,000. Outstanding receivable and net cash outflow equal 1.5 million. Neither is spending. |
+| AC-013 | Schedule seven hours into 14–17 and 18–20. Fit at most five hours and show at least two unallocated. |
+| AC-014 | A remote appointment changes during review. Show the conflict and request renewed approval. |
+| AC-015 | Link an estimated oil-change cost to a task. Only a confirmed actual payment affects cash. |
+| AC-016 | Hide and restore journal and Pomodoro. Previously entered data returns. |
+| AC-017 | Capture a task and purchase on Android in airplane mode, reopen and edit. Restored connectivity alone uploads nothing. |
+| AC-018 | No offline speech pack or network. Offer typing immediately and retain audio only by explicit choice. |
+| AC-019 | Complete Telegram-only voice entry, detailed review and reporting without installing Android or creating a second account. |
+| AC-020 | Repeat a bot confirmation or lose a reply. Return the original result, prevent duplicate effects and retire stale buttons. |
+| AC-021 | Preview three guest records and an existing Telegram account, including suspicious matches. Cancellation changes neither space. |
+| AC-022 | After PWA readiness, record offline and show device-local status until the server confirms the same operation. |
+| AC-023 | Later phase. Attach a receipt to an earlier spoken purchase or create another after review. Show date, amount and unit and permit digit correction. |
+| AC-024 | Start offline on Redmi Note 9 with no account or model. Declining a pack must leave typing usable. |
+| AC-025 | Interrupt a model download, cancel or run out of storage. Preserve data and the previous working pack, and offer recovery. |
+| AC-026 | On provider quota or outage preserve partial suggestions, allow manual completion, deferral or cancellation and prevent unauthorized fallback. |
+| AC-027 | A late provider result cannot overwrite a confirmed manual edit or create a separate bot and Mini App record. |
+| AC-028 | Sync enabled with third-party processing disabled must never send content to that provider. |
+| AC-029 | Reject a well-formed response that changes an explicit amount tenfold or invents an account. Flag the affected field. |
 
-**ورودی کاربر** «۲۵۰ دادم به علی، فردا ساعت ۹ صبح زنگ بزنم دکتر.»
+## Related artifacts
 
-| لحظه | آنچه کاربر می‌بیند | انتظار از رفتار محصول |
-|---|---|---|
-| تشخیص | یک پرداخت به علی و یک تماس برای فردا ساعت ۹ صبح | تماس مستقل آمادهٔ تأیید است. پرداخت هنوز مبهم است. |
-| رفع ابهام مبلغ | «منظورت کدومه؟» با گزینه‌های «۲۵۰ هزار تومان»، «۲۵۰ تومان» و «مبلغ دیگر» | کاربر با یک انتخاب یا تایپ مبلغ اصلاح کند. پیشنهاد از قبل تأیید نشده باشد. |
-| رفع ابهام نوع | «قرض دادم»، «بدهی‌مو دادم»، «خرید کردم» و «توضیح می‌دم» | انتخاب نوع، فیلدهای مرتبط را تعیین کند. اگر چند علی وجود دارد، هویت فرد جداگانه روشن شود. |
-| اصلاح آزاد | «نه، ۲ میلیون قرض دادم از ملت» | مبلغ، نوع و حساب با یک پیام عوض شوند. علی و تماس فردا باقی بمانند. |
-| بازبینی | «طلب از علی، ۲٬۰۰۰٬۰۰۰ تومان از ملت» و «تماس با دکتر، فردا ساعت ۹ صبح» | اگر حساب و شخص یکتا باشند، هیچ پرسش اضافی مطرح نشود. تاریخ دقیق در کنار «فردا» قابل دیدن باشد. |
-| ثبت | «ثبت هر دو» یا تأیید جداگانه | یک طلب و یک کار ایجاد شوند. برداشت از حساب در هزینهٔ مصرفی نیاید. |
-
-**قاعدهٔ مهم** اگر کاربر ابتدا تماس را تأیید کرده باشد، اصلاح یا تأیید پرداخت نباید تماس را تغییر دهد یا دوباره بسازد. اگر چند پیش‌نویس بازند و مقصدِ «نه، دو میلیون» روشن نیست، انتخاب بین همان موارد مطرح شود.
-
-## ۳. آزمون‌های پیشنهادی
-
-در مثال‌های مالی، مبلغ‌ها به تومان‌اند مگر واحد دیگری صریحاً آمده باشد. داده‌ها آزمایشی‌اند. هر ردیف را می‌توان مستقل اجرا کرد.
-
-### ورودی و کنترل دستیار
-
-| شناسه | محرک آزمون | شرط قبولی |
-|---|---|---|
-| آزمون ۰۱ | ویس «صد و بیست هزار تومن ناهار دادم» به اشتباه «دویست هزار» تشخیص داده شود. | کاربر روی مبلغ بزند و «۱۲۰۰۰۰» بنویسد. دسته و تاریخ حفظ شوند. قبل از تأیید مانده عوض نشود. |
-| آزمون ۰۲ | کاربر دو پیشنهاد عددی را قبول ندارد. | بدون بازگشت یا ضبط دوباره، «مبلغ دیگر» را انتخاب کند یا در ربات پاسخ متنی بدهد. مسیر در صفحهٔ بن‌بست تمام نشود. |
-| آزمون ۰۳ | ورودی انگلیسی `Spent 350,000 tomans on fuel. Remind me to call Sara tomorrow at 9 am.` سپس `Actually 320,000.` | فقط مبلغ عوض شود. زمان تماس ثابت بماند. تأیید و اصلاح در زبان انگلیسی و چیدمان چپ‌به‌راست قابل استفاده باشند. |
-| آزمون ۰۴ | چهار مورد پیشنهاد شده‌اند. کاربر دو مورد را تأیید، یکی را حذف و یکی را برای بعد رها کند. | فقط دو مورد در داده‌های قطعی ظاهر شوند. مورد باز در «نیازمند بررسی» بماند. |
-| آزمون ۰۵ | کاربر «کارت اصلی» را به ملت متصل کرده، لحن را کوتاه می‌کند و سپس نام مستعار را حذف می‌کند. | تا قبل از حذف، ملت به‌عنوان پیش‌فرض قابل تغییر نمایان شود. پس از حذف، در نبود قرینه، حساب پرسیده شود. تغییر لحن بر تأیید اثری نداشته باشد. |
-| آزمون ۰۶ | «همهٔ کارهای انجام‌نشدهٔ دیروز رو حذف کن» سه کار را شامل می‌شود. | پیش‌نمایش، تعداد و فهرست را نشان دهد. لغو بی‌اثر باشد. پس از تأیید، بازگردانی هر سه را با همان زمان‌ها و وضعیت قبلی برگرداند. |
-
-### مالی و پیامک
-
-| شناسه | محرک آزمون | شرط قبولی |
-|---|---|---|
-| آزمون ۰۷ | کاربر مجوز پیامک را نمی‌دهد یا بعداً لغو می‌کند. | ثبت دستی و صوتی باقی بمانند. درخواست مکرر مجوز در شروع برنامه و پردازش پیامک جدید پس از لغو رخ ندهد. |
-| آزمون ۰۸ | پیامک آزمایشی «برداشت ۲٬۵۰۰٬۰۰۰ ریال، مانده ۴۰٬۰۰۰٬۰۰۰ ریال» و سپس ویس «۲۵۰ هزار تومن قهوه از ملت» با حساب و زمان نزدیک. | پیشنهاد تطبیق مبلغ ۲۵۰ هزار تومان نمایش داده شود. امکان «همان خرید»، «خرید جدا» و «ویرایش» وجود داشته باشد. با تأیید تطبیق تنها یک هزینه محاسبه شود. مانده به‌جای مبلغ برداشت ثبت نشود. |
-| آزمون ۰۹ | ویس خرید قبلاً تأیید شده، پیامک دیرتر می‌رسد یا کاربر دو خرید هم‌مبلغ انجام داده است. | تا انتخاب کاربر هیچ ادغام یا ثبت دوم انجام نشود. اتصال به مورد قبلی جمع را تغییر ندهد. «خرید جدا» پس از تأیید یک مورد جدید بسازد. |
-| آزمون ۱۰ | پیامک رمز یک‌بارمصرف یا متن نامرتبط دریافت شود. | هیچ پیش‌نویس، اعلان مالی یا متن خامی در گزارش و تاریخچهٔ دستیار ظاهر نشود. |
-| آزمون ۱۱ | موجودی ملت ۱۰ میلیون و بلو ۲ میلیون است. «۳ میلیون از ملت به بلو منتقل کردم» بدون کارمزد تأیید شود. | مانده‌ها به‌ترتیب ۷ و ۵ میلیون باشند. جمع موجودی ثابت بماند. درآمد و هزینه صفر باشند. انتقال ناقص با یک طرف ثبت نشود. |
-| آزمون ۱۲ | کاربر ۲ میلیون قرض داده و بعداً ۵۰۰ هزار تومان از اصل طلب را پس گرفته است. | ماندهٔ طلب ۱٫۵ میلیون و تغییر خالص حساب منفی ۱٫۵ میلیون باشد. هیچ‌کدام هزینه یا درآمد مصرفی محسوب نشوند. |
-
-### برنامه‌ریزی و سادگی
-
-| شناسه | محرک آزمون | شرط قبولی |
-|---|---|---|
-| آزمون ۱۳ | امروز فقط ساعت‌های ۱۴ تا ۱۷ و ۱۸ تا ۲۰ آزادند. قرار ثابت ۱۷ تا ۱۸ و هفت ساعت کار باقی مانده است. | پیشنهاد حداکثر پنج ساعت کار در بازه‌های آزاد جا دهد. دست‌کم دو ساعت کار جا نشده مشخص باشد. قرار ثابت و برنامهٔ فعلی تا تأیید تغییر نکنند. |
-| آزمون ۱۴ | پیش از تأیید برنامهٔ پیشنهادی، در دستگاه دیگر قرار جدیدی ثبت شود که با آن تداخل دارد. | هنگام اطلاع از تغییر، تداخل نمایش داده شود و نسخهٔ جدید برای تأیید مجدد ارائه شود. قرار قبلی بی‌صدا بازنویسی نشود. |
-| آزمون ۱۵ | «پنجشنبه تعویض روغن، حدود دو میلیون» و سپس هنگام انجام «یک میلیون و هشتصد هزار تومن شد». | پیش‌بینی به کار پیوند بخورد و موجودی را تغییر ندهد. پس از تأیید پرداخت واقعی فقط ۱٫۸ میلیون در جمع هزینه بیاید. |
-| آزمون ۱۶ | کاربر ژورنال و پومودورو را مخفی و بعد دوباره نمایان می‌کند. | ورودی‌های این ماژول‌ها از سطح اصلی محو شوند. داده‌های قبلی پس از نمایش دوباره باقی بمانند. قطع اعلان یک انتخاب جداگانه باشد. |
-
-### دسترسی، اتصال و پایداری
-
-| شناسه | محرک آزمون | شرط قبولی |
-|---|---|---|
-| آزمون ۱۷ | روی اندروید بدون حساب و در حالت پرواز، یک هزینه و یک کار به‌صورت دستی ثبت شوند. | پس از بستن و باز کردن برنامه، هر دو قابل مشاهده و ویرایش باشند. وصل شدن اینترنت به‌تنهایی همگام‌سازی را فعال نکند. |
-| آزمون ۱۸ | مدل صوت محلی نصب نشده و اینترنت قطع است. | گزینهٔ تایپ بلافاصله در دسترس باشد. نگهداری صوت برای پردازش بعدی فقط با انتخاب کاربر انجام شود. اتصال مجدد به‌تنهایی مجوز ارسال صوت نیست. |
-| آزمون ۱۹ | کاربر فقط در تلگرام، بدون نصب اپ، ویس هزینه می‌دهد، مبلغ را اصلاح می‌کند و گزارش را در مینی‌اپ می‌بیند. | از همان پیش‌نویس به ثبت و گزارش برسد. نتیجه بدون ورود دوباره در حساب واحد ظاهر شود. در صورت رد اجازهٔ ارسال اعلان، سایر امکانات بمانند. |
-| آزمون ۲۰ | دکمهٔ «تأیید» ربات دو بار زده می‌شود یا پاسخ اول به دلیل قطع اینترنت نمی‌رسد. | عملیات مالی تنها یک بار اثر کند. نتیجهٔ ثبت قبلی قابل مشاهده باشد. دکمهٔ پیش‌نویس قدیمی پس از اصلاح، نسخهٔ منسوخ را اجرا نکند. |
-| آزمون ۲۱ | کاربر مهمان سه ثبت محلی دارد و حساب تلگرامی‌اش دو ثبت. یکی از جفت‌ها احتمالاً تکراری است. | پیش از ادغام، مقصد، تعدادها و جفت مشکوک را ببیند. انصراف هیچ داده‌ای را تغییر ندهد. با پذیرش تطبیق یک جفت، چهار ثبت متمایز بماند. |
-| آزمون ۲۲ | در وب‌اپ نصب‌پذیر پس از اعلام آمادگی آفلاین، یک هزینه بدون اینترنت ثبت و با همگام‌سازی فعال دوباره متصل شود. | وضعیت «روی این دستگاه» تا دریافت تأیید سرور مشخص باشد. پس از اتصال، همان هزینه فقط یک بار در حساب متصل دیده شود. |
-
-## ۴. آزمون ویژهٔ فاز بعد
-
-**آزمون ۲۳** کاربر ابتدا با صدا یک خرید را ثبت کرده و سپس تصویر رسید آن را می‌فرستد. دستیار باید مبلغ خوانده‌شده، واحد، تاریخ و مورد احتمالیِ مشابه را نمایش دهد. کاربر بتواند تنها رقم اشتباه را اصلاح کند، تصویر را به خرید قبلی مرتبط کند یا خرید جدا بسازد. هیچ عددی صرفاً به‌دلیل استخراج از تصویر یا فایل وارد گزارش قطعی نشود.
-
-## ۵. آزمون‌های تکمیلی نسخهٔ ۰٫۲
-
-| شناسه | محرک آزمون | شرط قبولی |
-|---|---|---|
-| آزمون ۲۴ | شروع آفلاین در ردمی نوت ۹، بدون حساب و بدون بستهٔ صوتی | کاربر بتواند دریافت بسته را رد کند، ثبت متنی انجام دهد و پس از راه‌اندازی دوباره نتیجه را ببیند. |
-| آزمون ۲۵ | دریافت بسته نیمه‌کاره بماند، حافظه پر شود یا کاربر بسته را پاک کند | بستهٔ ناقص آماده اعلام نشود. تایپ و همهٔ سوابق باقی بمانند. راهنمای تلاش مجدد در بخش صدا باشد. |
-| آزمون ۲۶ | سرویس مدل از دسترس خارج شود یا سقف درخواست پر شود | بخش‌های تشخیص‌داده‌شده در پیش‌نویس حفظ شوند. تکمیل سریع، ذخیره برای بعد و لغو در دسترس باشند. هیچ پرش بی‌اجازه به سرویس پولی یا ارائه‌دهندهٔ دیگر رخ ندهد. |
-| آزمون ۲۷ | پس از اصلاح دستی و تأیید، پاسخ دیررس مدل برسد | پاسخ قدیمی مبلغ یا زمان را تغییر ندهد. ربات و مینی‌اپ همان رکورد واحد را نمایش دهند. |
-| آزمون ۲۸ | همگام‌سازی فعال و اجازهٔ پردازش ثالث خاموش باشد | ثبت و همگام‌سازی عادی کار کند. برای رفع ابهام درخواست به مدل ثالث نرود. |
-| آزمون ۲۹ | ارائه‌دهنده خروجی خوش‌ساخت اما با مبلغ ده برابر یا حساب ناموجود برگرداند | تناقض با مقدار و واحد صریح یا فهرست مجاز تشخیص داده و همان قسمت برای بررسی نشان داده شود. تغییر خودکار دفتر مالی ممنوع است. |
-
-برای آزمون‌های ۲۴ و ۲۶ به [طرح بستهٔ صوتی و ادامهٔ دستی](04-interface.html#p8) رجوع شود.
-
-## ۶. ثبت نتیجهٔ آزمون کاربری
-
-برای هر اجرا، شناسهٔ آزمون، مسیر ورود، زبان، نوع دستگاه، وضعیت اتصال، نتیجهٔ مورد انتظار و واقعی، تعداد تعامل تا اصلاح و زمان تا تأیید را ثبت کنید. تکرار ناخواستهٔ جمله، ثبت بدون تأیید، ثبت تکراری و تغییر مبلغ یا زمانِ تأییدشده را جداگانه گزارش کنید. از داده‌های ساختگی استفاده کنید تا نیازی به ثبت صوت شخصی یا متن پیامک واقعی در گزارش نباشد.
-
-## تکمیل مسیر تأیید
-
-برای رفتار نسخهٔ پایه، [مشخصات ثبت جداگانه و گروهی](34-first-flow.md)، [پیش‌نمایش دو زبان](35-review.html) و [نمونه‌های هشدار](39-confirmation-cases.json) را ببینید. پرسش مبلغ در کنار خرید می‌ماند. ثبت کار روشن، خرید را مصرف نمی‌کند.
+- [04-interface.html](04-interface.html)
+- [04-interface.html](04-interface.html#p8)
+- [34-first-flow.md](34-first-flow.md)
+- [35-review.html](35-review.html)
+- [39-confirmation-cases.json](39-confirmation-cases.json)

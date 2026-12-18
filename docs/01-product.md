@@ -1,131 +1,124 @@
-# دستیار شخصی | محدوده و تصمیم‌های محصول
+# Product requirements and decision register
 
-نسخهٔ محلی ۰٫۱٫۰ · پس از طراحی ۰٫۱۱ · [راهنمای ایجنت‌ها](AGENTS.md) · [معرفی برای کاربران](10-customer.html) · [توضیح پروژه](README.md)
+**Status** — Owner decisions through D-065. Feature coverage describes the target product. Consult the implementation report before claiming availability.
 
-**وعدهٔ محصول** این است که کاربر با یک پیام متنی یا صوتی، کارها و اتفاق‌های مالی روزش را ثبت کند، برداشت دستیار را سریع اصلاح کند و قبل از ثبت بداند چه چیزی تغییر می‌کند.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-**معیار موفقیت اولیه** برای دو کاربر آزمایشی این است که هر دو بتوانند در زندگی روزمره یک خرید و یک کار را با یک پیام ثبت کنند، اشتباه دستیار را بدون تکرار جمله اصلاح کنند و اثر هر دو را در «امروز» ببینند. هدف عددی سرعت و دقت پس از آزمون با دستگاه‌های واقعی تعیین می‌شود.
+## Product goal
 
-## ۱. تصمیم‌های تأییدشده
+Help someone capture a purchase, obligation or plan in a single message, fix uncertain details with minimal effort and understand both money and time on Today. Start with two real testers and synthetic records. Measure successful corrections, duplication and abandonments before broad distribution.
 
-| شناسه | تصمیم | اثر بر محصول |
-|---|---|---|
-| تصمیم ۰۱ | بازار اولیه ایران و زبان‌ها فارسی و انگلیسی‌اند. | ورودی، پیام خطا و مسیر تأیید در هر دو زبان قابل استفاده باشد. |
-| تصمیم ۰۲ | تجربهٔ ترکیبی با محور «امروز» و دستیار همیشه در دسترس است. | کاربر قبل از نوشتن مجبور به تشخیص نوع ثبت یا باز کردن فرم تخصصی نباشد. |
-| تصمیم ۰۳ | مدیریت شخصی و مالی هر دو کامل باشند. | قابلیت‌های جانبی قابل مخفی‌کردن باشند. فهرست کامل قابلیت‌ها برنامهٔ انتشار اول نیست. |
-| تصمیم ۰۴ | گوشی اقتصادی و میان‌رده هم جزو دستگاه‌های هدف است. | کارهای پایه بدون اینترنت و بدون دانلود اجباری مدل سنگین قابل انجام باشند. |
-| تصمیم ۰۵ | کار محلی بدون ثبت‌نام و همگام‌سازی اختیاری است. | فضای ابری استاندارد برای امکانات آنلاین پیش‌بینی شود. امکان افزودن رمزنگاری سرتاسری در آینده حفظ شود. |
-| تصمیم ۰۶ | ربات و مینی‌اپ با هم مسیر مستقل استفاده از محصول‌اند. | داشتن اپ اندروید یا روشن بودن یک گوشیِ متصل به آن، پیش‌نیاز گزارش، ثبت و برنامه‌ریزی تلگرامی نباشد. |
-| تصمیم ۰۷ | دستیار ابتدا دستور اجرا می‌کند. تحلیل پیشرفته به نسخه‌های بعد می‌رود. | حافظهٔ قابل مدیریت و قواعد شخصی مجازند. آموزش مدل از رفتار کاربر در برنامهٔ فعلی نیست. |
-| تصمیم ۰۸ | دستیار می‌تواند ایجاد، ویرایش، حذف و عملیات گروهی پیشنهاد دهد. | تغییرات قبل از اجرا بازبینی و تأیید شوند. تاریخچه و بازگردانی برای عملیات برگشت‌پذیر پیش‌بینی شوند. |
-| تصمیم ۰۹ | رفع ابهام باید سریع و محدود به قسمت نامفهوم باشد. | گزینه‌های پیشنهادی و ورود آزاد در همان مرحله در دسترس باشند. اطلاعات درست دوباره پرسیده نشوند. |
-| تصمیم ۱۰ | زمان‌بندی و برنامه‌ریزی مجدد با تأیید کاربر انجام می‌شود. | اثر جابه‌جایی‌ها و کارهای جا نشده، پیش از اعمال مشخص باشد. |
-| تصمیم ۱۱ | تشخیص پیامک بانکی در اندروید لازم است. | مجوز خواندن با تأیید ثبت متفاوت است. هیچ تراکنشی صرف دریافت پیامک ثبت نشود. |
-| تصمیم ۱۲ | شخصیت دستیار قابل تنظیم است. | لحن پاسخ عوض شود. قواعد مالی، سطح دسترسی و مراحل تأیید ثابت بمانند. |
-| تصمیم ۱۳ | فعلاً هر کاربر مستقل است. | توسعهٔ بعدی برای مدیریت مشترک ممکن باشد. در نسخهٔ فعلی بین دو کاربر آزمایشی اشتراک خودکار وجود ندارد. |
-| تصمیم ۱۴ | توسعهٔ تجاری در آینده محتمل است. | آمادگی برای اشتراک، فروش یا تبلیغ در نظر گرفته شود. قیمت، روش درآمد و محدودیت پلن‌ها هنوز تصویب نشده‌اند. |
-| تصمیم ۱۵ | ورودی هوشمند تصویر و فایل حتماً در فاز بعدی قرار بگیرد. | در فاز نخست فقط متن و صوت برای دستیار در نظر گرفته شوند. |
-| تصمیم ۱۶ | در مرحلهٔ طراحی شروع متن‌باز مطرح شده بود. | تصمیم جدید ۶۳ برای اولین انتشار کد جایگزین این انتخاب اولیه است. |
-| تصمیم ۱۷ | استفاده از سرویس‌های آماده و مدل رایگان برای پردازش آنلاین پذیرفته شده است. | تأمین‌کننده قابل تعویض باشد. استفاده از سرویس مشخص به دسترسی مجاز، سیاست داده و نتیجهٔ آزمون بستگی دارد. |
-| تصمیم ۱۸ | برنامه باید روی ردمی نوت ۹ هم قابل استفاده باشد. | نسخهٔ ۳ گیگابایتی معیار محافظه‌کارانهٔ پیشنهادی برای آزمون است. امکانات اصلی به پردازش ابری یا دانلود مدل وابسته نشوند. |
-| تصمیم ۱۹ | گزینهٔ دوم برای کلاینت‌ها انتخاب شد. | اندروید بومی با `Kotlin` و `Jetpack Compose`، رابط مشترک `React + TypeScript` برای وب، نسخهٔ نصب‌پذیر و مینی‌اپ، و ربات مستقل از نصب اندروید. [دلایل انتخاب](06-architecture.md) |
-| تصمیم ۲۰ | زبان بک‌اند سی‌شارپ و معماری یکپارچهٔ ماژولار است. | مرز هر ماژول و مالک داده روشن باشد. |
-| تصمیم ۲۱ | ساختار داخلی بر اساس قابلیت‌ها و قواعد دامنه است. | الگوی `Vertical Slice`، تفکیک منطقی خواندن و نوشتن، و استفادهٔ هدفمند از `DDD` در امور مالی و برنامه‌ریزی. |
-| تصمیم ۲۲ | بانک اصلی سرور `PostgreSQL` است. | [تصمیم‌های بک‌اند](07-backend.md) مرجع انتخاب‌اند. نسخه‌های دقیق و ابزارهای جانبی جداگانه بررسی شوند. |
-| تصمیم ۲۳ | هستهٔ مالی از حسابداری دوطرفه استفاده کند. | هر رویداد یک سند متوازن دارد. در رابط، کاربر یک رویداد و اثرش را می‌بیند. [قواعد و نمونه‌های مالی](09-ledger.md) |
-| تصمیم ۲۴ | همگام‌سازی اختیاری و اختصاصی داخل بک‌اند است. | کار محلی مستقل باقی بماند. [قرارداد همگام‌سازی](08-sync.md) |
-| تصمیم ۲۵ | نسخهٔ اول فقط پول ایران را پشتیبانی کند. | ذخیره به ریال صحیح، نمایش اولیه به تومان و قابل تغییر به ریال. |
-| تصمیم ۲۶ | یادداشت و ژورنال همراه بقیهٔ داده‌های شخصی همگام شوند. | پیش از فعال‌سازی، دامنهٔ انتقال توضیح داده شود. مجوز ارسال به مدل مستقل است. |
-| تصمیم ۲۷ | روز ناموجود در تکرار ماهانه به آخر همان ماه برسد. | امکان تغییر رفتار برای هر برنامه و حفظ روز اصلی در ماه بعد. |
-| تصمیم ۲۸ | سیاست موجودی برای هر حساب جدا قابل تنظیم باشد. | حالت نامعلوم و نتیجهٔ منفی جدا بررسی شوند. |
-| تصمیم ۲۹ | سررسید قسط، چک یا اجاره فقط یادآوری و پیش‌نویس بسازد. | فقط تأیید وقوع پرداخت یا دریافت واقعی اثر مالی دارد. |
-| تصمیم ۳۰ | اشتراک احتمالی به حساب کاربر تعلق دارد. | همهٔ دستگاه‌ها، ربات و مینی‌اپ متصل به همان حساب، یک حق استفاده دارند. |
-| تصمیم ۳۱ | پیش‌فرض حساب تازه در هر دو وضعیت، هشدار و امکان تأیید است. | ماندهٔ نامعلوم صفر فرض نشود. کاربر بتواند سیاست هر حساب را تغییر دهد. |
-| تصمیم ۳۲ | اصلاح مبلغ خرج قدیمی در گزارش روز خرید اعمال شود. | زمان واقعی اصلاح در تاریخچه محفوظ بماند. [مدل و آزمون‌ها](11-domain.md) |
-| تصمیم ۳۳ | هر ماژول یک پروژه با پوشه‌بندی قابلیت و آزمون معماری دارد. | [مقایسهٔ گزینه‌های داخلی](15-backend-options.md) |
-| تصمیم ۳۴ | هر ماژول یک `DbContext` مستقل دارد. | شرکت‌کنندگان در یک فرمان از اتصال و تراکنش یکسان استفاده می‌کنند. |
-| تصمیم ۳۵ | ورودی وب از کنترلرهای `ASP.NET Core MVC` استفاده می‌کند. | فیلتر و اتصال مدل در وب هستند. قوانین دامنه در همهٔ کانال‌ها مشترک‌اند. |
-| تصمیم ۳۶ | نسخهٔ پایه دات‌نت ۱۱ با بسته‌های دادهٔ سازگار است. | سازگاری اعلامی بررسی شد. [ترکیب پیشنهادی و آزمون اجرایی آینده](16-backend-design.md) |
-| تصمیم ۳۷ | اجراکننده‌ها با تزریق مستقیم وابستگی و هماهنگ‌کنندهٔ صریح فراخوانی می‌شوند. | شروع بدون کتابخانهٔ واسط فرمان. [نقشهٔ مالکیت](17-module-map.json) |
-| تصمیم ۳۸ | ارتباط ترکیبی است. فرمان‌ها با `REST` و خواندن انتخابی با `GraphQL` انجام شود. | قرارداد همگام‌سازی و دریافت رسید در مسیر وب نسخه‌دار باقی می‌ماند. [مدل ارتباط](19-api-contracts.md) |
-| تصمیم ۳۹ | ابتدا فقط کلاینت‌های رسمی و پرس‌وجوهای از پیش ثبت‌شده. | عمومی بودن مخزن، مجوز استفادهٔ عمومی از سرویس نیست. |
-| تصمیم ۴۰ | نسخهٔ قبلی حداقل شش ماه پس از در دسترس بودن جایگزین پشتیبانی شود. | قراردادها و پرس‌وجوهای قبلی حفظ و ارتقا اطلاع‌رسانی شود. |
-| تصمیم ۴۱ | اولویت ورود ابری با کلید عبور، ایمیل و رمز جایگزین و گوگل اختیاری است. | ورود پیامکی به بعد موکول شد. پیامک بانکی مستقل است. |
-| تصمیم ۴۲ | فضای مهمان و حساب دارای داده ابتدا جدا بمانند. | پیش از انتقال یا ادغام، پیش‌نمایش و تأیید لازم است. |
-| تصمیم ۴۳ | در گفت‌وگوی خصوصی تلگرام جزئیات کامل مالی و برنامه پیش‌فرض است. | ژورنال فقط به درخواست صریح کاربر نمایش داده شود. |
-| تصمیم ۴۴ | برای شروع از `ASP.NET Core Identity` با توکن‌های اختصاصی استفاده شود. | نیاز به ارائهٔ استاندارد ورود در آینده بازبینی شود. |
-| تصمیم ۴۵ | علاوه بر بازیابی خودکار، فرایند بررسی دستی برای آینده طراحی شود. | خدمت دستی در شروع فعال فرض نشود. |
-| تصمیم ۴۶ | پیشنهاد قفل اختیاری با اثر انگشت یا رمز دستگاه در اولین اجرا. | کاربر می‌تواند پیشنهاد را رد کند. |
-| تصمیم ۴۷ | حفاظت ابری نسخهٔ اول شامل رمزنگاری دیسک و پشتیبان و کنترل دسترسی دقیق است. | رمزنگاری جداگانهٔ متن‌های حساس در فاز بعد بررسی و اجرا شود. |
-| تصمیم ۴۸ | صوت روی سرور همراه بلافاصله پس از پردازش یا لغو حذف شود. | برای موارد ناتمام حداکثر یک ساعت از نخستین دریافت، بدون تمدید با تلاش دوباره. |
-| تصمیم ۴۹ | خروجی محلی رمزگذاری‌شده و پشتیبان‌گیری خودکار اختیاری در مقصد منتخب کاربر. | پشتیبان مستقل از حساب ابری است. [طرح امنیت و بازیابی](26-security-design.md) |
-| تصمیم ۵۰ | یک بانک `PostgreSQL 18` با اسکیمای هر ماژول و تاریخچهٔ مهاجرت جدا. | انتشار هماهنگ و تراکنش چندماژولی مشترک. [مقایسهٔ فیزیکی](29-physical-options.md) |
-| تصمیم ۵۱ | کاربر محصول و هویت چارچوب یک ردیف با کلید `Guid` در ماژول `Access` دارند. | هویت‌های بیرونی و نشست‌ها وابسته به همان کاربرند. |
-| تصمیم ۵۲ | شناسهٔ تازه `UUIDv7` و پذیرش شناسه‌های قبلی `UUIDv4`، کلید مرکب فضا و رکورد برای دادهٔ داخل فضا. | ترتیب همگام‌سازی با شمارندهٔ مستقل است. |
-| تصمیم ۵۳ | سطل زبالهٔ کار و یادداشت ۳۰ روز، با امکان پاک‌کردن زودتر. | سند مالی قطعی با معکوس اصلاح می‌شود. |
-| تصمیم ۵۴ | نگهداری تغییرات و نشان حذف برای دریافت افزایشی تا ۱۸۰ روز. | نشانگر قدیمی‌تر از کف جریان تصویر جدید می‌گیرد. صف محلی حفظ می‌شود. |
-| تصمیم ۵۵ | پشتیبان پایه و آرشیو پیوسته، هدف حداکثر ۱۵ دقیقه از دست رفتن داده و بازیابی تا چهار ساعت. | تحقق هدف نیازمند آزمون بازیابی است. |
-| تصمیم ۵۶ | پس از تأیید حذف حساب، ۳۰ روز فرصت لغو. | دسترسی عادی، ربات و همگام‌سازی فوراً متوقف شوند. سپس حذف از پایگاه فعال و خروج تدریجی از پشتیبان‌ها. |
-| تصمیم ۵۷ | پنجرهٔ بازیابی نقطه‌ای ۱۴ روز با حفظ تمام زنجیرهٔ لازم. | عمر فایل پایه ممکن است بیشتر باشد. [طرح بازیابی و آزمون‌ها](30-physical-design.md) |
-| تصمیم ۵۸ | نسخهٔ محلی اندروید و وب از ابتدا هم‌زمان پیش برود. | یک مسیر کاربردی و آزمون‌های مشترک، با دو پیاده‌سازی مستقل. |
-| تصمیم ۵۹ | نام فنی پروژه‌ها `Hamrah` باشد. | نام نهایی فروشگاه، دامنه و شناسهٔ انتشار جدا تعیین می‌شوند. |
-| تصمیم ۶۰ | با اختیار واگذارشده برای شروع، یک مخزن با مسیرهای جدا برای کلاینت‌ها، سرور و طراحی انتخاب شد. | تغییر قرارداد و مصرف‌کننده‌ها یکجا قابل بازبینی و انتشار هر بخش مستقل است. [مقایسهٔ ساختار مخزن](36-delivery.md) |
-| تصمیم ۶۱ | با اختیار واگذارشده، هنگام ابهام مبلغ یک سؤال کنار خرید با امکان «فقط ثبت کار» انتخاب شد. | تأیید گروهی بعد از رفع ابهام، بدون مصرف ردیف انتخاب‌نشده. [تمرین دوزبانه](35-review.html) |
-| تصمیم ۶۲ | شروع پیاده‌سازی با آزمون مشترک، سپس کار هم‌زمان اندروید و وب مجاز شد. | دامنهٔ قابل استفاده و آزمون‌های واقعی در [گزارش محلی](40-local.md) ثبت شوند. |
-| تصمیم ۶۳ | مخزن فعلی عمومی بماند و کد کلاینت‌ها و آزمون‌ها با اعلامیهٔ حفظ حقوق منتشر شود. | فعلاً مجوز متن‌باز انتخاب نشده است. وضعیت انتشار کد سرور پیش از افزودن آن مشخص شود. |
-| تصمیم ۶۴ | پذیرش خودکار محلی پیش از آغاز سرور انجام شود. آزمایش روی گوشی را تست‌کننده‌ها با فایل اندروید انجام می‌دهند. | [گزارش پذیرش و سرور](41-server.md) |
-| تصمیم ۶۵ | کد و مستندات بک‌اند نیز در مخزن همراه قرار بگیرند. بسته برای استقرار توسط تیم مالک روی هاربورا آماده شود. | هیچ اطلاعات اتصال، توکن پنل یا کلید امضا در گیت قرار نگیرد. استقرار روی سرور واقعی در این مرحله انجام نمی‌شود. |
+## Channel responsibilities
 
-جزئیات انتخاب سرویس و مجوز در [طرح هوش مصنوعی](03-ai.md) و روش اندازه‌گیری در [ارزیابی مدل و دستگاه](05-evaluation.md) آمده است.
-
-## ۲. نقش پنج مسیر دسترسی
-
-تقسیم کار زیر **پیشنهاد طراحی** برای رسیدن به تصمیم‌های بالاست. هر مسیر باید به داده‌های همان حساب و همان قواعد ثبت متکی باشد.
-
-| مسیر | تجربهٔ اصلی | مرز و جایگزین |
-|---|---|---|
-| اپ اندروید | ثبت و مرور محلی، یادآوری، پیامک بانکی و صوت | بستهٔ صوتی آفلاین اختیاری و وابسته به نتیجهٔ آزمون دستگاه |
-| وب نصب‌پذیر `PWA` | ثبت و مرور آفلاین پس از آماده‌سازی، ارسال تغییرات در اتصال بعدی در صورت فعال بودن همگام‌سازی | وضعیت آمادگی برای آفلاین، محدودیت حافظه و اعلان مرورگر روشن باشد. |
-| وب‌سایت | معرفی عمومی و وب‌اپ کامل برای تقویم، گزارش و ویرایش روی دسکتاپ | مسیر آغاز بدون نصب، با امکان ادامه در وب‌اپ نصب‌پذیر |
-| ربات تلگرام | ویس، متن، پیش‌نویس، اصلاح، تأیید، پرسش، یادآوری و عملیات روزانه | گزارش تصویری یا ویرایش پیچیده مستقیماً در بخش مربوط به مینی‌اپ باز شود. |
-| مینی‌اپ تلگرام | «امروز»، تقویم، مالی، مدیریت ماژول‌ها و تنظیمات | اگر ضبط ممکن نبود، ویس در ربات یا متن در مینی‌اپ در دسترس باشد. |
-
-**اصل برابری تجربه** این است که کاربر تلگرام برای هیچ مسیر اصلی وابسته به نصب اندروید نباشد. خواندن خودکار پیامک و پردازش محلی دستگاه استثناهای وابسته به پلتفرم‌اند. برای کاربر تلگرام، ورود دستی اطلاعات تراکنش و مرور قبل از ثبت در نظر گرفته شود. استفادهٔ مستقل از تلگرام به ارتباط آنلاین و فضای ابری نیاز دارد و باید در شروع توضیح داده شود.
-
-## ۳. نقشهٔ قابلیت‌ها
-
-دامنه‌های اصلی و قابلیت مخفی‌کردن امکانات جانبی تأیید شده‌اند. تفکیک و جزئیات جدول **پیشنهاد قابل بازبینی** است.
-
-| حوزه | قابلیت‌های هدف |
+| Surface | Required experience |
 |---|---|
-| امروز | کار بعدی، کارهای مهم، خلاصهٔ مالی قابل پنهان‌سازی، تعداد مواردِ نیازمند بررسی و ورودی سریع |
-| برنامه‌ها | وظیفه و زیرکار، تکرار، اولویت، برچسب، مهلت، یادآوری، تعویق، تقویم شمسی و میلادی، نمای روز و هفته و ماه |
-| زمان‌بندی | مدت و بازهٔ آزاد، زمان‌های ثابت، جابه‌جایی، بازبرنامه‌ریزی و نمایش تداخل |
-| رشد و تمرکز | عادت‌، هدف، پروژهٔ شخصی، ثبت زمان، پومودورو، یادداشت، چک‌لیست، ژورنال و مرور عملکرد |
-| مالی روزمره | حساب، کارت، نقد و کیف پول، موجودی، هزینه، درآمد، انتقال، اصلاح موجودی، دسته‌بندی، گزارش و بودجه |
-| تعهدات مالی | طلب، بدهی، اشخاص، تسویهٔ جزئی، قسط و وام، چک، پرداخت دوره‌ای و هدف پس‌انداز |
-| ارتباط زمان و پول | سررسیدها در تقویم، پیوند هزینهٔ پیش‌بینی‌شده با کار و تبدیل آن به پرداخت واقعی پس از تأیید |
-| ورود و نگهداری داده | تشخیص پیامک بانکی، بررسی ثبت تکراری، نسخهٔ پشتیبان و خروجی قابل انتقال |
-| دستیار | چند دستور در یک پیام، حافظهٔ مکالمه و نام‌های مستعار، ترجیحات و قواعد قابل مشاهده، ویرایش و حذف، لحن قابل تنظیم |
-| کنترل کاربر | حساب‌های متصل، همگام‌سازی، زبان، تقویم، واحد پول، اعلان و نمایش ماژول‌ها |
+| Android | Native guest storage, forms and local suggestions. Add optional speech packs, permission-based SMS, notifications and opt-in sync. |
+| Web and PWA | Same core workflow, local storage with an explicit readiness indicator, responsive keyboard-accessible UI. Installation is optional. |
+| Public site | Explain capabilities and limitations accurately, including recovery, privacy and the difference between design and delivered behavior. |
+| Telegram bot | Private conversation, speech and typed capture, concise review buttons, text correction and reports. |
+| Telegram Mini App | Detailed review, editing, calendar and reports in an authenticated connected session, independent of Android installation. |
 
-## ۴. مسیر پیشنهادی انتشار
+## Capability map and release order
 
-فقط انتقال ورودی هوشمند تصویر و فایل به فاز بعد و تعویق یادگیری رفتاری، تحلیل پیشرفته و مدیریت مشترک قطعی است. ترتیب تحویل بقیهٔ اقلام نیازمند تأیید مالک محصول است.
+Start with capture, proposal review, Today and recent activity. Extend planning to time blocks, projects, goals, habits, notes, journal, focus sessions and reminders. Extend finance to accounts, transfers, categories, budgets, debt, partial settlements, loans, checks, rent and savings goals. Calendar commitments and planned costs must remain separate from actual payments.
 
-1. **اعتبارسنجی پیش از ساخت.** نمونه‌های دو زبانه، سناریوهای [تجربه و پذیرش](02-experience.md) و [طرح‌های اولیه](04-interface.html) با دو کاربر مرور شوند. مدل صوت و هزینهٔ پردازش بر اساس آزمون انتخاب شود.
-2. **پیشنهاد فاز اول.** مسیر کامل یک خرید و یک کار، ورودی ترکیبی متن و صوت، رفع ابهام و تأیید، «امروز»، گزارش پایه، برنامه‌ریزی مجدد، ثبت آفلاین و همگام‌سازی اختیاری. کاربر تلگرام همین مسیر را مستقل طی کند. پیامک اندروید با مجوز و تأیید در همین برش آزموده شود. تعداد بانک‌های نخست باز است.
-3. **فاز بعدی با ورودی هوشمند تصویر و فایل.** عکس فاکتور، رسید، اسکرین‌شات، تصویر برنامه، دست‌نوشته و صورتحساب نامزدهای آزمون‌اند. خروجی استخراج‌شده از همان مسیر رفع ابهام، تطبیق و تأیید بگذرد. قالب‌ها، حجم و سیاست نگهداری هنوز تعیین نشده‌اند. خروجی پشتیبان و انتقال ساختاریافتهٔ داده، موضوع جداگانه‌ای است.
-4. **تکمیل دامنه و توسعهٔ آینده.** باقی ماژول‌ها بر اساس استفادهٔ واقعی اولویت بگیرند. تحلیل پیشرفته پس از اطمینان از کیفیت داده بررسی شود. مدیریت مشترک، فضای ابری با رمزنگاری سرتاسری و دارایی‌های سرمایه‌گذاری نیازمند تصمیم مستقل‌اند.
+After the local slice, complete optional cloud access, safe import and recovery. Verify Android speech, bank coverage and Telegram independently. Later, extract candidate fields from receipts, invoices, screenshots, schedules, handwriting and statements using the same review and duplicate checks. Treat backup import as a separate trust boundary. Defer behavioral learning, advanced analytics, shared management, investment assets and end-to-end encrypted cloud spaces pending explicit decisions.
 
-## ۵. تصمیم‌های باز پیش از تعهد فنی
+## Open decisions
 
-**انتخاب فنی واگذارشده** برای صفحهٔ فعال، `SignalR` فقط خبر از تغییر می‌دهد. دریافت پایدار پس از بازگشت و قطع ارتباط مستقل است. [مقایسهٔ روش‌ها](18-api-options.md)
+Decide the speech pack and budget from device evidence, supported banks, notification previews, temporary transcript retention, stable passkey origin, production application ID, release signing and ambiguous time defaults before shipping those features. Proposed technical defaults do not extend the approved scope.
 
-- **حداقل دستگاه و کیفیت قابل قبول** پس از آزمون ردمی نوت ۹، کدام سرعت و دقت برای پیشنهاد بستهٔ صوتی کافی است؟
-- **انتشار و هزینه** هنگام عرضهٔ سرور، کدام بخش‌ها عمومی بمانند؟ سقف هزینهٔ پردازش آنلاین هر کاربر چقدر است؟
-- **حریم خصوصی** مهلت نگهداری متن موقت دستیار و گزارش‌ها و جزئیات اعلان صفحهٔ قفل دستگاه چگونه باشد؟
-- **مسیر اولویت‌دار** پس از مسیر مشترک اندروید و وب، کدام بانک‌ها و قابلیت‌ها در آزمون میدانی بعدی حاضر باشند؟
-- **رفتار مالی و زمانی** تقویم پیش‌فرض، برخورد با مبلغ بدون مقیاس، تاریخ نسبی، ساعت مبهم و محدودهٔ جابه‌جایی خودکار پیشنهادها چگونه تنظیم شوند؟
+## Owner decisions
 
-**قاعدهٔ تحویل به ایجنت‌ها** هر کار توسعه به یک تصمیم بالا و یک سناریوی پذیرش وصل شود. نمونه‌های رابط و اعداد این اسناد دادهٔ نمایشی‌اند. هیچ پیشنهاد باز را صرفاً به اتکای این سند قطعی تلقی نکنید.
+| ID | Decision and implications |
+|---|---|
+| D-001 | Launch in Iran with Persian and English, including RTL and LTR layouts. |
+| D-002 | Use Today as the main surface with a readily accessible assistant. |
+| D-003 | Give planning and personal finance equal depth. Make secondary modules hideable without deleting records. |
+| D-004 | Support budget and mid-range devices. Keep startup independent of large models. |
+| D-005 | Allow local use without registration and make synchronization optional. |
+| D-006 | Offer a complete independent connected route through the Telegram bot and Mini App. |
+| D-007 | Start with commands. Defer advanced analysis and behavioral learning. |
+| D-008 | Let the assistant propose creation, editing, deletion and bulk actions subject to review. |
+| D-009 | Ask only about unresolved fields. Offer short choices and a custom value or fresh text. |
+| D-010 | Require explicit acceptance before scheduling or rescheduling. |
+| D-011 | Support Android banking SMS with permission, local filtering, duplicate review and confirmation. |
+| D-012 | Allow configurable assistant tone and visible preferences. |
+| D-013 | Use one owner per personal space initially. Keep future sharing feasible. |
+| D-014 | Allow future paid plans or advertising without mixing billing and personal accounts. |
+| D-015 | Schedule image and file understanding for a subsequent phase. |
+| D-016 | The original open-source proposal is superseded by D-063 and D-065. |
+| D-017 | Online processing may use external APIs or free models under the user's consent and cost controls. |
+| D-018 | Include Redmi Note 9 in performance testing. |
+| D-019 | Use native Kotlin and Compose for Android, React and TypeScript for web, PWA and Mini App. |
+| D-020 | Use C# in a modular monolith. |
+| D-021 | Organize features as vertical slices with domain rules and separate command and query responsibilities. |
+| D-022 | Use PostgreSQL as the authoritative connected store. |
+| D-023 | Use double-entry accounting. |
+| D-024 | Implement optional custom sync inside the backend. |
+| D-025 | Support only Iranian money in v1. Store integer IRR, display toman by default and allow unit switching. |
+| D-026 | Include notes and journal in opt-in sync. |
+| D-027 | Clamp a missing monthly date to month end by default, configurable per schedule. Retain the original day. |
+| D-028 | Configure unknown and negative balance policies separately for each account. |
+| D-029 | Installments, checks and rent due dates create reminders and drafts only. Confirm actual payments. |
+| D-030 | Attach paid entitlements to the user across devices and Telegram. |
+| D-031 | New accounts warn for unknown or negative balances and accept a confirmed override. |
+| D-032 | Apply expense corrections to the original business date. Preserve the actual correction time. |
+| D-033 | Use one project per module with feature folders and architecture tests. |
+| D-034 | Use one DbContext per module and a shared connection and transaction per multi-module command. |
+| D-035 | Use ASP.NET Core MVC controllers, filters and model binding. |
+| D-036 | Target .NET 11 with compatible data packages. |
+| D-037 | Use direct dependency injection and an explicit workflow coordinator. |
+| D-038 | Use REST for commands and exchange, GraphQL for flexible reads. SignalR carries invalidation hints only. |
+| D-039 | Start with first-party clients and registered queries. |
+| D-040 | Support the previous protocol for at least six months after its replacement becomes available. |
+| D-041 | Prefer passkeys. Provide email and password as fallback, optional Google and later SMS login. |
+| D-042 | Keep guest and existing account spaces separate until preview and explicit transfer or merge. |
+| D-043 | Show full financial and planning details in private Telegram messages. Journal requires an explicit request. |
+| D-044 | Start with ASP.NET Core Identity and application-specific tokens. Revisit OIDC when necessary. |
+| D-045 | Plan a future reviewed support recovery route in addition to automated recovery. |
+| D-046 | Offer optional biometric or device-credential lock on first launch. |
+| D-047 | Protect cloud disks and backups with encryption and enforce detailed access controls. Defer separate text encryption. |
+| D-048 | Remove server-held audio immediately after processing or cancellation, with a one-hour ceiling for unfinished uploads. |
+| D-049 | Support encrypted local exports and optional automatic backups to a user-chosen destination. |
+| D-050 | Use one PostgreSQL 18 database, one schema and one migration history per module. |
+| D-051 | Share one Guid-keyed product and Identity user record in Access. |
+| D-052 | Generate UUIDv7, accept existing UUIDv4 and use workspace plus record ID for scoped keys. |
+| D-053 | Retain trashed tasks and notes for 30 days unless purged sooner. |
+| D-054 | Retain incremental changes and deletion markers for 180 days. |
+| D-055 | Use base backups and continuous archiving. Target 15 minutes RPO and four hours RTO, subject to restore drills. |
+| D-056 | Allow 30 days to cancel verified account closure. Suspend access, bot and sync immediately. |
+| D-057 | Maintain a 14-day recovery window and the entire supporting backup chain. |
+| D-058 | Deliver local Android and web in parallel. |
+| D-059 | Use Hamrah for technical project names. Product branding and origins remain independent. |
+| D-060 | Use one repository with separate design, client and server paths. |
+| D-061 | Offer task-only confirmation beside an ambiguous amount. Confirm both once resolved. |
+| D-062 | Begin implementation with common test vectors before parallel client work. |
+| D-063 | Keep the repository public with all rights reserved for original work. |
+| D-064 | Complete automated local acceptance before starting server implementation. Testers perform device checks later. |
+| D-065 | Publish server code and documentation here. Prepare Harbora deployment inputs for the operator. Do not deploy to the live VPS. |
+
+## Related artifacts
+
+- [10-customer.html](10-customer.html)
+- [README.md](README.md)
+- [06-architecture.md](06-architecture.md)
+- [07-backend.md](07-backend.md)
+- [09-ledger.md](09-ledger.md)
+- [08-sync.md](08-sync.md)
+- [11-domain.md](11-domain.md)
+- [15-backend-options.md](15-backend-options.md)
+- [16-backend-design.md](16-backend-design.md)
+- [17-module-map.json](17-module-map.json)
+- [19-api-contracts.md](19-api-contracts.md)
+- [26-security-design.md](26-security-design.md)
+- [29-physical-options.md](29-physical-options.md)
+- [30-physical-design.md](30-physical-design.md)
+- [36-delivery.md](36-delivery.md)
+- [35-review.html](35-review.html)
+- [40-local.md](40-local.md)
+- [03-ai.md](03-ai.md)
+- [05-evaluation.md](05-evaluation.md)
+- [02-experience.md](02-experience.md)
+- [04-interface.html](04-interface.html)
+- [18-api-options.md](18-api-options.md)
