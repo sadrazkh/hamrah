@@ -31,7 +31,7 @@ Use exact decimal strings for counters and positive IRR up to `92233720368547758
 |---|---|
 | `CreateAccount`, `SetBalancePolicy` | Distinguish missing opening from zero and version policy changes. See [ledger delivery](43-finance.md). |
 | `RecordExpense`, `RecordIncome`, `RecordPrincipal`, `Transfer`, `CorrectEntry`, `CancelEntry` | Check account policy, distinct transfer accounts, effective predecessor and atomic ledger balance. |
-| `CreateTask`, `SetOccurrenceState` | Preserve local date, time and zone. Target a versioned occurrence. |
+| [Planning commands](44-planning.md) | Preserve civil date, rule anchor, original slot and zone. Target a versioned occurrence or rule. |
 | `ConfirmSettlement`, `ApplyProposal` | Recheck remaining principal or calendar version and protected blocks. |
 | `CaptureText`, `ReviseDraftItem` | Capture once. Amend the allowed field on the named version only. |
 | `ConfirmDraftItems`, `DismissDraftItem` | Validate capture and target versions, reject repeated or unrelated IDs and consume only selected items. Dismissal cannot undo a posting. |

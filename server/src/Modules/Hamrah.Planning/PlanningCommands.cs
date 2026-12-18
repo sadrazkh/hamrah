@@ -5,19 +5,28 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hamrah.Planning;
 
-internal sealed class PlanningCommands(PlanningDb db, TimeProvider clock) : IPlanning
+internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock) : IPlanning
 {
     private static Change Project(PlanTask t) => Wire.Upsert("task", t.Id, t.Version, new
     {
         t.Title, t.DueDate, dueTime = t.DueTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
-        t.TimeZone, priority = 0, splittable = false, t.State, t.CompletedAt
+        t.TimeZone, priority = 0, splittable = false, t.State, t.CompletedAt, t.RuleId, t.ReminderMinutes
     });
 
     private static Change Project(Occurrence o) => Wire.Upsert("occurrence", o.Id, o.Version, new
     {
         o.TaskId, o.SlotKey, o.PlannedDate, plannedTime = o.PlannedTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
-        o.TimeZone, o.State, o.CompletedAt
+        o.TimeZone, o.State, o.CompletedAt, o.ReminderMinutes
     });
+
+    private static Change Project(Recurrence r) => Wire.Upsert("recurrence", r.Id, r.Version, new
+        { r.Calendar, r.Frequency, interval = r.IntervalN, r.AnchorDate, r.AnchorDay, r.MonthPolicy, r.EndsOn });
+
+    private static Change Project(Reminder r) => Wire.Upsert("reminder", r.Id, r.Version, new
+        { r.OccurrenceId, r.TriggerAt, r.MinutesBefore, r.State, channel = "inApp" });
+
+    private static Change Project(CalendarState c) => Wire.Upsert("calendar_state", c.Id, c.ScheduleVersion,
+        new { scheduleVersion = c.ScheduleVersion.ToString() });
 
     public async Task<Change[]> Snapshot(Guid workspace, CancellationToken ct)
     {
@@ -25,67 +34,113 @@ internal sealed class PlanningCommands(PlanningDb db, TimeProvider clock) : IPla
             .OrderBy(t => t.Id).ToArrayAsync(ct);
         var slots = await db.Set<Occurrence>().AsNoTracking().Where(o => o.WorkspaceId == workspace)
             .OrderBy(o => o.Id).ToArrayAsync(ct);
-        return [.. tasks.Select(Project), .. slots.Select(Project)];
+        var rules = await db.Set<Recurrence>().AsNoTracking().Where(r => r.WorkspaceId == workspace)
+            .OrderBy(r => r.Id).ToArrayAsync(ct);
+        var reminders = await db.Set<Reminder>().AsNoTracking().Where(r => r.WorkspaceId == workspace)
+            .OrderBy(r => r.Id).ToArrayAsync(ct);
+        var calendar = await db.Set<CalendarState>().AsNoTracking().Where(c => c.WorkspaceId == workspace)
+            .ToArrayAsync(ct);
+        return [.. rules.Select(Project), .. tasks.Select(Project), .. slots.Select(Project),
+            .. reminders.Select(Project), .. calendar.Select(Project)];
     }
+
+    private static Effect Conflict(string kind, Guid id, long version) =>
+        new([], "version.changed", new(kind, id, version.ToString()));
+
+    private static Effect Missing => new([], "target.missing");
 
     public async Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct)
     {
-        var p = command.Payload;
-        var id = command.EntityId;
-        Effect invalid = new([], "command.invalid");
-        if (p.ValueKind != JsonValueKind.Object || id == default || id.Version is not (4 or 7)
-            || p.EnumerateObject().Any(x => x.Value.ValueKind != JsonValueKind.String)) return invalid;
-        string? Read(string key) => p.TryGetProperty(key, out var value) ? value.GetString() : null;
-        if (command.Type == "CreateTask")
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
+        if (command.Payload.ValueKind != JsonValueKind.Object || command.EntityId.Version is not (4 or 7))
+            return new([], "command.invalid");
+        try
         {
-            if (command.BaseVersion != null || p.EnumerateObject().Any(x =>
-                x.Name is not ("title" or "dueDate" or "dueTime" or "timeZone"))) return invalid;
-            var title = Read("title");
-            var zone = Read("timeZone");
-            if (string.IsNullOrWhiteSpace(title) || title.Length > 240 || title.Contains('\0') ||
-                (zone != null && (zone.Length is 0 or > 80 || !TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _))))
-                return invalid;
-            DateOnly? date = null;
-            TimeOnly? time = null;
-            if (Read("dueDate") is { } rawDate)
+            var fields = new Fields(command.Payload);
+            var result = command.Type switch
             {
-                if (!DateOnly.TryParseExact(rawDate, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                        DateTimeStyles.None, out var d)) return invalid;
-                date = d;
-            }
-            if (Read("dueTime") is { } rawTime)
+                "CreateTask" or "CreateRecurringTask" => await Create(workspace, command, fields, ct),
+                "ExtendRecurrence" => await Extend(workspace, command, fields, ct),
+                "MoveOccurrence" or "SetOccurrenceState" or "SetReminder" => await Edit(workspace, command, fields, ct),
+                _ => new Effect([], "command.unsupported")
+            };
+            if (result.Error != null || command.Type == "SetReminder" ||
+                command.Type == "CreateTask" && !fields.Has("dueDate")) return result;
+            var calendar = await db.Set<CalendarState>().SingleOrDefaultAsync(c => c.WorkspaceId == workspace, ct);
+            if (calendar == null)
             {
-                if (date == null || zone == null || !TimeOnly.TryParseExact(rawTime, "HH:mm",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)) return invalid;
-                time = t;
+                calendar = new(workspace, Guid.CreateVersion7());
+                db.Add(calendar);
             }
-            if (await db.Set<PlanTask>().FindAsync([workspace, id], ct) is { } existing)
-                return new([], "entity.exists", new("task", id, existing.Version.ToString()));
-            var task = new PlanTask(workspace, id, title, date, time, zone, clock.GetUtcNow());
-            db.Add(task);
-            if (date == null) return new([Project(task)]);
-            var occurrence = new Occurrence(workspace, Guid.CreateVersion7(), id, "once", date.Value,
-                time, zone, task.CreatedAt);
-            db.Add(occurrence);
-            return new([Project(task), Project(occurrence)]);
+            calendar.ScheduleVersion++;
+            return result with { Changes = [.. result.Changes, Project(calendar)] };
         }
-        if (command.Type != "SetOccurrenceState") return new([], "command.unsupported");
-        var state = Read("state");
-        if (p.EnumerateObject().Count() != 2 || state is not ("open" or "done") ||
-            !p.TryGetProperty("changedAt", out var changed) || !changed.TryGetDateTimeOffset(out var stamp) ||
-            !(changed.GetString()!.EndsWith('Z') || changed.GetString()![^6] is '+' or '-') ||
-            !long.TryParse(command.BaseVersion, out var version) || version < 1 ||
-            version.ToString() != command.BaseVersion) return invalid;
-        var target = await db.Set<Occurrence>().FindAsync([workspace, id], ct);
-        if (target == null) return new([], "target.missing");
-        if (target.Version != version)
-            return new([], "version.changed", new("occurrence", id, target.Version.ToString()));
-        var parent = await db.Set<PlanTask>().FindAsync([workspace, target.TaskId], ct)
-            ?? throw new InvalidOperationException("Missing parent.");
-        parent.State = target.State = state;
-        parent.CompletedAt = target.CompletedAt = state == "done" ? stamp.ToUniversalTime() : null;
-        parent.Version++;
-        target.Version++;
-        return new([Project(target), Project(parent)]);
+        catch (PlanInput e)
+        {
+            // A rejected command may persist a receipt, never any staged planning writes.
+            db.ChangeTracker.Clear();
+            return new([], e.Message);
+        }
+    }
+
+    private async Task<Effect> Create(Guid workspace, Command cmd, Fields f, CancellationToken ct)
+    {
+        if (cmd.BaseVersion != null) throw new PlanInput();
+        var recurring = cmd.Type == "CreateRecurringTask";
+        if (recurring)
+            f.Only("title","dueDate","dueTime","timeZone","reminderMinutes","frequency","interval",
+                "endsOn","calendar","monthPolicy");
+        else f.Only("title","dueDate","dueTime","timeZone","reminderMinutes");
+        var title = f.Text("title", 240);
+        var zone = f.Zone();
+        DateOnly? date = f.Has("dueDate") ? f.Date("dueDate") : null;
+        var time = f.Time("dueTime");
+        if ((time != null && (date == null || zone == null)) || (time == null && f.Has("reminderMinutes"))
+            || (recurring && date == null)) throw new PlanInput();
+        if (await db.Set<PlanTask>().FindAsync([workspace, cmd.EntityId], ct) is { } existing)
+            return new([], "entity.exists", new("task", cmd.EntityId, existing.Version.ToString()));
+        var now = clock.GetUtcNow();
+        var rule = recurring ? CivilSchedule.Rule(workspace, f, date!.Value, now) : null;
+        var task = new PlanTask(workspace, cmd.EntityId, title, date, time, zone, now)
+        {
+            RuleId = rule?.Id, ReminderMinutes = time == null ? null : f.Number("reminderMinutes", -1, 10080, 10)
+        };
+        db.Add(task);
+        var changes = new List<Change> { Project(task) };
+        if (rule != null)
+        {
+            db.Add(rule);
+            changes.Add(Project(rule));
+            foreach (var day in CivilSchedule.Dates(rule, rule.AnchorDate.AddDays(-1), rule.EndsOn))
+                AddSlot(task, day, changes);
+        }
+        else if (date.HasValue) AddSlot(task, date.Value, changes);
+        return new([.. changes]);
+    }
+
+    private async Task<Effect> Extend(Guid workspace, Command cmd, Fields f, CancellationToken ct)
+    {
+        f.Only("endsOn");
+        var rule = await db.Set<Recurrence>().FindAsync([workspace, cmd.EntityId], ct);
+        if (rule == null) return Missing;
+        if (cmd.BaseVersion != rule.Version.ToString()) return Conflict("recurrence", rule.Id, rule.Version);
+        var through = f.Date("endsOn");
+        if (through <= rule.EndsOn) return new([], "series.not_extended");
+        var task = await db.Set<PlanTask>().SingleAsync(t => t.WorkspaceId == workspace && t.RuleId == rule.Id, ct);
+        var changes = new List<Change>();
+        foreach (var day in CivilSchedule.Dates(rule, rule.EndsOn, through)) AddSlot(task, day, changes);
+        rule.EndsOn = through;
+        rule.Version++;
+        return new([Project(rule), .. changes]);
+    }
+
+    private void AddSlot(PlanTask task, DateOnly day, List<Change> changes)
+    {
+        var key = task.RuleId == null ? "once" : day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var slot = new Occurrence(task.WorkspaceId, Guid.CreateVersion7(), task.Id, key, day,
+            task.DueTime, task.TimeZone, clock.GetUtcNow());
+        db.Add(slot);
+        changes.Add(Project(slot));
+        if (slot.PlannedTime.HasValue) Schedule(slot, null, task.ReminderMinutes ?? 10, changes);
     }
 }

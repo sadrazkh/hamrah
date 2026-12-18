@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.11.0",
-    "description": "Connected design contract. See 42-connected.md and 43-finance.md for implemented commands."
+    "version": "0.12.0",
+    "description": "Connected design contract. See 42-connected.md, 43-finance.md and 44-planning.md for implemented commands."
   },
   "x-access": "per-operation",
   "x-live-event": {
@@ -2362,12 +2362,26 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 80
+              },
+              "reminderMinutes": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 10080
               }
             },
             "additionalProperties": false,
             "required": [
               "title"
-            ]
+            ],
+            "dependentRequired": {
+              "dueTime": [
+                "dueDate",
+                "timeZone"
+              ],
+              "reminderMinutes": [
+                "dueTime"
+              ]
+            }
           }
         },
         "additionalProperties": false,
@@ -2825,6 +2839,18 @@
           },
           {
             "$ref": "#/components/schemas/CancelEntry"
+          },
+          {
+            "$ref": "#/components/schemas/CreateRecurringTask"
+          },
+          {
+            "$ref": "#/components/schemas/MoveOccurrence"
+          },
+          {
+            "$ref": "#/components/schemas/SetReminder"
+          },
+          {
+            "$ref": "#/components/schemas/ExtendRecurrence"
           }
         ],
         "discriminator": {
@@ -2845,7 +2871,11 @@
             "SetBalancePolicy": "#/components/schemas/SetBalancePolicy",
             "RecordIncome": "#/components/schemas/RecordIncome",
             "RecordPrincipal": "#/components/schemas/RecordPrincipal",
-            "CancelEntry": "#/components/schemas/CancelEntry"
+            "CancelEntry": "#/components/schemas/CancelEntry",
+            "CreateRecurringTask": "#/components/schemas/CreateRecurringTask",
+            "MoveOccurrence": "#/components/schemas/MoveOccurrence",
+            "SetReminder": "#/components/schemas/SetReminder",
+            "ExtendRecurrence": "#/components/schemas/ExtendRecurrence"
           }
         }
       },
@@ -3353,6 +3383,44 @@
               "properties": {
                 "value": {
                   "$ref": "#/components/schemas/ReplicaActionHistory"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "recurrence"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/ReplicaRecurrence"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "reminder"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/ReplicaReminder"
                 }
               }
             }
@@ -3913,6 +3981,14 @@
           },
           "parentId": {
             "$ref": "#/components/schemas/Identifier"
+          },
+          "ruleId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "reminderMinutes": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 10080
           }
         },
         "required": [
@@ -3964,6 +4040,11 @@
           "completedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "reminderMinutes": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 10080
           }
         },
         "required": [
@@ -5326,6 +5407,342 @@
           "type",
           "baseVersion",
           "payload"
+        ]
+      },
+      "CreateRecurringTask": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CreateRecurringTask"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "dueDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "dueTime": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "reminderMinutes": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 10080
+              },
+              "frequency": {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly",
+                  "yearly"
+                ]
+              },
+              "interval": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365
+              },
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "persian",
+                  "gregorian"
+                ]
+              },
+              "monthPolicy": {
+                "type": "string",
+                "enum": [
+                  "clamp",
+                  "skip"
+                ]
+              },
+              "endsOn": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "title",
+              "dueDate",
+              "frequency",
+              "endsOn"
+            ],
+            "dependentRequired": {
+              "dueTime": [
+                "dueDate",
+                "timeZone"
+              ],
+              "reminderMinutes": [
+                "dueTime"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "MoveOccurrence": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MoveOccurrence"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "plannedDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "plannedTime": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "plannedDate"
+            ],
+            "dependentRequired": {
+              "plannedTime": [
+                "timeZone"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "SetReminder": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SetReminder"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reminderMinutes": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 10080
+              }
+            },
+            "required": [
+              "reminderMinutes"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ExtendRecurrence": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ExtendRecurrence"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "endsOn": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "endsOn"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ReplicaRecurrence": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "calendar": {
+            "type": "string",
+            "enum": [
+              "persian",
+              "gregorian"
+            ]
+          },
+          "monthPolicy": {
+            "type": "string",
+            "enum": [
+              "clamp",
+              "skip"
+            ]
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "anchorDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "anchorDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          }
+        },
+        "required": [
+          "calendar",
+          "frequency",
+          "interval",
+          "anchorDate",
+          "anchorDay",
+          "monthPolicy",
+          "endsOn"
+        ]
+      },
+      "ReplicaReminder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "occurrenceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "triggerAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutesBefore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10080
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "cancelled"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "inApp"
+            ]
+          }
+        },
+        "required": [
+          "occurrenceId",
+          "triggerAt",
+          "minutesBefore",
+          "state",
+          "channel"
         ]
       }
     },

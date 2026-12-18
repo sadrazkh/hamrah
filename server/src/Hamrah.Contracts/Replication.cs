@@ -40,6 +40,11 @@ public interface IFinance
 
 public interface IPlanning
 {
+    static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
+    {
+        "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "SetOccurrenceState",
+        "MoveOccurrence", "SetReminder"
+    });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct);
 }

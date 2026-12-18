@@ -16,7 +16,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218204941_InitialPlanning";
+    public override string LastMigrationId => "20261218212942_OccurrencePreferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,32 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Hamrah.Planning.CalendarState", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long>("ScheduleVersion")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("schedule_version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId")
+                    .IsUnique();
+
+                b.ToTable("calendar_state", "planning", t =>
+                    {
+                        t.HasCheckConstraint("calendar_positive", "schedule_version > 0");
+                    });
+            });
 
         modelBuilder.Entity("Hamrah.Planning.Occurrence", b =>
             {
@@ -53,6 +79,10 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                 b.Property<TimeOnly?>("PlannedTime")
                     .HasColumnType("time without time zone")
                     .HasColumnName("planned_time");
+
+                b.Property<int?>("ReminderMinutes")
+                    .HasColumnType("integer")
+                    .HasColumnName("reminder_minutes");
 
                 b.Property<string>("SlotKey")
                     .IsRequired()
@@ -81,6 +111,8 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
 
                 b.HasIndex("WorkspaceId", "TaskId", "SlotKey")
                     .IsUnique();
+
+                b.HasIndex("WorkspaceId", "PlannedDate", "PlannedTime", "Id");
 
                 b.ToTable("occurrence", "planning", t =>
                     {
@@ -114,6 +146,14 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     .HasColumnType("time without time zone")
                     .HasColumnName("due_time");
 
+                b.Property<int?>("ReminderMinutes")
+                    .HasColumnType("integer")
+                    .HasColumnName("reminder_minutes");
+
+                b.Property<Guid?>("RuleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("rule_id");
+
                 b.Property<string>("State")
                     .IsRequired()
                     .HasColumnType("text")
@@ -136,9 +176,120 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
 
                 b.HasKey("WorkspaceId", "Id");
 
+                b.HasIndex("WorkspaceId", "RuleId")
+                    .IsUnique();
+
                 b.ToTable("task", "planning", t =>
                     {
                         t.HasCheckConstraint("task_state", "version > 0 AND state IN ('open','done')");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Recurrence", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateOnly>("AnchorDate")
+                    .HasColumnType("date")
+                    .HasColumnName("anchor_date");
+
+                b.Property<int>("AnchorDay")
+                    .HasColumnType("integer")
+                    .HasColumnName("anchor_day");
+
+                b.Property<string>("Calendar")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("calendar");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateOnly>("EndsOn")
+                    .HasColumnType("date")
+                    .HasColumnName("ends_on");
+
+                b.Property<string>("Frequency")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("frequency");
+
+                b.Property<int>("IntervalN")
+                    .HasColumnType("integer")
+                    .HasColumnName("interval_n");
+
+                b.Property<string>("MonthPolicy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("month_policy");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.ToTable("recurrence", "planning", t =>
+                    {
+                        t.HasCheckConstraint("valid_rule", "version > 0 AND interval_n BETWEEN 1 AND 365 AND anchor_day BETWEEN 1 AND 31\nAND calendar IN ('persian','gregorian') AND frequency IN ('daily','weekly','monthly','yearly')\nAND month_policy IN ('clamp','skip') AND ends_on >= anchor_date");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Reminder", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("MinutesBefore")
+                    .HasColumnType("integer")
+                    .HasColumnName("minutes_before");
+
+                b.Property<Guid>("OccurrenceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("occurrence_id");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<DateTimeOffset>("TriggerAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("trigger_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "OccurrenceId")
+                    .IsUnique();
+
+                b.HasIndex("WorkspaceId", "TriggerAt")
+                    .HasFilter("state='scheduled'");
+
+                b.ToTable("reminder", "planning", t =>
+                    {
+                        t.HasCheckConstraint("valid_reminder", "version > 0 AND minutes_before BETWEEN 0 AND 10080 AND state IN ('scheduled','cancelled')");
                     });
             });
 
@@ -147,6 +298,23 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                 b.HasOne("Hamrah.Planning.PlanTask", null)
                     .WithMany()
                     .HasForeignKey("WorkspaceId", "TaskId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.PlanTask", b =>
+            {
+                b.HasOne("Hamrah.Planning.Recurrence", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Planning.PlanTask", "WorkspaceId", "RuleId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Reminder", b =>
+            {
+                b.HasOne("Hamrah.Planning.Occurrence", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Planning.Reminder", "WorkspaceId", "OccurrenceId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

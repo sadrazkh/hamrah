@@ -41,7 +41,7 @@ Run the existing `migrate` step before traffic. Keep Kestrel private. Set `Trust
 
 ## S03 · Implemented server replication
 
-**Delivery boundary** — `GET /v1/capabilities` and the five v1 sync operations are live in the host. The server supports `CreateTask`, `SetOccurrenceState` and [eight S04 ledger commands](43-finance.md). Full planning, draft workflows, SignalR hints and client replicas have separate work items. Do not send guest operations or enable finance sync based on a successful login.
+**Delivery boundary** — `GET /v1/capabilities` and the five v1 sync operations are live in the host. The server supports [S05 planning](44-planning.md) and [eight S04 ledger commands](43-finance.md). Full planning, draft workflows, SignalR hints and client replicas have separate work items. Do not send guest operations or enable finance sync based on a successful login.
 
 | Owner | Migration and invariants |
 |---|---|
