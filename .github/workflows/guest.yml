@@ -1,10 +1,15 @@
-name: Guest clients
+name: Hamrah checks
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_debug_apk:
+        description: Make a public debug APK artifact available for 7 days after all checks pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,5 +75,44 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
       - run: git diff --exit-code -- app/schemas
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: contracts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: server/global.json
+      - run: bash deploy/verify-image.sh
+
+  tester-apk:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_debug_apk && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [web, android, server]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hamrah-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

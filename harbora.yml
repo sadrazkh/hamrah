@@ -1,0 +1,13 @@
+app: hamrah
+build:
+  context: .
+  dockerfile: Dockerfile
+ignore:
+  - android
+  - docs
+  - reports
+  - web/node_modules
+  - web/test-results
+  - web/dist
+  - "**/bin"
+  - "**/obj"
