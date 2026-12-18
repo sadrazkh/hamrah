@@ -19,3 +19,15 @@
 *.bak
 *.log
 .DS_Store
+__pycache__/
+*.pyc
+.venv/
+.gradle/
+.kotlin/
+**/build/
+**/dist/
+*.apk
+*.aab
+*.iml
+**/test-results/
+**/playwright-report/
