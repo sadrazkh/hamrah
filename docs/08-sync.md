@@ -1,6 +1,6 @@
 # Custom offline synchronization
 
-**Status** — Target protocol. Only workspace initialization and the initial sync head exist on the server. Current guest clients do not exchange data.
+**Status** — Target protocol. See [S03 delivery and test limits](42-connected.md) for implemented task commands, snapshots, receipts and cursors. Current guest clients do not exchange data.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

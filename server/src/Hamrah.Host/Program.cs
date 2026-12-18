@@ -1,6 +1,7 @@
 using Hamrah.Host;
 using Hamrah.Access;
 using Hamrah.Persistence;
+using Hamrah.Planning;
 using Hamrah.Sync;
 using Hamrah.Workflows;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDatabase(dsn);
 builder.Services.AddAccess();
 builder.Services.AddSync();
+builder.Services.AddPlanning();
+builder.Services.AddScoped<Hamrah.Workflows.Replication>();
 builder.Services.AddScoped<CreateWorkspace>();
 builder.AddApi();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);

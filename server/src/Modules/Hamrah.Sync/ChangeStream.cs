@@ -1,0 +1,137 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Hamrah.Contracts;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hamrah.Sync;
+
+internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataProtectionProvider protection,
+    IPlanning planning) : IStream
+{
+    private Head head = null!;
+
+    public async Task<Scope> Open(Guid workspace, Guid member, Guid device, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
+        head = await db.Set<Head>().FromSql(
+            $"SELECT * FROM sync.sync_head WHERE workspace_id={workspace} FOR UPDATE").SingleAsync(ct);
+        var cutoff = clock.GetUtcNow().AddDays(-180);
+        var floor = head.MinRevision;
+        // Prune only a contiguous expired prefix. Keep operation receipts for lost-response reconciliation.
+        var oldest = await db.Set<Batch>().Where(b => b.WorkspaceId == workspace && b.Epoch == head.Epoch
+                && b.Revision > head.MinRevision).OrderBy(b => b.Revision)
+            .Select(b => new { b.CreatedAt, b.Revision }).FirstOrDefaultAsync(ct);
+        if (oldest != null && oldest.CreatedAt < cutoff && oldest.Revision == floor + 1)
+        {
+            var prefix = await db.Set<Batch>().Where(b => b.WorkspaceId == workspace && b.Epoch == head.Epoch
+                    && b.Revision > head.MinRevision).OrderBy(b => b.Revision)
+                .Select(b => new { b.CreatedAt, b.Revision }).Take(500).ToArrayAsync(ct);
+            foreach (var row in prefix)
+            {
+                if (row.Revision != floor + 1 || row.CreatedAt >= cutoff) break;
+                floor = row.Revision;
+            }
+            await db.Set<Batch>().Where(b => b.WorkspaceId == workspace && b.Epoch == head.Epoch
+                && b.Revision <= floor).ExecuteDeleteAsync(ct);
+            db.Entry(head).Property(h => h.MinRevision).CurrentValue = floor;
+        }
+        return new(workspace, member, device, head.Epoch, head.Revision, floor);
+    }
+
+    // Both supported commands have flat string fields. Sort keys, preserve values and include base version.
+    private static string Digest(Command command)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            command.OperationId, command.Type, command.EntityId, command.BaseVersion,
+            Payload = command.Payload.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => new { p.Name, p.Value })
+        });
+        return Convert.ToHexString(SHA256.HashData(bytes));
+    }
+
+    public async Task<Outcome?> Lookup(Scope scope, Guid operation, Command? retry, CancellationToken ct)
+    {
+        var row = await db.Set<Receipt>().SingleOrDefaultAsync(r =>
+            r.WorkspaceId == scope.WorkspaceId && r.OperationId == operation, ct);
+        if (row == null) return null;
+        if (row.MemberId != scope.MemberId) throw ApiFault.Forbidden;
+        if (retry != null && row.Digest != Digest(retry)) return new(operation, "rejected", "operation.reused");
+        return JsonSerializer.Deserialize<Outcome>(row.Result, Wire.Options)!;
+    }
+
+    public Outcome Append(Scope scope, Command command, Effect effect)
+    {
+        var now = clock.GetUtcNow();
+        var receiptId = Guid.CreateVersion7();
+        var workspace = scope.WorkspaceId;
+        var operation = command.OperationId;
+        Outcome outcome;
+        if (effect.Error != null)
+        {
+            outcome = effect.Conflict is { } target
+                ? new(operation, "conflict", effect.Error, Current: [target])
+                : new(operation, "rejected", effect.Error);
+        }
+        else
+        {
+            var revision = checked(scope.Revision + 1);
+            db.Entry(head).Property(h => h.Revision).CurrentValue = revision;
+            var batch = new Batch(workspace, Guid.CreateVersion7(), receiptId, scope.Epoch, revision,
+                effect.Changes.Length, now);
+            db.Add(batch);
+            for (var i = 0; i < effect.Changes.Length; i++)
+            {
+                var change = effect.Changes[i];
+                db.Add(new Payload(workspace, Guid.CreateVersion7(), batch.Id, i, change.Kind, change.Id,
+                    long.Parse(change.Version), change.Value.GetRawText()));
+            }
+            outcome = new(operation, "accepted", EntityId: command.EntityId,
+                EntityVersion: effect.Changes[0].Version, Epoch: scope.Epoch, Revision: revision.ToString(),
+                ResultIds: effect.Changes.Select(c => c.Id).ToArray());
+        }
+        db.Add(new Receipt(workspace, receiptId, operation, scope.MemberId, Digest(command),
+            JsonSerializer.Serialize(outcome, Wire.Options), now));
+        return outcome;
+    }
+
+    private sealed record Bookmark(Guid Workspace, Guid Member, Guid Device, Guid Epoch, long Revision,
+        Guid? Ticket, int Offset);
+
+    private readonly IDataProtector protector = protection.CreateProtector("Hamrah.Sync.Cursor.v1");
+
+    private string Protect(Scope scope, long revision, Guid? ticket = null, int offset = 0) =>
+        protector.Protect(JsonSerializer.Serialize(new Bookmark(scope.WorkspaceId, scope.MemberId, scope.DeviceId,
+            scope.Epoch, revision, ticket, offset)));
+
+    private static ApiFault Reset => new(409, "sync.snapshot_required");
+
+    private Bookmark Read(Scope scope, string token, bool page = false)
+    {
+        if (token is not { Length: > 0 and <= 1024 }) throw ApiFault.Invalid;
+        Bookmark cursor;
+        try { cursor = JsonSerializer.Deserialize<Bookmark>(protector.Unprotect(token)) ?? throw Reset; }
+        catch (Exception e) when (e is CryptographicException or JsonException or FormatException) { throw Reset; }
+        if (cursor.Workspace != scope.WorkspaceId || cursor.Member != scope.MemberId || cursor.Device != scope.DeviceId)
+            throw ApiFault.Forbidden;
+        if (cursor.Epoch != scope.Epoch || cursor.Revision < scope.Floor || cursor.Revision > scope.Revision ||
+            page != cursor.Ticket.HasValue) throw Reset;
+        return cursor;
+    }
+
+    public async Task Acknowledge(Scope scope, string cursor, CancellationToken ct)
+    {
+        var observed = Read(scope, cursor);
+        var row = await db.Set<Cursor>().SingleOrDefaultAsync(c => c.WorkspaceId == scope.WorkspaceId &&
+            c.MemberId == scope.MemberId && c.DeviceId == scope.DeviceId && c.Epoch == scope.Epoch, ct);
+        if (row == null)
+        {
+            row = new(scope.WorkspaceId, Guid.CreateVersion7(), scope.MemberId, scope.DeviceId, scope.Epoch);
+            db.Add(row);
+        }
+        if (observed.Revision < row.LastApplied) return;
+        row.LastApplied = observed.Revision;
+        row.AcknowledgedAt = clock.GetUtcNow();
+    }
+}

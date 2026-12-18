@@ -1,6 +1,7 @@
 using Hamrah.Access;
 using Hamrah.Contracts;
 using Hamrah.Persistence;
+using Hamrah.Planning;
 using Hamrah.Sync;
 using Hamrah.Workflows;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,8 @@ public sealed partial class DatabaseTests : IAsyncLifetime
         services.AddAccess();
         services.AddSingleton<IVerificationMail>(mail);
         services.AddSync();
+        services.AddPlanning();
+        services.AddScoped<Hamrah.Workflows.Replication>();
         services.AddScoped<CreateWorkspace>();
         root = services.BuildServiceProvider(validateScopes: true);
     }
@@ -39,7 +42,7 @@ public sealed partial class DatabaseTests : IAsyncLifetime
     {
         await using var scope = root.CreateAsyncScope();
         var modules = scope.ServiceProvider.GetServices<IParticipant>().OrderBy(x => x.Order).ToArray();
-        Assert.Equal(2, modules.Length);
+        Assert.Equal(3, modules.Length);
         foreach (var part in modules)
         {
             var database = part.Context.Database;
@@ -131,11 +134,17 @@ public sealed partial class DatabaseTests : IAsyncLifetime
             sp.GetRequiredService<ICommandTransaction>().Execute(async ct =>
             {
                 var parts = sp.GetServices<IParticipant>().Select(x => x.Context.Database).ToArray();
-                Assert.Same(parts[0].GetDbConnection(), parts[1].GetDbConnection());
-                Assert.Same(parts[0].CurrentTransaction!.GetDbTransaction(), parts[1].CurrentTransaction!.GetDbTransaction());
+                Assert.All(parts, p => Assert.Same(parts[0].GetDbConnection(), p.GetDbConnection()));
+                Assert.All(parts, p => Assert.Same(parts[0].CurrentTransaction!.GetDbTransaction(), p.CurrentTransaction!.GetDbTransaction()));
                 await sp.GetRequiredService<IAccessCommands>().AddPersonalSpace(data, ct);
                 var sync = sp.GetRequiredService<ISyncCommands>();
+                // Flush and detach to provoke a real database collision even with the EF alternate key.
                 sync.Start(data, Guid.CreateVersion7());
+                foreach (var part in sp.GetServices<IParticipant>().OrderBy(x => x.Order))
+                {
+                    await part.Context.SaveChangesAsync(ct);
+                    part.Context.ChangeTracker.Clear();
+                }
                 sync.Start(data, Guid.CreateVersion7());
             }, default));
         Assert.Equal(0L, await Sql("SELECT count(*) FROM access.workspace WHERE id=$1", data.Id));

@@ -5,6 +5,7 @@ using Hamrah.Access;
 using Hamrah.Contracts;
 using Hamrah.Host;
 using Hamrah.Persistence;
+using Hamrah.Planning;
 using Hamrah.Sync;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -24,6 +25,8 @@ public sealed partial class DatabaseTests
         builder.Services.AddDatabase(dsn);
         builder.Services.AddAccess();
         builder.Services.AddSync();
+        builder.Services.AddPlanning();
+        builder.Services.AddScoped<Hamrah.Workflows.Replication>();
         builder.AddApi();
         builder.Services.AddSingleton<IVerificationMail>(mail);
         var app = builder.Build();

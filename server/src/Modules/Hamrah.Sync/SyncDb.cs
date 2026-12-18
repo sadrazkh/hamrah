@@ -10,11 +10,27 @@ public static class Registration
     public static void AddSync(this IServiceCollection services)
     {
         services.Register<SyncDb>("sync");
+        services.AddDataProtection();
+        services.AddScoped<IStream, ChangeStream>();
         services.AddScoped<ISyncCommands, SyncCommands>();
     }
 }
 
 internal sealed record Head(Guid WorkspaceId, Guid Id, Guid Epoch, long Revision, long MinRevision, DateTimeOffset CreatedAt);
+
+internal sealed record Receipt(Guid WorkspaceId, Guid Id, Guid OperationId, Guid MemberId, string Digest,
+    string Result, DateTimeOffset CreatedAt);
+internal sealed record Batch(Guid WorkspaceId, Guid Id, Guid ReceiptId, Guid Epoch, long Revision,
+    int ChangeCount, DateTimeOffset CreatedAt);
+internal sealed record Payload(Guid WorkspaceId, Guid Id, Guid BatchId, int Position,
+    string TargetKind, Guid TargetId, long TargetVersion, string Value);
+internal sealed record Ticket(Guid WorkspaceId, Guid Id, Guid MemberId, Guid Epoch, long Revision,
+    string Records, DateTimeOffset ExpiresAt);
+internal sealed record Cursor(Guid WorkspaceId, Guid Id, Guid MemberId, Guid DeviceId, Guid Epoch)
+{
+    public long LastApplied { get; set; }
+    public DateTimeOffset AcknowledgedAt { get; set; }
+}
 
 internal sealed class SyncDb(DbContextOptions<SyncDb> options) : DbContext(options), IParticipant
 {
@@ -28,6 +44,35 @@ internal sealed class SyncDb(DbContextOptions<SyncDb> options) : DbContext(optio
             "min_revision >= 0 AND revision >= min_revision"));
         head.HasKey(h => new { h.WorkspaceId, h.Id });
         head.HasIndex(h => h.WorkspaceId).IsUnique();
+        var receipt = builder.Entity<Receipt>();
+        receipt.ToTable("receipt", "sync");
+        receipt.HasKey(r => new { r.WorkspaceId, r.Id });
+        receipt.HasIndex(r => new { r.WorkspaceId, r.OperationId }).IsUnique();
+        receipt.Property(r => r.Result).HasColumnType("jsonb");
+        receipt.HasOne<Head>().WithMany().HasForeignKey(r => r.WorkspaceId).HasPrincipalKey(h => h.WorkspaceId)
+            .OnDelete(DeleteBehavior.Restrict);
+        var batch = builder.Entity<Batch>();
+        batch.ToTable("change_batch", "sync", t => t.HasCheckConstraint("positive_revision",
+            "revision > 0 AND change_count > 0"));
+        batch.HasKey(b => new { b.WorkspaceId, b.Id });
+        batch.HasIndex(b => new { b.WorkspaceId, b.Epoch, b.Revision }).IsUnique();
+        batch.HasOne<Receipt>().WithOne().HasForeignKey<Batch>(b => new { b.WorkspaceId, b.ReceiptId })
+            .OnDelete(DeleteBehavior.Restrict);
+        var payload = builder.Entity<Payload>();
+        payload.ToTable("change_payload", "sync");
+        payload.HasKey(p => new { p.WorkspaceId, p.Id });
+        payload.HasIndex(p => new { p.WorkspaceId, p.BatchId, p.Position }).IsUnique();
+        payload.Property(p => p.Value).HasColumnType("jsonb");
+        payload.HasOne<Batch>().WithMany().HasForeignKey(p => new { p.WorkspaceId, p.BatchId });
+        var ticket = builder.Entity<Ticket>();
+        ticket.ToTable("snapshot_ticket", "sync");
+        ticket.HasKey(t => new { t.WorkspaceId, t.Id });
+        ticket.HasIndex(t => t.ExpiresAt);
+        ticket.Property(t => t.Records).HasColumnType("jsonb");
+        var cursor = builder.Entity<Cursor>();
+        cursor.ToTable("device_cursor", "sync");
+        cursor.HasKey(c => new { c.WorkspaceId, c.Id });
+        cursor.HasIndex(c => new { c.WorkspaceId, c.MemberId, c.DeviceId, c.Epoch }).IsUnique();
         builder.UseColumnNames();
     }
 }

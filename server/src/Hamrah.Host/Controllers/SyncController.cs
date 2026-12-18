@@ -1,0 +1,56 @@
+using System.Text.Json;
+using Hamrah.Contracts;
+using Hamrah.Workflows;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hamrah.Host.Controllers;
+
+[ApiController, Route("v1/sync")]
+public sealed class SyncController(Replication replication, IServiceScopeFactory scopes, IAccounts accounts)
+    : ControllerBase
+{
+    [HttpGet("/v1/capabilities")]
+    public async Task<object> Capabilities(CancellationToken ct)
+    {
+        await accounts.Check(await HttpContext.Credentials(), ct);
+        return new { supportedSchemas = new[] { 1 }, maxCommands = 25, maxBodyBytes = 262144,
+            supportedCommands = new[] { "CreateTask", "SetOccurrenceState" }, voiceEnabled = false, liveEnabled = false };
+    }
+
+    [HttpPost("push")]
+    public async Task<IActionResult> Push(Push input, CancellationToken ct)
+    {
+        var credential = await HttpContext.Credentials();
+        if (input.SchemaVersion != 1 || input.Epoch == default || input.Commands is not { Length: >= 1 and <= 25 }
+            || input.Commands.Any(c => c == null || c.OperationId.Version is not (4 or 7)
+                || c.Payload.ValueKind != JsonValueKind.Object || string.IsNullOrEmpty(c.Type))) throw ApiFault.Invalid;
+        var results = new List<Outcome>();
+        foreach (var command in input.Commands)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var handler = scope.ServiceProvider.GetRequiredService<Replication>();
+            results.Add(await handler.Push(credential, input.WorkspaceId, input.Epoch, command, ct));
+        }
+        return new JsonResult(new { results }, Wire.Options);
+    }
+
+    [HttpGet("receipts/{operationId}")]
+    public async Task<IActionResult> Receipt(Guid workspaceId, Guid operationId, CancellationToken ct) =>
+        new JsonResult(await replication.Receipt(await HttpContext.Credentials(), workspaceId, operationId, ct),
+            Wire.Options);
+
+    [HttpGet("snapshot")]
+    public async Task<object> Snapshot(Guid workspaceId, string? pageToken, CancellationToken ct) =>
+        await replication.Snapshot(await HttpContext.Credentials(), workspaceId, pageToken, ct);
+
+    [HttpGet("changes")]
+    public async Task<object> Changes(Guid workspaceId, string cursor, CancellationToken ct, int limit = 50) =>
+        await replication.Changes(await HttpContext.Credentials(), workspaceId, cursor, limit, ct);
+
+    [HttpPost("ack")]
+    public async Task<IActionResult> Ack(Ack input, CancellationToken ct)
+    {
+        await replication.Ack(await HttpContext.Credentials(), input, ct);
+        return NoContent();
+    }
+}

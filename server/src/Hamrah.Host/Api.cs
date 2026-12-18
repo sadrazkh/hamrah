@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Hamrah.Contracts;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hamrah.Host;
@@ -33,6 +34,8 @@ public static class Api
     public static void AddApi(this WebApplicationBuilder builder)
     {
         var services = builder.Services;
+        if (builder.Configuration["KeyRingPath"] is { Length: > 0 } path)
+            services.AddDataProtection().SetApplicationName("Hamrah").PersistKeysToFileSystem(new DirectoryInfo(path));
         services.Configure<SessionLimits>(builder.Configuration.GetSection("Sessions"));
         services.AddSingleton<IVerificationMail, VerificationMail>();
         services.AddAntiforgery(o =>

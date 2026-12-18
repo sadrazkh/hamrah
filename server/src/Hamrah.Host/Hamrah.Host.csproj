@@ -3,6 +3,7 @@
     <ProjectReference Include="../Hamrah.Contracts/Hamrah.Contracts.csproj" />
     <ProjectReference Include="../Hamrah.Persistence/Hamrah.Persistence.csproj" />
     <ProjectReference Include="../Modules/Hamrah.Access/Hamrah.Access.csproj" />
+    <ProjectReference Include="../Modules/Hamrah.Planning/Hamrah.Planning.csproj" />
     <ProjectReference Include="../Modules/Hamrah.Sync/Hamrah.Sync.csproj" />
     <ProjectReference Include="../Hamrah.Workflows/Hamrah.Workflows.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
