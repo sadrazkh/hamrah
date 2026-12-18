@@ -1,5 +1,5 @@
 {
-  "edition": "0.10",
+  "edition": "0.12",
   "status": "design-only",
   "audience": "first-party",
   "previousVersionOverlapMonths": 6,
@@ -269,6 +269,18 @@
         "recheck-before-commit"
       ],
       "cookieAntiforgery": true
+    },
+    "listTaskTrash": {
+      "method": "GET",
+      "path": "/v1/sync/trash",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "trash-owner"
+      ],
+      "cookieAntiforgery": false
     }
   },
   "graph": {

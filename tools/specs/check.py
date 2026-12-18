@@ -48,7 +48,7 @@ def check_text():
             if path.name in {"34-first-flow.md", "40-local.md"}:
                 line = re.sub(r"«[^»]+»", "", line)
             require(not PERSIAN.search(line), f"{name}:{i} localized text outside an example")
-    for kind, last in [("D", 65), ("AC", 148)]:
+    for kind, last in [("D", 67), ("AC", 148)]:
         for index in range(1, last + 1):
             require(ids[kind, index] == 1, f"Missing or duplicate {kind}-{index:03}")
     require(all(v == 1 for v in ids.values()), "Duplicate spec ID")

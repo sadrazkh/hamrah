@@ -16,7 +16,7 @@ partial class SyncDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218212040_BindWarningReview";
+    public override string LastMigrationId => "20261218213449_Tombstones";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -156,6 +156,13 @@ partial class SyncDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text")
+                    .HasDefaultValue("upsert")
+                    .HasColumnName("action");
+
                 b.Property<Guid>("BatchId")
                     .HasColumnType("uuid")
                     .HasColumnName("batch_id");
@@ -178,7 +185,6 @@ partial class SyncDbModelSnapshot : ModelSnapshot
                     .HasColumnName("target_version");
 
                 b.Property<string>("Value")
-                    .IsRequired()
                     .HasColumnType("jsonb")
                     .HasColumnName("value");
 
@@ -187,7 +193,12 @@ partial class SyncDbModelSnapshot : ModelSnapshot
                 b.HasIndex("WorkspaceId", "BatchId", "Position")
                     .IsUnique();
 
-                b.ToTable("change_payload", "sync");
+                b.HasIndex("WorkspaceId", "TargetKind", "TargetId");
+
+                b.ToTable("change_payload", "sync", t =>
+                    {
+                        t.HasCheckConstraint("change_value", "(action='upsert' AND value IS NOT NULL) OR (action='delete' AND value IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("Hamrah.Sync.Receipt", b =>

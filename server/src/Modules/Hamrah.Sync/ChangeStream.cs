@@ -86,6 +86,21 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
             r.MemberId == scope.MemberId && r.ReviewDigest == digest, ct);
     }
 
+    public async Task Redact(Scope scope, Change[] changes, CancellationToken ct)
+    {
+        // Keep batch boundaries and unrelated effects. A stale snapshot must never revive erased content.
+        foreach (var group in changes.Where(c => c.Action == "delete").GroupBy(c => c.Kind))
+        {
+            var ids = group.Select(c => c.Id).ToArray();
+            var kind = group.Key;
+            await db.Set<Payload>().Where(p => p.WorkspaceId == scope.WorkspaceId && p.TargetKind == kind
+                    && ids.Contains(p.TargetId) && p.Action == "upsert")
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.Action, "delete")
+                    .SetProperty(p => p.Value, (string?)null), ct);
+        }
+        await db.Set<Ticket>().Where(t => t.WorkspaceId == scope.WorkspaceId).ExecuteDeleteAsync(ct);
+    }
+
     public Outcome Append(Scope scope, Command command, Effect effect)
     {
         var now = clock.GetUtcNow();
@@ -112,7 +127,7 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
             {
                 var change = effect.Changes[i];
                 db.Add(new Payload(workspace, Guid.CreateVersion7(), batch.Id, i, change.Kind, change.Id,
-                    long.Parse(change.Version), change.Value.GetRawText()));
+                    long.Parse(change.Version), change.Value?.GetRawText()) { Action = change.Action });
             }
             outcome = new(operation, "accepted", EntityId: command.EntityId,
                 EntityVersion: effect.EntityVersion ?? effect.Changes[0].Version, Epoch: scope.Epoch, Revision: revision.ToString(),

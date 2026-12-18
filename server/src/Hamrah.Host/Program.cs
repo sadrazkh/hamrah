@@ -27,6 +27,7 @@ builder.Services.AddFinance();
 builder.Services.AddScoped<Hamrah.Workflows.Replication>();
 builder.Services.AddScoped<CreateWorkspace>();
 builder.AddApi();
+builder.Services.AddHostedService<TrashSweeper>();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 
 var app = builder.Build();

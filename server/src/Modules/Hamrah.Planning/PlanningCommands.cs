@@ -60,13 +60,14 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             var result = command.Type switch
             {
                 "CreateTask" or "CreateRecurringTask" => await Create(workspace, command, fields, ct),
+                "TrashTask" or "RestoreTask" or "PurgeTask" => await TrashCommand(workspace, command, fields, ct),
                 "CreateBlock" or "SetBlockLock" or "CancelBlock" => await ChangeBlock(workspace, command, fields, ct),
                 "ProposeMoves" or "ApplyProposal" => await Propose(workspace, command, fields, ct),
                 "ExtendRecurrence" => await Extend(workspace, command, fields, ct),
                 "MoveOccurrence" or "SetOccurrenceState" or "SetReminder" => await Edit(workspace, command, fields, ct),
                 _ => new Effect([], "command.unsupported")
             };
-            if (result.Error != null || command.Type is "SetReminder" or "ProposeMoves" ||
+            if (result.Error != null || command.Type is "SetReminder" or "ProposeMoves" or "PurgeTask" ||
                 command.Type == "CreateTask" && !fields.Has("dueDate")) return result;
             var calendar = await db.Set<CalendarState>().SingleOrDefaultAsync(c => c.WorkspaceId == workspace, ct);
             if (calendar == null)
@@ -101,6 +102,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             || (recurring && date == null)) throw new PlanInput();
         if (await db.Set<PlanTask>().FindAsync([workspace, cmd.EntityId], ct) is { } existing)
             return new([], "entity.exists", new("task", cmd.EntityId, existing.Version.ToString()));
+        if (await db.Set<TrashedTask>().AnyAsync(t => t.WorkspaceId == workspace && t.Id == cmd.EntityId, ct))
+            return new([], "task.retired");
         var now = clock.GetUtcNow();
         var rule = recurring ? CivilSchedule.Rule(workspace, f, date!.Value, now) : null;
         var task = new PlanTask(workspace, cmd.EntityId, title, date, time, zone, now)

@@ -8,7 +8,8 @@ public sealed record Command(Guid OperationId, Guid EntityId, string Type, strin
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BalanceWarning[]? Warnings = null);
 public sealed record BalanceWarning(Guid AccountId, string PolicyVersion, string ObservedRevision, string Code);
 public sealed record Ack(Guid WorkspaceId, Guid Epoch, string Cursor);
-public sealed record Change(string Kind, Guid Id, string Version, string Action, JsonElement Value);
+public sealed record Change(string Kind, Guid Id, string Version, string Action,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? Value);
 public sealed record Target(string Kind, Guid Id, string Version);
 public sealed record Outcome(Guid OperationId, string Status, string? Code = null, Guid? EntityId = null,
     string? EntityVersion = null, Guid? Epoch = null, string? Revision = null, Guid[]? ResultIds = null,
@@ -38,16 +39,25 @@ public interface IFinance
     Task<Effect> Apply(Scope scope, Command command, bool reviewed, CancellationToken ct);
 }
 
+public sealed record TrashItem(Guid TaskId, string Version, string Title, DateTimeOffset DeletedAt,
+    DateTimeOffset ExpiresAt);
+public sealed record TrashPage(TrashItem[] Items, Guid? NextAfter);
+public interface ITrashRetention
+{
+    Task<int> Sweep(CancellationToken ct);
+}
+
 public interface IPlanning
 {
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
     {
         "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "SetOccurrenceState",
         "MoveOccurrence", "SetReminder", "CreateBlock", "SetBlockLock", "CancelBlock",
-        "ProposeMoves", "ApplyProposal"
+        "ProposeMoves", "ApplyProposal", "TrashTask", "RestoreTask", "PurgeTask"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct);
+    Task<TrashPage> Trash(Guid workspace, Guid? after, CancellationToken ct);
 }
 
 public interface IStream
@@ -55,6 +65,7 @@ public interface IStream
     Task<Scope> Open(Guid workspace, Guid member, Guid device, CancellationToken ct);
     Task<Outcome?> Lookup(Scope scope, Guid operation, Command? retry, CancellationToken ct);
     Task<bool> Reviewed(Scope scope, Command command, CancellationToken ct);
+    Task Redact(Scope scope, Change[] changes, CancellationToken ct);
     Outcome Append(Scope scope, Command command, Effect effect);
     Task<object> Snapshot(Scope scope, string? page, CancellationToken ct);
     Task<object> Changes(Scope scope, string cursor, int limit, CancellationToken ct);

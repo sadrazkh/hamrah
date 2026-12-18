@@ -1,6 +1,6 @@
 # Product requirements and decision register
 
-**Status** — Owner decisions through D-065. Feature coverage describes the target product. Consult the implementation report before claiming availability.
+**Status** — Owner decisions through D-067. Feature coverage describes the target product. Consult the implementation report before claiming availability.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
@@ -97,6 +97,8 @@ Decide the speech pack and budget from device evidence, supported banks, notific
 | D-063 | Keep the repository public with all rights reserved for original work. |
 | D-064 | Complete automated local acceptance before starting server implementation. Testers perform device checks later. |
 | D-065 | Publish server code and documentation here. Prepare Harbora deployment inputs for the operator. Do not deploy to the live VPS. |
+| D-066 | Default to ten minutes before a timed task. Allow an override or no reminder. Do not schedule an automatic reminder for a date-only task. |
+| D-067 | Moving a recurring task defaults to the selected occurrence only. Preserve the original series anchor and all other slots. |
 
 ## Related artifacts
 

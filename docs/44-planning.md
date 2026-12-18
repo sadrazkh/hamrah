@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Owner | Planning under [S03 replication](42-connected.md) |
-| Dependencies | D-027, D-053, [domain](11-domain.md), [storage](30-physical-design.md), [OpenAPI](20-openapi.json) |
+| Dependencies | D-027, D-053, D-066, D-067, [domain](11-domain.md), [storage](30-physical-design.md), [OpenAPI](20-openapi.json) |
 | Status | Server commands and schema-1 replication. Check capabilities before sending. |
 
 ## Civil time and reminders
@@ -36,8 +36,22 @@ Migration `CalendarProposals` adds `calendar_block`, `proposal` and `proposed_mo
 
 This flow validates user-supplied proposals. Automatic time allocation from availability and workload estimates is outside this increment. [Calendar tests](../server/tests/Hamrah.Integration.Tests/CalendarTests.cs) cover AC-060, exact review, deadline checks, swaps and concurrent replay.
 
+## Trash, restoration and erasure
+
+`TrashTask` addresses the task and its current version. Include the observed `calendarVersion`, using "0" before the first calendar change. Reject stale deletions and require explicit cancellation of active linked calendar blocks. Preserve independently titled cancelled blocks and detach their occurrence references. No payment, unrelated occurrence or other workspace is affected.
+
+- Planning migration `TaskTrash` adds owner-scoped recoverable bundles. In one transaction archive the task, rule, slots and reminders and remove the active rows. The JSONB bundle is readable by the service under the existing cloud controls. It is the only recoverable source in the active planning store.
+- Sync migration `Tombstones` allows content-free deletion markers. Replace earlier upserts of the same workspace, kind and ID with such markers. Discard pinned images for this workspace. Preserve original operation receipts, positions, versions, unrelated effects and financial lines. A lost-response retry returns only its original receipt and cannot revive the task. Rebuild invalidated snapshots without losing offline work.
+- `GET /v1/sync/trash?workspaceId=…` requires a valid owner session. Read up to 50 titles with deletion version, deletion time and expiry. Supply `nextAfter` as `after` until null. The list is a live read. Recheck the version before any mutation.
+- `RestoreTask` uses the deleted task version with an empty payload. Restore the same IDs with versions greater than both the original and the deletion marker. Past reminders stay cancelled. The original slot and completion history survive.
+- `PurgeTask` uses the same proof and empty payload to erase the bundle early. Both reads and restore exclude bundles at exactly 30 days. The host clears expired content on startup and hourly. While offline the physical sweep waits for the host to return. Retain a content-free retired ID, deletion time and version for replay protection. Encrypted backups age out on their independent retention schedule. This flow cannot erase a copy held on an offline device.
+
+[Trash tests](../server/tests/Hamrah.Integration.Tests/TrashTests.cs) cover expiry, early purge, linked blocks, ticket invalidation, versioned restore and AC-130 using one synthetic mixed batch with matching task and entry UUIDs. The mixed batch exercises the common transaction directly. Public grouped assistant confirmation belongs to S06.
+
 ## Evidence and rollout
 
 [PostgreSQL tests](../server/tests/Hamrah.Integration.Tests/PlanningTests.cs) cover AC-059, duplicates, date-only slots, invalid time changes, extension, completion, move scope, schedule identity and reminder versions. The assistant-dependent portions of AC-137 and AC-142 remain with S06. [Wire fixtures](../tools/conformance/test_planning.py) cover valid and invalid commands.
 
-Run the existing release migration command. Planning migrations `CivilSchedules` and `OccurrencePreferences` add scoped rules, calendar, reminders and nullable overrides. Keep old task IDs and receipts. As with other additions to schema 1, stop before a batch containing unknown kinds and preserve local queues. For rollback, stop connected writes, preserve migrations and data and avoid older snapshot readers for workspaces with new records.
+Run the existing release migration command. Planning migrations `CivilSchedules` and `OccurrencePreferences` add scoped rules, calendar, reminders and nullable overrides. Keep old task IDs and receipts. As with other additions to schema 1, stop before a batch containing unknown kinds and preserve local queues. Grant the web role read and write access to new Planning tables and update access on Sync payloads. For rollback, stop connected writes, preserve migrations and data and avoid older snapshot readers for workspaces with new records. Never downgrade the stream while deletion markers exist. Review the separate [ledger grant rules](43-finance.md).
+
+The connected slice does not yet include projects, habits, notes, focus tracking, client notification delivery or automated scheduling. Public clients are still offline guest builds.

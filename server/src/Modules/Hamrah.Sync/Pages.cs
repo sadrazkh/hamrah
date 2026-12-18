@@ -34,7 +34,7 @@ internal sealed partial class ChangeStream
             {
                 revision = revision.ToString(), row.OperationId,
                 changes = items.Select(p => new Change(p.TargetKind, p.TargetId, p.TargetVersion.ToString(),
-                    "upsert", JsonSerializer.Deserialize<JsonElement>(p.Value))).ToArray()
+                    p.Action, p.Action == "delete" ? null : JsonSerializer.Deserialize<JsonElement>(p.Value!))).ToArray()
             });
         }
         return new { scope.WorkspaceId, scope.Epoch, schemaVersion = 1, batches,

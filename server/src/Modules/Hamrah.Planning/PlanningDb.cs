@@ -11,6 +11,7 @@ public static class Registration
     {
         services.Register<PlanningDb>("planning");
         services.AddScoped<IPlanning, PlanningCommands>();
+        services.AddScoped<ITrashRetention, TrashRetention>();
     }
 }
 
@@ -59,6 +60,13 @@ internal sealed record Reminder(Guid WorkspaceId, Guid Id, Guid OccurrenceId, Da
     public long Version { get; set; } = 1;
 }
 
+internal sealed record TrashedTask(Guid WorkspaceId, Guid Id)
+{
+    public DateTimeOffset DeletedAt { get; set; }
+    public long Version { get; set; }
+    public string? Bundle { get; set; }
+}
+
 internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbContext(options), IParticipant
 {
     public DbContext Context => this;
@@ -104,6 +112,12 @@ internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbConte
             .OnDelete(DeleteBehavior.Restrict);
         reminder.HasIndex(x => new { x.WorkspaceId, x.TriggerAt }).HasFilter("state='scheduled'");
         reminder.Property(x => x.Version).IsConcurrencyToken();
+        var trash = builder.Entity<TrashedTask>();
+        trash.ToTable("task_trash", t => t.HasCheckConstraint("trash_version", "version > 0"));
+        trash.HasKey(t => new { t.WorkspaceId, t.Id });
+        trash.Property(t => t.Bundle).HasColumnType("jsonb");
+        trash.Property(t => t.Version).IsConcurrencyToken();
+        trash.HasIndex(t => t.DeletedAt).HasFilter("bundle IS NOT NULL");
         CalendarModels.Map(builder);
         builder.UseColumnNames();
     }

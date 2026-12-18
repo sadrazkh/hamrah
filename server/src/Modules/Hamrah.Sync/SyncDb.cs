@@ -26,7 +26,10 @@ internal sealed record Receipt(Guid WorkspaceId, Guid Id, Guid OperationId, Guid
 internal sealed record Batch(Guid WorkspaceId, Guid Id, Guid ReceiptId, Guid Epoch, long Revision,
     int ChangeCount, DateTimeOffset CreatedAt);
 internal sealed record Payload(Guid WorkspaceId, Guid Id, Guid BatchId, int Position,
-    string TargetKind, Guid TargetId, long TargetVersion, string Value);
+    string TargetKind, Guid TargetId, long TargetVersion, string? Value)
+{
+    public string Action { get; init; } = "upsert";
+}
 internal sealed record Ticket(Guid WorkspaceId, Guid Id, Guid MemberId, Guid Epoch, long Revision,
     string Records, DateTimeOffset ExpiresAt);
 internal sealed record Cursor(Guid WorkspaceId, Guid Id, Guid MemberId, Guid DeviceId, Guid Epoch)
@@ -63,7 +66,10 @@ internal sealed class SyncDb(DbContextOptions<SyncDb> options) : DbContext(optio
         batch.HasOne<Receipt>().WithOne().HasForeignKey<Batch>(b => new { b.WorkspaceId, b.ReceiptId })
             .OnDelete(DeleteBehavior.Restrict);
         var payload = builder.Entity<Payload>();
-        payload.ToTable("change_payload", "sync");
+        payload.ToTable("change_payload", "sync", t => t.HasCheckConstraint("change_value",
+            "(action='upsert' AND value IS NOT NULL) OR (action='delete' AND value IS NULL)"));
+        payload.Property(p => p.Action).HasDefaultValue("upsert");
+        payload.HasIndex(p => new { p.WorkspaceId, p.TargetKind, p.TargetId });
         payload.HasKey(p => new { p.WorkspaceId, p.Id });
         payload.HasIndex(p => new { p.WorkspaceId, p.BatchId, p.Position }).IsUnique();
         payload.Property(p => p.Value).HasColumnType("jsonb");

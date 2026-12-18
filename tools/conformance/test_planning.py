@@ -6,6 +6,20 @@ from test_ledger import command, uid
 
 
 class PlanningContracts(unittest.TestCase):
+    def test_trash_contract(self):
+        check = validator("Command")
+        check.validate(command("TrashTask", dict(calendarVersion="0"), "1"))
+        self.assertFalse(check.is_valid(command("TrashTask", {}, "1")))
+        for kind in ("RestoreTask", "PurgeTask"):
+            check.validate(command(kind, {}, "2"))
+            self.assertFalse(check.is_valid(command(kind, dict(force=True), "2")))
+        validator("TrashPage").validate(dict(items=[dict(taskId=uid(2), title="Call", version="2",
+                                                         deletedAt="2026-01-01T10:00:00Z",
+                                                         expiresAt="2026-01-31T10:00:00Z")], nextAfter=None))
+        delete = dict(kind="task", id=uid(2), version="2", action="delete")
+        validator("Change").validate(delete)
+        self.assertFalse(validator("Change").is_valid(dict(delete, value=None)))
+
     def test_schedule_review_targets(self):
         check = validator("Command")
         interval = dict(startAt="2026-12-17T10:00:00Z", endAt="2026-12-17T11:00:00Z")

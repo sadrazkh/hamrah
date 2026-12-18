@@ -17,6 +17,7 @@ Android uses an application session. Same-origin web uses a protected cookie and
 | `GET /capabilities` | Negotiate versions, allowed features and registered operations for the active account. |
 | `POST /sync/push` | A closed envelope with schema version, workspace, epoch and 1–25 independent commands. Each returns one result. |
 | `GET /sync/changes` | Fetch complete ordered batches after the cursor, at most 100 per page. Reject obsolete epochs and cursors below the floor. |
+| `GET /sync/trash` | Read recoverable task titles, versions and expiry for an active owner. See [retention](44-planning.md). |
 | `GET /sync/snapshot` | Start or continue one authorized stable image at a fixed watermark. Stage pages separately, never combine different tickets. |
 | `POST /sync/ack` | Acknowledge only a cursor durably applied by that authorized installation. |
 | `GET /sync/receipts/{operationId}` | Resolve uncertain outcomes in the same workspace. Absence after recovery cannot justify unconditional replay. |

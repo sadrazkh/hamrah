@@ -39,6 +39,10 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
         new JsonResult(await replication.Receipt(await HttpContext.Credentials(), workspaceId, operationId, ct),
             Wire.Options);
 
+    [HttpGet("trash")]
+    public async Task<TrashPage> Trash(Guid workspaceId, Guid? after, CancellationToken ct) =>
+        await replication.Trash(await HttpContext.Credentials(), workspaceId, after, ct);
+
     [HttpGet("snapshot")]
     public async Task<object> Snapshot(Guid workspaceId, string? pageToken, CancellationToken ct) =>
         await replication.Snapshot(await HttpContext.Credentials(), workspaceId, pageToken, ct);

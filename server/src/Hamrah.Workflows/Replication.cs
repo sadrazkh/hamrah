@@ -30,8 +30,12 @@ public sealed class Replication(ICommandTransaction transaction, IAccounts accou
                 ? await finance.Apply(scope, command, reviewed, ct)
                 : command.Warnings != null ? new Effect([], "command.invalid")
                 : await planning.Apply(workspace, command, ct);
+            if (effect.Changes.Any(c => c.Action == "delete")) await stream.Redact(scope, effect.Changes, ct);
             return stream.Append(scope, command, effect);
         }, ct);
+
+    public Task<TrashPage> Trash(Credential credential, Guid workspace, Guid? after, CancellationToken ct)
+        => Execute(credential, workspace, _ => planning.Trash(workspace, after, ct), ct);
 
     public Task<Outcome> Receipt(Credential credential, Guid workspace, Guid operation, CancellationToken ct)
         => Execute(credential, workspace, async scope =>

@@ -1940,6 +1940,94 @@
           }
         }
       }
+    },
+    "/v1/sync/trash": {
+      "get": {
+        "operationId": "listTaskTrash",
+        "summary": "List recoverable tasks for the authenticated workspace owner",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "after",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fifty recoverable tasks at most. Use nextAfter as after until null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "trash-owner"
+        ]
+      }
     }
   },
   "components": {
@@ -2863,6 +2951,15 @@
           },
           {
             "$ref": "#/components/schemas/ProposeMoves"
+          },
+          {
+            "$ref": "#/components/schemas/TrashTask"
+          },
+          {
+            "$ref": "#/components/schemas/RestoreTask"
+          },
+          {
+            "$ref": "#/components/schemas/PurgeTask"
           }
         ],
         "discriminator": {
@@ -2891,7 +2988,10 @@
             "CreateBlock": "#/components/schemas/CreateBlock",
             "SetBlockLock": "#/components/schemas/SetBlockLock",
             "CancelBlock": "#/components/schemas/CancelBlock",
-            "ProposeMoves": "#/components/schemas/ProposeMoves"
+            "ProposeMoves": "#/components/schemas/ProposeMoves",
+            "TrashTask": "#/components/schemas/TrashTask",
+            "RestoreTask": "#/components/schemas/RestoreTask",
+            "PurgeTask": "#/components/schemas/PurgeTask"
           }
         }
       },
@@ -6132,6 +6232,171 @@
           "expectedVersion",
           "proposedStart",
           "proposedEnd"
+        ]
+      },
+      "TrashTask": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TrashTask"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "calendarVersion": {
+                "$ref": "#/components/schemas/Counter"
+              }
+            },
+            "required": [
+              "calendarVersion"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "RestoreTask": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RestoreTask"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {}
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "PurgeTask": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PurgeTask"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {}
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "TrashItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "taskId",
+          "version",
+          "title",
+          "deletedAt",
+          "expiresAt"
+        ]
+      },
+      "TrashPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/TrashItem"
+            }
+          },
+          "nextAfter": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfter"
         ]
       }
     },

@@ -16,7 +16,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218213149_CalendarProposals";
+    public override string LastMigrationId => "20261218213439_TaskTrash";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -427,6 +427,40 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                 b.ToTable("reminder", "planning", t =>
                     {
                         t.HasCheckConstraint("valid_reminder", "version > 0 AND minutes_before BETWEEN 0 AND 10080 AND state IN ('scheduled','cancelled')");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.TrashedTask", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Bundle")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("bundle");
+
+                b.Property<DateTimeOffset>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("DeletedAt")
+                    .HasFilter("bundle IS NOT NULL");
+
+                b.ToTable("task_trash", "planning", t =>
+                    {
+                        t.HasCheckConstraint("trash_version", "version > 0");
                     });
             });
 
