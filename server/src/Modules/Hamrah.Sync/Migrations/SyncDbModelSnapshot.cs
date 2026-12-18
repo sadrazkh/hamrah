@@ -16,7 +16,7 @@ partial class SyncDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218205010_ReplicationLog";
+    public override string LastMigrationId => "20261218212040_BindWarningReview";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -222,10 +222,17 @@ partial class SyncDbModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("result");
 
+                b.Property<string>("ReviewDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("review_digest");
+
                 b.HasKey("WorkspaceId", "Id");
 
                 b.HasIndex("WorkspaceId", "OperationId")
                     .IsUnique();
+
+                b.HasIndex("WorkspaceId", "MemberId", "ReviewDigest")
+                    .HasFilter("review_digest IS NOT NULL");
 
                 b.ToTable("receipt", "sync");
             });

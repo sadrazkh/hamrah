@@ -2,7 +2,8 @@ using Hamrah.Contracts;
 
 namespace Hamrah.Workflows;
 
-public sealed class Replication(ICommandTransaction transaction, IAccounts accounts, IStream stream, IPlanning planning)
+public sealed class Replication(ICommandTransaction transaction, IAccounts accounts, IStream stream, IPlanning planning,
+    IFinance finance)
 {
     private async Task<T> Execute<T>(Credential credential, Guid workspace, Func<Scope, Task<T>> action,
         CancellationToken ct)
@@ -23,7 +24,12 @@ public sealed class Replication(ICommandTransaction transaction, IAccounts accou
         {
             if (epoch != scope.Epoch) throw new ApiFault(409, "sync.epoch_changed");
             if (await stream.Lookup(scope, command.OperationId, command, ct) is { } original) return original;
-            var effect = await planning.Apply(workspace, command, ct);
+            var reviewed = command.Warnings is [BalanceWarning] && IFinance.Supported.Contains(command.Type)
+                && await stream.Reviewed(scope, command, ct);
+            var effect = IFinance.Supported.Contains(command.Type)
+                ? await finance.Apply(scope, command, reviewed, ct)
+                : command.Warnings != null ? new Effect([], "command.invalid")
+                : await planning.Apply(workspace, command, ct);
             return stream.Append(scope, command, effect);
         }, ct);
 

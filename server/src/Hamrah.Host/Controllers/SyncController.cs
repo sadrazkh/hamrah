@@ -14,7 +14,7 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
     {
         await accounts.Check(await HttpContext.Credentials(), ct);
         return new { supportedSchemas = new[] { 1 }, maxCommands = 25, maxBodyBytes = 262144,
-            supportedCommands = new[] { "CreateTask", "SetOccurrenceState" }, voiceEnabled = false, liveEnabled = false };
+            supportedCommands = new[] { "CreateTask", "SetOccurrenceState" }.Concat(IFinance.Supported), voiceEnabled = false, liveEnabled = false };
     }
 
     [HttpPost("push")]

@@ -52,7 +52,8 @@ internal sealed partial class ChangeStream
         if (page == null)
         {
             await db.Set<Ticket>().Where(t => t.ExpiresAt <= now).ExecuteDeleteAsync(ct);
-            image = await planning.Snapshot(scope.WorkspaceId, ct);
+            image = [.. await planning.Snapshot(scope.WorkspaceId, ct),
+                .. await finance.Snapshot(scope.WorkspaceId, ct)];
             if (image.Length > size)
                 db.Add(new Ticket(scope.WorkspaceId, id, scope.MemberId, scope.Epoch, revision,
                     JsonSerializer.Serialize(image, Wire.Options), now.AddMinutes(15)));

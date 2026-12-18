@@ -1,3 +1,4 @@
+using Hamrah.Contracts;
 using Hamrah.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +10,7 @@ public static class Registration
     public static void AddFinance(this IServiceCollection services)
     {
         services.Register<FinanceDb>("finance");
+        services.AddScoped<IFinance, Ledger>();
     }
 }
 

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Hamrah.Sync;
 
 internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataProtectionProvider protection,
-    IPlanning planning) : IStream
+    IPlanning planning, IFinance finance) : IStream
 {
     private Head head = null!;
 
@@ -39,7 +39,7 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         return new(workspace, member, device, head.Epoch, head.Revision, floor);
     }
 
-    // Both supported commands have flat string fields. Sort keys, preserve values and include base version.
+    // Preserve v1 digests without warnings. Bind approvals separately when supplied.
     private static string Digest(Command command)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new
@@ -48,7 +48,11 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
             Payload = command.Payload.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => new { p.Name, p.Value })
         });
-        return Convert.ToHexString(SHA256.HashData(bytes));
+        if (command.Warnings == null) return Convert.ToHexString(SHA256.HashData(bytes));
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(bytes);
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(command.Warnings));
+        return Convert.ToHexString(hash.GetHashAndReset());
     }
 
     public async Task<Outcome?> Lookup(Scope scope, Guid operation, Command? retry, CancellationToken ct)
@@ -61,6 +65,18 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         return JsonSerializer.Deserialize<Outcome>(row.Result, Wire.Options)!;
     }
 
+    // Bind approval to the reviewed content and epoch, independent of its fresh transport ID.
+    private static string ReviewDigest(Scope scope, Command command, BalanceWarning warning) =>
+        Digest(command with { OperationId = scope.Epoch, Warnings = [warning] });
+
+    public Task<bool> Reviewed(Scope scope, Command command, CancellationToken ct)
+    {
+        if (command.Warnings is not [BalanceWarning warning]) return Task.FromResult(false);
+        var digest = ReviewDigest(scope, command, warning);
+        return db.Set<Receipt>().AnyAsync(r => r.WorkspaceId == scope.WorkspaceId &&
+            r.MemberId == scope.MemberId && r.ReviewDigest == digest, ct);
+    }
+
     public Outcome Append(Scope scope, Command command, Effect effect)
     {
         var now = clock.GetUtcNow();
@@ -68,7 +84,9 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         var workspace = scope.WorkspaceId;
         var operation = command.OperationId;
         Outcome outcome;
-        if (effect.Error != null)
+        if (effect.Warning is { } warning)
+            outcome = new(operation, "needsConfirmation", warning.Code, Warning: warning);
+        else if (effect.Error != null)
         {
             outcome = effect.Conflict is { } target
                 ? new(operation, "conflict", effect.Error, Current: [target])
@@ -88,11 +106,14 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
                     long.Parse(change.Version), change.Value.GetRawText()));
             }
             outcome = new(operation, "accepted", EntityId: command.EntityId,
-                EntityVersion: effect.Changes[0].Version, Epoch: scope.Epoch, Revision: revision.ToString(),
+                EntityVersion: effect.EntityVersion ?? effect.Changes[0].Version, Epoch: scope.Epoch, Revision: revision.ToString(),
                 ResultIds: effect.Changes.Select(c => c.Id).ToArray());
         }
         db.Add(new Receipt(workspace, receiptId, operation, scope.MemberId, Digest(command),
-            JsonSerializer.Serialize(outcome, Wire.Options), now));
+            JsonSerializer.Serialize(outcome, Wire.Options), now)
+        {
+            ReviewDigest = effect.Warning == null ? null : ReviewDigest(scope, command, effect.Warning)
+        });
         return outcome;
     }
 

@@ -1,6 +1,6 @@
 # Double-entry ledger
 
-**Status** — Accounting contract for all channels. The guest implementation currently supports expenses and corrections only.
+**Status** — Accounting contract for all channels. The guest implementation currently supports expenses and corrections only. See [server coverage](43-finance.md) for connected postings, approvals and corrections.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

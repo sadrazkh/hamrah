@@ -29,7 +29,8 @@ Use exact decimal strings for counters and positive IRR up to `92233720368547758
 
 | Commands | Requirements |
 |---|---|
-| `RecordExpense`, `Transfer`, `CorrectEntry` | Check account policy, distinct transfer accounts, effective predecessor and atomic ledger balance. |
+| `CreateAccount`, `SetBalancePolicy` | Distinguish missing opening from zero and version policy changes. See [ledger delivery](43-finance.md). |
+| `RecordExpense`, `RecordIncome`, `RecordPrincipal`, `Transfer`, `CorrectEntry`, `CancelEntry` | Check account policy, distinct transfer accounts, effective predecessor and atomic ledger balance. |
 | `CreateTask`, `SetOccurrenceState` | Preserve local date, time and zone. Target a versioned occurrence. |
 | `ConfirmSettlement`, `ApplyProposal` | Recheck remaining principal or calendar version and protected blocks. |
 | `CaptureText`, `ReviseDraftItem` | Capture once. Amend the allowed field on the named version only. |

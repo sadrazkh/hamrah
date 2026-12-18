@@ -41,7 +41,7 @@ Run the existing `migrate` step before traffic. Keep Kestrel private. Set `Trust
 
 ## S03 · Implemented server replication
 
-**Delivery boundary** — `GET /v1/capabilities` and the five v1 sync operations are live in the host. The server supports only `CreateTask` and `SetOccurrenceState`. Full planning, ledger, draft workflows, SignalR hints and client replicas have separate work items. Do not send guest operations or enable finance sync based on a successful login.
+**Delivery boundary** — `GET /v1/capabilities` and the five v1 sync operations are live in the host. The server supports `CreateTask`, `SetOccurrenceState` and [eight S04 ledger commands](43-finance.md). Full planning, draft workflows, SignalR hints and client replicas have separate work items. Do not send guest operations or enable finance sync based on a successful login.
 
 | Owner | Migration and invariants |
 |---|---|
@@ -58,4 +58,4 @@ Run the existing `migrate` step before traffic. Keep Kestrel private. Set `Trust
 
 ### Evidence and rollback
 
-[Stream tests](../server/tests/Hamrah.Integration.Tests/StreamTests.cs) exercise simultaneous retries, altered payload, rollback after the Planning flush, owner removal, version conflict, historical payloads, pinned pagination, cursor integrity, monotone acknowledgments, floor and epoch change. Do not infer AC-127 ledger coverage from this Planning rollback. Finance remains S04. Migrate Access, Planning and Sync in order. Disable v1 writes and retain additive schema, receipts and key ring if rolling back the host. Restore from verified backup only with a new epoch and pending-operation reconciliation. Security references include [OWASP recovery](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) and [refresh rotation](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2).
+[Stream tests](../server/tests/Hamrah.Integration.Tests/StreamTests.cs) exercise simultaneous retries, altered payload, rollback after the Planning flush, owner removal, version conflict, historical payloads, pinned pagination, cursor integrity, monotone acknowledgments, floor and epoch change. For AC-127 see [ledger tests](43-finance.md). Migrate Access, Planning, Finance and Sync in order. Disable v1 writes and retain additive schema, receipts and key ring if rolling back the host. Restore from verified backup only with a new epoch and pending-operation reconciliation. Security references include [OWASP recovery](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) and [refresh rotation](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2).

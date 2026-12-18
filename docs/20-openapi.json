@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.10.0",
-    "description": "Connected design contract. See implementation matrix in 42-connected.md. Authorize every operation and target."
+    "version": "0.11.0",
+    "description": "Connected design contract. See 42-connected.md and 43-finance.md for implemented commands."
   },
   "x-access": "per-operation",
   "x-live-event": {
@@ -2160,7 +2160,7 @@
               "$ref": "#/components/schemas/WarningAck"
             },
             "minItems": 1,
-            "maxItems": 10
+            "maxItems": 1
           }
         },
         "additionalProperties": false,
@@ -2232,7 +2232,15 @@
               "currency",
               "occurredAt",
               "timeZone"
-            ]
+            ],
+            "dependentRequired": {
+              "fee": [
+                "feeCategoryId"
+              ],
+              "feeCategoryId": [
+                "fee"
+              ]
+            }
           },
           "warnings": {
             "type": "array",
@@ -2240,7 +2248,7 @@
               "$ref": "#/components/schemas/WarningAck"
             },
             "minItems": 1,
-            "maxItems": 10
+            "maxItems": 1
           }
         },
         "additionalProperties": false,
@@ -2304,7 +2312,7 @@
               "$ref": "#/components/schemas/WarningAck"
             },
             "minItems": 1,
-            "maxItems": 10
+            "maxItems": 1
           }
         },
         "additionalProperties": false,
@@ -2802,6 +2810,21 @@
           },
           {
             "$ref": "#/components/schemas/DismissDraftItem"
+          },
+          {
+            "$ref": "#/components/schemas/CreateAccount"
+          },
+          {
+            "$ref": "#/components/schemas/SetBalancePolicy"
+          },
+          {
+            "$ref": "#/components/schemas/RecordIncome"
+          },
+          {
+            "$ref": "#/components/schemas/RecordPrincipal"
+          },
+          {
+            "$ref": "#/components/schemas/CancelEntry"
           }
         ],
         "discriminator": {
@@ -2817,7 +2840,12 @@
             "CaptureText": "#/components/schemas/CaptureText",
             "ReviseDraftItem": "#/components/schemas/ReviseDraftItem",
             "ConfirmDraftItems": "#/components/schemas/ConfirmDraftItems",
-            "DismissDraftItem": "#/components/schemas/DismissDraftItem"
+            "DismissDraftItem": "#/components/schemas/DismissDraftItem",
+            "CreateAccount": "#/components/schemas/CreateAccount",
+            "SetBalancePolicy": "#/components/schemas/SetBalancePolicy",
+            "RecordIncome": "#/components/schemas/RecordIncome",
+            "RecordPrincipal": "#/components/schemas/RecordPrincipal",
+            "CancelEntry": "#/components/schemas/CancelEntry"
           }
         }
       },
@@ -4890,6 +4918,414 @@
         },
         "required": [
           "deviceId"
+        ]
+      },
+      "CreateAccount": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CreateAccount"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "cash",
+                  "bank",
+                  "receivable",
+                  "payable",
+                  "income",
+                  "expense"
+                ]
+              },
+              "unknownPolicy": {
+                "type": "string",
+                "enum": [
+                  "warn",
+                  "allow",
+                  "block"
+                ]
+              },
+              "negativePolicy": {
+                "type": "string",
+                "enum": [
+                  "warn",
+                  "allow",
+                  "block"
+                ]
+              },
+              "openingAmount": {
+                "$ref": "#/components/schemas/Counter"
+              },
+              "openingDate": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "name",
+              "kind",
+              "currency"
+            ],
+            "dependentRequired": {
+              "openingAmount": [
+                "openingDate"
+              ],
+              "openingDate": [
+                "openingAmount"
+              ]
+            },
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "receivable",
+                    "payable",
+                    "income",
+                    "expense"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "unknownPolicy"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "negativePolicy"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "openingAmount"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "openingDate"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "SetBalancePolicy": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SetBalancePolicy"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unknownPolicy": {
+                "type": "string",
+                "enum": [
+                  "warn",
+                  "allow",
+                  "block"
+                ]
+              },
+              "negativePolicy": {
+                "type": "string",
+                "enum": [
+                  "warn",
+                  "allow",
+                  "block"
+                ]
+              },
+              "openingAmount": {
+                "$ref": "#/components/schemas/Counter"
+              },
+              "openingDate": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "unknownPolicy",
+              "negativePolicy"
+            ],
+            "dependentRequired": {
+              "openingAmount": [
+                "openingDate"
+              ],
+              "openingDate": [
+                "openingAmount"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "RecordIncome": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RecordIncome"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "categoryId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "accountId",
+              "categoryId",
+              "amount",
+              "currency",
+              "occurredAt",
+              "timeZone"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "RecordPrincipal": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RecordPrincipal"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "lend",
+                  "collect",
+                  "borrow",
+                  "repay"
+                ]
+              },
+              "principalAccountId": {
+                "$ref": "#/components/schemas/Identifier"
+              }
+            },
+            "required": [
+              "accountId",
+              "amount",
+              "currency",
+              "occurredAt",
+              "timeZone",
+              "action",
+              "principalAccountId"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CancelEntry": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CancelEntry"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "effectiveEntryId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "effectiveEntryId"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
         ]
       }
     },

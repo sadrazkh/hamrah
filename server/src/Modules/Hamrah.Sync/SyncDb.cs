@@ -19,7 +19,10 @@ public static class Registration
 internal sealed record Head(Guid WorkspaceId, Guid Id, Guid Epoch, long Revision, long MinRevision, DateTimeOffset CreatedAt);
 
 internal sealed record Receipt(Guid WorkspaceId, Guid Id, Guid OperationId, Guid MemberId, string Digest,
-    string Result, DateTimeOffset CreatedAt);
+    string Result, DateTimeOffset CreatedAt)
+{
+    public string? ReviewDigest { get; init; }
+}
 internal sealed record Batch(Guid WorkspaceId, Guid Id, Guid ReceiptId, Guid Epoch, long Revision,
     int ChangeCount, DateTimeOffset CreatedAt);
 internal sealed record Payload(Guid WorkspaceId, Guid Id, Guid BatchId, int Position,
@@ -48,6 +51,7 @@ internal sealed class SyncDb(DbContextOptions<SyncDb> options) : DbContext(optio
         receipt.ToTable("receipt", "sync");
         receipt.HasKey(r => new { r.WorkspaceId, r.Id });
         receipt.HasIndex(r => new { r.WorkspaceId, r.OperationId }).IsUnique();
+        receipt.HasIndex(r => new { r.WorkspaceId, r.MemberId, r.ReviewDigest }).HasFilter("review_digest IS NOT NULL");
         receipt.Property(r => r.Result).HasColumnType("jsonb");
         receipt.HasOne<Head>().WithMany().HasForeignKey(r => r.WorkspaceId).HasPrincipalKey(h => h.WorkspaceId)
             .OnDelete(DeleteBehavior.Restrict);
