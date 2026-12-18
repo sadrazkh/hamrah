@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "همراه | فرمان‌ها و تبادل داده",
-    "version": "0.8.0",
-    "description": "قرارداد طراحی برای حساب متصل. تمام عملیات نیازمند هویت معتبر و مجوز مربوط هستند. سازوکار نهایی احراز هویت جداگانه تعیین می‌شود. هیچ مسیر عمومی فرض نشود."
+    "version": "0.9.0",
+    "description": "قرارداد طراحی برای حساب متصل و کلاینت رسمی. صدور و تمدید نشست خارج از این نمونه است. مجوز هر عمل و هدف به‌صورت مستقل لازم است."
   },
   "x-access": "authenticated-only",
   "x-live-event": {
@@ -68,7 +68,19 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active"
+        ]
       }
     },
     "/v1/sync/push": {
@@ -196,7 +208,25 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "recheck-before-commit",
+          "command-owner",
+          "idempotency"
+        ]
       }
     },
     "/v1/sync/changes": {
@@ -311,7 +341,22 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "cursor-scope"
+        ]
       }
     },
     "/v1/sync/snapshot": {
@@ -410,7 +455,22 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "snapshot-scope"
+        ]
       }
     },
     "/v1/sync/ack": {
@@ -475,7 +535,24 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "device-owner",
+          "cursor-scope"
+        ]
       }
     },
     "/v1/sync/receipts/{operationId}": {
@@ -556,7 +633,22 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "operation-owner"
+        ]
       }
     },
     "/v1/assistant/voice": {
@@ -626,7 +718,24 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "voice-consent",
+          "processor-permission"
+        ]
       }
     },
     "/v1/assistant/voice/{captureId}": {
@@ -699,7 +808,22 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "capture-owner"
+        ]
       }
     }
   },
@@ -2155,6 +2279,26 @@
             }
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "IdentityBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ASP.NET Core Identity opaque token",
+        "description": "نشست معتبر اندروید یا نشست کوتاه مینی‌اپ"
+      },
+      "WebSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-Hamrah",
+        "description": "نشست وب هم‌مبدأ"
+      },
+      "Antiforgery": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "همراه کوکی برای درخواست تغییردهنده معتبر باشد."
       }
     }
   }

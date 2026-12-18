@@ -1,0 +1,185 @@
+{
+  "edition": "0.9",
+  "status": "design-only",
+  "audience": "first-party",
+  "previousVersionOverlapMonths": 6,
+  "identity": "ASP.NET Core Identity",
+  "rest": {
+    "getCapabilities": {
+      "method": "GET",
+      "path": "/v1/capabilities",
+      "checks": [
+        "active-session",
+        "account-active"
+      ],
+      "cookieAntiforgery": false
+    },
+    "pushCommands": {
+      "method": "POST",
+      "path": "/v1/sync/push",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "recheck-before-commit",
+        "command-owner",
+        "idempotency"
+      ],
+      "cookieAntiforgery": true
+    },
+    "getChanges": {
+      "method": "GET",
+      "path": "/v1/sync/changes",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "cursor-scope"
+      ],
+      "cookieAntiforgery": false
+    },
+    "getSnapshot": {
+      "method": "GET",
+      "path": "/v1/sync/snapshot",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "snapshot-scope"
+      ],
+      "cookieAntiforgery": false
+    },
+    "ackChanges": {
+      "method": "POST",
+      "path": "/v1/sync/ack",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "device-owner",
+        "cursor-scope"
+      ],
+      "cookieAntiforgery": true
+    },
+    "getReceipt": {
+      "method": "GET",
+      "path": "/v1/sync/receipts/{operationId}",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "operation-owner"
+      ],
+      "cookieAntiforgery": false
+    },
+    "submitVoice": {
+      "method": "POST",
+      "path": "/v1/assistant/voice",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "voice-consent",
+        "processor-permission"
+      ],
+      "cookieAntiforgery": true
+    },
+    "getVoiceStatus": {
+      "method": "GET",
+      "path": "/v1/assistant/voice/{captureId}",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "capture-owner"
+      ],
+      "cookieAntiforgery": false
+    }
+  },
+  "graph": {
+    "Today": {
+      "sha256": "01908052072d4a4181d3451a934638495281c1d41a9a6b1035c8d8d524363053",
+      "requires": [
+        "active-session",
+        "workspace-membership",
+        "field-and-object-access",
+        "variable-limits"
+      ]
+    },
+    "ReviewMoney": {
+      "sha256": "3e9129f9736b195043a3c6c59534900bbc6971fdc7bb6e9b3db6b6f82161f7b7",
+      "requires": [
+        "active-session",
+        "workspace-membership",
+        "field-and-object-access",
+        "variable-limits"
+      ]
+    },
+    "ReviewDraft": {
+      "sha256": "349bcf25b2f3d2fccb02ea1120a702b9f6ec5c6feb1caae47f9f1ceadf17c08b",
+      "requires": [
+        "active-session",
+        "workspace-membership",
+        "field-and-object-access",
+        "variable-limits"
+      ]
+    },
+    "ReviewSchedule": {
+      "sha256": "1e7202669ad0ffb08c3fc80aac482e3c3bf1f90f9cb507ab69bac1bacff1fa77",
+      "requires": [
+        "active-session",
+        "workspace-membership",
+        "field-and-object-access",
+        "variable-limits"
+      ]
+    }
+  },
+  "live": {
+    "name": "WorkspaceChanged",
+    "fields": [
+      "workspaceId",
+      "epoch",
+      "latestRevision"
+    ],
+    "membership": "current",
+    "onRevoke": "disconnect"
+  },
+  "telegram": {
+    "chat": "private",
+    "financialDetails": true,
+    "scheduleDetails": true,
+    "journal": "explicit-request-only",
+    "onUnlink": "halt-future-deliveries"
+  },
+  "voice": {
+    "serverMaxAgeSeconds": 3600,
+    "clock": "first-receipt",
+    "deleteImmediatelyOn": [
+      "completed",
+      "cancelled",
+      "terminal-failure"
+    ],
+    "includeInBackup": false,
+    "externalPolicy": "separate"
+  },
+  "backup": {
+    "encrypted": true,
+    "automatic": "opt-in",
+    "destination": "user-selected",
+    "restoreGuestQueue": "review-before-replay"
+  },
+  "cloud": {
+    "encryptedDisk": true,
+    "encryptedBackup": true,
+    "endToEnd": false,
+    "fieldEncryption": "later"
+  },
+  "guestImport": "explicit-preview-and-approval"
+}

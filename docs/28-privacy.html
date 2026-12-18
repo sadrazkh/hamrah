@@ -1,0 +1,38 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>همراه | اگر گوشی‌ام گم شود</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#143e37;background:#f4f6f1;font:16px/1.9 "Segoe UI",Tahoma,sans-serif}
+header{background:#104840;color:white}header>div,main{max-width:1120px;padding:26px;margin:auto}header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+a{color:inherit;text-underline-offset:5px}header a{color:#ffdc95}h1,h2,h3,p{margin:0}h1{font-size:27px}h2{font-size:20px}h3{font-size:17px}
+small{font-size:14px;color:#527168}header small{color:#d0ede2}section,aside{border-radius:20px;padding:24px;border:1px solid #d6e4da;background:white;min-width:0}
+.grid{display:grid;grid-template-columns:0.91fr 1.4fr;gap:18px;margin:18px 0}
+label{display:flex;align-items:flex-start;gap:11px;padding:13px 0;border-bottom:1px solid #e4ede8;cursor:pointer}label small{display:block}input{width:20px;height:20px;margin-top:6px;flex:none;accent-color:#196453}
+button{color:#155a50;border:1px solid #bdd5cd;border-radius:10px;background:white;font:inherit;padding:5px 13px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #dfa43d}#cards{display:grid;gap:12px;margin-top:14px}
+article{padding:12px 16px;border-radius:14px;background:#eef5f1;border-inline-start:4px solid #559983}article.warn{background:#fff3dc;border-color:#dfa43d}article p{font-size:15px;line-height:1.75}article h3{margin-bottom:4px}
+aside>p,section>p{margin-top:12px}aside>p{font-size:14px}footer{display:flex;gap:20px;flex-wrap:wrap;padding:16px 0;font-size:15px}
+@media(max-width:780px){main,header>div{padding:13px}.grid{grid-template-columns:1fr}section,aside{padding:15px}h1{font-size:21px}h2{font-size:18px}}
+</style>
+<header><div><div><small>همراه　 /　 طرح حریم خصوصی ۰٫۹</small><h1>اگر گوشی‌ام گم شود، چه چیزی برمی‌گردد؟</h1></div><a href="00-overview.html#doc26">راهنمای بازیابی ←</a></div></header>
+<main><div class="row"><p>برای مقایسه، گزینه‌ها را تغییر بدهید. این صفحه تنظیمات واقعی شما را عوض نمی‌کند.</p><button id="reset">بازگشت به مثال اول</button></div>
+<div class="grid"><aside><h2>وضعیت فرضی پیش از گم شدن گوشی</h2>
+<label><input id="cloud" type="checkbox" checked><span><b>همگام‌سازی روشن بود</b><small>بعضی ثبت‌ها ممکن است هنوز در صف گوشی باشند.</small></span></label>
+<label><input id="other" type="checkbox" checked><span><b>به حساب ابری دسترسی دارم</b><small>مثلاً با روش ورود دیگری که قبلاً ثبت شده است.</small></span></label>
+<label><input id="backup" type="checkbox"><span><b>فایل پشتیبان سالم دارم</b><small>نسخهٔ مستقل در مقصدی که هنوز قابل دسترسی است.</small></span></label>
+<label><input id="key" type="checkbox"><span><b>رمز فایل پشتیبان را دارم</b><small>این رمز از ورود به حساب جداست.</small></span></label>
+<label><input id="tg" type="checkbox"><span><b>تلگرام به حساب متصل است</b><small>حتی اگر اطلاعات این گوشی محلی باشد، ربات می‌تواند فضای ابری جداگانه داشته باشد.</small></span></label>
+<p>فعال کردن همگام‌سازی یا پشتیبان برای اولین بار پس از گم شدن گوشی، اطلاعات قبلی آن را برنمی‌گرداند.</p></aside>
+<section><h2>نتیجهٔ مورد انتظار در طرح محصول</h2><div id="cards" aria-live="polite"></div></section></div>
+<section><h2>مرزهای حفاظت از داده</h2><p>در نسخهٔ اول، دیسک و پشتیبان سرور رمزگذاری می‌شوند. سرور برای انجام درخواست‌های مجاز به دادهٔ لازم دسترسی دارد. این حالت رمزنگاری سرتاسری ندارد.</p>
+<p>صوت نزد همراه بلافاصله بعد از پردازش یا لغو حذف می‌شود. برای کار ناتمام، سقف یک ساعت از نخستین دریافت در نظر گرفته شده است. این سقف شامل نسخهٔ تلگرام، متن نهایی یا سیاست ارائه‌دهندهٔ بیرونی نیست.</p></section>
+<footer><a href="00-overview.html#doc25">مقایسهٔ فنی</a><a href="00-overview.html#doc26">نشست و مجوزها</a><a href="10-customer.html#faq">پرسش‌های کاربران</a><a href="27-access-policy.json" download>نقشهٔ مجوزها</a></footer>
+</main><script>
+const el=k=>document.getElementById(k), all=[...document.querySelectorAll('input')];
+function display(){
+ const [c,o,b,k,t]=all.map(x=>x.checked);
+ const card=(h,p,w)=>'<article class="'+(w?'warn':'ok')+'"><h3>'+h+'</h3><p>'+p+'</p></article>';
+ el('cards').innerHTML=card('اطلاعات همگام‌شده',c?(o?'پس از ورود روی دستگاه تازه، داده‌هایی که سرور دریافت کرده برمی‌گردند. نشست گوشی قبلی را لغو کنید.':'ابتدا باید به حساب برگردید. بدون راه بازیابی معتبر، دسترسی به دادهٔ ابری تضمین نمی‌شود.'):'این گوشی نسخه‌ای برای حساب نفرستاده است. ورود به حساب به‌تنهایی دادهٔ این گوشی را برنمی‌گرداند.',!c||!o)+
+ card('پشتیبان مستقل',b?(k?'می‌توانید فایل را در فضای موقت باز کنید و پس از بررسی، اطلاعات موجود تا زمان تهیهٔ فایل را برگردانید.':'رمز فایل لازم است. تغییر رمز حساب ابری یا کمک پشتیبانی فایل مستقل را باز نمی‌کند.'):'فایل مستقلی برای برگرداندن داده‌های محلی ندارید.',!(b&&k))+
+ card('ثبت‌های ارسال‌نشده',b&&k?'فقط موارد موجود در پشتیبان قابل بررسی‌اند. پیش از ارسال مجدد، وضعیت رسید خریدها را بررسی کنید.':'مواردی که تنها روی گوشی گم‌شده مانده‌اند، از طریق سرور بازیابی نمی‌شوند.',!(b&&k))+
+ card('گفت‌وگوی تلگرام',t?'گفت‌وگوی خصوصی می‌تواند جزئیات مالی و برنامهٔ فضای ابری را نشان دهد. ژورنال به درخواست صریح نیاز دارد. اگر گوشی در دسترس دیگری است، دسترسی تلگرام و همراه را هر دو بازبینی کنید.':'ربات به این حساب پیوند ندارد. قطع پیوند به معنی پاک شدن پیام‌های قبلی تلگرام نیست.',t)
+}
+all.forEach(i=>i.onchange=display);el('reset').onclick=()=>{all.forEach((v,i)=>v.checked=i<2);display()};display()
+</script></html>
