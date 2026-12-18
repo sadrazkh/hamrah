@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>همراه | برنامهٔ روز و حساب‌وکتاب شخصی</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:#f7f8f2;color:#173c35;font:17px/1.94 "Segoe UI",Tahoma,sans-serif;--pine:#104a40;--mint:#dff0e4;--gold:#ffca76;--line:#d6e0d9;--dim:#45655f}
+html[lang=en] body{line-height:1.55}header,main,footer{width:min(1120px,93%);margin:auto}header,nav,.brand,footer,.row,.summary{display:flex;align-items:center;gap:14px}header,footer,.row,.summary{justify-content:space-between}header{padding:21px 0}.brand{font-size:23px;font-weight:700;gap:9px}.brand svg{background:var(--pine);color:var(--gold);border-radius:14px 14px 5px 14px;padding:7px;width:42px;height:42px}a{color:inherit;text-underline-offset:5px}nav{gap:26px;font-size:15px}nav a{text-decoration:none}nav a:hover{text-decoration:underline}button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:1px solid #aebfb7;border-radius:12px;padding:8px 16px;min-height:44px;font-size:15px;font-weight:600}button:hover{border-color:var(--pine)}:focus-visible{outline:3px solid #d88a20;outline-offset:3px}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.52}h1{font-size:clamp(35px,4.2vw,56px);margin:14px 0 16px}h2{font-size:clamp(24px,3vw,34px);margin-bottom:12px}h3{font-size:19px}p{color:var(--dim)}.eyebrow{display:flex;gap:9px;align-items:center;font-size:14px;font-weight:700}.eyebrow:before{content:'';width:23px;height:3px;background:#d89338}
+.hero,.duo{display:grid;grid-template-columns:1.08fr 1fr;gap:6%;align-items:center}.hero{background:var(--pine);color:#fff;border-radius:32px;padding:54px 5%;position:relative;overflow:hidden;isolation:isolate}.hero:after{content:'';position:absolute;inset-inline-end:-160px;bottom:-320px;height:520px;width:520px;border-radius:100%;border:1px solid #457d70;box-shadow:0 0 0 26px var(--pine),0 0 0 27px #457d70,0 0 0 54px var(--pine),0 0 0 55px #457d70,0 0 0 82px var(--pine),0 0 0 83px #457d70;z-index:-1}.hero p{color:#dceddf}.hero .eyebrow{color:var(--gold)}.hero .eyebrow:before{background:var(--gold)}.jump{display:inline-block;margin-top:24px;text-decoration:none;background:var(--gold);color:#153e37;border-radius:13px;font-weight:bold;padding:10px 19px;font-size:16px}.quote{background:#d7efe5;color:#16473e;border-radius:18px 18px 4px 18px;padding:15px 19px;margin-inline-end:6%;font-size:16px;font-weight:600}.wave{display:flex;align-items:center;gap:3px;margin-bottom:8px}.wave i{width:3px;background:#337564;border-radius:2px}.wave small{margin-inline-start:6px;direction:ltr}
+.preview{background:#fff;color:#153e37;border-radius:18px;padding:18px 20px;margin-top:12px;margin-inline-start:6%;box-shadow:0 9px 18px #072f2633}.tag{padding:2px 10px;background:#ffedc8;color:#714410;font-weight:600;font-size:13px;border-radius:9px}.preview .row{padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;flex-wrap:wrap;gap:3px 8px}.preview p{font-size:14px;color:#416157;margin-top:9px}
+.part{padding:52px 3% 48px;border-bottom:1px solid var(--line)}.part .eyebrow{margin-bottom:10px;color:#407368}.duo{align-items:start}.switch{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px}.switch [aria-pressed=true]{color:white;background:var(--pine);border-color:var(--pine)}.example{font-size:16px;font-weight:bold;color:#1b5649}.sheet{background:white;border-radius:20px;box-shadow:0 8px 32px #1844380b;border:1px solid var(--line);padding:22px 24px}.sheet small{font-size:14px;color:var(--dim)}.sheet .row{padding:13px 0;border-top:1px dashed #c3d6ce;flex-wrap:wrap;gap:4px 10px}.sheet h3{margin:6px 0 15px}.summary{background:#e2f1e7;border-radius:12px;padding:12px;margin-top:10px;font-size:16px;flex-wrap:wrap;gap:4px 12px}.sheet strong{font-variant-numeric:tabular-nums}.sheet p{font-size:14px;margin-top:10px}
+.explain{max-width:760px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}.mode{padding:24px;border-radius:17px;background:#e6eee6}.mode:nth-child(2){background:#f7ebd8}.mode p{margin-top:7px;font-size:16px}.steps{display:flex;gap:12px;align-items:flex-start;margin-top:18px}.number{background:var(--pine);color:white;display:grid;place-items:center;min-width:30px;height:30px;border-radius:50%;font-weight:600;font-size:14px}.steps p{font-size:16px}.faq{padding-top:36px}details{border-bottom:1px solid var(--line);padding:14px 0}details p{max-width:850px;padding:10px 0;font-size:16px}summary{cursor:pointer;font-weight:600}footer{padding:26px 4px 40px;color:var(--dim);font-size:14px}.fine{font-size:14px;margin-top:16px}.part:last-child{border-bottom:0}html[lang=en] h1{font-size:clamp(35px,4.1vw,54px);line-height:1.14}html[lang=en] .quote{border-radius:18px 18px 18px 4px}
+@media(max-width:850px){.hero,.duo,.modes{grid-template-columns:1fr;gap:22px}.hero{padding:30px 6%;border-radius:23px}.hero>div:last-child{max-width:485px;width:100%;justify-self:center}.part{padding:32px 2%}.modes{gap:12px}.sheet,.mode{padding:17px}.brand{font-size:19px}nav{gap:12px}nav a{font-size:14px}.switch button{padding:8px 12px}}
+@media(max-width:610px){nav{display:none}header{padding:13px 2%}body{font-size:16px}.quote,.preview{margin-inline:0;padding:13px 15px}.hero h1{font-size:31px}footer{flex-wrap:wrap}.part h2{line-height:1.6}.switch{gap:6px}.switch button{padding:7px 10px}.summary,.sheet .row{font-size:15px}.jump{margin-top:16px}}
+</style></head>
+<body>
+<header id="start"><div class="brand"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 13v3m5-7v10M14 4v20m5-16v12m5-8v4"/></svg><span data-en="Hamrah">همراه</span></div>
+<nav><a href="#money" data-en="Money">حساب‌وکتاب</a><a href="#sync" data-en="Offline & sync">کار آفلاین</a><a href="#faq" data-en="Questions">پرسش‌ها</a></nav>
+<button id="language" lang="en" type="button">English</button></header>
+<main>
+<section class="hero"><div>
+<div class="eyebrow" data-en="Product preview · In design">پیش‌نمایش محصول · در مرحلهٔ طراحی</div>
+<h1 data-en="One message for your plans and expenses.">کارهای روز و خرج‌هایت را یک‌جا بگو</h1>
+<p data-en="Type or speak naturally. Review each item, correct just the part that needs it, then choose what to save.">می‌توانی تایپ کنی یا ویس بدهی. اگر دستیار عددی را اشتباه شنید، همان عدد را عوض کن. بعد خودت انتخاب کن چه چیزی ثبت شود.</p>
+<a class="jump" href="#money" data-en="Explore four examples ↓">چهار مثال را ببین ↓</a></div>
+<div><div class="quote"><div class="wave" aria-hidden="true"><small>0:06</small></div><span data-en="“I paid 250,000 tomans for coffee. Remind me to call Sara tomorrow at nine in the morning.”">«۲۵۰ هزار تومن قهوه خریدم، فردا ساعت ۹ صبح یادم بنداز به سارا زنگ بزنم.»</span></div>
+<div class="preview"><span class="tag" data-en="Draft · Awaiting your approval">پیش‌نویس · منتظر تأیید تو</span>
+<div class="row"><b data-en="Coffee">خرید قهوه</b><span data-en="250,000 tomans">۲۵۰٬۰۰۰ تومان</span></div>
+<div class="row"><b data-en="Call Sara">تماس با سارا</b><span data-en="Tomorrow, 9 AM">فردا، ساعت ۹ صبح</span></div>
+<p data-en="Changing the amount keeps the reminder intact.">با اصلاح مبلغ، زمان تماس تغییر نمی‌کند.</p></div></div></section>
+<section id="money" class="part duo">
+<div><div class="eyebrow" data-en="Double-entry bookkeeping">حسابداری دوطرفه</div>
+<h2 data-en="Does every withdrawal count as spending?">هر برداشتی از حساب، خرج است؟</h2>
+<p data-en="You describe an event once. Hamrah tracks where the money went and what changed in return. Choose an example to see its effect on your report.">هر اتفاق را یک بار می‌گویی. همراه حساب می‌کند پول از کجا رفته و در عوض چه چیزی تغییر کرده. یکی از مثال‌ها را انتخاب کن تا اثرش را در گزارش ببینی.</p>
+<div class="switch" role="group" aria-label="مثال‌های مالی">
+<button type="button" aria-pressed="false" data-en="Purchase">خرید</button><button type="button" aria-pressed="true" data-en="Transfer">انتقال</button><button type="button" aria-pressed="false" data-en="Lending">قرض دادن</button><button type="button" aria-pressed="false" data-en="Repayment">پس گرفتن</button></div>
+<p class="example" id="sample"></p>
+<p class="fine" data-en="These examples use fictional data. Hamrah records events and does not move your money.">داده‌ها ساختگی‌اند. همراه فقط اتفاق مالی را ثبت می‌کند و خودش پولی جابه‌جا نمی‌کند.</p></div>
+<div class="sheet" aria-live="polite" aria-atomic="true">
+<small data-en="Sample report · Amounts in tomans">نمونهٔ گزارش · مبالغ به تومان</small><h3 id="ledgerTitle"></h3>
+<div class="row"><span id="labelA"></span><strong id="valueA"></strong></div>
+<div class="row"><span id="labelB"></span><strong id="valueB"></strong></div>
+<div class="summary"><span id="impact"></span><strong id="result"></strong></div>
+<p id="reason"></p>
+</div></section>
+<section id="sync" class="part">
+<div class="eyebrow" data-en="Your choice of storage">انتخاب محل ذخیره</div>
+<h2 data-en="What happens when you go offline?">اگر اینترنت قطع شود، چه اتفاقی می‌افتد؟</h2>
+<p class="explain" data-en="On Android you can start without an account. You can also choose to connect your devices later.">در طرح اندروید می‌توانی بدون ساخت حساب شروع کنی. اگر بعداً خواستی همان داده‌ها را در وب یا تلگرام ببینی، همگام‌سازی را فعال کن.</p>
+<div class="modes">
+<div class="mode"><h3 data-en="Only on this device">فقط روی این دستگاه</h3><p data-en="Your typed entries stay on the device, even after you reconnect. Keep a separate backup in case you lose your phone. The bot cannot see these entries.">ثبت‌های متنی روی دستگاه می‌مانند، حتی وقتی اینترنت برگردد. ربات به آن‌ها دسترسی ندارد. برای روزی که گوشی را از دست بدهی، به نسخهٔ پشتیبان جدا نیاز داری.</p></div>
+<div class="mode"><h3 data-en="Optional cloud sync">همگام‌سازی اختیاری</h3><p data-en="An offline entry stays on your phone until it is sent. Once accepted, it becomes available to linked devices. You don’t have to run a server.">ثبت آفلاین تا زمان ارسال روی گوشی می‌ماند. وقتی تغییر در حساب پذیرفته شود، دستگاه‌های متصل هم آن را دریافت می‌کنند. نیازی به نصب سرور نداری.</p></div></div>
+<h3 data-en="Example with sync on">مثال با همگام‌سازی روشن</h3>
+<div class="steps"><span class="number" data-en="1">۱</span><p data-en="You confirm a 250,000-toman coffee purchase offline. Your phone counts it once and marks it as pending sync.">خرید قهوهٔ ۲۵۰ هزار تومانی را آفلاین تأیید می‌کنی. گوشی آن را یک بار در خرج امروز حساب می‌کند و «منتظر همگام‌سازی» نشان می‌دهد.</p></div>
+<div class="steps"><span class="number" data-en="2">۲</span><p data-en="Before the phone reconnects, the Telegram bot can only report what it has already received.">تا وقتی ثبت گوشی به حساب نرسیده، ربات تلگرام فقط اطلاعات قبلی حساب را می‌بیند.</p></div>
+<div class="steps"><span class="number" data-en="3">۳</span><p data-en="Once synced, the report shows one purchase. If the same entry was edited to different amounts on two devices, you can compare them or type the correct amount.">بعد از همگام‌سازی، یک خرید در گزارش می‌بینی. اگر مبلغ همان خرید را در دو دستگاه متفاوت اصلاح کرده باشی، می‌توانی یکی از دو مبلغ را انتخاب کنی یا عدد درست را بنویسی.</p></div>
+</section>
+<section class="part faq" id="faq"><h2 data-en="Common questions">پرسش‌های متداول</h2>
+<details open><summary data-en="What if a voice note and a bank text describe the same payment?">اگر هم ویس بدهم و هم پیامک بانکی برسد چه می‌شود؟</summary>
+<p data-en="With permission, the Android app can suggest a match. You choose whether it is one payment or two. Matching to an existing entry does not add another expense.">در اندروید، با اجازهٔ تو پیامک بانکی بررسی می‌شود. اگر دو مورد شبیه باشند، انتخاب می‌کنی که همان خرید بوده یا خریدی جدا. وصل کردن پیامک به خرید قبلی هزینهٔ تازه‌ای ایجاد نمی‌کند.</p></details>
+<details><summary data-en="Can I use Telegram without installing the Android app?">بدون نصب اپ اندروید می‌شود از تلگرام استفاده کرد؟</summary><p data-en="The bot and Mini App are designed to work with an internet connection and a linked cloud account. Automatic bank text detection requires Android permissions. Messages sent to the bot pass through Telegram.">ربات و مینی‌اپ برای کار مستقل با اینترنت و حساب ابری طراحی شده‌اند. تشخیص خودکار پیامک به مجوز اندروید نیاز دارد. پیام‌هایی که برای ربات می‌فرستی از مسیر تلگرام عبور می‌کنند.</p></details>
+<details><summary data-en="Is speech recognition available offline?">تبدیل صدا به متن بدون اینترنت هم ممکن است؟</summary><p data-en="An optional on-device speech pack is planned. Performance on entry-level phones still needs testing. If it is unavailable, you can type instead. Online speech processing needs separate permission.">بستهٔ اختیاری گفتار روی دستگاه در نظر گرفته شده و کیفیت آن روی گوشی‌های اقتصادی هنوز باید آزمایش شود. اگر بسته در دسترس نبود، می‌توانی تایپ کنی. پردازش آنلاین صدا اجازهٔ جداگانه می‌خواهد.</p></details>
+<details><summary data-en="When can I install it?">چه زمانی می‌توانم نصب کنم؟</summary><p data-en="Hamrah is a working title. The product is in design and has no release date yet. The examples on this page do not create real records.">«همراه» نام موقت است. محصول در مرحلهٔ طراحی است و هنوز تاریخ انتشار ندارد. انتخاب مثال‌های این صفحه هیچ اطلاعات واقعی ثبت نمی‌کند.</p></details>
+</section></main>
+<footer><span data-en="Hamrah · Design preview 0.5">همراه · پیش‌نمایش طراحی ۰٫۵</span><a href="#start" data-en="Back to top ↑">بازگشت به بالا ↑</a></footer>
+<script>
+const cases={
+ fa:[
+ ['«۲۵۰ هزار تومن قهوه خریدم.»','خرید قهوه','حساب ملت','۲۵۰٬۰۰۰ کمتر','هزینهٔ کافه','۲۵۰٬۰۰۰ بیشتر','خرج این خرید','۲۵۰٬۰۰۰ تومان','کاهش موجودی و هزینهٔ کافه دو اثر یک خریدند. در فهرست فقط یک خرید می‌بینی.'],
+ ['«سه میلیون از ملت زدم به بلو.»','انتقال بین حساب‌های خودت','حساب ملت','۳٬۰۰۰٬۰۰۰ کمتر','حساب بلو','۳٬۰۰۰٬۰۰۰ بیشتر','خرج این انتقال','صفر تومان','در این مثال کارمزدی نداده‌ای. مجموع پولت ثابت مانده. اگر کارمزدی پرداخت کنی، فقط کارمزد خرج حساب می‌شود.'],
+ ['«دو میلیون تومن به علی قرض دادم.»','قرض به علی','حساب ملت','۲٬۰۰۰٬۰۰۰ کمتر','طلب از علی','۲٬۰۰۰٬۰۰۰ بیشتر','خرج بابت قرض','صفر تومان','پول کمتری در حسابت داری و حالا دو میلیون تومان از علی طلب داری.'],
+ ['«علی ۵۰۰ هزار تومن از اون دو میلیون رو پس داد.»','بازپرداخت بخشی از طلب','حساب ملت','۵۰۰٬۰۰۰ بیشتر','طلب از علی','۵۰۰٬۰۰۰ کمتر','درآمد تازه','صفر تومان','۱٬۵۰۰٬۰۰۰ تومان از طلبت مانده. مبلغ برگشتی بخشی از پول خودت بوده است.']
+ ],
+ en:[
+ ['“I paid 250,000 tomans for coffee.”','Coffee purchase','Mellat account','−250,000','Café expenses','+250,000','Spending','250,000 tomans','The withdrawal and the café expense describe a single purchase. It appears once in your history.'],
+ ['“I moved three million tomans from Mellat to Blu.”','Transfer between your accounts','Mellat account','−3,000,000','Blu account','+3,000,000','Spending','0 tomans','Your total stays the same. This example assumes no fee. If you pay a fee, only the fee counts as spending.'],
+ ['“I lent Ali two million tomans.”','Loan to Ali','Mellat account','−2,000,000','Amount Ali owes you','+2,000,000','Spending','0 tomans','Your available cash goes down. Ali now owes you two million tomans.'],
+ ['“Ali paid back 500,000 of the two million tomans.”','Partial repayment','Mellat account','+500,000','Amount Ali owes you','−500,000','New income','0 tomans','Ali still owes you 1,500,000 tomans. The repayment gives you back part of your own money.']
+ ]};
+const labels=['sample','ledgerTitle','labelA','valueA','labelB','valueB','impact','result','reason'];
+let selected=1, lang='fa';
+const buttons=[...document.querySelectorAll('.switch button')];
+const switcher=document.getElementById('language');
+for(const h of [6,12,17,9,16,24,11,8,21,6,13,16,24,9,16,19,6,12,8,5]){
+ const b=document.createElement('i');b.style.height=h+'px';document.querySelector('.wave').append(b);
+}
+function showCase(i){selected=i;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));labels.forEach((id,j)=>document.getElementById(id).textContent=cases[lang][i][j])}
+buttons.forEach((b,i)=>b.onclick=()=>showCase(i));
+document.querySelectorAll('[data-en]').forEach(x=>x.dataset.fa=x.textContent);
+switcher.onclick=()=>{
+ lang=lang==='fa'?'en':'fa';
+ const fa=lang==='fa';
+ document.documentElement.lang=lang;document.documentElement.dir=fa?'rtl':'ltr';
+ document.title=fa?'همراه | برنامهٔ روز و حساب‌وکتاب شخصی':'Hamrah | Plans and expenses';
+ document.querySelectorAll('[data-en]').forEach(x=>x.textContent=x.dataset[lang]);
+ document.querySelector('.switch').setAttribute('aria-label',fa?'مثال‌های مالی':'Money examples');
+ switcher.textContent=fa?'English':'فارسی';switcher.lang=fa?'en':'fa';showCase(selected)
+};
+showCase(1)
+</script></body></html>
