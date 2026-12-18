@@ -28,3 +28,9 @@
 **/*.db
 **/*.log
 **/appsettings.*.json
+web/e2e
+web/tests
+web/dist
+web/test-results
+web/playwright-report
+server/tests
