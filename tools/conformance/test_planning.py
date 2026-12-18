@@ -6,6 +6,18 @@ from test_ledger import command, uid
 
 
 class PlanningContracts(unittest.TestCase):
+    def test_schedule_review_targets(self):
+        check = validator("Command")
+        interval = dict(startAt="2026-12-17T10:00:00Z", endAt="2026-12-17T11:00:00Z")
+        block = dict(interval, title="Call", timeZone="Asia/Tehran")
+        check.validate(command("CreateBlock", block))
+        self.assertFalse(check.is_valid(command("CreateBlock", dict(block, occurrenceId=uid(3)))))
+        move = dict(interval, blockId=uid(4), version="1")
+        check.validate(command("ProposeMoves", dict(calendarVersion="1", moves=[move])))
+        check.validate(command("ApplyProposal", dict(calendarVersion="1",
+                                                     targets=[dict(kind="block", id=uid(4), version="1")]), "1"))
+        self.assertFalse(check.is_valid(command("ApplyProposal", dict(calendarVersion="1", targets=[]), "1")))
+
     def test_calendar_and_reminder_shapes(self):
         check = validator("Command")
         series = dict(title="تماس", dueDate="2024-09-21", frequency="monthly",

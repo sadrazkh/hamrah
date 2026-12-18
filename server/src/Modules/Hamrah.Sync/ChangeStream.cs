@@ -39,6 +39,14 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         return new(workspace, member, device, head.Epoch, head.Revision, floor);
     }
 
+    private static object Canonical(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Array => element.EnumerateArray().Select(Canonical).ToArray(),
+        JsonValueKind.Object => new SortedDictionary<string, object>(
+            element.EnumerateObject().ToDictionary(p => p.Name, p => Canonical(p.Value)), StringComparer.Ordinal),
+        _ => element
+    };
+
     // Preserve v1 digests without warnings. Bind approvals separately when supplied.
     private static string Digest(Command command)
     {
@@ -46,7 +54,8 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         {
             command.OperationId, command.Type, command.EntityId, command.BaseVersion,
             Payload = command.Payload.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
-                .Select(p => new { p.Name, p.Value })
+                .Select(p => new { p.Name, Value = command.Type is "ProposeMoves" or "ApplyProposal"
+                    ? Canonical(p.Value) : p.Value })
         });
         if (command.Warnings == null) return Convert.ToHexString(SHA256.HashData(bytes));
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

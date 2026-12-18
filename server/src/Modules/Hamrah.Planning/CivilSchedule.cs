@@ -30,6 +30,28 @@ internal sealed class Fields(JsonElement payload)
         return n;
     }
 
+    public bool Flag(string field)
+    {
+        if (!payload.TryGetProperty(field, out var value) ||
+            value.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) throw new PlanInput();
+        return value.GetBoolean();
+    }
+
+    public Guid Id(string field) => Guid.TryParseExact(Text(field), "D", out var id)
+        && id.Version is 4 or 7 ? id : throw new PlanInput();
+
+    public long Counter(string field) => long.TryParse(Text(field), NumberStyles.None,
+        CultureInfo.InvariantCulture, out var n) && n.ToString(CultureInfo.InvariantCulture) == Text(field)
+        ? n : throw new PlanInput();
+
+    public Fields[] Rows(string field)
+    {
+        if (!payload.TryGetProperty(field, out var a) || a.ValueKind != JsonValueKind.Array ||
+            a.GetArrayLength() is < 1 or > 100) throw new PlanInput();
+        return a.EnumerateArray().Select(v =>
+            v.ValueKind == JsonValueKind.Object ? new Fields(v) : throw new PlanInput()).ToArray();
+    }
+
     public DateOnly Date(string field) =>
         DateOnly.TryParseExact(Text(field), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var day) && day.Year is >= 1900 and <= 2200 ? day : throw new PlanInput();

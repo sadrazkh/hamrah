@@ -104,6 +104,7 @@ internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbConte
             .OnDelete(DeleteBehavior.Restrict);
         reminder.HasIndex(x => new { x.WorkspaceId, x.TriggerAt }).HasFilter("state='scheduled'");
         reminder.Property(x => x.Version).IsConcurrencyToken();
+        CalendarModels.Map(builder);
         builder.UseColumnNames();
     }
 }

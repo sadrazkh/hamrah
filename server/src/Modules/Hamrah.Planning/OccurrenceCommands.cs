@@ -65,6 +65,9 @@ internal sealed partial class PlanningCommands
                 slot.PlannedDate = f.Date("plannedDate");
                 slot.PlannedTime = f.Time("plannedTime");
                 slot.TimeZone = f.Zone();
+                var ends = await db.Set<Block>().Where(b => b.WorkspaceId == workspace && b.OccurrenceId == slot.Id
+                    && b.Status == "active").Select(b => b.EndAt).ToArrayAsync(ct);
+                if (ends.Any(end => !Fits(slot, end))) throw new PlanInput("block.deadline");
                 if (task.RuleId == null)
                 {
                     task.DueDate = slot.PlannedDate;

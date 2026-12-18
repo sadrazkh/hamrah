@@ -2851,6 +2851,18 @@
           },
           {
             "$ref": "#/components/schemas/ExtendRecurrence"
+          },
+          {
+            "$ref": "#/components/schemas/CreateBlock"
+          },
+          {
+            "$ref": "#/components/schemas/SetBlockLock"
+          },
+          {
+            "$ref": "#/components/schemas/CancelBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ProposeMoves"
           }
         ],
         "discriminator": {
@@ -2875,7 +2887,11 @@
             "CreateRecurringTask": "#/components/schemas/CreateRecurringTask",
             "MoveOccurrence": "#/components/schemas/MoveOccurrence",
             "SetReminder": "#/components/schemas/SetReminder",
-            "ExtendRecurrence": "#/components/schemas/ExtendRecurrence"
+            "ExtendRecurrence": "#/components/schemas/ExtendRecurrence",
+            "CreateBlock": "#/components/schemas/CreateBlock",
+            "SetBlockLock": "#/components/schemas/SetBlockLock",
+            "CancelBlock": "#/components/schemas/CancelBlock",
+            "ProposeMoves": "#/components/schemas/ProposeMoves"
           }
         }
       },
@@ -3421,6 +3437,63 @@
               "properties": {
                 "value": {
                   "$ref": "#/components/schemas/ReplicaReminder"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "block"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/ReplicaBlock"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "proposal"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/ReplicaProposal"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "proposed_move"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/ReplicaMove"
                 }
               }
             }
@@ -5743,6 +5816,322 @@
           "minutesBefore",
           "state",
           "channel"
+        ]
+      },
+      "CreateBlock": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CreateBlock"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "startAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "endAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "locked": {
+                "type": "boolean"
+              },
+              "occurrenceId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "occurrenceVersion": {
+                "$ref": "#/components/schemas/Counter"
+              }
+            },
+            "required": [
+              "title",
+              "timeZone",
+              "startAt",
+              "endAt"
+            ],
+            "dependentRequired": {
+              "occurrenceId": [
+                "occurrenceVersion"
+              ],
+              "occurrenceVersion": [
+                "occurrenceId"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "SetBlockLock": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SetBlockLock"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "locked": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "locked"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CancelBlock": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CancelBlock"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {}
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ProposeMoves": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ProposeMoves"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "calendarVersion": {
+                "$ref": "#/components/schemas/Counter"
+              },
+              "moves": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "startAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "endAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "blockId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/Counter"
+                    }
+                  },
+                  "required": [
+                    "blockId",
+                    "version",
+                    "startAt",
+                    "endAt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "calendarVersion",
+              "moves"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ReplicaBlock": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "occurrenceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "startAt",
+          "endAt",
+          "timeZone",
+          "title",
+          "locked",
+          "status"
+        ]
+      },
+      "ReplicaProposal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "calendarVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "calendarVersion",
+          "createdAt"
+        ]
+      },
+      "ReplicaMove": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "proposalId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "blockId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "proposedStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "proposedEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "proposalId",
+          "blockId",
+          "expectedVersion",
+          "proposedStart",
+          "proposedEnd"
         ]
       }
     },

@@ -41,7 +41,7 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
         var calendar = await db.Set<CalendarState>().AsNoTracking().Where(c => c.WorkspaceId == workspace)
             .ToArrayAsync(ct);
         return [.. rules.Select(Project), .. tasks.Select(Project), .. slots.Select(Project),
-            .. reminders.Select(Project), .. calendar.Select(Project)];
+            .. reminders.Select(Project), .. calendar.Select(Project), .. await CalendarImage(workspace, ct)];
     }
 
     private static Effect Conflict(string kind, Guid id, long version) =>
@@ -60,11 +60,13 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             var result = command.Type switch
             {
                 "CreateTask" or "CreateRecurringTask" => await Create(workspace, command, fields, ct),
+                "CreateBlock" or "SetBlockLock" or "CancelBlock" => await ChangeBlock(workspace, command, fields, ct),
+                "ProposeMoves" or "ApplyProposal" => await Propose(workspace, command, fields, ct),
                 "ExtendRecurrence" => await Extend(workspace, command, fields, ct),
                 "MoveOccurrence" or "SetOccurrenceState" or "SetReminder" => await Edit(workspace, command, fields, ct),
                 _ => new Effect([], "command.unsupported")
             };
-            if (result.Error != null || command.Type == "SetReminder" ||
+            if (result.Error != null || command.Type is "SetReminder" or "ProposeMoves" ||
                 command.Type == "CreateTask" && !fields.Has("dueDate")) return result;
             var calendar = await db.Set<CalendarState>().SingleOrDefaultAsync(c => c.WorkspaceId == workspace, ct);
             if (calendar == null)

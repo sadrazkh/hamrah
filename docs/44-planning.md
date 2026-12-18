@@ -25,6 +25,17 @@ Implementation bounds are 1900–2200, interval 1–365 and at most 366 generate
 
 The first scheduling change creates calendar state. Until then its version is implicitly zero. Changes to schedule or completion increment it once. Reminder-only edits advance the occurrence version without changing the schedule version.
 
+## Calendar blocks and approval
+
+Migration `CalendarProposals` adds `calendar_block`, `proposal` and `proposed_move`. The planning module owns all three projections. All writes serialize under the S03 head lock. An active block has a title, an IANA zone, offset-bearing start and end instants and an optional link to one occurrence. The block reserves time to work on the task. Its end must respect the occurrence deadline. A date-only deadline includes the full local day in the named zone, defaulting to Tehran. The block is independent of the due-time reminder.
+
+1. `CreateBlock` uses a new ID, a null base and both occurrence ID and version when linked. Adjacent half-open intervals are permitted. Reject overlaps, nonpositive intervals, completed targets and blocks ending after a deadline. Moving a deadline before an active block also fails.
+2. `SetBlockLock` and `CancelBlock` require the current block version. Unlock explicitly before cancellation. A lock blocks automated moves. An active linked block remains on the calendar when a task completes and cannot move implicitly.
+3. `ProposeMoves` creates a preview for 1–100 distinct active blocks with unchanged durations. Supply the calendar version and individual block versions. Check collisions against unchanged blocks and among proposed intervals. Swapping two eligible intervals is valid. Preview writes no schedule changes.
+4. `ApplyProposal` addresses the proposal ID and version. Include the same calendar version and the complete reviewed set of block targets. Recheck locked, completed, stale, overlapping and out-of-deadline moves. Apply every move and advance the calendar once or apply none. A changed schedule requires a new proposal. A retry of the same transport operation returns the original receipt.
+
+This flow validates user-supplied proposals. Automatic time allocation from availability and workload estimates is outside this increment. [Calendar tests](../server/tests/Hamrah.Integration.Tests/CalendarTests.cs) cover AC-060, exact review, deadline checks, swaps and concurrent replay.
+
 ## Evidence and rollout
 
 [PostgreSQL tests](../server/tests/Hamrah.Integration.Tests/PlanningTests.cs) cover AC-059, duplicates, date-only slots, invalid time changes, extension, completion, move scope, schedule identity and reminder versions. The assistant-dependent portions of AC-137 and AC-142 remain with S06. [Wire fixtures](../tools/conformance/test_planning.py) cover valid and invalid commands.

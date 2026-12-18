@@ -16,7 +16,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218212942_OccurrencePreferences";
+    public override string LastMigrationId => "20261218213149_CalendarProposals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,65 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Hamrah.Planning.Block", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("EndAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("end_at");
+
+                b.Property<bool>("Locked")
+                    .HasColumnType("boolean")
+                    .HasColumnName("locked");
+
+                b.Property<Guid?>("OccurrenceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("occurrence_id");
+
+                b.Property<DateTimeOffset>("StartAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("start_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("TimeZone")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("time_zone");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("title");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "OccurrenceId");
+
+                b.HasIndex("WorkspaceId", "StartAt", "EndAt")
+                    .HasFilter("status='active'");
+
+                b.ToTable("calendar_block", "planning", t =>
+                    {
+                        t.HasCheckConstraint("block_range", "end_at > start_at AND version > 0 AND status IN ('active','cancelled')");
+                    });
+            });
 
         modelBuilder.Entity("Hamrah.Planning.CalendarState", b =>
             {
@@ -185,6 +244,84 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Planning.Proposal", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long>("BaseCalendarVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("base_calendar_version");
+
+                b.Property<DateTimeOffset?>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("confirmed_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.ToTable("proposal", "planning", t =>
+                    {
+                        t.HasCheckConstraint("proposal_version", "base_calendar_version > 0 AND version > 0");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.ProposedMove", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BlockId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("block_id");
+
+                b.Property<long>("ExpectedVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("expected_version");
+
+                b.Property<Guid>("ProposalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("proposal_id");
+
+                b.Property<DateTimeOffset>("ProposedEnd")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("proposed_end");
+
+                b.Property<DateTimeOffset>("ProposedStart")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("proposed_start");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "BlockId");
+
+                b.HasIndex("WorkspaceId", "ProposalId", "BlockId")
+                    .IsUnique();
+
+                b.ToTable("proposed_move", "planning", t =>
+                    {
+                        t.HasCheckConstraint("move_range", "proposed_end > proposed_start AND expected_version > 0");
+                    });
+            });
+
         modelBuilder.Entity("Hamrah.Planning.Recurrence", b =>
             {
                 b.Property<Guid>("WorkspaceId")
@@ -293,6 +430,14 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Planning.Block", b =>
+            {
+                b.HasOne("Hamrah.Planning.Occurrence", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "OccurrenceId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         modelBuilder.Entity("Hamrah.Planning.Occurrence", b =>
             {
                 b.HasOne("Hamrah.Planning.PlanTask", null)
@@ -308,6 +453,21 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     .WithOne()
                     .HasForeignKey("Hamrah.Planning.PlanTask", "WorkspaceId", "RuleId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.ProposedMove", b =>
+            {
+                b.HasOne("Hamrah.Planning.Block", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "BlockId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Hamrah.Planning.Proposal", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ProposalId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hamrah.Planning.Reminder", b =>
