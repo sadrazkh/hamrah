@@ -1,130 +1,53 @@
-# مقایسهٔ معماری داخلی بک‌اند سی‌شارپ
+# C# backend alternatives
 
-نسخهٔ ۰٫۷ · [نقشهٔ اجرایی معماری](16-backend-design.md) · [دلیل انتخاب بک‌اند](07-backend.md) · [تصمیم‌های مالک محصول](01-product.md)
+**Status** — Architecture decision record for D-033–D-037. Compare on failure behavior, testability and operating cost.
 
-**نتیجهٔ تصمیم مالک محصول** یک پروژه و یک زمینهٔ داده برای هر ماژول، اشتراک اتصال و تراکنش، کنترلرهای وب، دات‌نت ۱۱ و تزریق مستقیم انتخاب شدند. بخش ۳ تفاوت این انتخاب با پیشنهاد اولیه را در دو سناریو نشان می‌دهد.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-**دامنهٔ بررسی** تصمیم‌های ۲۰ تا ۲۴ زبان، واحد استقرار، ساختار قابلیت‌محور، تفکیک منطقی خواندن و نوشتن، دامنهٔ مالی، پستگرس و همگام‌سازی اختصاصی را مشخص کرده‌اند. این سند هزینهٔ گزینه‌های داخلی را برای یک توسعه‌دهنده، چند ایجنت و دو کاربر اولیه مقایسه می‌کند. معیار اندازه‌گیری، حفظ صحت داده، امکان بازبینی تغییر، هزینهٔ نگهداری و راه برگشت از تصمیم است. هیچ عدد کارایی یا هزینهٔ میزبانی در این مرحله اندازه‌گیری نشده است.
+## Context
 
-## ۱. چه چیزی را می‌خواهیم جدا کنیم؟
+A single confirmation can consume proposals, settle a liability, add a task, advance the workspace revision and enqueue delivery. A rejected item in an explicit group must invalidate the entire group. The implementation needs visible transaction ownership and bounded write access for independent agents.
 
-| انتخاب | پرسشی که پاسخ می‌دهد | نمونه در همراه |
+## Options and decisions
+
+| Concern | Alternatives and trade-offs | Decision |
 |---|---|---|
-| معماری ماژولار | چه کسی مجاز به تغییر یک مفهوم است؟ | فقط مالی سند قطعی می‌سازد. |
-| الگوی قابلیت‌محور یا `Vertical Slice` | کد یک تغییر را کجا پیدا کنیم؟ | ورودی، اعتبارسنجی، اجرا و پاسخ ثبت خرید کنار هم‌اند. |
-| مدل دامنه یا `DDD` | کدام قواعد با تغییر مسیر ورود باید ثابت بمانند؟ | توازن دفتر، ماندهٔ قسط و معتبر بودن زمان‌بندی. |
-| جداسازی خواندن و نوشتن یا `CQRS` | مسیر تغییر چه تفاوتی با مسیر نمایش دارد؟ | فرمان تسویه قواعد کامل دارد. گزارش ماه فقط حاصل جمع قطعی را می‌خواند. |
-| معماری پاک و درگاه‌ها | وابستگی به ابزارهای بیرونی کدام جهت است؟ | پردازشگر صدا از قرارداد داخلی تبعیت می‌کند. تغییر مدل، کد دفتر را عوض نمی‌کند. |
+| Structure | Horizontal layers encourage unrelated edits. A project per layer per module multiplies references. Folders alone offer weak compile-time isolation. | One project per module with feature folders, internal implementations and dependency tests. |
+| Domain | Always using rich aggregates complicates simple data entry. CRUD alone cannot enforce accounting, consumption and calendar invariants. | Use aggregates for invariants, simple typed handlers elsewhere, ports at external boundaries. |
+| Reads and writes | Separate services or databases add replication lag and operating work. Shared tracked models leak mutation. | Separate command and query paths within one deployment and store. |
+| EF contexts | A single context eases joins and migrations but makes accidental writes across boundaries easier. Separate connections lose atomicity. | One context and schema per module on a single shared connection and transaction. Coordinate histories and cross-schema constraints explicitly. |
+| Persistence | Raw Npgsql everywhere duplicates mappings. Generic repositories hide query shapes and transaction state. | EF Core for mappings and migrations, focused repositories or parameterized SQL for locks and measured hot paths. |
+| HTTP | Minimal APIs reduce boilerplate. Third-party endpoint frameworks add dependencies. Controllers provide consistent binding, filters and API conventions. | MVC controllers with explicit request DTOs. Keep rules outside transport. |
+| Dispatch | Mediator pipelines centralize conventions but obscure handler order and add dependencies. A custom bus needs its own conventions and maintenance. | Direct injected handlers behind a typed workflow. One explicit owner begins and commits. |
+| Events | Inline outbound calls prolong locks. In-memory notifications can disappear. A broker adds delivery and ordering work. | Transactional outbox plus leased workers. Consider a broker after measuring throughput. |
+| Reports | Cross-module ORM navigation weakens ownership. Read projections can drift. | Compose explicit read interfaces and add rebuildable projections where justified. |
 
-می‌توان این روش‌ها را ترکیب کرد. برای مقایسهٔ مبانی، [تفکیک منطقی در یک استقرار](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) و [سطوح تفکیک خواندن و نوشتن](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs) را ببینید.
+## Consequences
 
-## ۲. ساختار سولوشن و مرز کامپایل
+Use a fresh scope per independent command even in a batch. All participants must be attached before database work. Never run two EF operations in parallel on a connection. Defer effects such as Telegram delivery until commit. Treat unknown commit outcome as a reconciliation problem. Enforce model ownership in CI and test fault paths against PostgreSQL. Reconsider service extraction only if independent load, security boundaries or operational constraints justify coordination overhead.
 
-| گزینه | مزیت در شروع | هزینه وقتی دو ایجنت هم‌زمان تغییر می‌دهند | ارزیابی برای همراه |
-|---|---|---|---|
-| یک پروژه، پوشه برای هر قابلیت | کمترین تنظیم و ساده‌ترین جابه‌جایی فایل | یک نوع داخلی پروژه از همهٔ پوشه‌ها قابل دسترس است. کنترل عبور از مرز به آزمون و بازبینی وابسته است. | مناسب نمونهٔ کوتاه‌عمر، با هزینهٔ جداسازی بعدی |
-| پروژه‌های افقی سراسری برای دامنه، کاربرد، داده و وب | جهت وابستگی به زیرساخت روشن است. | تغییر ثبت خرید در چند پروژه پخش می‌شود. مالی و تقویم همچنان ممکن است در یک لایه به هم دسترسی داشته باشند. | در تیم‌های تخصصی لایه‌ای قابل دفاع است. |
-| یک پروژه برای هر ماژول، پوشه برای هر قابلیت | مرز کامپایل و مالک قابل تشخیص، امکان داخلی نگه داشتن رفتارها | قرارداد عمومی و محل هماهنگی چند ماژول باید صریح باشد. تغییر قرارداد مشترک چند مصرف‌کننده را درگیر می‌کند. | پیشنهاد اولیه برای کار با ایجنت‌ها |
-| دو تا چهار پروژه در هر ماژول | امکان جلوگیری از وابستگی دامنه به لایهٔ داده با کامپایلر | افزایش ثبت وابستگی، نگاشت، هماهنگی قرارداد و فایل‌های ساخت حتی برای یک تنظیم ساده | اگر در یک ماژول، جداسازی وابستگی با آزمون کافی نبود، فقط همان بخش جدا شود. |
+## Related artifacts
 
-**نمونهٔ تغییر** برای افزودن کارمزد انتقال، بهترین حالت این است که ایجنت مالی قواعد و آزمون انتقال را تغییر دهد. اگر قرارداد عمومی دست‌نخورده باشد، ربات و همگام‌سازی نباید فرمول کارمزد داشته باشند. در صورت تغییر ورودی، قرارداد و آزمون سازگاری مصرف‌کنندگان نیز تغییر می‌کنند. مرز کامپایل به‌تنهایی دسترسی اشتباه از طریق پایگاه را متوقف نمی‌کند.
+- [16-backend-design.md](16-backend-design.md)
+- [07-backend.md](07-backend.md)
 
-## ۳. دسترسی داده و تعداد زمینه‌های کاری
+## Technical references
 
-تعداد `DbContext`، تعداد اسکیما، تعداد پایگاه و تعداد تراکنش چهار تصمیم مجزا هستند. چند اسکیما در یک پایگاه می‌توانند با یک زمینه کار کنند. چند زمینه نیز با هماهنگی صریح می‌توانند در یک تراکنش شرکت کنند.
-
-| معیار | یک زمینه با رابط محدود | زمینهٔ مستقل در هر ماژول | پایگاه مستقل در هر ماژول |
-|---|---|---|---|
-| جداسازی داده | نگاشت متمرکز، دسترسی ماژول با قرارداد محدود و آزمون | مدل نگاشت هر ماژول جدا و دسترسی تصادفی دشوارتر | جدا کردن نقش و استقرار دیتابیس امکان‌پذیرتر است. |
-| ثبت پرداخت | یک ردیاب تغییر و یک تراکنش صریح برای همهٔ اثرها | اتصال و تراکنش مشترک، ذخیرهٔ مرتب هر شرکت‌کننده و یک پایان نهایی | هماهنگی توزیع‌شده یا طراحی دوبارهٔ تضمین ثبت لازم است. |
-| مهاجرت | ترتیب تغییرات و کلیدهای بین اسکیما در یک تاریخچه، احتمال تداخل فایل مدل | تاریخچه‌های جدا، ترتیب بین ماژول‌ها و مالک محدودیت‌های خارجی باید مشخص شود. | قرارداد تطبیق و نگهداری چند پایگاه |
-| گزارش ترکیبی | پرس‌وجوی مجاز در لایهٔ خواندن آسان‌تر است. | نمای خواندنی یا ترکیب نتایج با مرز مشخص | همگامی نمای خواندن و تأخیر داده مطرح می‌شود. |
-| خطای رایج | دسترسی مستقیم به مجموعهٔ جدول‌های دیگر یا رشد زمینه به مرکز منطق | باز شدن اتصال دوم یا نهایی‌شدن مستقل یک شرکت‌کننده | نهایی‌شدن پرداخت بدون امکان مشاهدهٔ نتیجه در کانال دیگر |
-| هزینهٔ تغییر | جدا کردن یک ماژول بعدی مستلزم جداسازی نگاشت و تاریخچه است. | از ابتدا زیرساخت هماهنگی و آزمون شکست بیشتری دارد. | با تصمیم مالی و استقرار فعلی هم‌خوانی کمی دارد. |
-
-طبق [راهنمای تراکنش‌های چارچوب داده](https://learn.microsoft.com/en-us/ef/core/saving/transactions)، در روش چندزمینه‌ای اشتراک هر دو `DbConnection` و `DbTransaction` لازم است. یکسان بودن رشتهٔ اتصال کافی نیست. یک زمینه هم نباید هم‌زمان در چند رشته استفاده شود. [عمر و محدودیت زمینه](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/) را ببینید.
-
-### دو نمونه برای سنجش گزینه‌ها
-
-**نمونهٔ اول، تسویهٔ قسط از تلگرام** پیش‌نویس تأییدشده باید مصرف شود. مالی سند و تخصیص تسویه را می‌سازد. ماژول همگام‌سازی رسید و بستهٔ تغییر را ثبت می‌کند. اعلان تأیید هم باید پس از نهایی شدن قابل ارسال باشد.
-
-- در مدل تک‌زمینه، هماهنگ‌کننده تراکنش را باز می‌کند. ماژول‌ها اثرهای معتبر را به همان زمینه می‌افزایند و هماهنگ‌کننده تغییرات را ذخیره و نهایی می‌کند. قید معوق توازن حتی در مرحلهٔ نهایی می‌تواند کل عملیات را رد کند.
-- در مدل چندزمینه، مالک تراکنش اتصال را در اختیار زمینه‌های لازم قرار می‌دهد. هر زمینه با `UseTransaction` به همان تراکنش می‌پیوندد. ذخیره‌ها ترتیبی‌اند. اگر ذخیرهٔ رسید شکست بخورد، تراکنش اصلی برمی‌گردد و همهٔ زمینه‌ها دور ریخته می‌شوند. ذخیرهٔ یک زمینه به‌تنهایی موفقیت نهایی نیست.
-- آزمون تعیین‌کننده، شکست عمدی بین ذخیرهٔ سند و ثبت رسید است. اگر حتی یک بخش باقی بماند، طراحی قابل قبول نیست.
-
-**نمونهٔ دوم، اصلاح برنامه از گوشی آفلاین** در غیاب شبکه، کاربر پیشنهاد جابه‌جایی سه کار را تأیید می‌کند. در همین فاصله از مینی‌اپ یک بلوک قفل شده است. هر دو طرح باید نسخهٔ تقویم و بلوک‌ها را قبل از تغییر دوباره بخوانند. پیشنهاد قدیمی نباید حتی دو جابه‌جایی معتبر را اعمال کند. تک‌زمینه به هماهنگی کمتری برای باززمان‌بندی اعلان و ثبت تعارض نیاز دارد. چندزمینه امکان مالکیت مستقل نگاشت را در ازای انتقال صریح نتیجه بین شرکت‌کنندگان می‌دهد. تعداد زمینه‌ها تعارض منطقی دستگاه‌ها را حل نمی‌کند.
-
-## ۴. چارچوب داده و الگوی مخزن
-
-| راه | نقطهٔ قوت | هزینه و خطای محتمل | کاربرد پیشنهادی |
-|---|---|---|---|
-| استفاده از `EF Core` با نگاشت مشخص | نگهداری ارتباط‌ها، تغییرات و نسخهٔ هم‌زمانی | ترجمهٔ پرس‌وجو و حجم دادهٔ بارگیری‌شده باید بررسی شود. | مسیر پیش‌فرض فرمان‌ها و گزارش‌های ساده |
-| افزودن `SQL` پارامتری به همان اتصال | کنترل دقیق قفل، صف و گزارش تجمیعی | هماهنگی با ردیاب تغییر و نگهداری متن پرس‌وجو | قفل ترتیب فضا و برداشت کار از صف، سپس موارد اندازه‌گیری‌شده |
-| استفادهٔ ترکیبی از `Dapper` و چارچوب داده | نگاشت سبک برای خواندن پرس‌وجوی دستی | مسیر نگاشت، مدیریت اتصال و آزمون اضافی | وقتی یک گزارش واقعی سود قابل اندازه‌گیری داشت |
-| نوشتن همهٔ دسترسی‌ها با `Npgsql` یا `Dapper` | کنترل کامل دستور و ترتیب اجرا | نگاشت، مدیریت نسخه‌ها و بخشی از ابزار مهاجرت باید صریح طراحی شوند. | برای تیم مسلط به نگهداری دستی کل لایهٔ داده |
-| مخزن عمومی برای هر جدول | امضای یکنواخت عملیات ساده | امکان دور زدن ریشهٔ دامنه با تغییر مستقیم یک ردیف و سخت شدن گزارش تخصصی | برای دفتر و تسویه توصیه نمی‌شود. |
-| درگاه تخصصی برای ریشه یا پرس‌وجو | فقط عملیات معتبر مانند خواندن مانده و افزودن سند قابل استفاده‌اند. | تعداد قراردادها برای کارهای ساده زیاد می‌شود. | برای نقاط حساس استفاده شود. برای تنظیمات، حداقل قرارداد کافی است. |
-
-درگاه تخصصی از بازگرداندن `IQueryable` عمومی یا پخش کردن `SaveChanges` بین ماژول‌ها خودداری می‌کند. برای خواندن، فقط ستون‌های پاسخ انتخاب شوند. [پرس‌وجوهای بدون ردیابی](https://learn.microsoft.com/en-us/ef/core/querying/tracking) و [کنترل هم‌زمانی خوش‌بینانه](https://learn.microsoft.com/en-us/ef/core/saving/concurrency) دو مسئلهٔ مستقل‌اند.
-
-## ۵. درگاه وب و اجرای فرمان
-
-| درگاه | مناسب وقتی | هزینه برای پروژه |
-|---|---|---|
-| مسیرهای گروه‌بندی‌شدهٔ `Minimal APIs` | هر قابلیت یک مسیر کوتاه، قرارداد روشن و سیاست دسترسی گروهی دارد. | اگر گروه‌بندی و تولید قرارداد یکدست نباشد، رفتار مسیرها واگرا می‌شود. |
-| کنترلرهای `ASP.NET Core` | تیم به الگوی کنترلر، اتصال مدل پیشرفته و فیلترهای داخلی وابسته است. | احتمال رشد کنترلرهای چندمنظوره وجود دارد. می‌توان برای هر قابلیت کنترلر باریک داشت. |
-| چارچوب دیگری برای نقاط پایانی | الگوی اجباری نقطهٔ پایانی و ابزارهای آن برای تیم ارزش دارند. | وابستگی به چرخهٔ ارتقا و قرارداد کتابخانه بیشتر می‌شود. |
-
-هر دو گزینهٔ اصلی می‌توانند قرارداد عمومی یکسان بدهند. برای مقایسهٔ امکانات، [مستند رسمی درگاه‌های وب](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis?view=aspnetcore-11.0) را ببینید. در هر دو طرح، وب‌هوک ربات ورودی پیام را به همان فرمان درون برنامه تبدیل می‌کند. فراخوانی اچ‌تی‌تی‌پی به خود برنامه لازم نیست.
-
-| اجرای فرمان | مزیت | هزینه و نقطهٔ بازبینی |
-|---|---|---|
-| تزریق مستقیم اجراکننده با یک مسیر ثابت اجرای فرمان | مسیر فراخوانی با ابزارهای معمول سی‌شارپ قابل دنبال کردن است. وابستگی خارجی کم است. | ثبت دستی و تضمین عبور همهٔ نوشتن‌ها از مسیر مشترک لازم است. |
-| کتابخانهٔ `MediatR` | الگوی جاافتادهٔ درخواست و پاسخ، رفتارهای مشترک و اعلان درون‌پردازه‌ای | بخشی از مسیر اجرا در ثبت رفتارها پنهان می‌شود. پیش از پذیرش، شرایط نسخه برای انتشار متن‌باز و استفادهٔ تجاری بررسی شود. [مستند رسمی و تنظیم کلید](https://github.com/LuckyPennySoftware/MediatR) |
-| کتابخانهٔ `Mediator` با تولید کد | تولید مسیرهای ارسال در زمان ساخت و امکان بررسی خروجی تولیدشده | خطایابی و سازگاری تولیدکننده با ابزارهای ساخت هزینه دارد. [مستند پروژه](https://github.com/martinothamar/Mediator) |
-| گذرگاه پیام ماندگار | جداسازی پردازش‌های قابل تعویق و اجرای مستقل | تأخیر، تحویل تکراری و سازگاری بین مراحل. جایگزین تراکنش پرداخت نیست. |
-
-**معیار تغییر** اگر برای هر قابلیت مجبور شدیم ثبت پویا، جست‌وجوی نوع در زمان اجرا و زنجیرهٔ چندین رفتار عمومی را خودمان پیاده کنیم، انتخاب کتابخانهٔ واسط دوباره بررسی شود. برای تصمیم امروز یک فراخوانی صریح و یک هماهنگ‌کنندهٔ تراکنش کافی است.
-
-## ۶. هماهنگی ماژول‌ها و مدل خواندن
-
-| گزینه | مزیت | محدودیت | جای استفاده |
-|---|---|---|---|
-| فراخوانی مستقیم یک قرارداد محدود | نتیجه و ترتیب شکست روشن است. | تماس دوطرفه بین ماژول‌ها چرخه ایجاد می‌کند. | یک مالک مستقل، مانند محاسبهٔ دفتر |
-| هماهنگ‌کنندهٔ صریح | چند مشارکت‌کننده در یک تراکنش با ترتیب قابل مشاهده | اگر منطق مالی به هماهنگ‌کننده منتقل شود، قواعد پراکنده می‌شوند. | تأیید گروهی، تسویه و ساخت فضای اولیه |
-| رویداد داخلی پیش از ثبت نهایی | مصرف‌کنندهٔ تازه بدون تغییر همهٔ فراخوان‌ها | ترتیب اجرای پنهان و دشواری فهمیدن علت شکست | فقط آثار درون‌پردازه‌ای محدود با قرارداد ترتیب واضح |
-| ارسال ماندگار پس از ثبت نهایی | شکست تلگرام دفتر را برنمی‌گرداند. | تلاش مجدد، تأخیر و تحویل تکراری محتمل است. | ارسال اعلان و کارهای بیرونی |
-| مدل خواندن روی پایگاه جاری | گزارش از دادهٔ پذیرفته‌شده بدون تکثیر بانک | گزارش سنگین بر همان پایگاه فشار می‌آورد. | صفحهٔ امروز و مخارج ماه |
-| نمای خلاصه یا بانک خواندن مستقل | امکان کاهش بار گزارش‌ها | بازسازی، کنترل عقب‌ماندگی و بیان تازگی داده لازم است. | ابتدا خلاصهٔ قابل بازسازی، بعد از اندازه‌گیری گزینهٔ مستقل |
-
-نگهداری سندهای مالی تغییرناپذیر و تاریخچهٔ همگام‌سازی به معنی انتخاب `Event Sourcing` برای کل محصول نیست. پاک شدن یک بستهٔ قدیمی نباید بازسازی دفتر را مختل کند. [هزینه‌های بازسازی از رخدادها](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing) را ببینید.
-
-## ۷. صف خروجی و کارهای پس‌زمینه
-
-| روش | چه چیزی فراهم می‌کند؟ | مسئولیت باقی‌مانده | تناسب |
-|---|---|---|---|
-| زمان‌سنج یا صف در حافظه | اجرای ساده تا وقتی میزبان روشن است | بازیابی بعد از توقف و جلوگیری از گم شدن کار | فقط برای بیدار کردن پردازشگر یا دادهٔ قابل بازسازی |
-| پردازشگر `BackgroundService` و جدول `cloud_job` | همان تراکنش و همان پایگاه برای ثبت قصد ارسال | مالکیت موقت، تلاش مجدد، پایش، شکست نهایی و ابزار بررسی را تیم می‌سازد. | پیشنهاد شروع برای چند نوع کار محدود |
-| زمان‌بند `Quartz.NET` با ذخیرهٔ پایدار | مدیریت تخصصی زمان‌بندی و محرک‌ها | جدول‌ها و تنظیمات مستقل، اتصال امن به رویداد دامنه، تقویم شمسی محصول | وقتی زمان‌بندی زیرساختی پیچیده شد. [ذخیرهٔ کارها](https://www.quartz-scheduler.net/documentation/quartz-3.x/tutorial/job-stores.html) |
-| پردازشگر `Hangfire` | زیرساخت مدیریت و اجرای کارهای پس‌زمینه | بررسی فراهم‌کنندهٔ ذخیره، عملیات، مجوز نسخه و هماهنگی با ثبت دامنه | اگر مدیریت دستی صف و بررسی شکست‌ها پرهزینه شد. [راهنمای سرویس](https://docs.hangfire.io/en/latest/getting-started/index.html) |
-| کارگر مستقل و صف بیرونی | جداسازی منابع و زمان انتشار | استقرار و تحویل تکرارپذیر و هماهنگی پایگاه با صف | در صورت عقب‌ماندگی مداوم اعلان یا مزاحمت پردازش صوت برای وب |
-
-عبارت «روز ۳۱ شمسی یا آخر ماه» در موتور تکرار دامنه محاسبه می‌شود. حتی در صورت استفاده از زمان‌بند، کارگر فقط موعد قطعی را اجرا می‌کند. کنترل چرخهٔ عمر کار در [خدمات میزبانی‌شدهٔ دات‌نت](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-11.0) شرح داده شده است.
-
-## ۸. نسخه‌ها و سازگاری فنی
-
-| مسیر | مزیت | شرط پذیرش |
-|---|---|---|
-| دات‌نت ۱۰ بلندمدت، چارچوب دادهٔ ۱۰، فراهم‌کنندهٔ پستگرس ۱۰، پستگرس ۱۸ | ادامهٔ ترکیب مستندشدهٔ قبلی با امکانات موردنیاز | نسخهٔ اصلاحی پشتیبانی‌شده در زمان ساخت تثبیت شود. آزمون مهاجرت و قفل واقعی لازم است. |
-| دات‌نت ۱۱ با زنجیرهٔ دادهٔ سازگار | دسترسی به قابلیت‌های تازه اگر یک نیاز مشخص پروژه را حل کنند | نمونهٔ واقعی نیاز، سازگاری تمام بسته‌ها و هزینهٔ ارتقا بررسی شود. |
-
-طبق [جدول عمر دات‌نت](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)، پایان پشتیبانی اعلام‌شدهٔ دات‌نت ۱۰ و ۱۱ در تاریخ ۱۴ نوامبر ۲۰۲۸ یکسان است. بنابراین مزیت بررسی‌شدهٔ نسخهٔ ۱۰ در پیشنهاد قبلی حفظ ترکیب پیشین بود. انتخاب نهایی نسخهٔ ۱۱ است و [بازهٔ وابستگی‌های فراهم‌کنندهٔ ۱۱](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0) با ترکیب پیشنهادی سازگار است. برنامهٔ ارتقا باید کوتاه‌ترین چرخهٔ مؤلفه‌ها را در نظر بگیرد. [چرخهٔ مستقل چارچوب داده](https://learn.microsoft.com/en-us/ef/core/what-is-new/)، [انتشار فراهم‌کنندهٔ ۱۰](https://www.npgsql.org/efcore/release-notes/10.0.html) و [جدول عمر پستگرس](https://www.postgresql.org/support/versioning/) مبنای بازبینی در زمان ساخت‌اند.
-
-## ۹. چه زمانی انتخاب‌ها را بازبینی کنیم؟
-
-- اگر هزینهٔ اجرای چندزمینه‌ای بالا رفت، ابتدا زمینه‌هایی را که فرمان واقعاً مصرف نمی‌کند حذف و تعداد رفت‌وبرگشت‌های بانک را اندازه بگیرید. اگر مهاجرت‌ها تداخل دارند، فهرست انتشار را بررسی کنید. هر تغییر در مرز زمینه‌ها نیازمند تکرار آزمون‌های شکست بخش سوم است.
-- اگر گزارش ماهانه ثبت خرید را کند کرد، ابتدا طرح اجرای پرس‌وجو، حجم داده و شاخص را اندازه بگیرید. بعد سراغ نمای خلاصه یا ابزار خواندن دیگر بروید.
-- اگر زمان انتظار قفل عمدتاً صرف فراخوانی یک سرویس خارجی می‌شود، ابتدا آن تماس را از تراکنش بیرون ببرید. افزایش تعداد زمینه‌ها یا سرورها مشکل زمان قفل را برطرف نمی‌کند.
-- اگر دو کانال رفتار متفاوت دارند، ابتدا بررسی کنید که از یک فرمان، اعتبارسنجی و مجوز مشترک استفاده کرده باشند. تکثیر منطق در کنترلر یا ربات، با اضافه کردن واسط پیام برطرف نمی‌شود.
-
-**جمع‌بندی** پیشنهاد اولیهٔ تک‌زمینه‌ای برای شروع کم‌هزینه‌تر بود. مالک محصول برای کنترل مرزها، هزینهٔ هماهنگی زمینه‌های مستقل را پذیرفت. انتخاب کنترلر از قراردادهای آمادهٔ اتصال مدل و فیلترها بهره می‌برد. تزریق مستقیم ترتیب ذخیره و بازگشت چند ماژول را در کد قابل دنبال کردن نگه می‌دارد. تضمین صحت به تراکنش واحد، رسید یکتا و آزمون شکست متکی است. [طرح اجرایی](16-backend-design.md) جزئیات را مشخص می‌کند.
+- [learn.microsoft.com — common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+- [learn.microsoft.com — cqrs](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+- [learn.microsoft.com — transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+- [learn.microsoft.com — dbcontext configuration](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/)
+- [learn.microsoft.com — tracking](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
+- [learn.microsoft.com — concurrency](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
+- [learn.microsoft.com — apis](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis?view=aspnetcore-11.0)
+- [github.com — MediatR](https://github.com/LuckyPennySoftware/MediatR)
+- [github.com — Mediator](https://github.com/martinothamar/Mediator)
+- [learn.microsoft.com — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+- [www.quartz-scheduler.net — job stores](https://www.quartz-scheduler.net/documentation/quartz-3.x/tutorial/job-stores.html)
+- [docs.hangfire.io — index](https://docs.hangfire.io/en/latest/getting-started/index.html)
+- [learn.microsoft.com — hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-11.0)
+- [dotnet.microsoft.com — dotnet core](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+- [www.nuget.org — 11.0.0](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0)
+- [learn.microsoft.com — what is new](https://learn.microsoft.com/en-us/ef/core/what-is-new/)
+- [www.npgsql.org — 10.0](https://www.npgsql.org/efcore/release-notes/10.0.html)
+- [www.postgresql.org — versioning](https://www.postgresql.org/support/versioning/)

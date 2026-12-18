@@ -1,17 +1,17 @@
-"""خواندن وضعیت قطعی ابری. ورود و کنترل عضویت برای تمام عملیات لازم است."""
+"""Committed cloud state. Check authentication and current membership for every operation."""
 type Query {
   today(workspaceId: ID!, date: LocalDate!, timeZone: String!, first: Int! = 20, after: String): DayView
   finances(workspaceId: ID!, from: LocalDate!, untilExclusive: LocalDate!, first: Int! = 20, after: String): FinanceView
   draft(workspaceId: ID!, id: ID!): DraftView
   scheduleProposal(workspaceId: ID!, id: ID!): ProposalView
 }
-"""رشتهٔ ده‌دهی ریال صحیح با علامت اختیاری منفی و بدون جداکننده."""
+"""Signed decimal string in whole rials, without grouping separators."""
 scalar Rial
-"""رشتهٔ ده‌دهی نامنفی. با عدد اعشاری مرورگر تبدیل نشود."""
+"""Nonnegative decimal string. Avoid floating-point conversion in browsers."""
 scalar Counter
-"""روز مدنی میلادی با قالب YYYY-MM-DD."""
+"""Gregorian civil date in YYYY-MM-DD format."""
 scalar LocalDate
-"""لحظهٔ دقیق با اختلاف زمانی بر اساس RFC 3339."""
+"""RFC 3339 instant with offset."""
 scalar Instant
 type SnapshotInfo {
   workspaceId: ID!

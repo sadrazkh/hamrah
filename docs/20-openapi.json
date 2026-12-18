@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "همراه | فرمان‌ها و تبادل داده",
+    "title": "Hamrah commands and data exchange",
     "version": "0.9.0",
-    "description": "قرارداد طراحی برای حساب متصل و کلاینت رسمی. صدور و تمدید نشست خارج از این نمونه است. مجوز هر عمل و هدف به‌صورت مستقل لازم است."
+    "description": "Connected first-party design contract. Session issuance and renewal are out of scope. Authorize each operation and target independently."
   },
   "x-access": "authenticated-only",
   "x-live-event": {
@@ -17,7 +17,7 @@
     "/v1/capabilities": {
       "get": {
         "operationId": "getCapabilities",
-        "summary": "دریافت قابلیت‌های نسخه و حساب",
+        "summary": "Read supported versions and account capabilities",
         "parameters": [
           {
             "name": "Accept-Language",
@@ -32,7 +32,7 @@
         ],
         "responses": {
           "200": {
-            "description": "دریافت قابلیت‌های نسخه و حساب",
+            "description": "Read supported versions and account capabilities",
             "content": {
               "application/json": {
                 "schema": {
@@ -86,7 +86,7 @@
     "/v1/sync/push": {
       "post": {
         "operationId": "pushCommands",
-        "summary": "ارسال فرمان‌های مستقل و دریافت نتیجهٔ هر مورد",
+        "summary": "Submit independent commands with individual results",
         "parameters": [
           {
             "name": "Accept-Language",
@@ -101,7 +101,7 @@
         ],
         "responses": {
           "200": {
-            "description": "ارسال فرمان‌های مستقل و دریافت نتیجهٔ هر مورد",
+            "description": "Submit independent commands with individual results",
             "content": {
               "application/json": {
                 "schema": {
@@ -232,7 +232,7 @@
     "/v1/sync/changes": {
       "get": {
         "operationId": "getChanges",
-        "summary": "دریافت بسته‌های تغییر کامل",
+        "summary": "Read complete change batches",
         "parameters": [
           {
             "name": "workspaceId",
@@ -275,7 +275,7 @@
         ],
         "responses": {
           "200": {
-            "description": "دریافت بسته‌های تغییر کامل",
+            "description": "Read complete change batches",
             "content": {
               "application/json": {
                 "schema": {
@@ -389,7 +389,7 @@
     "/v1/sync/snapshot": {
       "get": {
         "operationId": "getSnapshot",
-        "summary": "گرفتن تصویر اولیه یا صفحهٔ بعدی همان تصویر",
+        "summary": "Start or continue a consistent snapshot",
         "parameters": [
           {
             "name": "workspaceId",
@@ -422,7 +422,7 @@
         ],
         "responses": {
           "200": {
-            "description": "گرفتن تصویر اولیه یا صفحهٔ بعدی همان تصویر",
+            "description": "Start or continue a consistent snapshot",
             "content": {
               "application/json": {
                 "schema": {
@@ -564,7 +564,7 @@
     "/v1/sync/ack": {
       "post": {
         "operationId": "ackChanges",
-        "summary": "تأیید اعمال پایدار نشانگر",
+        "summary": "Acknowledge a durably applied cursor",
         "parameters": [
           {
             "name": "Accept-Language",
@@ -579,7 +579,7 @@
         ],
         "responses": {
           "204": {
-            "description": "تأیید اعمال پایدار نشانگر"
+            "description": "Acknowledge a durably applied cursor"
           },
           "400": {
             "$ref": "#/components/responses/Problem"
@@ -646,7 +646,7 @@
     "/v1/sync/receipts/{operationId}": {
       "get": {
         "operationId": "getReceipt",
-        "summary": "استعلام نتیجهٔ یک فرمان در فضای مجاز",
+        "summary": "Look up a command result in an authorized workspace",
         "parameters": [
           {
             "name": "workspaceId",
@@ -677,7 +677,7 @@
         ],
         "responses": {
           "200": {
-            "description": "استعلام نتیجهٔ یک فرمان در فضای مجاز",
+            "description": "Look up a command result in an authorized workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -742,7 +742,7 @@
     "/v1/assistant/voice": {
       "post": {
         "operationId": "submitVoice",
-        "summary": "ارسال اختیاری صوت برای تولید پیش‌نویس",
+        "summary": "Submit optional audio for draft extraction",
         "parameters": [
           {
             "name": "Accept-Language",
@@ -757,7 +757,7 @@
         ],
         "responses": {
           "202": {
-            "description": "ارسال اختیاری صوت برای تولید پیش‌نویس",
+            "description": "Submit optional audio for draft extraction",
             "content": {
               "application/json": {
                 "schema": {
@@ -829,7 +829,7 @@
     "/v1/assistant/voice/{captureId}": {
       "get": {
         "operationId": "getVoiceStatus",
-        "summary": "پیگیری استخراج صوت",
+        "summary": "Check audio extraction status",
         "parameters": [
           {
             "name": "workspaceId",
@@ -860,7 +860,7 @@
         ],
         "responses": {
           "200": {
-            "description": "پیگیری استخراج صوت",
+            "description": "Check audio extraction status",
             "content": {
               "application/json": {
                 "schema": {
@@ -924,12 +924,12 @@
       "Counter": {
         "type": "string",
         "pattern": "^(0|[1-9][0-9]{0,18})$",
-        "description": "رشتهٔ ده‌دهی نامنفی. سقف دامنه 9223372036854775807 است."
+        "description": "Nonnegative decimal string up to 9223372036854775807."
       },
       "AmountIrr": {
         "type": "string",
         "pattern": "^[1-9][0-9]{0,18}$",
-        "description": "ریال مثبت صحیح. بازهٔ long در دامنه بررسی می‌شود."
+        "description": "Positive whole rials. Validate signed 64-bit bounds in the domain."
       },
       "Problem": {
         "type": "object",
@@ -2022,7 +2022,7 @@
           "value": {
             "type": "object",
             "minProperties": 1,
-            "description": "تصویر مجاز برش پایه طبق سند ۳۰. پذیرش نوع ناشناخته در برنامه ممنوع است."
+            "description": "Permitted base projection per spec 30. Reject unknown entity types."
           }
         },
         "additionalProperties": false,
@@ -3175,7 +3175,7 @@
     },
     "responses": {
       "Problem": {
-        "description": "خطای کل درخواست",
+        "description": "Request-level failure",
         "headers": {
           "Retry-After": {
             "schema": {
@@ -3202,19 +3202,19 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "ASP.NET Core Identity opaque token",
-        "description": "نشست معتبر اندروید یا نشست کوتاه مینی‌اپ"
+        "description": "Valid Android session or short-lived Mini App session"
       },
       "WebSession": {
         "type": "apiKey",
         "in": "cookie",
         "name": "__Host-Hamrah",
-        "description": "نشست وب هم‌مبدأ"
+        "description": "Same-origin web session"
       },
       "Antiforgery": {
         "type": "apiKey",
         "in": "header",
         "name": "X-CSRF-Token",
-        "description": "همراه کوکی برای درخواست تغییردهنده معتبر باشد."
+        "description": "Validate alongside the cookie for mutating requests."
       }
     }
   }

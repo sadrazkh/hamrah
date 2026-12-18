@@ -1,34 +1,60 @@
-# طرح معماری داخلی بک‌اند همراه
+# Modular monolith execution contract
 
-نسخهٔ ۰٫۷ · [مقایسهٔ گزینه‌ها](15-backend-options.md) · [مالکیت داده برای ایجنت‌ها](17-module-map.json) · [مدل دامنه](11-domain.md) · [قرارداد همگام‌سازی](08-sync.md)
+**Status** — Approved architecture with a partial implementation. The example tree is a target, not a list of existing projects.
 
-## ۱. تصمیم‌های تثبیت‌شده و پیشنهادهای باز
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-| تصمیم | انتخاب مالک محصول | اثر قابل بررسی |
+## Build baseline
+
+Use the repository-pinned .NET 11 SDK, ASP.NET Core MVC, EF Core and matching design tools. Validate provider compatibility against PostgreSQL 18 with a clean restore and migrations. Use `global.json` for SDK selection, `Directory.Packages.props` for package versions, lock files for reproducibility and a local tool manifest. Never use a package version as an SDK version.
+
+## Dependency graph
+
+| Component | Permitted direction | Duties |
 |---|---|---|
-| تصمیم ۳۳ | یک پروژهٔ سی‌شارپ برای هر ماژول با پوشه‌بندی قابلیت و آزمون معماری | پیاده‌سازی یک ماژول نباید به پروژهٔ ماژول دیگر ارجاع بدهد. |
-| تصمیم ۳۴ | یک `DbContext` برای هر ماژول با اتصال و تراکنش مشترک در یک فرمان | کل پرداخت، مصرف پیش‌نویس و رسید با هم نهایی می‌شوند. |
-| تصمیم ۳۵ | کنترلرهای `ASP.NET Core MVC` | ورودی با مدل اختصاصی وب دریافت می‌شود. منطق کاربردی بیرون کنترلر می‌ماند. |
-| تصمیم ۳۶ | دات‌نت ۱۱ با بسته‌های دادهٔ سازگار | سازگاری اعلامی بررسی شده است. آزمون ساخت، اتصال و تراکنش در زمان پیاده‌سازی لازم است. |
-| تصمیم ۳۷ | تزریق مستقیم اجراکننده‌ها با `DI` داخلی و هماهنگ‌کنندهٔ صریح | شروع بدون کتابخانهٔ واسط و بدون ساخت گذرگاه پیام سفارشی |
+| Contracts | No application references | Immutable command types, typed ports, IDs and outcome shapes. No EF, MVC or client persistence. |
+| Workflows | Contracts | Coordinate independent domain participants and request a transaction. No direct SQL or module type dependencies. |
+| Persistence | Contracts | Connection, transaction, context registration and technical conventions. No domain tables. |
+| Modules | Contracts and limited persistence services | Internal EF mappings, invariants, validation, feature handlers and read projections. Never return tracked entities. |
+| Host | Composition may reference modules, workflows, persistence and contracts | Bind requests and channels, authenticate, localize, register services and schedule workers. Controllers and workers may not inject a module context. |
 
-**تصمیم فیزیکی** پستگرس ۱۸ و اسکیمای مستقل با تاریخچهٔ مجزا در تصمیم ۵۰ تثبیت شده‌اند. شمارش این سند مربوط به نقشهٔ منطقی است. [طرح فیزیکی](30-physical-design.md) مرجع نگاشت نهایی این مرحله است. نام ماژول‌ها، نام اسکیما، نسخه‌های اصلاحی، چیدمان پروژه‌های پشتیبان، سیاست شکست و ترتیب مهاجرت زیر برای طراحی پیشنهاد شده‌اند. تصمیم‌های ۲۰ تا ۲۴ و ۳۳ تا ۳۷ در [سند محصول](01-product.md) مرجع‌اند. این سند هیچ تغییر اجرایی روی پایگاه یا برنامه ایجاد نمی‌کند.
+[Ownership](17-module-map.json) defines Access, Finance, Planning, Assistant, Sync, Delivery and Billing. Create projects only with real behavior. A database FK between module-owned tables does not permit a project reference or direct write. Install cross-schema constraints only after both owners exist.
 
-### زنجیرهٔ ابزار قابل بررسی
+## Command pipeline
 
-| جزء | ترکیب نمونه هنگام بررسی | مدرک و محدودیت |
-|---|---|---|
-| میزبان | چارچوب هدف `net11.0` و `ASP.NET Core 11` | شاخهٔ `STS` با پایان پشتیبانی اعلام‌شده در ۱۴ نوامبر ۲۰۲۸. [جدول عمر دات‌نت](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) |
-| چارچوب داده | نسخهٔ `11.0.1` برای [هسته](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/11.0.1)، [لایهٔ رابطه‌ای](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/11.0.1) و [ابزار طراحی](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/11.0.1) | ابزار طراحی وابستگی توسعه است. نسخهٔ [ابزار مهاجرت](https://www.nuget.org/packages/dotnet-ef) نیز هم‌خانواده و در مخزن تثبیت شود. |
-| فراهم‌کنندهٔ پستگرس | بستهٔ `Npgsql.EntityFrameworkCore.PostgreSQL 11.0.0` و درایور `Npgsql 11.0.0` | [وابستگی‌های اعلام‌شده](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0) برای هسته و لایهٔ رابطه‌ای از ۱۱ تا پیش از ۱۲ و برای [درایور](https://www.nuget.org/packages/Npgsql/11.0.0) از ۱۱ است. ترکیب نمونه در این بازه قرار دارد. |
-| پایگاه | پستگرس ۱۸ با آخرین اصلاحیهٔ پشتیبانی‌شده در زمان ساخت | [توضیحات فراهم‌کنندهٔ ۱۱](https://www.npgsql.org/efcore/release-notes/11.0.html) قابلیت‌های این نسل را پوشش می‌دهد. [سیاست نسخهٔ سرور](https://www.postgresql.org/support/versioning/) مستقل است. |
-| قرارداد عمومی | گزینهٔ `Microsoft.AspNetCore.OpenApi 11.0.1` | [بستهٔ قرارداد](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/11.0.1) برای مقایسهٔ خروجی کنترلرها با مصرف‌کنندگان کاتلین و تایپ‌اسکریپت |
+1. Validate transport, authenticate and resolve the actor, workspace, channel, capabilities and correlation ID. Derive sensitive identity fields server-side. Check request limits and anti-forgery where applicable.
+2. Start a fresh DI scope for each independent command. Use the process-wide data source and one scoped open connection. Resolve participating contexts in a deterministic order. Enlist every one via `UseTransaction` in one outer transaction. Do not retry inside a partially executed transaction.
+3. Recheck session, membership and object access. Acquire locks in stable order. Check the operation digest, prior receipt, target versions, warning evidence and item consumption. A group is one decision. Unselected items remain intact.
+4. Execute the typed handlers sequentially. For a confirmed installment, Finance validates outstanding principal, posts balanced lines and allocates settlement. Assistant records consumption. Planning updates eligible linked state. Sync assigns one revision and constructs the receipt and immutable batch. Delivery stages an outbox intent.
+5. Flush owners in dependency order. A successful flush does not mean commit. Check deferred constraints, commit once and only then return success. On failure roll back and discard the scope. On ambiguous commit reread the receipt through a new connection before retrying.
+6. Independent commands may return mixed results. A single group either commits all selected effects or none. Never call external providers or send messages inside the transaction.
 
-در شروع ساخت، نسخهٔ واقعی ابزار ساخت در `global.json` و نسخه‌های بسته در `Directory.Packages.props` ثبت شوند. شمارهٔ بسته را به‌عنوان شمارهٔ کیت توسعه وارد نکنید. معیار تأیید اجرایی، بازیابی وابستگی‌ها بدون تنزل نسخه، ساخت در محیط تمیز، تولید مدل هر زمینه، مهاجرت از صفر و نسخهٔ قبلی و آزمون‌های تراکنش روی پستگرس است.
+## Reads, workers and rollout
 
-## ۲. نقشهٔ سولوشن
+Build permission-filtered projections without tracking. For cross-module reports use a consistent snapshot or expose freshness. Where a worker takes a lease, claim bounded work under `FOR UPDATE SKIP LOCKED`, complete the claim transaction and send externally with an idempotency key. Compare lease ownership before marking done. Back off and recover abandoned claims.
 
-این درخت نمونهٔ محل فایل‌های آینده است. نام موقت محصول برای وضوح استفاده شده است. برای بخش‌های تجاریِ بعدی پروژهٔ خالی نسازید.
+Deploy schema changes with a dedicated migration role. Give each schema its own history. Test both initial installation and upgrade, include real relational locks and deferred failures, and use an independent connection for assertions. Add compatible readers before writers, preserve queued payloads and defer destructive cleanup. Recovery must not rewrite financial history.
+
+## Acceptance criteria
+
+| ID | Trigger and required outcome |
+|---|---|
+| AC-065 | Reject Finance referencing Planning or domain logic depending on the data framework. Report the offending dependency. |
+| AC-066 | Reject a controller or worker directly requesting a module context. |
+| AC-067 | For a multi-module payment verify identical connection and transaction objects. Deliberately substituting one must fail. |
+| AC-068 | Inject failure after the ledger flush before receipt insertion. Independent reads find no effects. |
+| AC-069 | Fail final balance validation. Do not emit success, changes, receipts or delivery. |
+| AC-070 | Lose commit response and replay the same operation. Retrieve one stable result. |
+| AC-071 | Conflict in command one does not prevent independent valid command two. |
+| AC-072 | One invalid selected item aborts an explicit group entirely. |
+| AC-073 | A Mini App calendar lock makes an offline proposal stale. Preserve the locked block. |
+| AC-074 | A worker dies after claim. Recover after lease expiry and reject the old worker's completion. |
+| AC-075 | Migrate both sides of cross-schema references with separate histories. Reject mixed workspaces. |
+| AC-076 | A concurrent purchase appears in the snapshot or after its watermark, exactly once. |
+| AC-077 | Controller, bot and sync paths produce identical domain outcomes for equal permissions and input. |
+| AC-078 | Every server table has one owner. Device-only tables have none. |
+
+## Reference examples from the design baseline
 
 ```text
 Hamrah.slnx
@@ -66,132 +92,34 @@ Hamrah.slnx
     Hamrah.Contracts.Tests/
 ```
 
-پیشنهاد شروع در صورت نیاز به هر شش ماژول، شش پروژهٔ ماژولی، چهار پروژهٔ پشتیبان و چهار پروژهٔ آزمون است. همه در یک برنامه منتشر می‌شوند. هر قابلیت به اندازهٔ نیاز خود فایل دارد. برای مثال، تغییر نام یک یادداشت نیازی به کلاس مستقل برای هر الگوی معماری ندارد.
+## Related artifacts
 
-### جهت وابستگی پروژه‌ها
+- [15-backend-options.md](15-backend-options.md)
+- [11-domain.md](11-domain.md)
+- [08-sync.md](08-sync.md)
+- [30-physical-design.md](30-physical-design.md)
+- [14-schema.json](14-schema.json)
 
-| پروژه | ارجاع‌های داخلی مجاز | مسئولیت ممنوع |
-|---|---|---|
-| قراردادها، `Contracts` | هیچ پروژهٔ داخلی | نوع وابسته به وب، موجودیت قابل‌ردیابی، زمینهٔ داده یا ابزار فراهم‌کننده |
-| هماهنگی، `Workflows` | فقط قراردادها | دسترسی مستقیم به پایگاه، ساخت سند یا محاسبهٔ تکرار |
-| زیرساخت مشترک، `Persistence` | فقط قراردادها | نگاشت جدول ماژول، تصمیم مالی یا زمینهٔ مشترک همهٔ جدول‌ها |
-| هر ماژول | قراردادها و امکانات فنی محدود زیرساخت مشترک | ارجاع مستقیم به ماژول دیگر، میزبان یا هماهنگ‌کننده |
-| میزبان، `Host` | قراردادها، هماهنگی، زیرساخت و ماژول‌ها در محل ثبت سرویس | استفادهٔ کنترلر یا کارگر از زمینه یا اجراکنندهٔ داخلی یک ماژول |
+## Technical references
 
-جهت فراخوانی زمان اجرا با جهت ارجاع پروژه یکی نیست. هماهنگ‌کننده قرارداد `IFinanceCommands` را دریافت می‌کند. ماژول مالی آن را پیاده می‌کند. میزبان فقط در محل ثبت سرویس قرارداد و پیاده‌سازی را به هم وصل می‌کند. نوع پیاده‌سازی، موجودیت، نگاشت و زمینه درون ماژول داخلی باقی می‌مانند. نوع عمومی ثبت سرویس و رابط لازم برای فراخوانی، سطح ارتباط را تشکیل می‌دهند.
-
-در `Contracts` رابط اجرای تراکنش و نتیجه‌های کاربردی قرار دارند. نوع فنی اتصال و تراکنش فقط در `Persistence` و بخش دادهٔ ماژول‌ها دیده می‌شود. هر ماژول یک رابط مشارکت فنی را پیاده می‌کند تا مالک تراکنش بتواند آن را به نشست جاری متصل، ذخیره و آزاد کند. لایهٔ دامنه حتی در همان پروژه نباید از `EF Core`، تلگرام، ساعت سیستم یا شبکه استفاده کند. آزمون فضای نام لازم است چون مرز پروژه به‌تنهایی این محدودیت داخلی را تضمین نمی‌کند.
-
-## ۳. مالکیت جدول‌ها و قابلیت‌ها
-
-[نقشهٔ کامل مالکیت](17-module-map.json) با [مدل منطقی نسخهٔ ۰٫۶](14-schema.json) تطبیق داده شده است. هشت حوزهٔ نمودار برای مرور محصول‌اند. در این پیشنهاد دو حوزهٔ مالی در یک ماژول و دو حوزهٔ برنامه‌ریزی در ماژول دیگری قرار دارند. اعلان و همگام‌سازی از هم جدا شده‌اند.
-
-| ماژول و زمینهٔ اختصاصی | اسکیمای پیشنهادی | تعداد در نقشهٔ کامل | مرز نوشتن |
-|---|---|---|---|
-| هویت، `AccessDbContext` | نام `access` | ۸ | کاربر، فضای شخصی، عضویت، نصب متصل و ورود دادهٔ مهمان |
-| مالی، `FinanceDbContext` | نام `finance` | ۱۷ | حساب، سند، ماندهٔ مشتق، بودجه، پس‌انداز، تعهد و تسویه |
-| برنامه‌ریزی، `PlanningDbContext` | نام `planning` | ۲۱ | کار، تکرار، ژورنال، هدف و تعریف یادآوری |
-| دستیار، `AssistantDbContext` | نام `assistant` | ۷ | دریافت ورودی، پیش‌نویس، مصرف تأیید و حافظه، شامل فایل در آینده |
-| همگام‌سازی، `SyncDbContext` | نام `sync` | ۵ | ترتیب فضا، رسید، بستهٔ تغییر، نشانگر و تاریخچه |
-| تحویل، `DeliveryDbContext` | نام `delivery` | ۲ | شناسهٔ ورودی ربات و کار ماندگار خروجی |
-| تجارت آینده، `BillingDbContext` | نام `billing` | ۶ | پلن و وضعیت مصرف حساب کاربری |
-
-هفت جدول `local_policy`، `bank_hint`، `pending_audio`، `local_alarm`، `replica_state`، `pending_command` و `conflict` متعلق به دستگاه‌اند. هیچ مهاجرت سروری برای آن‌ها تعریف نشود. خدمات تشخیص گفتار و استخراج قصد، درگاه خارجی دستیار هستند. هر خدمت خارجی نیازمند زمینهٔ دادهٔ جدید نیست.
-
-از ۱۵۴ رابطهٔ مدل منطقی، ۶۹ رابطه بین مالکان سروری متفاوت است. ۵۱ مورد از این‌ها ارجاع به ریشهٔ فضا هستند. ۱۸ مورد باقی‌مانده باید به‌طور خاص در بازبینی تغییر بررسی شوند. کلید خارجی مجوز نوشتن در جدول والد نمی‌دهد.
-
-**مثال دوطرفه** بخش مالی شناسهٔ قاعدهٔ تکرار را نگه می‌دارد و برنامه‌ریزی شناسهٔ قسط را در یادآوری دارد. جهت ارجاع دو جدول باعث ایجاد وابستگی پروژه‌ای متقابل نمی‌شود. هماهنگ‌کننده هر دو طرف را با شناسه و نتیجهٔ محدود به همان فضا به هم متصل می‌کند. برای تغییر مبلغ، برنامه‌ریزی فقط زمان یادآوری را تغییر می‌دهد و مبلغ تازه را مالی اعتبارسنجی می‌کند.
-
-## ۴. مسیر درخواست و مسئولیت هر لایه
-
-1. کنترلر مبتنی بر `ControllerBase` و `ApiController` مدل وب را دریافت می‌کند. فیلترها و میان‌افزار مسئول قالب، محدودیت ورودی، هویت اولیه، شناسهٔ پیگیری و شکل خطای وب هستند. [راهنمای کنترلر دات‌نت ۱۱](https://learn.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-11.0) سازوکار اتصال مدل را شرح می‌دهد.
-2. هر کنترلر فقط اجراکنندهٔ موردنیاز خود را از سازنده می‌گیرد. مسیر تلگرام و کارگر نیز به ورودی کاربردی متناظر می‌رسند. هیچ قاعدهٔ حیاتی صرفاً در فیلتر وب قرار نگیرد، چون کارگر و فرمان داخلی ممکن است از آن عبور نکنند.
-3. اجراکنندهٔ بیرونی مانند `ConfirmDraftWorkflow` داده را به قصد معتبر تبدیل می‌کند و تنها نقطهٔ شروع تراکنش را فرا می‌خواند. نام پیشنهادی آن `IWorkspaceCommandRunner` است. مؤلفه‌های درونی مانند `IFinanceCommands` فقط اثرهای حوزهٔ خود را آماده می‌کنند و امکان شروع یا پایان تراکنش را ندارند.
-4. نتیجهٔ مورد انتظار، مانند نسخهٔ کهنه، ابهام و هشدار نیازمند تأیید، کد پایدار و دادهٔ مجاز برای اصلاح دارد. استثنا برای خطای پیش‌بینی‌نشده یا زیرساختی است. کنترلر نتیجه را به پاسخ وب، ربات به پیام قابل اقدام و گوشی به وضعیت صف تبدیل می‌کند. شمارهٔ وضعیت و قرارداد دقیق پاسخ در طراحی رابط نهایی می‌شوند.
-
-**قواعد انتخاب روش مستقیم** سازنده‌ها وابستگی‌ها را روشن نشان می‌دهند. استفاده از سرویس‌یاب عمومی، بازتاب برای جست‌وجوی فرمان یا ساخت واسط پیام خانگی توصیه نمی‌شود. برای فهرست فرمان‌های همگام‌سازی، نگاشت صریح نوع و نسخهٔ مجاز به اجراکننده لازم است. نام نوع ارسالی کاربر نباید برای ساخت شیء دلخواه استفاده شود. هر نوشتن یک مسئول بیرونی دارد تا مالی و همگام‌سازی برای یک فرمان دو تراکنش ایجاد نکنند.
-
-## ۵. قرارداد تراکنش چندزمینه‌ای
-
-**واحد کار، یک فرمان مستقل است.** اگر گوشی در یک درخواست خرید و اصلاح یادداشت نامرتبط می‌فرستد، دو تراکنش و دو نتیجه دارد. اگر کاربر چند مورد را با یک تأیید گروهی انتخاب کرده، آن گروه یک فرمان، یک رسید و یک بستهٔ تغییر دارد. خرابی یکی از اقلام گروه کل گروه را برمی‌گرداند.
-
-### عمر منابع
-
-| منبع | دامنهٔ عمر پیشنهادی | مالک |
-|---|---|---|
-| منبع اتصال `NpgsqlDataSource` | یک نمونهٔ بلندعمر برای پیکربندی پایگاه برنامه | میزبان |
-| محدودهٔ وابستگی و اتصال باز | یک نمونهٔ تازه برای هر تلاش اجرای یک فرمان مستقل | هماهنگ‌کنندهٔ تراکنش |
-| تراکنش پایگاه | از شروع کنترل دامنه تا یک بار نهایی‌سازی یا بازگشت | همان هماهنگ‌کننده |
-| زمینهٔ هر ماژول شرکت‌کننده | حداکثر یک نمونه در همان تلاش، فقط هنگام نیاز | ماژول با مدیریت عمر توسط محدودهٔ فرمان |
-| سرویس بیرونی | خارج از عمر تراکنش مالی | درگاه پردازش یا تحویل |
-
-از [منبع دادهٔ درایور](https://www.npgsql.org/doc/basic-usage.html) یک اتصال باز دریافت شود. هر زمینه با همان شیء اتصال و گزینهٔ `contextOwnsConnection: false` ساخته شود و با `UseTransactionAsync` به همان تراکنش بپیوندد. [امضای تنظیم اتصال](https://www.npgsql.org/efcore/api/Microsoft.EntityFrameworkCore.NpgsqlDbContextOptionsBuilderExtensions.html) و [اشتراک تراکنش بین زمینه‌ها](https://learn.microsoft.com/en-us/ef/core/saving/transactions) مرجع این سازوکارند.
-
-برای درخواست چندفرمانی، محدودهٔ پیش‌فرض درخواست وب کافی نیست. در آغاز هر تلاش، محدودهٔ جدید ساخته و اجراکنندهٔ داخلی و شرکت‌کننده‌های آن از همان محدوده تأمین شوند. زمینه‌ای که پیش از ایجاد محدوده در کنترلر یا کارگر بلندعمر ساخته شده وارد فرمان نشود. استفاده از مخزن زمینه‌های بازیافتی را تا آزمون نشتی وضعیت و اتصال به تعویق بیندازید. اجرای موازی دستورها با `Task.WhenAll` روی این اتصال مجاز نیست. همهٔ خواننده‌ها پیش از مرحلهٔ بعد بسته شوند.
-
-### ترتیب اجرای پرداخت
-
-| مرحله | کار و مالک | نتیجهٔ مورد انتظار در شکست |
-|---|---|---|
-| یک، پیش از تراکنش | میزبان قالب و هویت را کنترل می‌کند. استخراج متن، مدل، پرسش از کاربر و انتظار برای تأیید پیش‌تر انجام شده‌اند. | ورودی مبهم به اصلاح برمی‌گردد و قفل نگه داشته نمی‌شود. |
-| دو، شروع | اتصال و تراکنش مشترک ساخته می‌شوند. همگام‌سازی ردیف `sync_head` فضای مجاز را با `FOR UPDATE` می‌گیرد. هویت، عضویت و دستگاه دوباره کنترل می‌شوند. | نتیجهٔ قبلی به کاربر فاقد مجوز هم نشان داده نمی‌شود. |
-| سه، تکرار | پس از گرفتن قفل، رسید با کلید فضا و فرمان، مالک و خلاصهٔ پایدار محتوا بررسی می‌شود. | ورودی یکسان نتیجهٔ قبلی را می‌گیرد. تغییر محتوا با همان کلید رد می‌شود. |
-| چهار، اعتبارسنجی | دستیار مصرف و نسخهٔ پیش‌نویس را بررسی می‌کند. مالی نسخهٔ قسط، مانده و هشدار حساب را می‌سنجد. | تعارض یا هشدار بدون سند، مصرف، بسته و اعلان موفق برمی‌گردد. |
-| پنج، ذخیرهٔ آثار | مالی سند، ردیف‌ها و تخصیص را ذخیره می‌کند. دستیار مصرف پیش‌نویس، برنامه‌ریزی تغییر یادآوری و تحویل کار ارسال را در صورت نیاز ذخیره می‌کنند. | حتی اگر ذخیرهٔ مالی تمام شده باشد شکست ماژول بعدی کل تراکنش را برمی‌گرداند. |
-| شش، انتشار داخلی | همگام‌سازی از خروجی صریح ماژول‌ها یک بستهٔ نسخه‌دار، رسید، تاریخچه و افزایش ترتیب انتشار می‌سازد. | تغییر مالی بدون رسید و بسته باقی نمی‌ماند. |
-| هفت، پایان | فقط مالک تراکنش یک بار `CommitAsync` را اجرا می‌کند. پس از موفقیت امکان پاسخ و ارسال کار فراهم است. | شکست قطعی قید معوق به معنی رد کل تراکنش است. قطع ارتباط حین نهایی‌سازی نتیجهٔ نامعلوم دارد. |
-
-**ترتیب ذخیره** مرحلهٔ پنج برای این پرداخت نمونه است. ترتیب هر گردش تابع وابستگی ردیف‌هاست. ابتدا والد و سپس فرزند ذخیره شود. برای ایجاد فضای جدید، هویت و فضا، مالک و ردیف شمارنده در یک تراکنش ایجاد می‌شوند. پیش از وجود شمارنده نمی‌توان آن را قفل کرد. ایجاد هم‌زمان با کلید یکتای ایجاد و کنترل هویت مدیریت شود. فرمان‌های سراسری مثل پرداخت اشتراک آینده کلید تکرار و قفل متناسب با کاربر خود را دارند.
-
-**انتشار تغییر** هر ماژول همراه نتیجهٔ فرمان، فهرست صریح تغییرات مجاز برای همگام‌سازی را می‌دهد. اسکن ردیاب تغییر یک زمینه آثار زمینه‌های دیگر را نمی‌بیند. پس از ذخیره و مشخص شدن نسخه‌های نهایی، یک بسته شامل همهٔ اثرهای قابل همگام‌سازی و شناسهٔ علت ساخته شود. دادهٔ عملیاتی سرور، صدا و متن خام پیامک در بسته جایی ندارند. برای برآورد نتیجهٔ گروهی، محاسبهٔ مانده باید تمام اقلام همان گروه را لحاظ کند.
-
-### شکست، تکرار و هم‌زمانی
-
-- **قبل از نهایی‌سازی** اگر یک شرکت‌کننده شکست خورد، کل تراکنش بازگردد. با دور ریختن زمینه‌ها، وضعیت ظاهراً ذخیره‌شدهٔ ردیاب‌های قبلی به تلاش بعدی منتقل نمی‌شود. از ادامهٔ همان فرمان با یک زمینهٔ شکست‌خورده پرهیز شود.
-- **نتیجهٔ نامعلوم** اگر پاسخ پایگاه حین نهایی‌سازی گم شد، با اتصال تازه و مجوز معتبر رسید را بررسی کنید. اگر نتیجه هنوز معلوم نیست، همان شناسه و همان محتوا زیر همان قفل دوباره بررسی شوند. کاربر نباید برای رفع ابهام یک پرداخت جدید بسازد. [مدیریت قطع اتصال و تلاش مجدد](https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency) رفتار تراکنش دستی را توضیح می‌دهد.
-- **تلاش دوباره** خطای موقت با فاصله و تعداد محدود، کل واحد کار را از ابتدا اجرا می‌کند. اجرای دوبارهٔ یک `SaveChangesAsync` وسط تراکنش چندزمینه‌ای خطرناک است. اگر راهبرد خودکار چارچوب فعال شود، محدودهٔ بازپخش باید شامل ساخت تمام زمینه‌ها، قفل، بررسی رسید و نهایی‌سازی باشد. تنها یک لایه مسئول تلاش مجدد است.
-- **هم‌زمانی** پیشنهاد شروع برای فرمان‌ها `Read Committed` با قفل ردیف فضا و بازخوانی اطلاعات متغیر پس از قفل است. همهٔ تغییرات قابل همگام‌سازی از جمله لغو عضویت مرتبط باید ترتیب مشترک را رعایت کنند. برای مجوز سراسری قابل لغو، کنترل ردیف هویت یا دستگاه و ترتیب قفل مربوط هم لازم است. بررسی نسخهٔ ابراز‌شدهٔ کاربر همچنان ضروری است. [قفل‌های ردیف](https://www.postgresql.org/docs/18/explicit-locking.html) و [سطوح جداسازی](https://www.postgresql.org/docs/18/transaction-iso.html) مرجع انتخاب‌اند.
-- **دو درخواست با شناسه‌های مختلف** در مصرف یک پیش‌نویس، نتیجهٔ موجود با مجوز کافی برگردد. اگر قسط با پیش‌نویس دیگری پرداخت شده، وضعیت تازه برای بازبینی نمایش داده شود. پاسخ به عملیات دوم نباید یک بستهٔ مالی تازه بسازد. برای دو خرید مستقل مشابه، کاربر دربارهٔ تطبیق تصمیم می‌گیرد.
-
-## ۶. خواندن، پردازش پس‌زمینه و کانال‌ها
-
-**نمای امروز** هماهنگ‌کنندهٔ خواندن فقط نتایج محدود هر ماژول را ترکیب می‌کند. اگر گزارش باید تصویر یک لحظه باشد، زمینه‌های خواندن همان اتصال و تراکنش خواندنی `Repeatable Read` را به‌ترتیب استفاده کنند. در دریافت تصویر اولیهٔ همگام‌سازی، نشانگر و داده از همان تصویر خوانده شوند. تراکنش در انتظار صفحهٔ بعدی کاربر باز نماند. برای تصویر چندصفحه‌ای، خروجی ثابت نسخه‌دار با مهلت نگهداری محدود تهیه شود.
-
-**اعلان** تغییر تعریف یادآوری در برنامه‌ریزی و قصد ارسال در تحویل، با هم ذخیره می‌شوند. کارگر میزبان به‌ازای واحد کار محدودهٔ تازه می‌سازد. در تراکنش کوتاه از `FOR UPDATE SKIP LOCKED` فقط برای انتخاب کار صف استفاده می‌کند. مالکیت موقت و شمارهٔ تلاش را ثبت می‌کند. پس از بستن تراکنش، نسخهٔ هدف را بررسی، سپس ارسال می‌کند. ثبت نتیجه مشروط به همان شمارهٔ تلاش و مالکیت معتبر است تا کارگر قدیمی نتیجهٔ کارگر جدید را بازنویسی نکند. [محدودیت خواندن با عبور از قفل](https://www.postgresql.org/docs/18/sql-select.html) برای گزارش مالی مهم است.
-
-**تلگرام** شناسهٔ ربات و شمارهٔ به‌روزرسانی تکرار ورودی را کنترل می‌کنند. ثبت صرف شناسه پیش از پردازش کافی نیست. یا نتیجهٔ فرمان و وضعیت نهایی پیام با هم ماندگار شوند، یا پیش از اعلام دریافت، کار قابل بازیابی با مرجع حداقلی مجاز ایجاد شود. پردازش رهاشده باید دوباره قابل ادامه باشد. ورودی تکراری، فرمان تکراری و مصرف تکراری پیش‌نویس سه بررسی جدا هستند. تحویل دقیقاً یک‌بارهٔ پیام بیرونی تضمین نشده است.
-
-**هوش مصنوعی** صوت و متن با اجازهٔ مستقل به درگاه پردازش می‌روند. پیش از پردازش و هنگام ذخیرهٔ نتیجه، وضعیت رضایت و نسخهٔ ورودی بررسی شود. اگر نتیجه دیر رسید و کاربر متن را اصلاح کرد، پیش‌نویس جاری بازنویسی نشود. مدل اجازهٔ اجرای پرداخت ندارد. قطع سرویس بیرونی نباید تراکنش مالی یا امکان ثبت دستی را معطل کند.
-
-## ۷. مهاجرت و وابستگی‌های بین اسکیماها
-
-هر ماژول پوشهٔ مهاجرت، تصویر مدل و جدول تاریخچهٔ خود را در اسکیمای اختصاصی دارد. برای مثال، `finance.__EFMigrationsHistory` مستقل از `sync.__EFMigrationsHistory` است. گزینهٔ `MigrationsHistoryTable` باید در پیکربندی زمان طراحی و اجرا یکسان باشد. [راهنمای تاریخچهٔ مهاجرت](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/history-table) و [روش‌های اعمال مهاجرت](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying) را ببینید.
-
-1. یک فهرست انتشار مشترک شماره و ترتیب مهاجرت‌های هر ماژول را نگه دارد. پیش از ارتقا، اسکیما و زیرساخت تاریخچهٔ لازم فراهم شود. اجرای پراکندهٔ مهاجرت توسط هر نمونهٔ وب در شروع سرویس پیشنهاد نمی‌شود.
-2. ابتدا ریشهٔ فضا و جدول‌های هر ماژول با کلیدهای محلی و محدودیت‌های داخلی ساخته شوند. برای ستون‌های فاز بعد، تاریخ ورود ستون و شاخص و رابطه با هم رعایت شوند.
-3. پس از موجود بودن دو طرف، ماژول مالک فرزند در مهاجرت جداگانه کلید خارجی بین اسکیماها را اضافه کند. برای نمونه `finance.obligation.rule_id` به تکرار برنامه‌ریزی و `planning.reminder.installment_id` به قسط مالی ارجاع دارند. ابتدا هر دو جدول ساخته شوند و سپس قیود مرکب با شناسهٔ فضا اضافه شوند. والد را برای تولید کلید در مدل فرزند دوباره نگاشت نکنید.
-4. مهاجرت دستی بین اسکیماها با فهرست مالکیت و کاتالوگ واقعی بانک تطبیق داده شود. تغییر نام یا حذف ستون به بررسی وابستگی تمام فرزندها نیاز دارد. افزایش سازگار، تکمیل دادهٔ قدیمی، جابه‌جایی خواندن و حذف نهایی در انتشارهای جدا انجام شوند.
-5. ارتقا روی پایگاه خالی و نسخهٔ قبلی با دادهٔ آزمایشی آزموده شود. پیش از انتشار، دستورهای تولیدشده بازبینی شوند. در شکست، نسخهٔ ناسازگار برنامه شروع نشود. برای تغییر برگشت‌ناپذیر، بازیابی آزمایش‌شده یا اصلاح رو به جلو لازم است. اجرای کورکورانهٔ مهاجرت برگشتی دادهٔ از دست‌رفته را برنمی‌گرداند.
-
-## ۸. آزمون‌های معماری و پذیرش
-
-این موارد برای اجرای آینده تعریف شده‌اند. آزمون واحد قواعد خالص با دادهٔ ثابت انجام شود. برای قفل، قید معوق، مهاجرت و اتصال مشترک، [پایگاه واقعی آزمایشی](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy) لازم است. آزمون‌های پذیرش نسخهٔ قبلی نیز برقرارند.
-
-| شناسه | محرک آزمون | معیار قبولی |
-|---|---|---|
-| آزمون ۶۵ | ارجاع مستقیم پروژهٔ مالی به برنامه‌ریزی یا وابستگی دامنه به چارچوب داده | آزمون معماری مسیر وابستگی و نوع متخلف را گزارش کند. |
-| آزمون ۶۶ | کنترلر یا کارگر مستقیماً زمینهٔ ماژول را درخواست کند. | آزمون معماری عبور از مسیر اجرای فرمان را رد کند. |
-| آزمون ۶۷ | ثبت قسط با مالی، دستیار، همگام‌سازی و تحویل | همهٔ زمینه‌ها همان اتصال باز و همان شیء تراکنش زیرین را دارند. جایگزینی عمدی یکی با اتصال دیگر آزمون را مردود کند. |
-| آزمون ۶۸ | شکست پس از ذخیرهٔ ردیف مالی و پیش از ذخیرهٔ رسید | از اتصال مستقل، سند، تخصیص، مصرف، اعلان و افزایش ترتیب دیده نشود. |
-| آزمون ۶۹ | رد شدن توازن دفتر در مرحلهٔ نهایی | حتی با موفقیت ذخیرهٔ همهٔ زمینه‌ها، هیچ رسید موفق و اثر مالی نماند. |
-| آزمون ۷۰ | پاسخ نهایی‌سازی گم شده و همان ورودی مجدد دریافت می‌شود. | اگر ثبت شده، نتیجهٔ قبلی برگردد. اگر ثبت نشده، یک بار اجرا شود. |
-| آزمون ۷۱ | دو فرمان مستقل در یک درخواست، اولی متعارض و دومی معتبر | محدوده و تراکنش جدا و موفقیت دومی بدون نشت دادهٔ اولی |
-| آزمون ۷۲ | یک تأیید گروهی با یک ردیف نامعتبر | کل گروه بدون اثر قطعی و بدون مصرف موارد معتبر بماند. |
-| آزمون ۷۳ | قفل یک بلوک از مینی‌اپ پیش از رسیدن پیشنهاد آفلاین | هیچ جابه‌جایی یا ارسال تازه ناشی از پیشنهاد قدیمی ثبت نشود. |
-| آزمون ۷۴ | توقف کارگر پس از دریافت کار و شروع مجدد بعد از انقضای مالکیت | کار قابل بازیابی باشد. نتیجهٔ تلاش قدیمی جای تلاش تازه را نگیرد. |
-| آزمون ۷۵ | ساخت از صفر و ارتقای دادهٔ قدیمی با روابط دوطرفهٔ ماژول‌ها | تاریخچه‌ها مستقل، مالک همهٔ قیود مشخص و ارجاع بین دو فضای مختلف مردود باشد. |
-| آزمون ۷۶ | هم‌زمان با خواندن تصویر اولیه، خرید جدید قطعی شود. | خرید داخل تصویر یا در تغییرات بعد از نشانگر ظاهر شود. هیچ انتقال ناقص یا گمشده‌ای وجود نداشته باشد. |
-| آزمون ۷۷ | تغییر مبلغ خرید از کنترلر، ربات و فرمان همگام‌سازی | برای داده و مجوز یکسان، قوانین و نتیجهٔ دامنه یکسان باشند. |
-| آزمون ۷۸ | بررسی مدل بانک در مقابل فهرست مالکیت | هر جدول سروری دقیقاً یک مالک و همهٔ جدول‌های مخصوص دستگاه صفر مالک سروری داشته باشند. |
-
-**معیار عبور به طراحی رابط** برای هر عملیات، ورودی معتبر، مجوز، مالک، نسخهٔ مبنا، رفتار تکرار، مرز تراکنش، نتیجهٔ قابل نمایش و شکل تعارض ثبت شود. ابتدا نمونهٔ ثبت خرید، تأیید قسط و بازچینی روز مبنای قرارداد قرار گیرند.
+- [dotnet.microsoft.com — dotnet core](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+- [www.nuget.org — 11.0.1](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore/11.0.1)
+- [www.nuget.org — 11.0.1](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Relational/11.0.1)
+- [www.nuget.org — 11.0.1](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Design/11.0.1)
+- [www.nuget.org — dotnet ef](https://www.nuget.org/packages/dotnet-ef)
+- [www.nuget.org — 11.0.0](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0)
+- [www.nuget.org — 11.0.0](https://www.nuget.org/packages/Npgsql/11.0.0)
+- [www.npgsql.org — 11.0](https://www.npgsql.org/efcore/release-notes/11.0.html)
+- [www.postgresql.org — versioning](https://www.postgresql.org/support/versioning/)
+- [www.nuget.org — 11.0.1](https://www.nuget.org/packages/Microsoft.AspNetCore.OpenApi/11.0.1)
+- [learn.microsoft.com — web api](https://learn.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-11.0)
+- [www.npgsql.org — basic usage](https://www.npgsql.org/doc/basic-usage.html)
+- [www.npgsql.org — Microsoft.EntityFrameworkCore.NpgsqlDbContextOptionsBuilderExtensions](https://www.npgsql.org/efcore/api/Microsoft.EntityFrameworkCore.NpgsqlDbContextOptionsBuilderExtensions.html)
+- [learn.microsoft.com — transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+- [learn.microsoft.com — connection resiliency](https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency)
+- [www.postgresql.org — explicit locking](https://www.postgresql.org/docs/18/explicit-locking.html)
+- [www.postgresql.org — transaction iso](https://www.postgresql.org/docs/18/transaction-iso.html)
+- [www.postgresql.org — sql select](https://www.postgresql.org/docs/18/sql-select.html)
+- [learn.microsoft.com — history table](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/history-table)
+- [learn.microsoft.com — applying](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
+- [learn.microsoft.com — choosing a testing strategy](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy)
