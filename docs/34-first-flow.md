@@ -1,85 +1,64 @@
-# از یک پیام تا ثبت خرید و کار
+# First flow from one message to an expense and task
 
-دور طراحی ۰٫۱۱ · [تمرین دوزبانه](35-review.html) · [مثال‌های هشدار و تأیید](39-confirmation-cases.json) · [برگه‌های کار](38-work.html)
+**Status** — Guest acceptance contract plus future connected branches. The interactive walkthrough uses synthetic fixed inputs and does not store data.
 
-**هدف مشترک اندروید و وب** کاربر مهمان بدون ورود، در حالت پرواز و پس از آماده‌شدن ذخیره‌سازی محلی، پیام نمونه را وارد می‌کند. مبلغ را مشخص می‌کند، تصمیم می‌گیرد کدام مورد ثبت شود و بعد از خروج کامل و بازگشت، همان نتایج را می‌بیند. در پایان این مرحله دسترسی به شبکه، مدل صوت یا سرور برای اجرای مسیر مهمان لازم نیست. محصول کامل همچنان شامل صوت، پیامک، تلگرام و سایر قابلیت‌های [طرح محصول](01-product.md) است.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-**محدودهٔ پیش‌نمایش** صفحهٔ تمرین با متن ثابت و دادهٔ ساختگی کار می‌کند. تغییر زبان، انتخاب مبلغ یا ورود عدد، خطای مبلغ، ثبت جدا و گروهی، هشدار، شکست ذخیره و گم‌شدن پاسخ را شبیه‌سازی می‌کند. انتخاب سناریو یا شروع دوباره تمرین را پاک می‌کند. در این صفحه تحلیل متن آزاد، تغییر حساب، ویرایش زمان، ذخیرهٔ واقعی یا ارتباط با سرور وجود ندارد. این رفتارها در بخش‌های زیر برای محصول تعریف شده‌اند.
+## Fixture
 
-## مسیر اصلی
+Use [guest.json](../tests/fixtures/guest.json) with a fresh space per run, capture time `2026-12-17T14:10:00+03:30` in `Asia/Tehran` and no opening balance. Display 26 Azar 1405 in Persian. Tomorrow is Friday 27 Azar, `2026-12-18`. Keep this time anchor across midnight, retries and language changes.
 
-| مرحله | کاربر چه می‌بیند؟ | نتیجهٔ مجاز |
-|---|---|---|
-| ورود مهمان | خانهٔ «امروز»، کادر نوشتن، انتخاب زبان و پیام کوتاه محل ذخیره. پیشنهاد اختیاری قفل دستگاه راه ادامه را نبندد. | فضای جدا و محلی. هیچ درخواست حساب یا دسترسی غیرضروری. |
-| پیام | «۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم» | زمان ورودی، منطقه و زبان یک بار ثبت شوند. هنگام تحلیل، متن قابل بازگشت باشد. |
-| پیشنهادها | خرید قهوه با مبلغ نامعین و کار «تماس با سارا» با تاریخ و ساعت دقیق | دو پیش‌نویس مستقل. حساب و دستهٔ پیشنهادی قابل تغییر و پیش‌فرض بودنشان مشخص باشد. |
-| رفع ابهام | کنار مبلغ، «۲۵۰ هزار تومان»، «۲۵۰ تومان»، «مبلغ دیگر». هیچ گزینه‌ای از قبل انتخاب نشود. | انتخاب یا تایپ فقط ردیف خرید را تغییر می‌دهد. کار روشن بدون پاسخ به این پرسش قابل ثبت است. |
-| مرور | وقتی هر دو آماده‌اند، یک دکمهٔ اصلی «ثبت هر دو مورد» و دو انتخاب فرعی برای هرکدام | فقط شناسه و نسخهٔ ردیف‌های انتخاب‌شده و هدف‌های مؤثر همان انتخاب وارد فرمان شوند. |
-| کنترل مانده | برای حساب تازه با ماندهٔ نامعلوم، نتیجهٔ ادامه واضح باشد. بازگشت، ثبت جداگانهٔ کار و ادامه با تأیید در دسترس باشند. | در سیاست منع، ادامهٔ مالی وجود ندارد. در حالت هشدار، تغییر نسخهٔ سیاست یا مشاهده نیازمند بررسی دوباره است. |
-| نتیجه | خلاصهٔ خرید با مبلغ، زمان کار و وضعیت ذخیره. برای مهمان «روی این دستگاه» و برای حساب متصل وضعیت تطبیق مستقل نشان داده شود. | سند، دو ردیف متوازن، کار، نوبت و دو مصرف یکتا. مورد انتخاب‌نشده در بخش «نیازمند بررسی» می‌ماند. |
-| بازگشت | پس از راه‌اندازی دوباره، خرید در روز اصلی و تماس در روز بعد نمایش داده می‌شود. | اثر موقت و قطعی هم‌زمان در جمع نیایند. ارسال دوباره تصمیم قبلی خرید دیگری ایجاد نکند. |
+- Persian input — «۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم»
+- English input — “Spent 250 on coffee. Call Sara tomorrow at 9 am.”
 
-**انتخاب رابط** در زمان ابهام، یک سؤال کنار همان داده و امکان «فقط ثبت کار» به سه دکمهٔ هم‌وزن ترجیح داده شد. دلیل، تعداد کمتر تصمیم‌های هم‌زمان روی صفحهٔ کوچک است. هنگام تأیید جدا، ابتدا نتیجهٔ همان مورد نمایش داده شود و مورد باقی‌مانده بدون نیاز به تایپ مجدد قابل پیگیری باشد. اگر کاربر قصد کنار گذاشتن یک پیشنهاد را دارد، عمل «کنار گذاشتن» در منوی همان ردیف است. «لغو درخواست» فقط پیشنهادهای باز را با تأیید کنار می‌گذارد. موارد قطعی مسیر اصلاح جدا دارند.
+## State transitions
 
-## تفسیر مشترک
+1. Show Today, language and local readiness. No account, speech pack or network is required after provisioning. Accept typing while optional components load. Preserve unknown text and offer manual purchase or task entry.
+2. Parse into two editable proposals. The expense has no resolved amount. The task is a call to Sara at 09:00 tomorrow. Display the proposed account and category. Never call a server on the guest path.
+3. Offer 250,000 toman, 250 toman or a custom amount. A bare 250 in text remains ambiguous. An explicit 250 toman is 2,500 IRR. Accept Persian, Arabic and Latin digits with valid grouping. Reject nonpositive, fractional, malformed and overflowing input. Use all vectors in `39-confirmation-cases.json`.
+4. Save the task alone, confirm the expense independently or confirm both after resolving the amount. Dismiss only an unconsumed item. Cancel editing without changing siblings. Changing a dependent field invalidates earlier warning acceptance.
+5. For unknown or negative balances evaluate allow, warn or block per account. A warning is a request for fresh approval. Recheck account, policy and observed state. No financial or selected group effects before approval.
+6. Apply selected effects, consumption and durable operation state in one local transaction. Show progress and suppress repeat taps. On storage failure retain the editable draft, distinguish uncertain commit and check prior result before retrying. Never show a success from memory alone.
+7. Reopen offline. Expect 2,500,000 IRR on each side of one document, one task, one occurrence and two consumed items. A guest has zero uploads. A connected client must distinguish local status from a durable receipt and preserve its queue across errors.
 
-- مبنای مثال، پنجشنبه ۲۶ آذر ۱۴۰۵ ساعت ۱۴ و ۱۰ دقیقه به وقت تهران است. «فردا» یعنی جمعه ۲۷ آذر برابر `2026-12-18` در منطقهٔ `Asia/Tehran`. برای تطبیق با [مرجع قبلی](32-physical-path.json)، ساعت ۹ صبح به‌عنوان پیشنهاد قابل تغییر نشان داده شود. در نبود قرینه، ساعت قطعی فرض نشود. عبور از نیمه‌شب روز مرجع را عوض نمی‌کند.
-- متن انگلیسی معادل در کادر زیر آمده است. تغییر زبان پس از تایپ، محتوای اصلی یا رقم واقعی را عوض نکند. متن ترجمه‌شدهٔ داخل پیش‌نمایش صرفاً معادل نمایشی دادهٔ ثابت است.
+## Connected examples
 
-> Spent 250 on coffee. Call Sara tomorrow at 9 am.
+Reset the seed and common steps before each [branch](39-confirmation-cases.json). A transport retry keeps the original ID. A changed decision has a new operation ID. The synthetic `externalRevision` event never appears on the wire.
 
-- برای فاز محلی ابتدا قواعد محدود قابل آزمون، تشخیص مبلغ، زمان نسبی، عبارت تماس و جداسازی دو بخش پیاده شوند. در جملهٔ ناشناخته، متن حفظ و انتخاب «خرید» یا «کار» و ویرایش دستی ممکن باشد. نام شخص از متن می‌آید و نیازی به دسترسی مخاطبان ندارد. پیشنهاد حساب غایب یا چند حساب هم‌احتمال نیاز به انتخاب دارد. رسیدگی به این حالت، ثبت کار را متوقف نمی‌کند.
-- در کادر مبلغ، رقم فارسی، عربی و لاتین با جداکنندهٔ معتبر سه‌رقمی پذیرفته شود. عدد مبهم در جمله و عدد واردشده با واحد صریح دو معنای متفاوت دارند. نمونهٔ `۲۵۰` در کادر تومان دقیقاً `2500` ریال است. صفر، منفی، اعشار در این کادر صحیح، گروه‌بندی خراب و سرریز پیش از هر ذخیره رد شوند. تبدیل تومان با ضرب دقیق در ده و کنترل سقف `9223372036854775807` ریال انجام شود. برای مبلغی که به تومان صحیح تبدیل نمی‌شود، مبلغ دقیق ریالی را همواره قابل مشاهده نگه دارید.
-- مبلغ و حساب روی کارت خرید، عنوان و تاریخ و ساعت روی کارت کار قابل لمس باشند. تایپ آزاد روی همان فیلد و برگشت بدون تغییر سایر فیلدها لازم است. تغییر وابسته مثل عوض شدن حساب، تأیید هشدار قبلی را باطل می‌کند. در انتخاب دسته، حساب هزینهٔ مجاز همان فضا دوباره کنترل شود.
+| Branch | Expected result |
+|---|---|
+| `group` | Warn at 82, approve under a new ID and replay that request. Return the same receipt at 83 twice, with one new batch and two uses. |
+| `separate` | Confirm the task at 83. Warn and then approve the expense at 84 without a calendar target. Two new batches. |
+| `stale` | Another action advances 82 to 83. Recheck the obsolete warning, request fresh approval observing 83 and accept at 84. |
 
-## حالت‌های خطا و بازگشت
+## Accessibility and failure handling
 
-| وضعیت | واکنش رابط | راه بازگشت |
-|---|---|---|
-| آماده‌سازی فضای وب | تا احراز قابلیت نوشتن، خواندن مجدد و آماده بودن پوستهٔ آفلاین، برچسب آماده نشان داده نشود. | در شکست، متن در صفحه بماند. امکان کپی، تلاش دوباره و توضیح خطر بستن صفحه وجود داشته باشد. |
-| در حال تحلیل | نشانهٔ پیشرفت کنار پیام و امکان انصراف | نتیجهٔ متعلق به متن قبلی روی ویرایش جدید ننشیند. |
-| مبلغ نامعتبر | پیام کوتاه همان‌جا و تمرکز روی ورودی | رقم تایپ‌شده، واحد، کار و حساب باقی بمانند. |
-| در حال ذخیره | شمارندهٔ ثبت قطعی تغییر نکند. اقدام تکراری غیرفعال شود. | پس از توقف فرایند ابتدا نتیجهٔ تصمیم قبلی از مخزن خوانده شود. |
-| کمبود فضا یا خطای قطعی نوشتن | پیام روشن دربارهٔ ثبت‌نشدن انتخاب‌ها، بدون موفقیت کاذب | در بازگشت تراکنش، پیش‌نویس قبلی حفظ و امکان تلاش دوباره پس از رفع خطا داده شود. |
-| ثبت محلی در فضای متصل و قطع شبکه | وضعیت «روی دستگاه، در انتظار ارسال» | کل فرمان و وابستگی‌هایش همراه وضعیت محلی ذخیره شوند. با قطع دسترسی حساب، همان صف در همان فضا متوقف شود. |
-| پاسخ نامعلوم پس از ارسال | «ممکن است ثبت شده باشد» و پیگیری همان درخواست | با همان شناسه و همان بدنه رسید را بررسی کنید. اگر نسل عوض شده است، تطبیق با تصویر تازه و بازبینی پیش از ارسال مجدد لازم است. |
-| تغییر داده روی دستگاه دیگر | توضیح جزء تغییرکرده و نمایش پیشنهاد فعلی | تغییر روی ردیف مصرف‌شده اعمال نشود. در تعارض جزئی گروه، کاربر دوباره موارد باقی‌مانده را انتخاب کند. |
+Keep text, cards and primary action in one mobile column. Desktop can place review beside results. Keep keyboard focus on invalid fields, announce progress, label actions for screen readers, preserve entered values when direction changes and allow manual correction without restarting. Never treat a missing cache, storage denial, unknown receipt or stale account as success.
 
-اگر کاربر هنوز مهمان است، ساخت حساب یا فعال کردن همگام‌سازی نباید متن‌های قدیمی را به‌عنوان فرمان جدید برای تحلیل بفرستد. ورود به حساب داده‌دار، دو فضا را جدا نگه می‌دارد. مسیر انتقال پس از انتخاب کاربر با پیش‌نمایش، نگاشت پایدار و کنترل تکرار انجام می‌شود. برای حساب متصل، فرمان‌های وابسته فقط پس از تطبیق شناسهٔ واقعی ورودی و پیشنهادهای سرور قابل ارسال هستند. تغییر تفسیر سرور با تصمیم تأییدشدهٔ آفلاین، نیازمند بازبینی است.
+## Acceptance criteria
 
-## حالت‌های مرجع برای آزمون قرارداد
+| ID | Trigger and required outcome |
+|---|---|
+| AC-135 | Offline guest in each language gets two proposals without posting, server requests or unnecessary permissions. |
+| AC-136 | Run all amount vectors, change units and language and retain correct IRR and call time. |
+| AC-137 | Confirm only the call and exit. Reopen with one occurrence and only the purchase eligible for confirmation. |
+| AC-138 | Confirm only the purchase and discard its sibling. Keep two balanced lines and no occurrence. |
+| AC-139 | Exercise unknown and negative balances under all three policies and invalidate approval when accounts change. |
+| AC-140 | Fail after first posting or before occurrence. No orphaned use or partial effect. Retry succeeds. |
+| AC-141 | Double tap and terminate during commit. Observe one complete decision or no effects. |
+| AC-142 | Cross midnight and change language before correction. Preserve original date and capture time. |
+| AC-143 | Incomplete shell, quota or incompatible tab must not lose pending work or falsely report success. |
+| AC-144 | At 320 px with keyboard and assistive technology, keep fields and actions reachable and announce outcomes. |
+| AC-145 | Replay group, separate and stale branches and compare receipts and effect counts. Warnings are not approvals. |
+| AC-146 | Interrupt guest import before the last response. Resume without duplicates and retain sources until approval. |
+| AC-147 | Lose a response, restore a server and pull from a second client. Reconcile one effect or show explicit review. |
+| AC-148 | Measure the offline journey on target hardware and browser, then compare domain output across both implementations. |
 
-فایل [مثال تأیید](39-confirmation-cases.json) سه مسیر مستقل با وضعیت آغازین مشترک دارد. پیش از هر شاخه، تصویر `seed` و مراحل `common` از اول خوانده شوند. سیاست حساب در این مثال هشدار است. [نمونهٔ حسابداری](32-physical-path.json) همچنان سیاست مجاز صریح دارد. رسیدهای این دو مثال نباید در یک اجرای آزمون مخلوط شوند.
+## Related artifacts
 
-| شاخه | رفتار | انتظار |
-|---|---|---|
-| مسیر `group` | درخواست اول هشدار می‌گیرد. تأیید کاربر یک فرمان تازه با مشاهدهٔ ۸۲ می‌سازد. آخرین فرمان عیناً تکرار می‌شود. | همان رسید ۸۳ در دو پاسخ، یک بستهٔ تازه و فقط دو مصرف |
-| مسیر `separate` | ثبت مستقل کار در ۸۳، هشدار خرید در مشاهدهٔ ۸۳، سپس تأیید خرید | دو بسته، بدون ارجاع به تقویم در خرید مستقل، پایان ۸۴ |
-| مسیر `stale` | هشدار ۸۲، تغییر بیرونی ۸۳ و تصمیم با مشاهدهٔ کهنه | هشدار تازه، سپس تأیید با شناسهٔ تازه و مشاهدهٔ ۸۳، پذیرش در ۸۴ |
-
-قالب `externalRevision` فقط رویداد آزمون است و وارد درخواست وب نمی‌شود. نتیجهٔ «هشدار» شمارهٔ تغییر جدید ندارد. گرفتن پاسخ مبهم مجوز ساخت شناسهٔ تازه نمی‌دهد. این تفکیک در [قرارداد شبکه](19-api-contracts.md) و [قواعد فیزیکی](30-physical-design.md) مبناست.
-
-## خوانایی و دسترس‌پذیری
-
-در موبایل متن، کارت‌ها و اقدام اصلی در یک ستون باشند. در وب عریض، پیش‌نویس و نتیجهٔ ثبت می‌توانند کنار هم قرار بگیرند. انتخاب سناریو و شمارندهٔ ردیف‌ها ابزار بررسی طراحی‌اند و وارد صفحهٔ مشتری نمی‌شوند. در فارسی، ترتیب تمرکز از بالای صفحه با ترتیب خواندن راست‌به‌چپ و در انگلیسی با جهت معکوس سازگار باشد. عدد، واحد و ساعت از هم جدا نشوند. عنوان هشدار و نام دکمه بدون اتکا به رنگ قابل فهم باشند. پس از خطا، صفحه‌خوان خطا را اعلام کند و پس از ثبت مستقل، تمرکز به اولین مورد باز منتقل شود.
-
-## پذیرش مشترک دو کلاینت
-
-| شناسه | محرک | شرط پذیرش |
-|---|---|---|
-| آزمون ۱۳۵ | شروع مهمان، قطع شبکه، ورود پیام نمونه در هر دو زبان | دو پیشنهاد، هیچ ثبت خودکار، بدون درخواست سرور یا مجوز غیرضروری |
-| آزمون ۱۳۶ | اجرای تمام ورودی‌های مبلغ در نمونهٔ ۳۹، تغییر واحد و تعویض زبان | نتیجهٔ ریالی دقیق و خطاهای یکسان، حفظ ورودی و زمان تماس |
-| آزمون ۱۳۷ | تأیید کار قبل از مبلغ و خروج کامل | یک نوبت در فردا، خرید باز، بعد از بازگشت فقط خرید قابل تأیید باشد. |
-| آزمون ۱۳۸ | انتخاب خرید به‌تنهایی و کنار گذاشتن کار | دو ردیف متوازن، بدون نوبت و بدون لغو خرید |
-| آزمون ۱۳۹ | حساب نامعلوم یا منفی با سه سیاست و تغییر حساب در هشدار | هشدار طبق پیش‌فرض، بدون دورزدن منع، بی‌اعتباری تأیید قبلی |
-| آزمون ۱۴۰ | خطای تزریق‌شده پس از اولین ردیف خرید یا پیش از ثبت نوبت | هیچ اثر ناقص و هیچ مصرف یتیم، امکان تلاش دوباره |
-| آزمون ۱۴۱ | دوبار لمس و بسته‌شدن برنامه حین تعهد محلی | یک تصمیم قطعی یا بازگشت کامل، بدون خرید دوم |
-| آزمون ۱۴۲ | ارسال نزدیک نیمه‌شب و اصلاح پس از تغییر روز یا زبان | زمان پایه و روز تجاری ثابت، اصلاح مبلغ در روز خرید |
-| آزمون ۱۴۳ | آماده‌سازی ناقص وب، کمبود فضا یا نسخهٔ قبلی در تب دیگر | هشدار درست، عدم از دست رفتن صف بر اثر ارتقا و نبود نمایش موفقیت کاذب |
-| آزمون ۱۴۴ | تغییر زبان با صفحه‌کلید باز، عرض ۳۲۰، پیمایش با صفحه‌کلید و صفحه‌خوان | فیلد و اقدام قابل دسترس، اعلام نتیجه و حفظ مبالغ |
-| آزمون ۱۴۵ | اجرای شاخه‌های گروهی، مستقل و مشاهدهٔ کهنه در نمونهٔ ۳۹ | شمارهٔ رسید و تعداد اثر یکسان با مرجع، بدون اعمال هشدار به‌عنوان پذیرش |
-| آزمون ۱۴۶ | انتقال مهمان و قطع قبل از آخرین پاسخ | حفظ دو فضای اولیه تا تأیید، ادامهٔ همان جلسه و نبود سند تکراری |
-| آزمون ۱۴۷ | پاسخ گمشده، بازیابی سرور و درخواست قرائت از کلاینت دوم | تطبیق پیش از ارسال، نمایش فقط یک خرید و یک کار یا بازبینی صریح |
-| آزمون ۱۴۸ | اجرای مسیر اصلی روی گوشی هدف و مرورگر در حالت آفلاین | ثبت اندازه‌گیری‌های [سند کلاینت](06-architecture.md) و مقایسهٔ خروجی دامنه در دو پیاده‌سازی |
-
-این‌ها معیارهای آیندهٔ محصول‌اند. اجرای تمرین مرورگری جای آزمون روی دستگاه، پایگاه محلی یا سرور را نمی‌گیرد.
+- [35-review.html](35-review.html)
+- [38-work.html](38-work.html)
+- [32-physical-path.json](32-physical-path.json)
+- [19-api-contracts.md](19-api-contracts.md)
+- [30-physical-design.md](30-physical-design.md)
+- [06-architecture.md](06-architecture.md)

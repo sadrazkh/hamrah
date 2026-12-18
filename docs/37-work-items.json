@@ -5,7 +5,7 @@
   "items": [
     {
       "id": "D01",
-      "title": "تثبیت نمونه‌های مشترک و مقایسهٔ خروجی",
+      "title": "Shared fixtures and result comparison",
       "owner": "Design",
       "requires": [],
       "write": [
@@ -24,14 +24,14 @@
         136,
         145
       ],
-      "accept": "برای هر شاخه ورودی و خروجی مرجع، زمان ثابت، نوسازی داده و آزمون رد فیلد اضافی تعریف شود. خروجی هر زبان بدون وابستگی به شناسهٔ تصادفی مقایسه شود.",
-      "rollback": "اگر نمونه ناسازگار است، همان نمونه و توضیح را هم‌زمان بازبینی و نسخهٔ قبلی را حفظ کنید.",
+      "accept": "Freeze the clock, reset each branch, compare expected inputs and outputs independent of random IDs and reject extra fields.",
+      "rollback": "Revise inconsistent fixtures and explanations together. Retain the previous version.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "D02",
-      "title": "کنترل تغییرات در مخزن واحد",
+      "title": "Component builds and verification",
       "owner": "Build",
       "requires": [
         "D01"
@@ -50,14 +50,14 @@
         135,
         145
       ],
-      "accept": "تغییر قرارداد مشترک همهٔ مصرف‌کننده‌های موجود را بررسی کند. تغییر محلی، آزمون همان بخش و کنترل مشترک را فعال کند. خروجی عمومی حاوی دادهٔ حساس نباشد.",
-      "rollback": "اگر تشخیص مسیر نادرست بود همهٔ بررسی‌های موجود را اجرا کنید. شکست آزمون را مخفی نکنید.",
+      "accept": "Check every consumer on a contract change. Local changes require the component and common suite. Keep sensitive data out of output.",
+      "rollback": "Run all checks when path classification is uncertain. Report failures.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A01",
-      "title": "راه‌اندازی پوسته و فضای مهمان",
+      "title": "Guest startup and Today",
       "owner": "Android",
       "requires": [
         "D01"
@@ -76,14 +76,14 @@
         135,
         144
       ],
-      "accept": "اولین اجرا بدون حساب، خانهٔ امروز، جهت دو زبان و وضعیت واقعی آمادگی ذخیره‌سازی قابل مشاهده باشد. پروژهٔ سبک کامپوز و منابع دو زبان بدون بارگیری صوت در شروع.",
-      "rollback": "در شکست راه‌اندازی، پیام قابل فهم و امکان تلاش دوباره بدهید. اجرای مخرب روی دادهٔ قدیمی ممنوع است.",
+      "accept": "Start without login. Verify both directions, Today and true storage readiness. Keep Compose lightweight with bilingual resources and no speech startup.",
+      "rollback": "Offer retry on failure. Never destructively initialize existing data.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A02",
-      "title": "مخزن محلی و بازگشایی ایمن",
+      "title": "Durable workspace storage",
       "owner": "Android",
       "requires": [
         "A01"
@@ -103,14 +103,14 @@
         140,
         143
       ],
-      "accept": "ریشهٔ فضا، شناسهٔ پایدار، تغییر نسخهٔ محلی، نوشتن و بازخوانی پس از خروج را با نمونهٔ ساختگی بیازمایید. وضعیت موقت هر فضا از فضای دیگر جدا باشد. پایگاه روم با مهاجرت آزموده‌شده و کلید خارجی فعال.",
-      "rollback": "ارتقای شکست‌خورده نسخهٔ قبلی را سالم نگه دارد. دادهٔ آزمایشی را از فضای شخصی جدا کنید.",
+      "accept": "Check stable root identity, schema upgrade, isolation, atomic writes and reopening with synthetic records. Use tested Room migrations and active foreign keys.",
+      "rollback": "Retain readable prior state on upgrade failure. Isolate synthetic data.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A03",
-      "title": "تشخیص محدود متن و ویرایش پیشنهاد",
+      "title": "Local text proposals",
       "owner": "Android",
       "requires": [
         "A01"
@@ -131,14 +131,14 @@
         136,
         142
       ],
-      "accept": "دو دستور نمونه با ساعت مرجع، مبلغ مبهم، تایپ عدد و مسیر دستی تولید شوند. این لایه به شبکه، مدل سنگین یا ذخیرهٔ قطعی دسترسی نداشته باشد. ",
-      "rollback": "در ورودی ناشناخته متن را نگه دارید و به فرم دستی بروید.",
+      "accept": "Produce two proposals at the fixed time. Handle ambiguous amount, custom value and manual input without network, model downloads or final writes.",
+      "rollback": "Preserve unknown text and offer manual entry.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A04",
-      "title": "قواعد دفتر، حساب و هشدار",
+      "title": "Ledger and account policy",
       "owner": "Android",
       "requires": [
         "A01"
@@ -159,14 +159,14 @@
         136,
         139
       ],
-      "accept": "دو ردیف مثبت متوازن، حساب هزینهٔ دسته، سیاست‌های مستقل، کنترل سرریز و اصلاح با معکوس و جایگزین آزموده شوند. ",
-      "rollback": "در هر خطا فقط نتیجهٔ ناموفق بسازید و موجودی مستقلی ننویسید.",
+      "accept": "Test positive balanced lines, expense categories, independent balance policies, overflow and atomic reversal and replacement.",
+      "rollback": "Return failure without writing a separate balance.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A05",
-      "title": "کار مستقل و نوبت فردا",
+      "title": "Tasks and occurrences",
       "owner": "Android",
       "requires": [
         "A01"
@@ -186,14 +186,14 @@
         138,
         142
       ],
-      "accept": "نوبت یکتای once، ثبت منطقه و تاریخ پایه، تغییر نسخهٔ تقویم و عنوان قابل ویرایش با زمان ثابت آزموده شوند. ",
-      "rollback": "ورودی ناسازگار را در پیش‌نویس نگه دارید. نوبت ناقص نسازید.",
+      "accept": "Test one stable once slot, time zone and reference date, calendar version and editable title without changing time.",
+      "rollback": "Keep invalid values in the draft and avoid partial occurrences.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A06",
-      "title": "تأیید اتمی و جلوگیری از ثبت دوباره",
+      "title": "Atomic item selection",
       "owner": "Android",
       "requires": [
         "A02",
@@ -221,14 +221,14 @@
         140,
         141
       ],
-      "accept": "ورودی، ردیف‌های منتخب، نسخه‌ها، هشدار، مصرف و اثر قطعی انتخاب در تراکنش محلی اعمال شوند. فرمان متصل صف دارد، مهمان ارسال ندارد. شکست را در دو نقطه تزریق کنید. ",
-      "rollback": "تراکنش را کامل برگردانید. در تعهد نامعلوم ابتدا شناسهٔ تصمیم قبلی را بخوانید.",
+      "accept": "Commit selection, warnings, unique use and durable effects together. Queue connected work only. Inject two failures.",
+      "rollback": "Roll back all effects. Resolve uncertain outcomes by the previous decision ID.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A07",
-      "title": "صفحهٔ تأیید و نتیجهٔ امروز",
+      "title": "Review and Today results",
       "owner": "Android",
       "requires": [
         "A06"
@@ -253,14 +253,14 @@
         139,
         144
       ],
-      "accept": "مبلغ دیگر، حساب، دسته، تغییر زمان، انتخاب مستقل، ثبت گروهی، کنارگذاری و لغو با تمرکز و متن درست در دو زبان اجرا شوند. ",
-      "rollback": "خروج از ویرایش هیچ مورد مستقلی را حذف نکند. خطا کاربر را به همان فیلد برگرداند.",
+      "accept": "Correct amount, account, category or time, save a subset or group, dismiss and cancel with focus and labels in both languages.",
+      "rollback": "Keep sibling items intact. Return focus to the invalid field.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "A08",
-      "title": "آزمون قطع فرایند و خواندن دوباره",
+      "title": "Restart and offline recovery",
       "owner": "Android",
       "requires": [
         "A07"
@@ -283,14 +283,14 @@
         144,
         148
       ],
-      "accept": "نتیجهٔ محلی و زمان‌های اندازه‌گیری را برای حالت پرواز و بازگشت از خطا با دادهٔ ساختگی ثبت کنید. روی ردمی نوت ۹ مشخصات دستگاه، ۲۰ شروع سرد و ۵۰ ورودی متن ثبت شود.",
-      "rollback": "در شکست پایداری، انتشار قابلیت را متوقف و نسخهٔ دادهٔ قبلی را قابل خواندن حفظ کنید.",
+      "accept": "Record synthetic airplane mode and recovery results and timings. Testers record Redmi Note 9 specifications, 20 cold launches and 50 text inputs.",
+      "rollback": "Halt rollout on durability failures and keep prior data readable.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W01",
-      "title": "راه‌اندازی پوسته و فضای مهمان",
+      "title": "Guest startup and Today",
       "owner": "Web",
       "requires": [
         "D01"
@@ -309,14 +309,14 @@
         135,
         144
       ],
-      "accept": "اولین اجرا بدون حساب، خانهٔ امروز، جهت دو زبان و وضعیت واقعی آمادگی ذخیره‌سازی قابل مشاهده باشد. پوستهٔ واکنش‌گرا با اعلان آماده‌شدن آفلاین فقط بعد از آزمون واقعی.",
-      "rollback": "در شکست راه‌اندازی، پیام قابل فهم و امکان تلاش دوباره بدهید. اجرای مخرب روی دادهٔ قدیمی ممنوع است.",
+      "accept": "Start without login. Verify both directions, Today and true storage readiness. Check responsive web and installed PWA startup and avoid premature offline readiness.",
+      "rollback": "Offer retry on failure. Never destructively initialize existing data.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W02",
-      "title": "مخزن محلی و بازگشایی ایمن",
+      "title": "Durable workspace storage",
       "owner": "Web",
       "requires": [
         "W01"
@@ -336,14 +336,14 @@
         140,
         143
       ],
-      "accept": "ریشهٔ فضا، شناسهٔ پایدار، تغییر نسخهٔ محلی، نوشتن و بازخوانی پس از خروج را با نمونهٔ ساختگی بیازمایید. وضعیت موقت هر فضا از فضای دیگر جدا باشد. ذخیرهٔ مرورگر، تراکنش چند مخزن، ارتقای چند تب و سیاست پاک‌سازی کش پوسته جدا از داده.",
-      "rollback": "ارتقای شکست‌خورده نسخهٔ قبلی را سالم نگه دارد. دادهٔ آزمایشی را از فضای شخصی جدا کنید.",
+      "accept": "Check stable root identity, schema upgrade, isolation, atomic writes and reopening with synthetic records. Test IndexedDB and multiple tabs. Separate shell cache cleanup from records.",
+      "rollback": "Retain readable prior state on upgrade failure. Isolate synthetic data.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W03",
-      "title": "تشخیص محدود متن و ویرایش پیشنهاد",
+      "title": "Local text proposals",
       "owner": "Web",
       "requires": [
         "W01"
@@ -364,14 +364,14 @@
         136,
         142
       ],
-      "accept": "دو دستور نمونه با ساعت مرجع، مبلغ مبهم، تایپ عدد و مسیر دستی تولید شوند. این لایه به شبکه، مدل سنگین یا ذخیرهٔ قطعی دسترسی نداشته باشد. ",
-      "rollback": "در ورودی ناشناخته متن را نگه دارید و به فرم دستی بروید.",
+      "accept": "Produce two proposals at the fixed time. Handle ambiguous amount, custom value and manual input without network, model downloads or final writes.",
+      "rollback": "Preserve unknown text and offer manual entry.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W04",
-      "title": "قواعد دفتر، حساب و هشدار",
+      "title": "Ledger and account policy",
       "owner": "Web",
       "requires": [
         "W01"
@@ -392,14 +392,14 @@
         136,
         139
       ],
-      "accept": "دو ردیف مثبت متوازن، حساب هزینهٔ دسته، سیاست‌های مستقل، کنترل سرریز و اصلاح با معکوس و جایگزین آزموده شوند. ",
-      "rollback": "در هر خطا فقط نتیجهٔ ناموفق بسازید و موجودی مستقلی ننویسید.",
+      "accept": "Test positive balanced lines, expense categories, independent balance policies, overflow and atomic reversal and replacement.",
+      "rollback": "Return failure without writing a separate balance.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W05",
-      "title": "کار مستقل و نوبت فردا",
+      "title": "Tasks and occurrences",
       "owner": "Web",
       "requires": [
         "W01"
@@ -419,14 +419,14 @@
         138,
         142
       ],
-      "accept": "نوبت یکتای once، ثبت منطقه و تاریخ پایه، تغییر نسخهٔ تقویم و عنوان قابل ویرایش با زمان ثابت آزموده شوند. ",
-      "rollback": "ورودی ناسازگار را در پیش‌نویس نگه دارید. نوبت ناقص نسازید.",
+      "accept": "Test one stable once slot, time zone and reference date, calendar version and editable title without changing time.",
+      "rollback": "Keep invalid values in the draft and avoid partial occurrences.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W06",
-      "title": "تأیید اتمی و جلوگیری از ثبت دوباره",
+      "title": "Atomic item selection",
       "owner": "Web",
       "requires": [
         "W02",
@@ -454,14 +454,14 @@
         140,
         141
       ],
-      "accept": "ورودی، ردیف‌های منتخب، نسخه‌ها، هشدار، مصرف و اثر قطعی انتخاب در تراکنش محلی اعمال شوند. فرمان متصل صف دارد، مهمان ارسال ندارد. شکست را در دو نقطه تزریق کنید. ",
-      "rollback": "تراکنش را کامل برگردانید. در تعهد نامعلوم ابتدا شناسهٔ تصمیم قبلی را بخوانید.",
+      "accept": "Commit selection, warnings, unique use and durable effects together. Queue connected work only. Inject two failures.",
+      "rollback": "Roll back all effects. Resolve uncertain outcomes by the previous decision ID.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W07",
-      "title": "صفحهٔ تأیید و نتیجهٔ امروز",
+      "title": "Review and Today results",
       "owner": "Web",
       "requires": [
         "W06"
@@ -486,14 +486,14 @@
         139,
         144
       ],
-      "accept": "مبلغ دیگر، حساب، دسته، تغییر زمان، انتخاب مستقل، ثبت گروهی، کنارگذاری و لغو با تمرکز و متن درست در دو زبان اجرا شوند. ",
-      "rollback": "خروج از ویرایش هیچ مورد مستقلی را حذف نکند. خطا کاربر را به همان فیلد برگرداند.",
+      "accept": "Correct amount, account, category or time, save a subset or group, dismiss and cancel with focus and labels in both languages.",
+      "rollback": "Keep sibling items intact. Return focus to the invalid field.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "W08",
-      "title": "آزمون قطع فرایند و خواندن دوباره",
+      "title": "Restart and offline recovery",
       "owner": "Web",
       "requires": [
         "W07"
@@ -516,14 +516,14 @@
         144,
         148
       ],
-      "accept": "نتیجهٔ محلی و زمان‌های اندازه‌گیری را برای حالت پرواز و بازگشت از خطا با دادهٔ ساختگی ثبت کنید. بارگذاری اولیه، بازگشایی آفلاین نسخهٔ نصب‌شده و تب، پاک شدن کش پوسته و کمبود سهمیه بررسی شوند.",
-      "rollback": "در شکست پایداری، انتشار قابلیت را متوقف و نسخهٔ دادهٔ قبلی را قابل خواندن حفظ کنید.",
+      "accept": "Record synthetic airplane mode and recovery results and timings. Check first load, offline relaunch of a tab and installed application, eviction and quota exhaustion.",
+      "rollback": "Halt rollout on durability failures and keep prior data readable.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "Q01",
-      "title": "پذیرش مشترک اولین نسخهٔ محلی",
+      "title": "Cross-client local acceptance",
       "owner": "QA",
       "requires": [
         "D02",
@@ -552,14 +552,14 @@
         144,
         148
       ],
-      "accept": "یک ورودی فارسی و یک ورودی انگلیسی را تا خروج کامل روی هر دو کلاینت اجرا و سند، نوبت و مصرف را مقایسه کنید. تفاوت‌های نمایشی مجاز را جدا ثبت کنید.",
-      "rollback": "هر مغایرت مالی، ثبت بدون اجازه یا از دست رفتن داده تحویل مشترک را متوقف می‌کند.",
+      "accept": "Run both languages through close and reopen on both clients. Compare documents, occurrences and uses. List permissible display differences.",
+      "rollback": "Stop delivery on any financial mismatch, unauthorized effect or data loss.",
       "milestone": "local",
       "status": "planned"
     },
     {
       "id": "S01",
-      "title": "سولوشن و مرزهای قابل آزمون",
+      "title": "Solution and enforceable boundaries",
       "owner": "Server",
       "requires": [
         "D01"
@@ -582,14 +582,14 @@
         66,
         119
       ],
-      "accept": "کنترلر نمونهٔ بدون داده، ثبت سرویس، ساخت تمیز و آزمون خلاف جهت وابستگی. پروژهٔ خالی آینده نسازید.",
-      "rollback": "تغییر مرز را قبل از ادغام برگردانید. ساخت کلاینت محلی به سرور وابسته نشود.",
+      "accept": "Build from a clean checkout, register services and expose a data-free controller. Include a negative dependency test. Avoid empty future projects.",
+      "rollback": "Revert incorrect dependency directions. Keep guest clients autonomous.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "C01",
-      "title": "قراردادهای ناقص اتصال و نگاشت آفلاین",
+      "title": "Connected contracts and offline identity mapping",
       "owner": "Contracts",
       "requires": [
         "D01"
@@ -615,14 +615,14 @@
         146,
         147
       ],
-      "accept": "عملیات ورود، حذف حساب و دستگاه، پیش‌نمایش و ازسرگیری انتقال، پیوند شناسه‌های آفلاین با پیشنهاد سرور، کنترل تغییر تفسیر و نمونه‌های خطا قبل از ساخت اتصال دارای قرارداد و نقشهٔ دسترسی باشند.",
-      "rollback": "مصرف‌کنندهٔ قبلی را نگه دارید و مسیر ناقص را فعال نکنید.",
+      "accept": "Specify sign-in, device and account removal, import preview and resume, offline ID mapping, changed interpretation and error examples with access rules before enabling connectivity.",
+      "rollback": "Keep existing consumers supported and disable incomplete paths.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S02",
-      "title": "هویت، مالک فضا و دستگاه",
+      "title": "Identity, owner and device",
       "owner": "Access",
       "requires": [
         "S01",
@@ -647,14 +647,14 @@
         122,
         123
       ],
-      "accept": "مهاجرت هویت و لغو نشست در بانک واقعی، فضای تک‌مالک و صدور مجوز مجدد آزموده شوند. اتصال به فضای موجود دادهٔ مهمان را منتقل نکند.",
-      "rollback": "در نقص مجوز مسیر متصل بسته شود. استفادهٔ مهمان باقی بماند.",
+      "accept": "Migrate Identity, revoke sessions, enforce single ownership and recheck authorization in PostgreSQL. Login never imports guest records.",
+      "rollback": "Close connected access if verification fails. Preserve guest work.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S03",
-      "title": "هماهنگ‌کننده و جریان تغییر",
+      "title": "Transaction coordinator and change stream",
       "owner": "Sync",
       "requires": [
         "S02"
@@ -682,14 +682,14 @@
         129,
         131
       ],
-      "accept": "تراکنش مشترک، ساخت اتمی ریشه با مالک و سر، ترتیب نشانگر، رسید، تصویر و تغییر نسل با بازخوانی مستقل آزموده شوند.",
-      "rollback": "در شکست نهایی‌سازی هیچ زمینه‌ای جداگانه تعهد نکند. روی خطای مبهم رسید را تطبیق دهید.",
+      "accept": "Check shared transaction, atomic root with owner and head, ordered cursors, receipts, snapshots and epoch changes with independent readback.",
+      "rollback": "Never commit a participant separately. Reconcile an unknown result before retrying.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S04",
-      "title": "ساخت ماژول دفتر",
+      "title": "Financial module",
       "owner": "Finance",
       "requires": [
         "S03"
@@ -712,14 +712,14 @@
         126,
         139
       ],
-      "accept": "تابع محدود ثبت، هشدار حساب، کنترل زنجیره و توازن در بانک واقعی با رقابت دو نویسنده بررسی شوند.",
-      "rollback": "در شکست قید همهٔ اثرها به مالک تراکنش برگردند و دلیل قابل فهم ارائه شود.",
+      "accept": "Exercise restricted posting, warnings, correction chains and balance with competing writers in PostgreSQL.",
+      "rollback": "Let the coordinator roll back every effect and return a safe reason.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S05",
-      "title": "ساخت ماژول برنامه‌ریزی",
+      "title": "Planning module",
       "owner": "Planning",
       "requires": [
         "S03"
@@ -741,14 +741,14 @@
         137,
         142
       ],
-      "accept": "نوبت یکتا، تاریخ محلی، تعارض تقویم و بازیابی کار با نسخهٔ تازه آزموده شوند.",
-      "rollback": "در شکست قید همهٔ اثرها به مالک تراکنش برگردند و دلیل قابل فهم ارائه شود.",
+      "accept": "Check unique occurrence, civil date, calendar conflicts and restoring a task with a higher version.",
+      "rollback": "Let the coordinator roll back every effect and return a safe reason.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S06",
-      "title": "ساخت ماژول دستیار",
+      "title": "Assistant module",
       "owner": "Assistant",
       "requires": [
         "S03"
@@ -771,14 +771,14 @@
         135,
         145
       ],
-      "accept": "ورودی و نسخهٔ پیشنهاد، رفع ابهام و مصرف یکتای ردیف بدون تماس شبکه در تراکنش آزموده شوند.",
-      "rollback": "در شکست قید همهٔ اثرها به مالک تراکنش برگردند و دلیل قابل فهم ارائه شود.",
+      "accept": "Verify capture versions, field clarification and unique use without network calls inside a transaction.",
+      "rollback": "Let the coordinator roll back every effect and return a safe reason.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S07",
-      "title": "اتصال عملیات و خواندن رسمی",
+      "title": "Connected commands and registered reads",
       "owner": "Workflows",
       "requires": [
         "S04",
@@ -809,14 +809,14 @@
         145,
         146
       ],
-      "accept": "پوشش کنترلر، مجوز، فرمان گروهی، انتقال، پرس‌وجوی مجاز، قطع پاسخ و تطبیق قرارداد خروجی با نمونه‌ها از مسیر واقعی.",
-      "rollback": "در عدم تطابق قرارداد، مسیر تازه ارائه نشود. دادهٔ موجود تغییر نکند.",
+      "accept": "Verify controllers, permissions, grouped commands, transfer, registered queries, lost responses and client reconciliation.",
+      "rollback": "Withhold incompatible routes without changing existing data.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "A09",
-      "title": "اتصال اختیاری و حفظ صف",
+      "title": "Opt-in connection and queue protection",
       "owner": "Android",
       "requires": [
         "Q01",
@@ -841,14 +841,14 @@
         146,
         147
       ],
-      "accept": "انتخاب حساب و انتقال پس از پیش‌نمایش، قطع پس از تعهد، تطبیق همان شناسه، تصویر مجدد و بازیابی صف آزموده شوند.",
-      "rollback": "در تغییر هویت یا نسل، صف متوقف و از فضای بعدی جدا بماند.",
+      "accept": "Preview destination and transfer, interrupt after commit, reconcile the same key, handle epoch changes and recover without losing pending work.",
+      "rollback": "Pause and isolate the queue on identity or epoch change.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "W09",
-      "title": "اتصال اختیاری و حفظ صف",
+      "title": "Opt-in connection and queue protection",
       "owner": "Web",
       "requires": [
         "Q01",
@@ -873,14 +873,14 @@
         146,
         147
       ],
-      "accept": "انتخاب حساب و انتقال پس از پیش‌نمایش، قطع پس از تعهد، تطبیق همان شناسه، تصویر مجدد و بازیابی صف آزموده شوند.",
-      "rollback": "در تغییر هویت یا نسل، صف متوقف و از فضای بعدی جدا بماند.",
+      "accept": "Preview destination and transfer, interrupt after commit, reconcile the same key, handle epoch changes and recover without losing pending work.",
+      "rollback": "Pause and isolate the queue on identity or epoch change.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "S08",
-      "title": "تعلیق، حذف و جلوگیری از بازگشت داده",
+      "title": "Suspension, deletion and recovery safeguards",
       "owner": "Access",
       "requires": [
         "S07"
@@ -903,14 +903,14 @@
         132,
         133
       ],
-      "accept": "توقف دسترسی، مهلت لغو، پاک‌سازی دادهٔ وابسته و تطبیق بیرون از زنجیرهٔ بازیابی با زمان شبیه‌سازی‌شده بررسی شوند.",
-      "rollback": "دادهٔ مشکوک را بسته نگه دارید. بدون انطباق حذف‌ها بازگشایی نشود.",
+      "accept": "Check immediate suspension, cancellation window, dependent erasure and independent restore reconciliation.",
+      "rollback": "Keep suspect records inaccessible pending deletion reconciliation.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "O01",
-      "title": "تمرین بازگردانی پایگاه",
+      "title": "PostgreSQL restore drill",
       "owner": "Operations",
       "requires": [
         "S08"
@@ -928,14 +928,14 @@
         133,
         134
       ],
-      "accept": "زنجیره با دادهٔ مصنوعی در محیط جدا تمرین شود. زمان‌ها، تغییر نسل، لغو مجوزها و خطای قطعهٔ مفقود ثبت شوند.",
-      "rollback": "اجرای ناموفق اجازهٔ انتشار واقعی یا حذف نسخهٔ پایه را نمی‌دهد.",
+      "accept": "Use synthetic data in isolation. Record recovery timing, epoch rollover, revocation and erasure checks.",
+      "rollback": "A failed drill blocks production rollout and retirement of the base backup.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "Q02",
-      "title": "آزمون متقابل دو کلاینت و بازیابی",
+      "title": "Bidirectional recovery acceptance",
       "owner": "QA",
       "requires": [
         "A09",
@@ -969,14 +969,14 @@
         146,
         147
       ],
-      "accept": "از هر دو جهت ثبت و بازخوانی کنید. نتیجهٔ تراکنش، حذف، قطع شبکه و تمرین بازگردانی جدا گزارش شود. این گام پیش از دادهٔ واقعی لازم است.",
-      "rollback": "اگر حذف بازمی‌گردد یا وصول مبهم است تحویل بیرونی بسته و انتشار متوقف بماند.",
+      "accept": "Write and read in both directions. Verify atomicity, interrupted connectivity, deletion and recovery evidence.",
+      "rollback": "Suspend external delivery on resurrected content or uncertain settlement.",
       "milestone": "connected",
       "status": "planned"
     },
     {
       "id": "P01",
-      "title": "آزمایش صوت محلی و ابری",
+      "title": "Local and cloud speech trial",
       "owner": "Voice",
       "requires": [
         "Q01"
@@ -994,14 +994,14 @@
       "tests": [
         18
       ],
-      "accept": "مسیرهای مجاز فارسی و انگلیسی، کارایی گوشی هدف، لغو و حذف صوت بررسی شوند.",
-      "rollback": "در نبود مجوز یا قابلیت، مسیر دستی اصلی باقی بماند. قبل از اجرا این کارت به کارهای کوچک‌تر تفکیک شود.",
+      "accept": "Evaluate authorized Persian and English routes, target-device performance, cancellation and removal of audio.",
+      "rollback": "Keep manual capture available and split follow-up implementation into smaller tasks.",
       "milestone": "followup",
       "status": "planned"
     },
     {
       "id": "P02",
-      "title": "پیامک بانکی با اجازه و تأیید",
+      "title": "Consent-based bank SMS",
       "owner": "Android",
       "requires": [
         "Q01"
@@ -1022,14 +1022,14 @@
         10,
         50
       ],
-      "accept": "مجوز، پیام نمونه، تشخیص تکرار و منع ارسال متن خام بررسی شوند.",
-      "rollback": "در نبود مجوز یا قابلیت، مسیر دستی اصلی باقی بماند. قبل از اجرا این کارت به کارهای کوچک‌تر تفکیک شود.",
+      "accept": "Exercise permission lifecycle, synthetic debit, duplicate matching and prevention of raw SMS uploads.",
+      "rollback": "Keep manual capture available and split follow-up implementation into smaller tasks.",
       "milestone": "followup",
       "status": "planned"
     },
     {
       "id": "P03",
-      "title": "ربات و مینی‌اپ بدون نصب",
+      "title": "Standalone bot and Mini App",
       "owner": "Telegram",
       "requires": [
         "Q02"
@@ -1050,8 +1050,8 @@
         19,
         125
       ],
-      "accept": "ورود مستقل، مجوز، تأیید دوکاناله، تحویل تکراری و جزئیات گفت‌وگوی خصوصی بررسی شوند.",
-      "rollback": "در نبود مجوز یا قابلیت، مسیر دستی اصلی باقی بماند. قبل از اجرا این کارت به کارهای کوچک‌تر تفکیک شود.",
+      "accept": "Check standalone sign-in, permissions, cross-channel consumption, redelivery and private chat detail rules.",
+      "rollback": "Keep manual capture available and split follow-up implementation into smaller tasks.",
       "milestone": "followup",
       "status": "planned"
     }

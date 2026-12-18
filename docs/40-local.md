@@ -1,49 +1,39 @@
-# گزارش اجرای محلی همراه ۰٫۱٫۰
+# Guest prototype 0.1.0 release record
 
-این سند وضعیت برچسب اولیه را ثبت می‌کند. برای تغییرات بعدی [گزارش پذیرش و سرور](41-server.md) را ببینید.
+**Status** — Historical evidence for guest-v0.1.0. See the latest report for additional tests and server work.
 
-اولین نسخهٔ آزمایشی برای مهمان روی اندروید و وب ساخته شده است. هر کلاینت داده را روی همان دستگاه نگه می‌دارد. هدف این نسخه بررسی یک مسیر روزمره با **دادهٔ ساختگی** است. از دادهٔ واقعی مالی و یادداشت خصوصی استفاده نکنید. حذف برنامه یا پاک شدن فضای مرورگر می‌تواند اطلاعات را از بین ببرد.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-## تمرین دو دقیقه‌ای
+## Two-minute walkthrough
 
-۱. زبان پیش‌فرض فارسی است. بدون ساخت حساب، «۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم» را وارد و پیشنهادها را بررسی کنید. در حالت انگلیسی از `Spent 250 on coffee. Call Sara tomorrow at 9 am.` استفاده کنید.
+Use synthetic data only. Local records may disappear when clearing browser data or removing the application. This build did not implement cloud recovery or application-level database encryption.
 
-۲. مبلغ «۲۵۰» مبهم است. می‌توانید فقط تماس را ثبت کنید. با بازگشایی، کار در فهرست ثبت‌ها و خرید در پیش‌نویس می‌ماند. برای فردا یک نوبت ساعت ۹ ایجاد می‌شود. در این نسخه نوبت به معنای ارسال اعلان سیستمی نیست.
+1. In a fresh workspace enter “Spent 250 on coffee. Call Sara tomorrow at 9 am.” or «۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم».
+2. Leave the amount unresolved and save the call only. Reopen. One task for tomorrow at 09:00 and the unfinished purchase remain. An occurrence does not imply a system notification.
+3. Select 250,000 toman and acknowledge the unknown balance. Expect two equal 2,500,000 IRR lines and no duplicate call.
+4. Change the purchase to 280,000 toman. A reversal and replacement preserve the original entry and business date. Net spending is 2,800,000 IRR.
 
-۳. برای خرید، ۲۵۰ هزار تومان را انتخاب کنید. اگر موجودی نامعلوم است، هشدار را بخوانید و تأیید کنید. حاصل باید یک سند با دو سطر برابر به مبلغ ۲٬۵۰۰٬۰۰۰ ریال و یک کار باشد. اگر در مرحلهٔ قبل کار را ثبت کرده‌اید نباید تکرار شود.
+## Delivered surface
 
-۴. مبلغ خرید را به ۲۸۰ هزار تومان اصلاح کنید. ثبت اولیه می‌ماند و یک سند معکوس و یک سند جایگزین ایجاد می‌شود. هزینهٔ خالص تاریخ اصلی به ۲٬۸۰۰٬۰۰۰ ریال می‌رسد.
+Local deterministic Persian and English rules handle a purchase and a one-time task, field correction and approval. Wallet and bank support three expense categories, distinct unknown versus zero opening, and per-account allow, warn and block policies. Exact rial amounts are shown in toman when divisible by ten. Relative dates use Tehran. Manual dates are Gregorian, with Persian calendar display in Persian.
 
-## چه چیزی کار می‌کند؟
+Android 8+ uses Kotlin, Compose and Room under `app.hamrah.guest`. Multiple drafts are possible. The React and TypeScript PWA keeps one active review in IndexedDB and caches the shell separately. Offline reopening requires an initially successful activation, retained storage and the same browser origin and profile.
 
-| بخش | دامنهٔ این ساخت |
+## Verification at the tag
+
+| Suite | Observed result |
 |---|---|
-| ورودی | قواعد محلی و محدود فارسی و انگلیسی برای خرید و کار یک‌باره، پیشنهاد پیش از ثبت، رفع ابهام و ویرایش دستی |
-| مالی | کیف پول و بانک، سه دستهٔ هزینه، ثبت دوطرفه به ریال، نمایش تومان برای مبالغ بخش‌پذیر بر ده، تفکیک ماندهٔ نامعلوم و صفر و سیاست جداگانهٔ هشدار، اجازه یا منع برای هر حساب |
-| زمان | مبنای تشخیص نسبی زمان دریافت پیام و منطقهٔ تهران است. تاریخ دستی فعلاً میلادی است و نمایش فارسی از تقویم شمسی استفاده می‌کند. |
-| اندروید | برنامهٔ آزمایشی `app.hamrah.guest` با `Kotlin`، `Compose` و `Room` برای اندروید ۸ به بالا. نگهداری چند پیش‌نویس ممکن است. |
-| وب | رابط واکنش‌گرا با `React` و `TypeScript`. داده در `IndexedDB` است و پوستهٔ برنامه برای استفادهٔ آفلاین ذخیره می‌شود. هر بار یک پیام در حال بررسی است. بازگشایی آفلاین به بارگذاری موفق اولیه، حفظ فضای مرورگر و همان مبدأ نیاز دارد. |
+| Shared | 4 passed for shape, money, receipt sequences and shared fixtures. |
+| Web | 13 unit tests, type checking and production build passed. |
+| Chrome | 7 Playwright tests passed including offline tab reopening, task-only save, blocked posting, correction, cache eviction and simulated quota failure. |
+| Android | 5 logic and 4 Room tests passed under Robolectric. Debug application and device test package built. APK v2 signature verified. Lint reported no errors or warnings. |
 
-## شواهد آزمون
+A verified local SDK archive was used to work around dependency download restrictions. No build caches or keys were committed. D02 initially ran every component. Browser tab recovery did not establish installed-PWA recovery. Device tests, real disk exhaustion and the full Q01 checklist were outstanding at this tag.
 
-| مرحله | نتیجهٔ محلی | آنچه بررسی شد |
-|---|---|---|
-| قراردادهای مشترک | ۴ آزمون موفق | شکل داده، تبدیل مبلغ، توالی تأیید و نمونهٔ مشترک |
-| وب | ۱۳ آزمون واحد موفق و ساخت موفق | منطق و ذخیره‌سازی محلی و بررسی نوع‌ها |
-| مرورگر | ۷ آزمون موفق در کروم با `Playwright` | قطع شبکه و بازگشایی تب در دو زبان، ثبت مستقل کار، منع ثبت، اصلاح متوازن، تشخیص حذف کش و شبیه‌سازی خطای سهمیه هنگام ثبت |
-| اندروید | ۵ آزمون منطق و ۴ آزمون پایگاه موفق | داده‌های مرجع، بازگشایی پایگاه، بازگشت کامل پس از خطا، تغییر سیاست و اصلاح خرید در `Robolectric` |
-| بستهٔ اندروید | ساخت آزمایشی و بستهٔ آزمون دستگاه | امضای آزمایشی نسخهٔ ۲ تأیید شد. بررسی ایستا با `Lint` بدون خطا و هشدار تمام شد. آزمون دستگاه هنوز اجرا نشده است. |
+This release included no server, accounts, remote inference, sync, backups, speech, bank SMS, Telegram, recurring schedules or attachments. See the [subsequent report](41-server.md) for changes.
 
-نتایج به همین اجرای محلی مربوط‌اند. برای تکرار از راهنمای هر کلاینت و `tools/conformance/README.md` در ریشهٔ مخزن استفاده کنید. در محیط ساخت اولیه، دریافت مستقیم برخی وابستگی‌های اندروید با محدودیت روبه‌رو شد. از مسیر جایگزین مخزن گوگل و فایل محلیِ بررسی‌شده با `SHA-512` برای شبیه‌سازی استفاده شد. این مسیرها و فایل‌ها وارد مخزن نمی‌شوند.
+## Related artifacts
 
-## جایگاه در برنامهٔ تحویل
-
-- مرحلهٔ `D01` با نمونه‌های مشترک شروع شد. در `D02` گردش کار مخزن ابتدا قراردادها را می‌سنجد و سپس هر دو کلاینت را موازی می‌سازد. تفکیک اجرا بر مبنای مسیر تغییر هنوز انجام نشده است.
-- مسیرهای `A01` تا `A08` و `W01` تا `W08` مبنای کار بوده‌اند. [برگه‌های طراحی](37-work-items.json) برنامهٔ اولیه را حفظ می‌کنند. گزارش حاضر مرجع محدودهٔ اجراست.
-- پذیرش `Q01` باز است. روی ردمی نوت ۹ هنوز اجرای رابط، خروج کامل، بازگشایی در حالت پرواز و اندازه‌گیری زمان و حافظه انجام نشده است. در وب بازگشایی مستقل نسخهٔ نصب‌شده و پر شدن واقعی حافظه باقی مانده‌اند. پس از پاک شدن کش، برنامه با اتصال به میزبان باز می‌شود و وضعیت آمادگی آفلاین را پس می‌گیرد. بازیابی خودکار کش هنوز پیاده نشده است. فهرست ۱۴۸ سناریوی طراحی معادل آزمون‌های اجراشده نیست.
-
-## محدودهٔ انتشار
-
-کد کلاینت‌ها، آزمون‌ها و مستندات با اعلامیهٔ حفظ حقوق در مخزن عمومی هستند. مجوز متن‌باز برای کد اصلی صادر نشده است. خروجی ساخت و کلید امضا در مخزن قرار نمی‌گیرند. وب در این مرحله روی میزبان عمومی مستقر نشده است.
-
-سرور، ورود و همگام‌سازی اختیاری، پشتیبان‌گیری و رمزگذاری جداگانهٔ داده‌های محلی، گفتار، مدل زبانی، پیامک بانکی، تلگرام، تکرارها و پیوست‌ها هنوز بخشی از این نسخه نیستند. تصمیم‌های آینده در [سند محصول](01-product.md)، [مسیر مشترک](34-first-flow.md) و [راهنمای تحویل](36-delivery.md) آمده‌اند.
+- [37-work-items.json](37-work-items.json)
+- [34-first-flow.md](34-first-flow.md)
+- [36-delivery.md](36-delivery.md)

@@ -1,32 +1,43 @@
-# پذیرش نرم‌افزاری و زیرساخت سرور
+# Local acceptance and server foundations
 
-این گزارش، وضعیت فعلی بعد از [نسخهٔ محلی](40-local.md) را ثبت می‌کند. مسیر مهمان حتی پس از ساخت سرور، خرید و کار را روی همان دستگاه نگه می‌دارد. اتصال خودکار، انتقال اطلاعات و ورود به حساب در این نسخه فعال نشده‌اند.
+**Status** — Implemented and tested for the named scenarios. Live Harbora deployment and tester distribution remain with the operator.
 
-## پذیرش محلی
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-آزمون‌های خودکار `Q01` برای نمونهٔ مشترک هر دو زبان گذشتند. گزارش کامل و راهنمای تست‌کننده در `reports/local/README.md` مخزن است. مبنای مقایسه ۴ آزمون قرارداد، ۱۲ اندروید، ۱۳ واحد وب و ۱۰ مرورگر بود. پس از خروج از مرورگر، میزبان موقت را بستیم و با همان پروفایل دوباره برنامه را اجرا کردیم. در اندروید فایل پایگاه با نمونهٔ جدید روم باز شد. دو زبان در تاریخ، مبلغ، تعداد ردیف‌های دفتر، نوبت و شمار مصرف با مرجع یکسان بودند.
+## Acceptance scope
 
-آزمون دستگاه به مرحلهٔ تحویل به تست‌کننده‌ها منتقل شد. هنوز شروع سرد، مصرف حافظه، صفحه‌خوان، نصب مستقل وب و قطع واقعی فرایند اندروید اندازه‌گیری نشده‌اند. برای ثبت دادهٔ واقعی به پشتیبان‌گیری و حفاظت بیشتر نیاز است.
+The initial guest release was followed by 39 passing software cases. Four contract tests, 12 Android logic and storage tests, 13 web unit tests and 10 Chrome tests verified both languages. Chrome closed completely and reopened the same profile after stopping the web host. Android reopened the Room file through a new database instance under Robolectric. Both matched amounts, business dates, posting sides, task times, occurrence counts and item consumption.
 
-## مرزهای عملیاتی
+Under D-064, physical testing is deferred to testers. Full process termination on Android, Redmi Note 9 cold starts and memory, real storage exhaustion, screen readers and installed-PWA standalone relaunch remain open. See [the tester checklist](../reports/local/README.md).
 
-| بخش | آنچه اکنون وجود دارد | محدودیت |
+## Implemented server
+
+| Item | Delivered | Remaining |
 |---|---|---|
-| پایهٔ سرور `S01` | سولوشن دات‌نت ۱۱، میزبان، قرارداد، هماهنگ‌کننده، زیرساخت مشترک، دسترسی و همگام‌سازی | کنترلرها فقط وضعیت سلامت را برمی‌گردانند |
-| دسترسی `S02` | نگاشت هویت نسخهٔ سه، دستگاه و نشست، فرمان داخلی لغو دستگاه، قید مالک فعال | جریان ورود، بازیابی، تمدید و صدور اعتبارنامه ساخته نشده‌اند |
-| هماهنگی `S03` | ساخت اتمی فضای شخصی برای کاربر موجود با یک مالک و یک سر همگام‌سازی، شناسه و نسل تازه و شمارندهٔ صفر | رسید، جریان تغییر، تصویر، ادغام و همگام‌سازی دستگاه‌ها باقی مانده‌اند |
-| تحویل | یک تصویر داکر برای وب و میزبان، دستور مهاجرت جدا، تنظیمات پروژهٔ هاربورا و آزمون خودکار | نصب روی سرور خصوصی بر عهدهٔ تیم بهره‌بردار است. |
+| S01 | Modular .NET 11 solution, controllers, direct workflows, common transaction ownership and separate Access and Sync projects. | HTTP exposes live and readiness checks and the web shell only. |
+| S02 foundations | Identity schema v3 mapping, devices, sessions, revocation and active owner checks. | Sign-in, recovery, grant issuance, renewal and public authorization flows. |
+| S03 foundations | One atomic workspace, membership and sync head with a new epoch and zero revision for an existing active user. | Receipts, change stream, snapshot, import and device reconciliation. |
+| Delivery | One Docker image, separate release command and Harbora build inputs. | Actual operator deployment on the private VPS. |
 
-## شواهد سرور
+## Evidence
 
-- ساخت با کیت `11.0.101`، چارچوب داده و هویت `11.0.1`، فراهم‌کنندهٔ پستگرس `11.0.0` و پستگرس محلی `18.4` انجام شد. وابستگی‌ها در مخزن قفل‌اند.
-- سه آزمون معماری مسیر وابستگی و جلوگیری از دسترسی مستقیم کنترلر و کارگر را بررسی می‌کنند. قواعد کنونی ارجاع پروژه و تزریق سازنده را بررسی می‌کنند و تمام بدنهٔ متدها را تحلیل نمی‌کنند.
-- پنج آزمون یکپارچگی روی بانک جداگانه گذشتند. مهاجرت اولیه و ارتقا، نام ستون کلید عبور، آمادگی، یکتایی ایمیل غیرتهی، مالک و سر، بازگشت از خطا و محدودیت مالکیت نشست بررسی شدند.
-- در شکست ساخت دومین سر برای یک فضا، دو زمینه به یک اتصال و یک تراکنش متصل بودند. پس از خطا با اتصال جدا هیچ فضا، عضویت یا سر جدیدی پیدا نشد. حذف مستقل مالک یا سر فضای فعال نیز هنگام تعهد رد شد.
-- در نسخهٔ انتشار محلی، پیش از مهاجرت پاسخ آمادگی `503` بود. فرمان مهاجرت دو بار روی بانک دوم اجرا شد و آمادگی `204` شد. ریشه، مانیفست وب و سرویس‌ورکر `200` دادند.
+- SDK 11.0.101, EF Core and Identity 11.0.1, Npgsql EF provider 11.0.0 and local PostgreSQL 18.4. Locked dependencies and independent schema histories.
+- Three architecture checks cover project direction and constructor injection. They do not prove every method body respects ownership.
+- Five PostgreSQL tests covered clean initialization and upgrade, passkey column naming, readiness, nullable email uniqueness, valid owner and head, rollback and device ownership and revocation.
+- A forced duplicate head failed after the owner flush. Both participants shared one connection and one transaction. Independent reads found no new workspace, membership or head. Removal of the only owner or head failed at commit.
+- With a second empty database in a local release build, readiness changed from 503 to 204 after migrations ran twice. The home page, PWA manifest and service worker returned 200. The liveness probe returned 204.
+- [GitHub Actions build verification](https://github.com/sadrazkh/hamrah/actions/runs/50376080955) passed the shared, web, Android and Linux server jobs. The Docker smoke check includes database loss. Public APK upload is an optional manual action.
 
-## تفاوت با طرح بلندمدت
+## Difference from the target model
 
-[نقشهٔ فیزیکی](31-physical-map.json) طرح هدف کل محصول است. در این مرحله نه جدول در بخش دسترسی و یک جدول در همگام‌سازی، به‌علاوهٔ دو تاریخچهٔ مهاجرت وجود دارند. نگاشت هویت از طول‌های محدود چارچوب برای برخی رشته‌ها استفاده می‌کند. در نشست، رابطهٔ مرکب کاربر و دستگاه اجازهٔ انتساب دستگاه کاربر دیگر را نمی‌دهد. قیدهای بین دو اسکیما پس از آماده‌شدن هر دو سمت در مهاجرت همگام‌سازی قرار دارند.
+The initial migrations create nine Access tables and one Sync table plus two history tables. Framework string limits apply. A composite user-device FK protects session ownership. Deferred cross-schema guards are installed after the Access tables. The broader physical design is a plan. Health checks validate connectivity and migration state, not the complete cloud workflow.
 
-مرحلهٔ بعدی پیش از اتصال واقعی، تکمیل `C01` برای قراردادهای ورود و انتقال، کنترل مجوز و ازسرگیری انتقال است. [معماری داخلی](16-backend-design.md)، [سیاست هویت](26-security-design.md) و [مشخصات رابط‌ها](19-api-contracts.md) مرجع این مرحله هستند. شناسهٔ مالک از ورودی عمومی پذیرفته نمی‌شود. آزمون‌های این گزارش به معنی تکمیل همهٔ سناریوهای طراحی نیستند.
+Next complete C01 for proof, authorization, import preview, interruption and identifier mapping. Never accept a raw owner ID as public proof. Guest records remain on the device even when the deployed host serves the web application. See [server setup](../server/README.md) and [Harbora runbook](../deploy/README.md).
+
+## Related artifacts
+
+- [40-local.md](40-local.md)
+- [31-physical-map.json](31-physical-map.json)
+- [16-backend-design.md](16-backend-design.md)
+- [26-security-design.md](26-security-design.md)
+- [19-api-contracts.md](19-api-contracts.md)

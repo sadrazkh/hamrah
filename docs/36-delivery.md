@@ -1,26 +1,40 @@
-# راهنمای ساخت هم‌زمان اندروید و وب
+# Engineering delivery and review protocol
 
-نسخهٔ طراحی ۰٫۱۱ · [مسیر و آزمون‌های مشترک](34-first-flow.md) · [مرور و انتخاب برگه](38-work.html) · [فهرست ماشینی](37-work-items.json)
+**Status** — The work graph records the original plan. Implementation milestones and pending evidence are tracked separately.
 
-**مبنای طراحی ۰٫۱۱** این سند برنامهٔ مصوب پیش از ساخت را نگه می‌دارد. پیاده‌سازی پس از آن شروع شده است. برای مسیرهای موجود، نتایج واقعی و انحراف از برنامه، [گزارش محلی](40-local.md) را بخوانید.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-## ۱. مرز مخزن و انتشار
+## Repository structure
 
-نام فنی `Hamrah` و توسعهٔ هم‌زمان اندروید و وب تصمیم‌های مالک محصول‌اند. انتخاب یک مخزن با پوشه‌های جدا به طراح واگذار شد. انتخاب پیشنهادی برای شروع، نگه داشتن همین مخزن است. پس از تصمیم ۶۳، کد کلاینت‌های محلی و آزمون‌ها نیز با حفظ حقوق وارد همین مخزن می‌شود. نام نهایی فروشگاه، دامنه و دامنهٔ انتشار کد بعداً تعیین می‌شوند.
+Hamrah is the technical name. A single repository keeps shared contracts, consumers and tests reviewable together. Separate client and server directories preserve ownership and independent releases. Per-client repositories would require coordinated schema publication and version pinning before each change. Keep secrets, signing material, local configuration, builds, device captures and operational data outside tracked paths. The original source is public with rights reserved.
 
-| معیار | یک مخزن با پوشه‌های مستقل | مخزن‌های جدا |
+## Work graph
+
+Use [work items](37-work-items.json) as a dependency graph. Each item records its ID, owner, prerequisites, write boundaries, required reading, acceptance IDs, verification, rollback and milestone. The design-only status is historical. Check [the roadmap](../ROADMAP.md) and current evidence before assigning work.
+
+| Order | Work | Gate |
 |---|---|---|
-| اصلاح معنای مبلغ یا هشدار | یک بازبینی شامل نمونه، آزمون‌ها و مصرف‌کننده‌های مربوط | نسخهٔ جدا برای قرارداد و هماهنگی چند تغییر لازم است. |
-| کار موازی ایجنت‌ها | در پوشه‌های جدا کم‌تداخل است. تغییر اسناد مشترک باید یک مالک داشته باشد. | تداخل فایل کمتر است. تشخیص تغییر معنایی در مخزن دیگر سخت‌تر می‌شود. |
-| دسترسی | هر دارندهٔ دسترسی مخزن همهٔ فایل‌های آن را می‌بیند. پوشه مرز محرمانگی نیست. | برای سرور خصوصی یا تیم با دسترسی مستقل مناسب‌تر است. |
-| ساخت و عرضه | سه مسیر ساخت مستقل، با بررسی همگانی در تغییر قرارداد مشترک | مسیرهای مستقل ساده‌تر، ولی نیاز به آزمون سازگاری چند نسخه باقی است. |
-| جابه‌جایی آینده | در صورت جدا ماندن وابستگی‌ها، امکان استخراج یک پوشه با تاریخچه فراهم است. | شروع زودهنگام به نگهداری مجوز، انتشار و هماهنگی نسخه برای هر مخزن نیاز دارد. |
+| 1 | D01, D02 | Validate schemas, amounts, deterministic time, warning branches and duplicate suppression. |
+| 2 | A01–A08 and W01–W08 in parallel | Boot, durable storage, local interpretation, finance, planning, confirmation, UI and failure tests. |
+| 3 | Q01 | Compare persisted results across languages and clients. Device measurements are a tester handoff under D-064. |
+| 4 | C01 and S01, then S02 and S03 | Complete authentication and import contracts, access controls, shared transaction, head and recovery protocol before activating connected channels. |
+| 5 | S04–S06 then S07 | Enforce financial, scheduling and assistant invariants through the same command boundary and registered reads. |
+| 6 | A09, W09, S08, O01 and Q02 | Reconcile offline queues, deletion and recovery in both directions. Verify recovery with synthetic data. |
+| Follow-up | P01, P02, P03 | Split speech, consented SMS and Telegram work into independently reviewable tasks before delivery. |
 
-اگر انتشار کد سرور خصوصی باشد، پیش از اولین ارسال آن به مخزن عمومی، مرز مخزن بازبینی شود. تعهد محلی و انتشار عمومی دو اقدام جدا هستند. هیچ کلید امضا، نمونهٔ واقعی بانک، شناسهٔ خصوصی، فایل محیط، پشتیبان یا خروجی حساس در تاریخچه قرار نگیرد. در تصمیم فعلی مخزن جدید ساخته نمی‌شود.
+## Handoff rules
 
-## ۲. ساختار مقصد
+Select one scoped change. Read prerequisite specs and tests. Write down the initial state, authorized actor, requested effect, forbidden effects and rollback before modifying code. Keep one owner for a shared contract. Coordinate changes to fixtures before consumers and avoid concurrent edits to the same files. Do not silently introduce a provider, switch currency or calendar, expand a permission or alter a financial example.
 
-این مسیرها پیشنهادی‌اند و هم‌زمان با کار مرتبط ساخته می‌شوند. پروژه یا پوشهٔ خالی برای قابلیت‌های بعدی نسازید.
+Verify positive and negative outcomes, two languages, exact money, stale versions, double activation, delayed responses, process interruption, low storage and migration of pending state as applicable. Read durable data independently of UI counters. PostgreSQL behavior requires real relational integration tests. CI artifacts must exclude personal data. Record commands and failures explicitly, then commit and push each completed section.
+
+## Compatibility and release
+
+Source, documentation, protocol, schema and product versions evolve separately. Component tags such as `android-v`, `web-v` and `server-v` are proposed conventions. Ship compatible readers first, then writers. Retain the previous supported protocol for at least six months after replacement availability. Review pending queues before removing old fields. Roll back application code without clearing local data or rewriting posted accounting history.
+
+Use the SDK and package pins in each component and [root instructions](../AGENTS.md) for verified commands. Resolve stable passkey origin, production application ID and signing custody before deployment of those features. Recheck model terms and price before bundling or activating speech. Harbora deployment is an operator action.
+
+## Reference examples from the design baseline
 
 ```text
 hamrah/
@@ -55,59 +69,12 @@ hamrah/
   .github/workflows/
 ```
 
-مسیر نمونهٔ [سولوشن سرور](16-backend-design.md) زیر `server/` قرار می‌گیرد. نام مسیر کاتلین به‌تنهایی شناسهٔ نهایی فروشگاه نیست. نگاشت شناسهٔ بسته و دامنهٔ ورود باید پیش از امضای انتشار و ثبت کلید عبور واقعی تعیین شود.
+## Related artifacts
 
-| مالک | ورودی و خروجی | قاعدهٔ وابستگی |
-|---|---|---|
-| رابط اندروید با `Kotlin / Compose` | متن و اقدام کاربر به وضعیت صفحه، با منابع فارسی و انگلیسی | فقط از مدل صفحه و عملیات کاربردی بخواند. رابط به جداول مالی یا سرویس مدل وصل نشود. |
-| برنامهٔ وب با `React / TypeScript` | سایت، برنامهٔ نصب‌پذیر و پوستهٔ مینی‌اپ با مرز محیط روشن | پایگاه مرورگر و امکان آفلاینِ وب مستقل از نشست مینی‌اپ هستند. اطلاعات خصوصی وارد کش عمومی سایت نشود. |
-| ماژول‌های محلی | پیشنهاد، برنامه و سند به‌صورت منطق مستقل در هر کلاینت | زمان، زبان، تولید شناسه و پارامتر محیط ورودی صریح‌اند. کد دامنهٔ دو کلاینت با سناریوی مشترک سنجیده شود. |
-| هماهنگی محلی | انتخاب و نسخهٔ ردیف‌ها به یک نتیجهٔ اتمی | مالک عملیات در `confirmation` از واسط‌های ذخیره‌سازی استفاده کند. `storage` پیاده‌سازی را تأمین می‌کند. اتصال وابستگی‌ها در `composition` انجام شود. |
-| سرور و ربات | کنترلر، کارگر و رویداد ربات به عملیات واحد | میزبان فقط اتصال و تبدیل ورودی، ماژول مالک قواعد خود، قرارداد داخلی مستقل از فناوری ذخیره‌سازی. مینی‌اپ به سرور رسمی متصل شود. |
-| سند و نمونهٔ مشترک | ورودی ساختگی، خروجی مورد انتظار، نسخه و خطای مرجع | کد قابل اجرا از پوشهٔ محصول دیگر وارد نشود. مصرف‌کننده قرارداد را در آزمون از همان نسخهٔ مخزن بگیرد. |
-
-## ۳. ترتیب اجرای برگه‌ها
-
-| نقطهٔ تحویل | برگه‌ها | شرط عبور |
-|---|---|---|
-| پایهٔ مشترک | برگهٔ `D01` و سپس `D02` | قاعدهٔ مقایسهٔ خروجی، نمونهٔ فارسی و انگلیسی، تاریخ ثابت و تشخیص تغییرات مشترک |
-| شروع هم‌زمان | دو برگهٔ `A01` و `W01` بعد از `D01` | هر دو محیط، خانه و ورود مهمان مستقل داشته باشند. ساخت یکی منتظر تکمیل دیگری نمی‌ماند. |
-| منطق مستقل | در هر کلاینت گام‌های `02` تا `05` بعد از پوسته، به صورت موازی | ذخیره‌سازی، دستیار، دفتر و نوبت با آزمون مستقل. تغییر در یک پوشهٔ مشترک با یک مالک. |
-| جمع‌بندی محلی | در هر کلاینت `06`، سپس `07` و `08`، در پایان `Q01` | ثبت و بازگشایی کامل روی هر دو کلاینت و مقایسهٔ نتیجه، بدون نیاز به راه‌اندازی سرور |
-| پایهٔ متصل | برگه‌های `C01` و `S01` از زمان آماده شدن `D01` قابل شروع‌اند. سپس `S02` و `S03` | تکمیل قراردادهای ورود و انتقال، مرز پروژه‌ها، تراکنش و تصویر. ساخت فضای قابل استفاده تا تکمیل سر همگام‌سازی فعال نشود. |
-| تأیید سمت سرور | برگه‌های `S04`، `S05` و `S06` موازی و سپس `S07` | کنترل دسترسی و یک تراکنش برای سند، نوبت، مصرف و رسید. آزمون واقعی روی پستگرس. |
-| اتصال و بازیابی | دو برگهٔ `A09` و `W09` پس از `Q01` و `S07`، عملیات نگهداری `S08` و سپس `O01`، در پایان `Q02` | دریافت تغییر از کلاینت دیگر، مهار تکرار، تمرین بازیابی و حفاظت در برابر بازگشت دادهٔ حذف‌شده |
-| ادامهٔ محصول | برگه‌های `P01` تا `P03` | صوت و پیامک بعد از مسیر محلی قابل بررسی‌اند. تکمیل جریان ربات و مینی‌اپ به هستهٔ متصل نیاز دارد. پیش از اجرا برای این سه موضوع برگه‌های جزئی نوشته شوند. |
-
-زمان تقویمی به ظرفیت اجرا، گوشی در دسترس و نتیجهٔ آزمون واقعی وابسته است. معیار پیشرفت، عبور از شرط تحویل است. نخستین نسخهٔ قابل آزمون دوکلاینتی با `Q01` تعریف می‌شود. این نسخه تکمیل همهٔ نیازهای فاز اول نیست.
-
-## ۴. قرارداد کار بین ایجنت‌ها
-
-- برگه با شناسه، وابستگی، مالک، دامنهٔ تغییر، اسناد خواندنی، شمارهٔ آزمون، نتیجهٔ مورد انتظار و راه مهار شکست تعریف شده است. وضعیت اولیهٔ همه `planned` است. انجام‌شدن پیش‌نیاز با نتیجهٔ قابل مشاهده در نسخهٔ مبنا احراز شود.
-- فهرست `write` نسبت به ریشهٔ مخزن است. پسوند `/**` شامل فایل‌های زیرشاخه است. برای راه‌اندازی پوسته فقط فایل‌های لازم برای ساخت، راه‌اندازی، آزمایش و اتصال اولیه در پوشهٔ مالک ایجاد شوند. در برگه‌های گام‌های ۲ تا ۵ نام واسط‌های مورد نیاز پیش از شروع موازی توافق شود. فایل مشترک را یک تغییر هماهنگ‌شده پوشش دهد.
-- هر تغییر جدا و قابل بازبینی باشد. در کار هم‌زمان روی مسیرهای مستقل از شاخه یا درخت کاری جدا استفاده شود. تغییر نسخهٔ ابزار، فایل قفل یا قرارداد مشترک در یک برگهٔ رابط پنهان نشود. پیش از ادغام نتیجهٔ ترکیبی دوباره بررسی شود.
-- فهرست `read` به اسناد داخل مخزن اشاره دارد. در کنار آن راهنمای ریشه، [راهنمای ایجنت‌ها](AGENTS.md) و سند حاضر لازم‌اند. فایل `37-work-items.json` برنامهٔ پایه است. برای گزارش وضعیت اجرا به همان شناسه در گزارش تغییر یا سامانهٔ پیگیری ارجاع دهید. فایل برنامه را برای هر تغییر وضعیت هم‌زمان بازنویسی نکنید.
-- ابتدا یک آزمون که فقدان رفتار را نشان می‌دهد تعریف و سپس کوچک‌ترین تغییر مربوط انجام شود. برای کد تولیدشده، قرارداد ورودی، نسخهٔ تولیدکننده و راه بازتولید مشخص باشند. در آزمون از ساعت و دادهٔ ساختگی استفاده شود. نمونهٔ مثبت به‌تنهایی کافی نیست.
-- گزارش تحویل شامل شناسه، خلاصهٔ اثر کاربر، فایل‌های تغییرکرده، فرمان‌های واقعاً اجراشده و نتیجه، آزمون اجرا‌نشده و دلیل، اثر روی سازگاری داده، ریسک و مسیر بازگشت باشد. اگر برگه به تغییر خارج از محدوده نیاز دارد، ابتدا وابستگی و اثر آن در برنامه روشن شود. تغییرات نامرتبط دیگران دست‌نخورده بماند.
-
-## ۵. قرارداد تست و بازبینی
-
-| تغییر | بررسی لازم در آینده | نشانهٔ شکست |
-|---|---|---|
-| سند، مثال یا قرارداد | لینک و شمارهٔ آزمون، شکل ورودی و خروجی، سازگاری با قرارداد قبلی، مثال منفی و مقایسهٔ هر مصرف‌کنندهٔ موجود | اختلاف معنی مبلغ یا زمان، حذف مسیر پشتیبانی‌شده یا افشای فیلد خارج از فهرست |
-| اندروید | ساخت تمیز، تحلیل ایستا، آزمون واحد و دستگاه، مهاجرت روم، حالت پرواز و کشتن فرایند | ثبت ناقص، تأخیر ورود پنهان‌شده با نمایش پوسته یا از دست رفتن صف |
-| وب | بررسی نوع، ساخت، آزمون واحد و مرورگر، بازگشایی آفلاین، دو تب، ارتقای نسخه و کمبود سهمیه | نمایش نادرست آماده‌بودن، محاسبهٔ پول با عدد اعشاری یا بازنویسی دادهٔ فضای دیگر |
-| سرور | بازیابی وابستگی‌ها، ساخت، آزمون معماری، قرارداد، مهاجرت، بانک واقعی و خواندن نتیجه از اتصال مستقل | واسط داخلی نامجاز، پیوند بین دو فضا، تعهد ناقص یا ثبت دوباره |
-| چند بخش | اجتماع بررسی‌های بخش‌های تغییرکرده، نمونهٔ مشترک روی هر سه زبان و دو نسخهٔ پشتیبانی‌شده در صورت وجود | تفاوت نتیجهٔ کاربر برای یک تصمیم یکسان |
-
-برای نمونهٔ مشترک، نتیجهٔ مقایسه شامل وضعیت و کد، مبلغ ریالی به صورت رشته، تاریخ تجاری، منطقه، سمت و مبلغ ردیف‌ها، تعداد کار و نوبت، هویت منطقی مصرف و وضعیت صف است. شناسه‌های تصادفی با نگاشت یک‌به‌یک پایدار در کل سناریو جایگزین شوند. زمان‌های فنی از ساعت ثابت آزمون تأمین شوند. ترتیب رخداد، نسخه، ریشه و روابط هرگز برای عبور صوری از آزمون حذف نشوند. [نمونهٔ ثبت و اصلاح](32-physical-path.json) و [سه شاخهٔ هشدار](39-confirmation-cases.json) را مستقل اجرا کنید.
-
-برای گوشی هدف، ۲۰ شروع سرد تا تایپ واقعی و ۵۰ فرمان آفلاین تا پیش‌نویس قابل اصلاح ثبت شود. طبق [معیار پیشنهادی](06-architecture.md) صدک ۹۵ به‌ترتیب حداکثر سه ثانیه و ۵۰۰ میلی‌ثانیه هدف اولیه است. میانه، صدک ۹۵، حافظه، مدل دستگاه، نسخهٔ سیستم و شرایط اولیه گزارش شوند. برای وب، بارگذاری اولیه و بازگشایی آفلاین جدا ثبت شوند. هزینهٔ دریافت شبکه از زمان تحلیل محلی تفکیک شود.
-
-## ۶. انتخاب ابزار، نسخه و برگشت
-
-در گام آغاز هر محیط، نسخهٔ سازگار ابزارها با ساخت واقعی تثبیت شود. برای اندروید نسخه‌های ابزار ساخت، کیت جاوا، کاتلین، کامپوز و روم یک‌جا بررسی شوند. برای وب نسخهٔ محیط اجرا، مدیر بسته، فایل قفل واحد، تایپ‌اسکریپت و ابزار آزمون ثبت شوند. برای سرور نسخهٔ پایهٔ دات‌نت ۱۱، بسته‌های سازگار و پستگرس ۱۸ طبق سند ۱۶ هستند. فرمان اجرای آزمون و ساخت هر بخش بعد از آزمون موفق در راهنمای همان پوشه نوشته شود.
-
-نسخهٔ اسناد، نسخهٔ قرارداد، نسخهٔ برنامه‌ها و مهاجرت‌ها مستقل‌اند. پیشنهاد برای انتشار در آینده، برچسب جدا با پیشوندهای `android-v`، `web-v` و `server-v` است. تغییر ناسازگار ابتدا خوانندهٔ سازگار، سپس نویسنده و پس از دورهٔ پشتیبانی و تعیین تکلیف صف‌ها حذف ساختار قبلی را می‌خواهد. کلاینت قبلی حداقل شش ماه پس از در دسترس بودن جایگزین پشتیبانی می‌شود. برگشت نسخه نباید با پاک کردن دادهٔ محلی، بازنویسی تاریخچهٔ مالی یا حذف اجباری ساختار جدید همراه باشد.
-
-**تصمیم‌هایی که بعداً لازم می‌شوند** پیش از ثبت عملی کلید عبور، دامنهٔ پایدار و هویت بستهٔ اندروید مشخص شوند. پیش از انتشار عمومی کد و دریافت مشارکت، مجوز نرم‌افزار و مرز عمومی و خصوصی باید معلوم باشند. انتخاب عرضه‌کنندهٔ صوت و هزینهٔ پردازش هنگام بررسی صوت انجام شود. هیچ‌یک شرط اجرای نخستین آزمون محلی با دادهٔ ساختگی نیست.
+- [34-first-flow.md](34-first-flow.md)
+- [38-work.html](38-work.html)
+- [40-local.md](40-local.md)
+- [16-backend-design.md](16-backend-design.md)
+- [32-physical-path.json](32-physical-path.json)
+- [39-confirmation-cases.json](39-confirmation-cases.json)
+- [06-architecture.md](06-architecture.md)
