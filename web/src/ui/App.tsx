@@ -1,0 +1,915 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowUp,
+  CalendarDays,
+  Check,
+  CheckCheck,
+  Circle,
+  CircleCheckBig,
+  Coffee,
+  HardDrive,
+  History,
+  Languages,
+  NotebookPen,
+  Pencil,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+  X,
+} from 'lucide-react'
+import { parse, type Draft } from '../assistant/parse'
+import { offlineReady } from '../composition/offline'
+import { question, type Selection } from '../confirmation/decision'
+import {
+  effective,
+  money,
+  paid,
+  type Category,
+  type Unit,
+  type Wallet as WalletName,
+} from '../finance/money'
+import { localDay, nextDay, validTask } from '../planning/calendar'
+import { connect, execute, read, type Command } from '../storage/local'
+import { uuid7 } from '../ids'
+import { AccountPanel } from './AccountPanel'
+
+type Model = Awaited<ReturnType<typeof read>>
+type DB = Awaited<ReturnType<typeof connect>>
+const zone = 'Asia/Tehran'
+const example = [
+  '۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم',
+  'Spent 250 on coffee. Call Sara tomorrow at 9 am.',
+]
+const currentDay = () => localDay(new Date(), zone)
+function initialLanguage() {
+  try {
+    return localStorage.getItem('hamrah-lang') === 'en'
+  } catch {
+    return false
+  }
+}
+
+export function App() {
+  const [en, setEnglish] = useState(initialLanguage)
+  const [today, setDay] = useState(currentDay)
+  const [offline, setOffline] = useState(false)
+  const [model, setModel] = useState<Model>()
+  const [fatal, setFatal] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [history, setHistory] = useState(false)
+  const [panel, setPanel] = useState<string>()
+  const [message, setMessage] = useState('')
+  const [manual, setManual] = useState(false)
+  const [editor, setEditor] = useState<null | 'amount' | 'task' | 'purchase' | 'discard'>(null)
+  const [editDraft, setEditDraft] = useState<Draft>()
+  const [selection, setSelection] = useState<Selection>()
+  const [typed, setTyped] = useState('')
+  const [unit, setUnit] = useState<Unit>('toman')
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const db = useRef<DB>(undefined)
+  const channel = useRef<BroadcastChannel>(undefined)
+  const pending = useRef(false)
+  const lang = en ? 'en' : 'fa'
+  const t = (fa: string, english: string) => (en ? english : fa)
+  const n = (value: bigint | number) => value.toLocaleString(lang)
+  const price = (irr: string | bigint) =>
+    BigInt(irr) % 10n
+      ? n(BigInt(irr)) + t(' ریال', ' rials')
+      : n(BigInt(irr) / 10n) + t(' تومان', ' tomans')
+  const date = (day: string) =>
+    new Date(day + 'T12:00:00Z').toLocaleDateString(en ? 'en-US' : 'fa-IR', {
+      timeZone: zone,
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    })
+  const relative = (day: string) =>
+    day === today ? t('امروز', 'Today') : day === nextDay(today) ? t('فردا', 'Tomorrow') : date(day)
+  const draft = model?.space.draft
+  const p = draft?.purchase
+  const task = draft?.task
+  const entries = effective(model?.entries ?? [])
+  const displayed = entries.filter((e) => history || e.businessDate === today)
+  const tasks = (model?.tasks ?? [])
+    .filter((e) => history || e.dueDate === today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.dueTime.localeCompare(b.dueTime))
+  const accountText = (k: WalletName) =>
+    k === 'wallet' ? t('کیف پول', 'Wallet') : t('کارت بانکی', 'Bank card')
+  const categoryText = (k: Category) =>
+    k === 'food'
+      ? t('خوراک', 'Food')
+      : k === 'transport'
+        ? t('رفت‌وآمد', 'Transport')
+        : t('سایر', 'Other')
+  const warning = selection && model ? question(model.space, model.entries, selection) : null
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dir = en ? 'ltr' : 'rtl'
+    try {
+      localStorage.setItem('hamrah-lang', lang)
+    } catch {
+      /* session only */
+    }
+  }, [lang, en])
+
+  useEffect(() => {
+    let stop = false
+    const refresh = async () => {
+      setDay(currentDay())
+      if (!db.current || stop || pending.current) return
+      try {
+        const next = await read(db.current)
+        setModel((prev) => (!prev || next.space.version >= prev.space.version ? next : prev))
+        setSelection(undefined)
+        setEditor(null)
+        setPanel(undefined)
+      } catch {
+        setFatal(true)
+      }
+    }
+    const ready = () => {
+      void offlineReady()
+        .then(setOffline)
+        .catch(() => setOffline(false))
+    }
+    const visible = () => {
+      if (!document.hidden) {
+        setDay(currentDay())
+        ready()
+      }
+    }
+    if ('BroadcastChannel' in window) {
+      channel.current = new BroadcastChannel('hamrah-guest')
+      channel.current.onmessage = refresh
+    }
+    connect(() => setFatal(true))
+      .then(async (conn) => {
+        if (stop) return conn.close()
+        db.current = conn
+        await refresh()
+        ready()
+      })
+      .catch(() => setFatal(true))
+    const interval = setInterval(() => setDay(currentDay()), 60000)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      stop = true
+      clearInterval(interval)
+      channel.current?.close()
+      db.current?.close()
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [])
+
+  async function run(cmd: Command, result = '') {
+    if (pending.current || !model || !db.current || fatal) return
+    pending.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await execute(db.current, model.space, cmd)
+      channel.current?.postMessage('changed')
+      setModel(await read(db.current))
+      setEditor(null)
+      setPanel(undefined)
+      setSelection(undefined)
+      setNotice(result)
+      setManual(false)
+      if (cmd.kind === 'draft') setMessage('')
+      return true
+    } catch (e) {
+      const stale = e instanceof Error && e.message === 'stale'
+      if (stale) {
+        setSelection(undefined)
+        setEditor(null)
+        setPanel(undefined)
+        setModel(await read(db.current))
+      }
+      setError(stale ? 'stale' : 'write')
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  function review(as?: 'task' | 'purchase') {
+    if (!message.trim()) return
+    const proposal = parse(message.trim(), en, new Date(), zone, as)
+    if (!proposal.purchase && !proposal.task) return setManual(true)
+    void run({ kind: 'draft', draft: proposal })
+  }
+  function change(partial: Partial<Draft>) {
+    if (!draft) return
+    const updated = { ...draft, ...partial, version: draft.version + 1 }
+    void run({ kind: 'draft', draft: updated.purchase || updated.task ? updated : undefined })
+  }
+  function updateAmount(irr: string) {
+    if (p) change({ purchase: { ...p, irr } })
+  }
+  function openEditor(kind: typeof editor) {
+    setError('')
+    setSelection(undefined)
+    setEditor(kind)
+    setEditDraft(draft)
+    if (kind === 'amount') {
+      const rial = !!p?.irr && BigInt(p.irr) % 10n !== 0n
+      setUnit(rial ? 'rial' : 'toman')
+      setTyped(p?.irr ? String(BigInt(p.irr) / (rial ? 1n : 10n)) : '')
+    }
+  }
+  function confirm(mode: Selection, approve = false) {
+    if (!model) return
+    const issue = question(model.space, model.entries, mode)
+    if (issue && !approve) return setSelection(mode)
+    void run(
+      { kind: 'confirm', operationId: uuid7(), selection: mode, approve },
+      mode === 'task' ? 'task' : mode === 'purchase' ? 'expense' : 'both',
+    )
+  }
+  const action = (id: string, label: string, onClick: () => void, style = 'subtle') => (
+    <button className={style} type="button" disabled={busy} data-testid={id} onClick={onClick}>
+      {label}
+    </button>
+  )
+  const remove = (kind: 'task' | 'purchase') => (
+    <button
+      className="icon"
+      disabled={busy}
+      onClick={() => openEditor('discard')}
+      aria-label={t('کنار گذاشتن پیشنهادها', 'Dismiss suggestions')}
+      data-kind={kind}
+    >
+      <X size={17} />
+    </button>
+  )
+  const suggested = p?.suggestion ? BigInt(p.suggestion) : 0n
+  const choices = [suggested * 1000n, suggested].filter(
+    (value) => value > 0 && 'irr' in money(String(value), 'toman'),
+  )
+  const status = fatal
+    ? t(
+        'ذخیره‌سازی در دسترس نیست. متن را پیش از خروج کپی کن. پس از آزاد کردن فضا یا بستن تب‌های دیگر، صفحه را تازه کن.',
+        'Storage unavailable. Copy your text before leaving. Free some space or close other tabs, then reload.',
+      )
+    : error === 'stale'
+      ? t(
+          'اطلاعات در تب دیگری تغییر کرد. دوباره بررسی کن.',
+          'This changed in another tab. Please review again.',
+        )
+      : error === 'write'
+        ? t(
+            'نتیجهٔ ثبت را بررسی کن. اگر ذخیره نشده، فضای مرورگر را بررسی و دوباره تلاش کن.',
+            'Check your saved items and available storage, then try again.',
+          )
+        : ''
+  const success =
+    notice === 'both'
+      ? t('هر دو مورد ثبت شدند', 'Both items saved')
+      : notice === 'task'
+        ? t('کار ثبت شد', 'Task saved')
+        : notice === 'expense'
+          ? t('خرید ثبت شد', 'Expense saved')
+          : ''
+  return (
+    <>
+      <header>
+        <div className="wrap bar">
+          <div className="brand">
+            <img width="40" height="40" src="/mark.svg" alt="" />
+            {t('همراه', 'Hamrah')}
+          </div>
+          <div className="tools">
+            <span
+              className="offline"
+              data-testid={offline && model && !fatal ? 'offline-ready' : 'offline-pending'}
+            >
+              <HardDrive size={16} />
+              {offline && model && !fatal
+                ? t('آمادهٔ آفلاین', 'Offline ready')
+                : t('مهمان محلی', 'Local guest')}
+            </span>
+            <button data-testid="lang" onClick={() => setEnglish(!en)}>
+              <Languages size={17} />
+              {t('English', 'فارسی')}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="intro">
+          <h1>{t('امروز', 'Today')}</h1>
+          <span>{date(today)}</span>
+        </div>
+        <div className="columns">
+          <div className="assistant">
+            {status && (
+              <div role="alert" className="notice err">
+                {status}
+              </div>
+            )}
+            {success && (
+              <div role="status" className="notice">
+                <CheckCheck size={20} />
+                {success} · {t('روی این دستگاه', 'On this device')}
+              </div>
+            )}
+            {!draft ? (
+              <section className="composer">
+                <div className="sky" aria-hidden="true">
+                  <div className="sun" />
+                  <div className="hill one" />
+                  <div className="hill two" />
+                  <div className="hill three" />
+                </div>
+                <div className="eyebrow">
+                  <Sparkles size={16} />
+                  {t('دستیار من', 'My assistant')}
+                </div>
+                <h2>{t('امروز چه خبر؟', 'What’s happening today?')}</h2>
+                <p>
+                  {t(
+                    'خرج و برنامه‌ات را در یک پیام بنویس.',
+                    'Enter an expense and a task in one message.',
+                  )}
+                </p>
+                <form
+                  className="compose"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    review()
+                  }}
+                >
+                  <textarea
+                    id="message"
+                    aria-label={t('پیام', 'Message')}
+                    rows={3}
+                    dir="auto"
+                    maxLength={500}
+                    value={message}
+                    placeholder={t(
+                      'مثلاً برای قهوه ۲۵۰ هزار تومان دادم…',
+                      'I spent 250,000 tomans on coffee…',
+                    )}
+                    onChange={(e) => {
+                      setMessage(e.target.value)
+                      setManual(false)
+                      setNotice('')
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) review()
+                    }}
+                  />
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="subtle"
+                      onClick={() => {
+                        setMessage(example[+en])
+                        setManual(false)
+                        setNotice('')
+                        document.getElementById('message')?.focus()
+                      }}
+                    >
+                      <NotebookPen size={16} />
+                      {t('پیام نمونه', 'Use example')}
+                    </button>
+                    <button
+                      className="primary"
+                      data-testid="review"
+                      disabled={!message.trim() || busy || !model || fatal}
+                    >
+                      {t('بررسی', 'Review')}
+                      <ArrowUp size={18} />
+                    </button>
+                  </div>
+                  {manual && (
+                    <div className="manual">
+                      <p>{t('این پیام را چطور ثبت کنم؟', 'How should I save this message?')}</p>
+                      {action(
+                        'as-purchase',
+                        t('خرید', 'Expense'),
+                        () => review('purchase'),
+                        'secondary',
+                      )}
+                      {action('as-task', t('کار', 'Task'), () => review('task'), 'secondary')}
+                    </div>
+                  )}
+                </form>
+              </section>
+            ) : (
+              <section className="review panel">
+                <div className="row">
+                  <h2>
+                    <Sparkles size={20} />
+                    {t('بررسی پیشنهادها', 'Review suggestions')}
+                  </h2>
+                  {action('discard', t('لغو درخواست', 'Cancel request'), () => openEditor('discard'))}
+                </div>
+                <blockquote dir="auto">{draft.message}</blockquote>
+                {p && (
+                  <div className="item">
+                    <div className="row">
+                      <span className="tile amber">
+                        <Coffee />
+                      </span>
+                      <div className="grow">
+                        <h3 dir="auto">{p.title}</h3>
+                        <small>
+                          {accountText(p.wallet)} · {categoryText(p.category)} ·{' '}
+                          {relative(p.businessDate)}
+                        </small>
+                      </div>
+                      {!editor && !selection && (
+                        <>
+                          <button
+                            className="icon"
+                            aria-label={t('ویرایش خرید', 'Edit expense')}
+                            onClick={() => openEditor('purchase')}
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          {remove('purchase')}
+                        </>
+                      )}
+                    </div>
+                    {editor === 'purchase' && editDraft?.purchase && (
+                      <form
+                        className="fields"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          if (editDraft.purchase?.title.trim()) change({ purchase: editDraft.purchase })
+                        }}
+                      >
+                        <label>
+                          {t('عنوان خرید', 'Expense title')}
+                          <input
+                            autoFocus
+                            required
+                            value={editDraft.purchase.title}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                purchase: { ...editDraft.purchase!, title: e.target.value },
+                              })
+                            }
+                          />
+                        </label>
+                        <div className="row">
+                          <label>
+                            {t('حساب', 'Account')}
+                            <select
+                              value={editDraft.purchase.wallet}
+                              onChange={(e) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  purchase: {
+                                    ...editDraft.purchase!,
+                                    wallet: e.target.value as WalletName,
+                                  },
+                                })
+                              }
+                            >
+                              {(['wallet', 'bank'] as const).map((k) => (
+                                <option key={k} value={k}>
+                                  {accountText(k)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            {t('دسته', 'Category')}
+                            <select
+                              value={editDraft.purchase.category}
+                              onChange={(e) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  purchase: {
+                                    ...editDraft.purchase!,
+                                    category: e.target.value as Category,
+                                  },
+                                })
+                              }
+                            >
+                              {(['food', 'transport', 'other'] as const).map((k) => (
+                                <option key={k} value={k}>
+                                  {categoryText(k)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                        <button className="primary" disabled={!editDraft.purchase.title.trim() || busy}>
+                          {t('اعمال تغییر', 'Apply changes')}
+                        </button>
+                        {action('back', t('انصراف', 'Cancel'), () => openEditor(null))}
+                      </form>
+                    )}
+                    {editor === 'amount' ? (
+                      <form
+                        className="fields"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          const value = money(typed, unit)
+                          if ('error' in value) {
+                            setError(value.error)
+                            document.getElementById('amount')?.focus()
+                            return
+                          }
+                          updateAmount(value.irr)
+                        }}
+                      >
+                        <label htmlFor="amount">{t('مبلغ دقیق', 'Exact amount')}</label>
+                        <div className="row">
+                          <input
+                            id="amount"
+                            dir="ltr"
+                            inputMode="numeric"
+                            autoFocus
+                            maxLength={30}
+                            value={typed}
+                            onChange={(e) => {
+                              setTyped(e.target.value)
+                              setError('')
+                            }}
+                          />
+                          <select
+                            id="unit"
+                            aria-label={t('واحد', 'Unit')}
+                            value={unit}
+                            onChange={(e) => {
+                              setUnit(e.target.value as Unit)
+                              setError('')
+                            }}
+                          >
+                            <option value="toman">{t('تومان', 'Tomans')}</option>
+                            <option value="rial">{t('ریال', 'Rials')}</option>
+                          </select>
+                        </div>
+                        {['invalid', 'overflow'].includes(error) && (
+                          <p className="err" role="alert">
+                            {error === 'overflow'
+                              ? t('مبلغ از حد مجاز بیشتر است.', 'Amount exceeds the limit.')
+                              : t('عدد صحیح مثبت وارد کن.', 'Enter a positive whole amount.')}
+                          </p>
+                        )}
+                        <button data-testid="apply" className="primary" disabled={busy}>
+                          {t('اعمال مبلغ', 'Apply amount')}
+                        </button>
+                        {action('back', t('انصراف', 'Cancel'), () => openEditor(null))}
+                      </form>
+                    ) : p.irr ? (
+                      <div className="row amount">
+                        <strong>{price(p.irr)}</strong>
+                        {!editor &&
+                          !selection &&
+                          action('manual', t('ویرایش مبلغ', 'Edit amount'), () => openEditor('amount'))}
+                      </div>
+                    ) : (
+                      !editor &&
+                      !selection && (
+                        <>
+                          <p className="question">
+                            {choices.length
+                              ? t('منظورت کدام مبلغ بود؟', 'Which amount did you mean?')
+                              : t('مبلغ چقدر بود؟', 'What was the amount?')}
+                          </p>
+                          <div className="choices">
+                            {choices.map((v, i) => (
+                              <span key={String(v)}>
+                                {action(
+                                  i === 0 ? 'large' : 'small',
+                                  price(v * 10n),
+                                  () => updateAmount(String(v * 10n)),
+                                  'secondary',
+                                )}
+                              </span>
+                            ))}
+                            {action('manual', t('مبلغ دیگر', 'Other amount'), () =>
+                              openEditor('amount'),
+                            )}
+                          </div>
+                        </>
+                      )
+                    )}
+                  </div>
+                )}
+                {task && (
+                  <div className="item">
+                    <div className="row">
+                      <span className="tile">
+                        <CircleCheckBig />
+                      </span>
+                      <div className="grow">
+                        <h3 dir="auto">{task.title}</h3>
+                        <small>
+                          {date(task.dueDate)} {task.dueTime && '· ' + task.dueTime}
+                        </small>
+                      </div>
+                      {!editor && !selection && (
+                        <>
+                          <button
+                            className="icon"
+                            aria-label={t('ویرایش کار', 'Edit task')}
+                            onClick={() => openEditor('task')}
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          {remove('task')}
+                        </>
+                      )}
+                    </div>
+                    {editor === 'task' && editDraft?.task && (
+                      <form
+                        className="fields"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          if (editDraft.task && validTask(editDraft.task))
+                            change({ task: editDraft.task })
+                        }}
+                      >
+                        <label>
+                          {t('عنوان کار', 'Task title')}
+                          <input
+                            autoFocus
+                            required
+                            value={editDraft.task.title}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                task: { ...editDraft.task!, title: e.target.value },
+                              })
+                            }
+                          />
+                        </label>
+                        <div className="row">
+                          <label>
+                            {t('تاریخ میلادی', 'Date')}
+                            <input
+                              type="date"
+                              required
+                              value={editDraft.task.dueDate}
+                              onChange={(e) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  task: { ...editDraft.task!, dueDate: e.target.value },
+                                })
+                              }
+                            />
+                          </label>
+                          <label>
+                            {t('ساعت تهران', 'Tehran time')}
+                            <input
+                              type="time"
+                              value={editDraft.task.dueTime}
+                              onChange={(e) =>
+                                setEditDraft({
+                                  ...editDraft,
+                                  task: { ...editDraft.task!, dueTime: e.target.value },
+                                })
+                              }
+                            />
+                          </label>
+                        </div>
+                        <button className="primary" disabled={!validTask(editDraft.task) || busy}>
+                          {t('اعمال تغییر', 'Apply changes')}
+                        </button>
+                        {action('back', t('انصراف', 'Cancel'), () => openEditor(null))}
+                      </form>
+                    )}
+                  </div>
+                )}
+                {editor === 'discard' && (
+                  <div className="warning">
+                    <h3>{t('کدام پیشنهاد را کنار بگذارم؟', 'Which draft should I dismiss?')}</h3>
+                    <p>{t('مورد ثبت‌شده تغییر نمی‌کند.', 'Saved items will be preserved.')}</p>
+                    {p &&
+                      action(
+                        'dismiss-expense',
+                        t('خرید', 'Expense'),
+                        () => change({ purchase: undefined }),
+                        'secondary',
+                      )}
+                    {task &&
+                      action(
+                        'dismiss-task',
+                        t('کار', 'Task'),
+                        () => change({ task: undefined }),
+                        'secondary',
+                      )}
+                    {p &&
+                      task &&
+                      action(
+                        'dismiss-all',
+                        t('هر دو', 'Both'),
+                        () => change({ task: undefined, purchase: undefined }),
+                        'secondary',
+                      )}
+                    {action('back', t('برگشت', 'Back'), () => openEditor(null))}
+                  </div>
+                )}
+                {warning && selection && (
+                  <div
+                    className="warning"
+                    role="alert"
+                    data-testid="warning"
+                    data-code={warning.code}
+                    data-policy={warning.policy}
+                  >
+                    <h3>
+                      {warning.code === 'balance.unknown'
+                        ? t('ماندهٔ حساب مشخص نیست', 'Balance unknown')
+                        : t('مانده منفی می‌شود', 'Balance would be negative')}
+                    </h3>
+                    <p>
+                      {warning.policy === 'block'
+                        ? t('ثبت با این حساب مجاز نیست.', 'This account blocks saving.')
+                        : warning.code === 'balance.unknown'
+                          ? t(
+                              'خرید ثبت می‌شود، اما این کار ماندهٔ حساب را مشخص نمی‌کند.',
+                              'Saving the purchase will not establish your balance.',
+                            )
+                          : t(
+                              'پس از خرید، کسری این حساب برابر است با ',
+                              'After saving, this account will have a shortfall of ',
+                            ) + price(paid(entries, p!.wallet) + BigInt(p!.irr!))}
+                    </p>
+                    {warning.policy === 'warn' &&
+                      action(
+                        'approve',
+                        t('با این وضعیت ثبت کن', 'Save anyway'),
+                        () => confirm(selection, true),
+                        'primary full',
+                      )}
+                    {selection === 'both' &&
+                      action('save-task', t('فقط ثبت کار', 'Save just the task'), () =>
+                        confirm('task'),
+                      )}
+                    {action('back', t('برگشت', 'Back'), () => setSelection(undefined))}
+                  </div>
+                )}
+                {!editor && !warning && (
+                  <div className="actions">
+                    {p?.irr &&
+                      task &&
+                      action(
+                        'save-both',
+                        t('ثبت هر دو مورد', 'Save both'),
+                        () => confirm('both'),
+                        'primary full',
+                      )}
+                    {p?.irr &&
+                      action(
+                        'save-expense',
+                        task
+                          ? t('فقط ثبت خرید', 'Save just the expense')
+                          : t('ثبت خرید', 'Save expense'),
+                        () => confirm('purchase'),
+                        task ? 'subtle' : 'primary full',
+                      )}
+                    {task &&
+                      action(
+                        'save-task',
+                        p ? t('فقط ثبت کار', 'Save just the task') : t('ثبت کار', 'Save task'),
+                        () => confirm('task'),
+                        p ? 'subtle' : 'primary full',
+                      )}
+                  </div>
+                )}
+              </section>
+            )}
+            <div className="privacy">
+              <ShieldCheck size={19} />
+              {t(
+                'فقط در این مرورگر ذخیره می‌شود. پاک کردن داده‌های سایت، اطلاعاتت را حذف می‌کند.',
+                'Saved only in this browser. Clearing site data deletes your records.',
+              )}
+            </div>
+          </div>
+          <section className="panel timeline">
+            <div className="tabs">
+              <button
+                data-testid="home"
+                aria-pressed={!history}
+                onClick={() => {
+                  setPanel(undefined)
+                  setHistory(false)
+                }}
+              >
+                <CalendarDays size={17} />
+                {t('امروز', 'Today')}
+              </button>
+              <button data-testid="history" aria-pressed={history} onClick={() => setHistory(true)}>
+                <History size={17} />
+                {t('همهٔ ثبت‌ها', 'All records')}
+              </button>
+            </div>
+            <div className="stats">
+              <div>
+                <small>
+                  {history ? t('مجموع هزینه‌ها', 'Total spending') : t('هزینهٔ امروز', 'Spent today')}
+                </small>
+                <strong>{price(paid(displayed))}</strong>
+              </div>
+              <div>
+                <small>{t('کارهای انجام‌شده', 'Tasks done')}</small>
+                <strong>
+                  {n(tasks.filter((x) => x.done).length)} {t('از', 'of')} {n(tasks.length)}
+                </strong>
+              </div>
+            </div>
+            <h3 className="label">{t('کارها', 'Tasks')}</h3>
+            {!tasks.length && (
+              <p className="empty">
+                <CircleCheckBig size={19} />
+                {t('هنوز کاری برای این بازه نداری.', 'No tasks for this period yet.')}
+              </p>
+            )}
+            {tasks.map((item) => (
+              <div className="record" key={item.id} data-testid="task-row">
+                <button
+                  className="icon"
+                  disabled={busy || !!selection || !!editor}
+                  aria-pressed={item.done}
+                  aria-label={t('تغییر وضعیت کار', 'Toggle task')}
+                  onClick={() => run({ kind: 'toggle', id: item.id })}
+                >
+                  {item.done ? <Check /> : <Circle />}
+                </button>
+                <span className={item.done ? 'done grow' : 'grow'} dir="auto">
+                  {item.title}
+                </span>
+                <small>
+                  {relative(item.dueDate)} {item.dueTime}
+                </small>
+              </div>
+            ))}
+            <h3 className="label">{t('خریدها', 'Expenses')}</h3>
+            {!displayed.length && (
+              <p className="empty">
+                <Wallet size={19} />
+                {t('هنوز خریدی ثبت نشده.', 'No expenses saved yet.')}
+              </p>
+            )}
+            {displayed.map((e) => (
+              <div className="record" key={e.id} data-testid="expense-row">
+                <span className="tile amber">
+                  <Wallet size={17} />
+                </span>
+                <div className="grow">
+                  <strong dir="auto">{e.title}</strong>
+                  <small>
+                    {relative(e.businessDate)} · {accountText(e.wallet)}
+                  </small>
+                </div>
+                <bdi>{price(e.irr)}</bdi>
+                {history && !editor && !selection && !panel && (
+                  <button
+                    data-testid="correct"
+                    className="icon"
+                    aria-label={t('اصلاح مبلغ خرید', 'Correct purchase amount')}
+                    onClick={() => setPanel(e.id)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
+              </div>
+            ))}
+            {!history &&
+              tasks.length < (model?.tasks.length ?? 0) &&
+              action(
+                'show-more',
+                t('دیدن کارهای روزهای دیگر', 'See tasks for other days'),
+                () => setHistory(true),
+                'subtle full',
+              )}
+            {history &&
+              model &&
+              !panel &&
+              !editor &&
+              !selection &&
+              action(
+                'settings',
+                t('تنظیمات حساب‌ها', 'Account settings'),
+                () => setPanel('settings'),
+                'subtle full',
+              )}
+            {panel && model && !editor && !selection && (
+              <AccountPanel
+                key={panel}
+                accounts={model.space.accounts}
+                entry={entries.find((x) => x.id === panel)}
+                entries={entries}
+                t={t}
+                busy={busy}
+                submit={(cmd) => void run(cmd)}
+                close={() => setPanel(undefined)}
+              />
+            )}
+          </section>
+        </div>
+      </main>
+    </>
+  )
+}

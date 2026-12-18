@@ -1,0 +1,24 @@
+export type Task = { id: string; title: string; dueDate: string; dueTime: string; done: boolean }
+export function localDay(date: Date, zone: string) {
+  const fmt = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+  return fmt.format(date)
+}
+export function nextDay(day: string) {
+  const date = new Date(day + 'T12:00:00Z')
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+export function validTask(task: Task) {
+  const date = Date.parse(task.dueDate + 'T12:00:00Z')
+  return (
+    task.title.trim() !== '' &&
+    !Number.isNaN(date) &&
+    new Date(date).toISOString().slice(0, 10) === task.dueDate &&
+    (!task.dueTime || /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime))
+  )
+}

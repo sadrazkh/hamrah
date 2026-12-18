@@ -1,0 +1,35 @@
+{
+  "name": "hamrah-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test --config=e2e/playwright.config.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/vazirmatn": "^5.2.5",
+    "idb": "^8.0.3",
+    "lucide-react": "^0.544.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "fake-indexeddb": "^6.2.2",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3",
+    "vite": "^6.4.0"
+  }
+}

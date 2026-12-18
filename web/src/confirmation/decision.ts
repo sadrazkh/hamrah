@@ -1,0 +1,20 @@
+import type { Draft } from '../assistant/parse'
+import { assess, paid, type Account, type Entry, type Wallet } from '../finance/money'
+import { validTask } from '../planning/calendar'
+
+export type Selection = 'both' | 'purchase' | 'task'
+export type Space = {
+  id: string
+  version: number
+  draft?: Draft
+  accounts: Record<Wallet, Account>
+}
+export function question(space: Space, entries: Entry[], selection: Selection) {
+  const d = space.draft
+  if (selection !== 'purchase' && (!d?.task || !validTask(d.task))) throw Error('task')
+  if (selection === 'task') return null
+  const p = d?.purchase
+  if (!p?.irr || !p.title.trim()) throw Error('amount')
+  const result = assess(space.accounts[p.wallet], paid(entries, p.wallet), p.irr)
+  return result.policy === 'allow' ? null : result
+}
