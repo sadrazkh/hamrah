@@ -1,0 +1,7217 @@
+{
+  "version": "0.6",
+  "domains": [
+    "هویت و فضای شخصی",
+    "حساب‌ها و دفتر مالی",
+    "بدهی، اقساط و چک",
+    "وظایف و تقویم",
+    "پروژه، هدف و ژورنال",
+    "دستیار و حافظه",
+    "اعلان و همگام‌سازی",
+    "اشتراک و قابلیت‌ها"
+  ],
+  "summaries": [
+    "کاربر ابری می‌تواند چند هویت و دستگاه داشته باشد. فضای محلی پیش از ایجاد حساب نیز وجود دارد.",
+    "هر سند قطعی به دو یا چند ردیف متوازن وابسته است. گزارش از ردیف‌ها ساخته می‌شود.",
+    "برنامهٔ پرداخت از سند پرداخت جداست. تخصیص، تسویهٔ جزئی را به سررسید پیوند می‌دهد.",
+    "الگوی تکرار روز اصلی را نگه می‌دارد. تغییر یک نوبت به رخدادهای بعدی سرایت نمی‌کند.",
+    "هدف، پروژه، عادت و یادداشت مستقل از نمایش کارت‌های خانه‌اند.",
+    "هر ورودی به چند مورد قابل تأیید تفکیک می‌شود. اصلاح یک مورد سایر موارد را عوض نمی‌کند.",
+    "کارهای محلی، رسید سمت سرور و پیام خروجی مسئولیت‌های جدا دارند.",
+    "خریدار اشتراک یک کاربر است. دفتر شخصی او با صورتحساب سرویس مخلوط نمی‌شود."
+  ],
+  "scopes": {
+    "W": "محلی و قابل همگام‌سازی",
+    "G": "فقط سرور، سراسری",
+    "S": "فقط سرور، وابسته به فضا",
+    "L": "فقط روی دستگاه، وابسته به فضا",
+    "R": "ریشهٔ فضا در دستگاه و سرور"
+  },
+  "phases": [
+    "مسیر پایه",
+    "تکمیل دامنه",
+    "فاز بعد، فایل",
+    "آمادگی تجاری"
+  ],
+  "tables": {
+    "app_user": {
+      "name": "app_user",
+      "title": "کاربر ابری",
+      "domain": 1,
+      "scope": "G",
+      "phase": 0,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "display_name": {
+          "type": "text",
+          "required": true
+        },
+        "locale": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "closed_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "indexes": [],
+      "rule": "هویت داخلی ثابت، وضعیت فعال یا بسته. مهمان محلی به این ردیف نیاز ندارد.",
+      "links": []
+    },
+    "identity": {
+      "name": "identity",
+      "title": "هویت ورود",
+      "domain": 1,
+      "scope": "G",
+      "phase": 0,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "user_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "provider": {
+          "type": "text",
+          "required": true
+        },
+        "subject": {
+          "type": "text",
+          "required": true
+        },
+        "verified_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "revoked_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "provider",
+          "subject"
+        ]
+      ],
+      "indexes": [
+        [
+          "user_id"
+        ]
+      ],
+      "rule": "ابتدا مالکیت اثبات شود. اتصال دوبارهٔ هویت لغوشده نیازمند اعتبارسنجی است.",
+      "links": [
+        {
+          "field": "user_id",
+          "fromFields": [
+            "user_id"
+          ],
+          "to": "app_user",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "device": {
+      "name": "device",
+      "title": "نصب متصل",
+      "domain": 1,
+      "scope": "G",
+      "phase": 0,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "user_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "platform": {
+          "type": "text",
+          "required": true
+        },
+        "label": {
+          "type": "text",
+          "required": true
+        },
+        "last_seen_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "revoked_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "user_id",
+          "revoked_at"
+        ]
+      ],
+      "rule": "هر نصب برای هر حساب رکورد جدا دارد. لغو دسترسی، دادهٔ آفلاین را از راه دور تضمینی پاک نمی‌کند.",
+      "links": [
+        {
+          "field": "user_id",
+          "fromFields": [
+            "user_id"
+          ],
+          "to": "app_user",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "workspace": {
+      "name": "workspace",
+      "title": "فضای شخصی",
+      "domain": 1,
+      "scope": "R",
+      "phase": 0,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "name": {
+          "type": "text",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "calendar": {
+          "type": "text",
+          "required": true
+        },
+        "display_unit": {
+          "type": "text",
+          "required": true
+        },
+        "locale": {
+          "type": "text",
+          "required": true
+        },
+        "archived_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [],
+      "indexes": [],
+      "rule": "نوع فعلی شخصی، واحد نمایش اولیه تومان، گزینهٔ دیگر ریال. کلید محلی می‌تواند قبل از ورود ساخته شود.",
+      "links": []
+    },
+    "membership": {
+      "name": "membership",
+      "title": "عضویت فضای ابری",
+      "domain": 1,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "user_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "role": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "joined_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "ended_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "user_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "role"
+        ],
+        [
+          "user_id"
+        ]
+      ],
+      "rule": "در نسخهٔ اول دقیقاً یک مالک فعال در هر فضای ابری و هیچ عضو مشترک.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "user_id",
+          "fromFields": [
+            "user_id"
+          ],
+          "to": "app_user",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "preference": {
+      "name": "preference",
+      "title": "ترجیحات شخصی",
+      "domain": 1,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "area": {
+          "type": "text",
+          "required": true
+        },
+        "settings": {
+          "type": "jsonb",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "area"
+        ]
+      ],
+      "indexes": [],
+      "rule": "پنهان‌سازی ماژول داده را حذف نمی‌کند. تنظیمات شخصی پیش از اشتراک گروهی به سطح عضو تفکیک شوند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "local_policy": {
+      "name": "local_policy",
+      "title": "انتخاب‌های این نصب",
+      "domain": 1,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "sync_enabled": {
+          "type": "boolean",
+          "required": true
+        },
+        "allow_cloud_voice": {
+          "type": "boolean",
+          "required": true
+        },
+        "allow_external_text": {
+          "type": "boolean",
+          "required": true
+        },
+        "allow_sms": {
+          "type": "boolean",
+          "required": true
+        },
+        "changed_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "برای هر فضای محلی فقط یک ردیف. رضایت‌ها مستقل و دسترسی واقعی سیستم جداگانه بررسی شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "import_session": {
+      "name": "import_session",
+      "title": "اتصال مهمان",
+      "domain": 1,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "member_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "source_key": {
+          "type": "uuid",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "preview_digest": {
+          "type": "text",
+          "required": true
+        },
+        "confirmed_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "finished_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "source_key"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "member_id",
+          "state"
+        ]
+      ],
+      "rule": "قبل از ادغام، مقصد و موارد مشترک بازبینی شوند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "member_id",
+          "fromFields": [
+            "workspace_id",
+            "member_id"
+          ],
+          "to": "membership",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "import_item": {
+      "name": "import_item",
+      "title": "تطبیق قلم مهمان",
+      "domain": 1,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "session_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "entity_kind": {
+          "type": "text",
+          "required": true
+        },
+        "source_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "target_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "decision": {
+          "type": "text",
+          "required": true
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "session_id",
+          "entity_kind",
+          "source_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "مقصد از نوع مشخص است. پیوند به خرید موجود نباید اثر مالی جدید ایجاد کند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "session_id",
+          "fromFields": [
+            "workspace_id",
+            "session_id"
+          ],
+          "to": "import_session",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "ledger_account": {
+      "name": "ledger_account",
+      "title": "حساب دفتر",
+      "domain": 2,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "name": {
+          "type": "text",
+          "required": true
+        },
+        "class": {
+          "type": "text",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "currency": {
+          "type": "text",
+          "required": true
+        },
+        "archived_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "class",
+          "archived_at"
+        ]
+      ],
+      "rule": "دارایی، بدهی، حقوق مالکانه، هزینه یا درآمد. فقط IRR. حساب دارای گردش بایگانی می‌شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "balance_policy": {
+      "name": "balance_policy",
+      "title": "تنظیم موجودی حساب",
+      "domain": 2,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "account_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "opening_state": {
+          "type": "text",
+          "required": true
+        },
+        "opening_date": {
+          "type": "date",
+          "required": false
+        },
+        "opening_entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "unknown_policy": {
+          "type": "text",
+          "required": true
+        },
+        "negative_policy": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "account_id"
+        ],
+        [
+          "workspace_id",
+          "opening_entry_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "برای هر حساب پولی، وضعیت نامعلوم، صفر معلوم یا ماندهٔ آغازین ثبت‌شده. سیاست نامعلوم و منفی مستقل‌اند. پیش‌فرض هر دو هشدار و امکان ثبت با تأیید کاربر است.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "account_id",
+          "fromFields": [
+            "workspace_id",
+            "account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        },
+        {
+          "field": "opening_entry_id",
+          "fromFields": [
+            "workspace_id",
+            "opening_entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "payment_method": {
+      "name": "payment_method",
+      "title": "کارت یا ابزار پرداخت",
+      "domain": 2,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "account_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "alias": {
+          "type": "text",
+          "required": true
+        },
+        "last_four": {
+          "type": "text",
+          "required": false
+        },
+        "bank_code": {
+          "type": "text",
+          "required": false
+        },
+        "archived_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "account_id"
+        ]
+      ],
+      "rule": "شمارهٔ کامل کارت نگهداری نشود. چند کارت می‌توانند به یک حساب اشاره کنند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "account_id",
+          "fromFields": [
+            "workspace_id",
+            "account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "category": {
+      "name": "category",
+      "title": "دسته یا زیردسته",
+      "domain": 2,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "account_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "parent_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "account_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "parent_id"
+        ]
+      ],
+      "rule": "حساب هزینه یا درآمد، بدون چرخه. ردیف سند به حساب دفتر این دسته متصل است.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "account_id",
+          "fromFields": [
+            "workspace_id",
+            "account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        },
+        {
+          "field": "parent_id",
+          "fromFields": [
+            "workspace_id",
+            "parent_id"
+          ],
+          "to": "category",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "entry": {
+      "name": "entry",
+      "title": "سند قطعی",
+      "domain": 2,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "ordinal": {
+          "type": "integer",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "occurred_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "business_date": {
+          "type": "date",
+          "required": true
+        },
+        "description": {
+          "type": "text",
+          "required": false
+        },
+        "reverses_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "replaces_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "operation_id",
+          "ordinal"
+        ],
+        [
+          "workspace_id",
+          "reverses_id"
+        ],
+        [
+          "workspace_id",
+          "replaces_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "business_date",
+          "kind"
+        ]
+      ],
+      "rule": "هر فرمان می‌تواند چند سند بسازد. اصلاح، سند معکوس و سند جایگزین را هم‌زمان می‌سازد. ثبت قطعی تغییرناپذیر است. اصلاح مبلغ به روز خرید برمی‌گردد و زمان ویرایش در تاریخچه می‌ماند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "reverses_id",
+          "fromFields": [
+            "workspace_id",
+            "reverses_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 0
+        },
+        {
+          "field": "replaces_id",
+          "fromFields": [
+            "workspace_id",
+            "replaces_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "posting": {
+      "name": "posting",
+      "title": "ردیف سند",
+      "domain": 2,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "entry_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "account_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "line_no": {
+          "type": "integer",
+          "required": true
+        },
+        "side": {
+          "type": "text",
+          "required": true
+        },
+        "amount_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "entry_id",
+          "line_no"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "account_id",
+          "entry_id"
+        ]
+      ],
+      "rule": "مبلغ صحیح مثبت، سمت بدهکار یا بستانکار. حداقل دو ردیف و توازن کامل در هر سند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "entry_id",
+          "fromFields": [
+            "workspace_id",
+            "entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "2..*",
+          "phase": 0
+        },
+        {
+          "field": "account_id",
+          "fromFields": [
+            "workspace_id",
+            "account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "bank_hint": {
+      "name": "bank_hint",
+      "title": "نشانهٔ بانکی روی دستگاه",
+      "domain": 2,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "method_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "fingerprint": {
+          "type": "text",
+          "required": true
+        },
+        "amount_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "occurred_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "direction": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "fingerprint"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "occurred_at"
+        ],
+        [
+          "workspace_id",
+          "method_id"
+        ],
+        [
+          "workspace_id",
+          "entry_id"
+        ]
+      ],
+      "rule": "شناسهٔ پیام تکراری ملاک است. مبلغ و زمان به‌تنهایی یکتا نیستند. متن خام، ماندهٔ پیامک و رمز ذخیره نشوند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "method_id",
+          "fromFields": [
+            "workspace_id",
+            "method_id"
+          ],
+          "to": "payment_method",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "entry_id",
+          "fromFields": [
+            "workspace_id",
+            "entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "budget": {
+      "name": "budget",
+      "title": "بودجهٔ دوره",
+      "domain": 2,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "starts_on": {
+          "type": "date",
+          "required": true
+        },
+        "ends_before": {
+          "type": "date",
+          "required": true
+        },
+        "limit_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "calendar": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "starts_on",
+          "ends_before"
+        ]
+      ],
+      "rule": "شروع شامل و پایان خارج بازه است. بدون دسته یعنی کل هزینه‌ها.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "budget_category": {
+      "name": "budget_category",
+      "title": "دسته در بودجه",
+      "domain": 2,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "budget_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "category_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "budget_id",
+          "category_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "category_id"
+        ]
+      ],
+      "rule": "عضویت هم‌زمان والد و فرزند نباید جمع را دوباره بشمارد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "budget_id",
+          "fromFields": [
+            "workspace_id",
+            "budget_id"
+          ],
+          "to": "budget",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "category_id",
+          "fromFields": [
+            "workspace_id",
+            "category_id"
+          ],
+          "to": "category",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "saving_goal": {
+      "name": "saving_goal",
+      "title": "هدف پس‌انداز",
+      "domain": 2,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "goal_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "account_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "target_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "goal_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "account_id"
+        ]
+      ],
+      "rule": "مبلغ هدف مثبت. پیشرفت از تخصیص خالص ردیف‌های واقعی است.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "goal_id",
+          "fromFields": [
+            "workspace_id",
+            "goal_id"
+          ],
+          "to": "goal",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 1
+        },
+        {
+          "field": "account_id",
+          "fromFields": [
+            "workspace_id",
+            "account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "saving_allocation": {
+      "name": "saving_allocation",
+      "title": "سهم پس‌انداز",
+      "domain": 2,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "saving_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "posting_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "amount_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "saving_id",
+          "posting_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "posting_id"
+        ]
+      ],
+      "rule": "سهم علامت‌دار هم‌جهت با اثر ردیف روی حساب هدف است. قدر مطلق مجموع تخصیص‌ها از ردیف بیشتر نشود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "saving_id",
+          "fromFields": [
+            "workspace_id",
+            "saving_id"
+          ],
+          "to": "saving_goal",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "posting_id",
+          "fromFields": [
+            "workspace_id",
+            "posting_id"
+          ],
+          "to": "posting",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "person": {
+      "name": "person",
+      "title": "طرف حساب",
+      "domain": 3,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "display_name": {
+          "type": "text",
+          "required": true
+        },
+        "hint": {
+          "type": "text",
+          "required": false
+        },
+        "archived_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "display_name"
+        ]
+      ],
+      "rule": "نام یکتا نیست. دو نفر هم‌نام با شناسه و توضیح جدا می‌شوند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "obligation": {
+      "name": "obligation",
+      "title": "طلب، بدهی یا وام",
+      "domain": 3,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "person_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "ledger_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "opening_entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "direction": {
+          "type": "text",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "principal_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "starts_on": {
+          "type": "date",
+          "required": true
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "ledger_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "person_id",
+          "state"
+        ],
+        [
+          "workspace_id",
+          "opening_entry_id"
+        ],
+        [
+          "workspace_id",
+          "rule_id"
+        ]
+      ],
+      "rule": "یک حساب تفصیلی اختصاصی، مبلغ اصل مثبت. قرارداد پیشنهادی قبل از فعال شدن مانده ایجاد نمی‌کند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "person_id",
+          "fromFields": [
+            "workspace_id",
+            "person_id"
+          ],
+          "to": "person",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "ledger_id",
+          "fromFields": [
+            "workspace_id",
+            "ledger_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        },
+        {
+          "field": "opening_entry_id",
+          "fromFields": [
+            "workspace_id",
+            "opening_entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "rule_id",
+          "fromFields": [
+            "workspace_id",
+            "rule_id"
+          ],
+          "to": "recurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "installment": {
+      "name": "installment",
+      "title": "سررسید و قسط",
+      "domain": 3,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "obligation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "sequence_no": {
+          "type": "integer",
+          "required": true
+        },
+        "due_on": {
+          "type": "date",
+          "required": true
+        },
+        "principal_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "fee_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "obligation_id",
+          "sequence_no"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "due_on"
+        ]
+      ],
+      "rule": "حتی طلب یکجا یک ردیف دارد. مجموع اصل اقساط با اصل قرارداد سازگار باشد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "obligation_id",
+          "fromFields": [
+            "workspace_id",
+            "obligation_id"
+          ],
+          "to": "obligation",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "settlement": {
+      "name": "settlement",
+      "title": "تخصیص تسویه",
+      "domain": 3,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "installment_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "entry_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "principal_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "fee_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "reverses_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "installment_id",
+          "entry_id"
+        ],
+        [
+          "workspace_id",
+          "reverses_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "entry_id"
+        ]
+      ],
+      "rule": "سهم اصل و هزینه جدا و غیرمنفی. معکوس با پیوند به تخصیص اصلی از مانده کسر معکوس می‌شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "installment_id",
+          "fromFields": [
+            "workspace_id",
+            "installment_id"
+          ],
+          "to": "installment",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "entry_id",
+          "fromFields": [
+            "workspace_id",
+            "entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "reverses_id",
+          "fromFields": [
+            "workspace_id",
+            "reverses_id"
+          ],
+          "to": "settlement",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "cheque": {
+      "name": "cheque",
+      "title": "چک دریافتی یا پرداختی",
+      "domain": 3,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "person_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "installment_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "direction": {
+          "type": "text",
+          "required": true
+        },
+        "reference_hint": {
+          "type": "text",
+          "required": true
+        },
+        "amount_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "due_on": {
+          "type": "date",
+          "required": true
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "cleared_entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "cleared_entry_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "status",
+          "due_on"
+        ],
+        [
+          "workspace_id",
+          "person_id"
+        ],
+        [
+          "workspace_id",
+          "installment_id"
+        ]
+      ],
+      "rule": "دریافت یا صدور چک، پرداخت وجه فرض نشود. وصول مرتبط به قسط یک سند مشترک دارد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "person_id",
+          "fromFields": [
+            "workspace_id",
+            "person_id"
+          ],
+          "to": "person",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "installment_id",
+          "fromFields": [
+            "workspace_id",
+            "installment_id"
+          ],
+          "to": "installment",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "cleared_entry_id",
+          "fromFields": [
+            "workspace_id",
+            "cleared_entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 1
+        }
+      ]
+    },
+    "payment_plan": {
+      "name": "payment_plan",
+      "title": "پرداخت دوره‌ای",
+      "domain": 3,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "account_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "category_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "expected_irr": {
+          "type": "bigint",
+          "required": false
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "rule_id"
+        ],
+        [
+          "workspace_id",
+          "account_id"
+        ],
+        [
+          "workspace_id",
+          "category_id"
+        ]
+      ],
+      "rule": "اجاره یا قبض با مبلغ قابل اصلاح، صرف ایجاد برنامه خرج نیست.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "rule_id",
+          "fromFields": [
+            "workspace_id",
+            "rule_id"
+          ],
+          "to": "recurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "account_id",
+          "fromFields": [
+            "workspace_id",
+            "account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "category_id",
+          "fromFields": [
+            "workspace_id",
+            "category_id"
+          ],
+          "to": "category",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "payment_due": {
+      "name": "payment_due",
+      "title": "نوبت پرداخت",
+      "domain": 3,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "plan_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "slot_key": {
+          "type": "text",
+          "required": true
+        },
+        "due_on": {
+          "type": "date",
+          "required": true
+        },
+        "amount_irr": {
+          "type": "bigint",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "plan_id",
+          "slot_key"
+        ],
+        [
+          "workspace_id",
+          "entry_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "due_on"
+        ]
+      ],
+      "rule": "سررسید فقط یادآوری و پیش‌نویس می‌سازد. تا تأیید پرداخت واقعی سند مالی ثبت نشود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "plan_id",
+          "fromFields": [
+            "workspace_id",
+            "plan_id"
+          ],
+          "to": "payment_plan",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "entry_id",
+          "fromFields": [
+            "workspace_id",
+            "entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 1
+        }
+      ]
+    },
+    "recurrence": {
+      "name": "recurrence",
+      "title": "قاعدهٔ تکرار",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "calendar": {
+          "type": "text",
+          "required": true
+        },
+        "frequency": {
+          "type": "text",
+          "required": true
+        },
+        "interval_n": {
+          "type": "integer",
+          "required": true
+        },
+        "anchor_date": {
+          "type": "date",
+          "required": true
+        },
+        "anchor_day": {
+          "type": "integer",
+          "required": false
+        },
+        "local_time": {
+          "type": "time",
+          "required": false
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "month_policy": {
+          "type": "text",
+          "required": true
+        },
+        "weekdays": {
+          "type": "jsonb",
+          "required": false
+        },
+        "ends_on": {
+          "type": "date",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [],
+      "rule": "فاصله مثبت، روز اصلی ماه ۱ تا ۳۱. پیش‌فرض آخرین روز معتبر و امکان انتخاب رد نوبت برای هر برنامه.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "task": {
+      "name": "task",
+      "title": "کار یا زیرکار",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "parent_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "project_id": {
+          "type": "uuid",
+          "required": false,
+          "deferUntil": 1
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "priority": {
+          "type": "integer",
+          "required": true
+        },
+        "estimate_min": {
+          "type": "integer",
+          "required": false
+        },
+        "due_date": {
+          "type": "date",
+          "required": false
+        },
+        "due_time": {
+          "type": "time",
+          "required": false
+        },
+        "time_zone": {
+          "type": "text",
+          "required": false
+        },
+        "splittable": {
+          "type": "boolean",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "completed_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "due_date"
+        ],
+        [
+          "workspace_id",
+          "parent_id"
+        ],
+        [
+          "workspace_id",
+          "project_id"
+        ],
+        [
+          "workspace_id",
+          "rule_id"
+        ]
+      ],
+      "rule": "زیرکار بدون چرخه، ساعت نیازمند تاریخ و منطقه است. وضعیت یک نوبت تکراری از الگوی کار جداست.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "parent_id",
+          "fromFields": [
+            "workspace_id",
+            "parent_id"
+          ],
+          "to": "task",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "project_id",
+          "fromFields": [
+            "workspace_id",
+            "project_id"
+          ],
+          "to": "project",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "rule_id",
+          "fromFields": [
+            "workspace_id",
+            "rule_id"
+          ],
+          "to": "recurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "calendar_state": {
+      "name": "calendar_state",
+      "title": "نسخهٔ تقویم",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "schedule_version": {
+          "type": "bigint",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "یک شمارنده در هر فضا برای تغییرات مؤثر بر زمان‌بندی. قبل از اعمال پیشنهاد دوباره بررسی شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "occurrence": {
+      "name": "occurrence",
+      "title": "نوبت کار",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "task_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "slot_key": {
+          "type": "text",
+          "required": true
+        },
+        "planned_date": {
+          "type": "date",
+          "required": false
+        },
+        "planned_time": {
+          "type": "time",
+          "required": false
+        },
+        "time_zone": {
+          "type": "text",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "completed_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "task_id",
+          "slot_key"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "planned_date",
+          "state"
+        ]
+      ],
+      "rule": "کلید از نوبت اصلی تولید شود و با جابه‌جایی تغییر نکند. برای کار بدون تکرار مقدار ثابت once است.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "task_id",
+          "fromFields": [
+            "workspace_id",
+            "task_id"
+          ],
+          "to": "task",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "calendar_block": {
+      "name": "calendar_block",
+      "title": "بازه یا قرار",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "occurrence_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "start_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "end_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "locked": {
+          "type": "boolean",
+          "required": true
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "start_at",
+          "end_at"
+        ],
+        [
+          "workspace_id",
+          "occurrence_id"
+        ]
+      ],
+      "rule": "پایان بعد از شروع است. قرار مستقل می‌تواند نوبت کار نداشته باشد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "occurrence_id",
+          "fromFields": [
+            "workspace_id",
+            "occurrence_id"
+          ],
+          "to": "occurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "availability": {
+      "name": "availability",
+      "title": "بازهٔ آزاد معمول",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "weekday": {
+          "type": "integer",
+          "required": true
+        },
+        "from_time": {
+          "type": "time",
+          "required": true
+        },
+        "to_time": {
+          "type": "time",
+          "required": true
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "weekday",
+          "from_time"
+        ]
+      ],
+      "rule": "در صورت عبور از نیمه‌شب به دو بازه تفکیک شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "proposal": {
+      "name": "proposal",
+      "title": "پیشنهاد برنامه‌ریزی",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "base_calendar_version": {
+          "type": "bigint",
+          "required": true
+        },
+        "from_date": {
+          "type": "date",
+          "required": true
+        },
+        "to_date": {
+          "type": "date",
+          "required": true
+        },
+        "unplaced_min": {
+          "type": "integer",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "confirmed_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "from_date"
+        ]
+      ],
+      "rule": "نسخهٔ تقویم از شمارندهٔ دامنه است. پیش از اجرا بازه‌ها مجدداً بررسی شوند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "proposed_move": {
+      "name": "proposed_move",
+      "title": "تغییر پیشنهادی",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "proposal_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "occurrence_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "block_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "expected_version": {
+          "type": "bigint",
+          "required": false
+        },
+        "proposed_start": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "proposed_end": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "action": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "proposal_id"
+        ],
+        [
+          "workspace_id",
+          "block_id"
+        ],
+        [
+          "workspace_id",
+          "occurrence_id"
+        ]
+      ],
+      "rule": "دست‌کم یکی از نوبت یا بلوک معلوم باشد. هر دو باید مربوط به یک کار باشند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "proposal_id",
+          "fromFields": [
+            "workspace_id",
+            "proposal_id"
+          ],
+          "to": "proposal",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "occurrence_id",
+          "fromFields": [
+            "workspace_id",
+            "occurrence_id"
+          ],
+          "to": "occurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "block_id",
+          "fromFields": [
+            "workspace_id",
+            "block_id"
+          ],
+          "to": "calendar_block",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "planned_cost": {
+      "name": "planned_cost",
+      "title": "هزینهٔ پیش‌بینی‌شده",
+      "domain": 4,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "occurrence_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "estimate_irr": {
+          "type": "bigint",
+          "required": true
+        },
+        "category_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "actual_entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "actual_entry_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "occurrence_id"
+        ],
+        [
+          "workspace_id",
+          "category_id"
+        ]
+      ],
+      "rule": "انجام کار به معنی پرداخت نیست. فقط سند قطعی در گزارش هزینه می‌آید.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "occurrence_id",
+          "fromFields": [
+            "workspace_id",
+            "occurrence_id"
+          ],
+          "to": "occurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "category_id",
+          "fromFields": [
+            "workspace_id",
+            "category_id"
+          ],
+          "to": "category",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "actual_entry_id",
+          "fromFields": [
+            "workspace_id",
+            "actual_entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "tag": {
+      "name": "tag",
+      "title": "برچسب",
+      "domain": 4,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "label": {
+          "type": "text",
+          "required": true
+        },
+        "normalized": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "normalized"
+        ]
+      ],
+      "indexes": [],
+      "rule": "نام یکسان با نویسه‌های فارسی و عربی به یک کلید استاندارد تبدیل شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "task_tag": {
+      "name": "task_tag",
+      "title": "برچسب کار",
+      "domain": 4,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "task_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "tag_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "task_id",
+          "tag_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "tag_id"
+        ]
+      ],
+      "rule": "هر برچسب فقط یک بار روی یک کار قرار می‌گیرد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "task_id",
+          "fromFields": [
+            "workspace_id",
+            "task_id"
+          ],
+          "to": "task",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "tag_id",
+          "fromFields": [
+            "workspace_id",
+            "tag_id"
+          ],
+          "to": "tag",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "project": {
+      "name": "project",
+      "title": "پروژهٔ شخصی",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "starts_on": {
+          "type": "date",
+          "required": false
+        },
+        "due_on": {
+          "type": "date",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "due_on"
+        ]
+      ],
+      "rule": "پایان پروژه نباید پیش از شروع آن باشد. بایگانی، کارهای وابسته را حذف نمی‌کند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "goal": {
+      "name": "goal",
+      "title": "هدف",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "project_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "metric": {
+          "type": "text",
+          "required": true
+        },
+        "target": {
+          "type": "numeric(20,6)",
+          "required": false
+        },
+        "unit": {
+          "type": "text",
+          "required": false
+        },
+        "due_on": {
+          "type": "date",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "project_id"
+        ],
+        [
+          "workspace_id",
+          "state",
+          "due_on"
+        ]
+      ],
+      "rule": "هدف پس‌انداز، مبلغ را فقط از ماژول مالی می‌گیرد. یک هدف دو مبنای پیشرفت ندارد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "project_id",
+          "fromFields": [
+            "workspace_id",
+            "project_id"
+          ],
+          "to": "project",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "goal_progress": {
+      "name": "goal_progress",
+      "title": "پیشرفت دستی",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "goal_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "delta": {
+          "type": "numeric(20,6)",
+          "required": true
+        },
+        "logged_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "memo": {
+          "type": "text",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "goal_id",
+          "logged_at"
+        ]
+      ],
+      "rule": "برای هدف دستی است. تکمیل خودکار با افزایش دستی یک فعالیت جمع نشود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "goal_id",
+          "fromFields": [
+            "workspace_id",
+            "goal_id"
+          ],
+          "to": "goal",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "habit": {
+      "name": "habit",
+      "title": "عادت",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "goal_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "target": {
+          "type": "numeric(20,6)",
+          "required": true
+        },
+        "unit": {
+          "type": "text",
+          "required": true
+        },
+        "mode": {
+          "type": "text",
+          "required": true
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "goal_id"
+        ],
+        [
+          "workspace_id",
+          "rule_id"
+        ]
+      ],
+      "rule": "حالت یک‌بار در روز یا شمارشی. هدف هر نوبت مثبت باشد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "goal_id",
+          "fromFields": [
+            "workspace_id",
+            "goal_id"
+          ],
+          "to": "goal",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "rule_id",
+          "fromFields": [
+            "workspace_id",
+            "rule_id"
+          ],
+          "to": "recurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "habit_log": {
+      "name": "habit_log",
+      "title": "انجام عادت",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "habit_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "local_date": {
+          "type": "date",
+          "required": true
+        },
+        "slot_key": {
+          "type": "text",
+          "required": true
+        },
+        "value": {
+          "type": "numeric(20,6)",
+          "required": true
+        },
+        "occurred_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "habit_id",
+          "local_date",
+          "slot_key"
+        ]
+      ],
+      "indexes": [],
+      "rule": "برای یک بار در روز کلید ثابت و برای شمارش مستقل شناسهٔ هر عمل استفاده شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "habit_id",
+          "fromFields": [
+            "workspace_id",
+            "habit_id"
+          ],
+          "to": "habit",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "focus_session": {
+      "name": "focus_session",
+      "title": "تمرکز و ثبت زمان",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "task_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "project_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "started_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "stopped_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "paused_sec": {
+          "type": "integer",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "task_id",
+          "started_at"
+        ],
+        [
+          "workspace_id",
+          "project_id",
+          "started_at"
+        ]
+      ],
+      "rule": "زمان فعال از فاصلهٔ شروع تا پایان منهای مکث‌ها محاسبه می‌شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "task_id",
+          "fromFields": [
+            "workspace_id",
+            "task_id"
+          ],
+          "to": "task",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "project_id",
+          "fromFields": [
+            "workspace_id",
+            "project_id"
+          ],
+          "to": "project",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "note": {
+      "name": "note",
+      "title": "یادداشت یا ژورنال",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "project_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": false
+        },
+        "body": {
+          "type": "text",
+          "required": true
+        },
+        "journal_date": {
+          "type": "date",
+          "required": false
+        },
+        "mood": {
+          "type": "text",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "kind",
+          "journal_date"
+        ],
+        [
+          "workspace_id",
+          "project_id"
+        ]
+      ],
+      "rule": "با روشن بودن همگام‌سازی هر دو نوع به حساب می‌روند. متن متعارض خودکار از بین نرود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "project_id",
+          "fromFields": [
+            "workspace_id",
+            "project_id"
+          ],
+          "to": "project",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "checklist_item": {
+      "name": "checklist_item",
+      "title": "مورد چک‌لیست",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "note_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "label": {
+          "type": "text",
+          "required": true
+        },
+        "position": {
+          "type": "integer",
+          "required": true
+        },
+        "checked": {
+          "type": "boolean",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "note_id",
+          "position"
+        ]
+      ],
+      "rule": "انجام یک مورد روی متن یادداشت و ردیف‌های دیگر اثر ندارد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "note_id",
+          "fromFields": [
+            "workspace_id",
+            "note_id"
+          ],
+          "to": "note",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "note_tag": {
+      "name": "note_tag",
+      "title": "برچسب یادداشت",
+      "domain": 5,
+      "scope": "W",
+      "phase": 1,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "note_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "tag_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "note_id",
+          "tag_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "tag_id"
+        ]
+      ],
+      "rule": "پیوند به برچسب موجود همان فضا. لغو پیوند یادداشت را حذف نمی‌کند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "note_id",
+          "fromFields": [
+            "workspace_id",
+            "note_id"
+          ],
+          "to": "note",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "tag_id",
+          "fromFields": [
+            "workspace_id",
+            "tag_id"
+          ],
+          "to": "tag",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "conversation": {
+      "name": "conversation",
+      "title": "گفت‌وگو",
+      "domain": 6,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "channel": {
+          "type": "text",
+          "required": true
+        },
+        "locale": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "channel",
+          "state"
+        ]
+      ],
+      "rule": "زمینهٔ فعال از نگهداری دائمی سابقه جداست.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "capture": {
+      "name": "capture",
+      "title": "ورودی دستیار",
+      "domain": 6,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "conversation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "client_ref": {
+          "type": "uuid",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "captured_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "text_excerpt": {
+          "type": "text",
+          "required": false
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "client_ref"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "conversation_id",
+          "captured_at"
+        ]
+      ],
+      "rule": "متن لازم به میزان کمینه. صوت و متن خام پیامک در این ردیف قرار نمی‌گیرند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "conversation_id",
+          "fromFields": [
+            "workspace_id",
+            "conversation_id"
+          ],
+          "to": "conversation",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "draft_item": {
+      "name": "draft_item",
+      "title": "پیش‌نویس هر دستور",
+      "domain": 6,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "capture_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "position": {
+          "type": "integer",
+          "required": true
+        },
+        "intent": {
+          "type": "text",
+          "required": true
+        },
+        "payload": {
+          "type": "jsonb",
+          "required": true
+        },
+        "missing": {
+          "type": "jsonb",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "capture_id",
+          "position"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "updated_at"
+        ]
+      ],
+      "rule": "نسخه مستقل هر ردیف. دادهٔ پراکندهٔ پیش‌نویس با قرارداد هر نوع اعتبارسنجی شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "capture_id",
+          "fromFields": [
+            "workspace_id",
+            "capture_id"
+          ],
+          "to": "capture",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "draft_use": {
+      "name": "draft_use",
+      "title": "مصرف تأیید",
+      "domain": 6,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "item_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "approved_version": {
+          "type": "bigint",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "result_kind": {
+          "type": "text",
+          "required": true
+        },
+        "result_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "item_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "operation_id"
+        ]
+      ],
+      "rule": "هر ردیف یک بار. مرجع نتیجهٔ منطقی برای فرمان گروهی می‌تواند شناسهٔ مجموعهٔ نتیجه باشد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "item_id",
+          "fromFields": [
+            "workspace_id",
+            "item_id"
+          ],
+          "to": "draft_item",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "memory_rule": {
+      "name": "memory_rule",
+      "title": "حافظه و نام مستعار",
+      "domain": 6,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "phrase": {
+          "type": "text",
+          "required": true
+        },
+        "normalized": {
+          "type": "text",
+          "required": true
+        },
+        "target_account_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "target_person_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "target_category_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "settings": {
+          "type": "jsonb",
+          "required": false
+        },
+        "approved_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "kind",
+          "normalized"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "target_account_id"
+        ],
+        [
+          "workspace_id",
+          "target_person_id"
+        ],
+        [
+          "workspace_id",
+          "target_category_id"
+        ]
+      ],
+      "rule": "هدف متناسب با نوع انتخاب شود. تغییر یک فیلد بدون اجازه به قاعدهٔ ماندگار تبدیل نشود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "target_account_id",
+          "fromFields": [
+            "workspace_id",
+            "target_account_id"
+          ],
+          "to": "ledger_account",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "target_person_id",
+          "fromFields": [
+            "workspace_id",
+            "target_person_id"
+          ],
+          "to": "person",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "target_category_id",
+          "fromFields": [
+            "workspace_id",
+            "target_category_id"
+          ],
+          "to": "category",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "assistant_style": {
+      "name": "assistant_style",
+      "title": "شخصیت دستیار",
+      "domain": 6,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "nickname": {
+          "type": "text",
+          "required": false
+        },
+        "tone": {
+          "type": "text",
+          "required": true
+        },
+        "verbosity": {
+          "type": "text",
+          "required": true
+        },
+        "emoji_level": {
+          "type": "integer",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "یک ردیف در هر فضا. لحن، مجوز یا محاسبه را تغییر نمی‌دهد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "pending_audio": {
+      "name": "pending_audio",
+      "title": "صدای معوق",
+      "domain": 6,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "capture_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "storage_ref": {
+          "type": "text",
+          "required": true
+        },
+        "consent_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "capture_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "تنها با انتخاب کاربر. پروندهٔ صوت محلی با پایان نیاز پاک شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "capture_id",
+          "fromFields": [
+            "workspace_id",
+            "capture_id"
+          ],
+          "to": "capture",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "attachment": {
+      "name": "attachment",
+      "title": "پیوست تأییدشده",
+      "domain": 6,
+      "scope": "W",
+      "phase": 2,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "capture_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "entry_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "content_type": {
+          "type": "text",
+          "required": true
+        },
+        "object_ref": {
+          "type": "text",
+          "required": true
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "capture_id"
+        ],
+        [
+          "workspace_id",
+          "entry_id"
+        ]
+      ],
+      "rule": "فقط فاز بعد. سیاست نگهداری اصل و همگام‌سازی محتوا باید پیش از فعال شدن تعیین شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 2
+        },
+        {
+          "field": "capture_id",
+          "fromFields": [
+            "workspace_id",
+            "capture_id"
+          ],
+          "to": "capture",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 2
+        },
+        {
+          "field": "entry_id",
+          "fromFields": [
+            "workspace_id",
+            "entry_id"
+          ],
+          "to": "entry",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 2
+        }
+      ]
+    },
+    "reminder": {
+      "name": "reminder",
+      "title": "تعریف یادآوری",
+      "domain": 7,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "occurrence_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "block_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "installment_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "cheque_id": {
+          "type": "uuid",
+          "required": false,
+          "deferUntil": 1
+        },
+        "due_id": {
+          "type": "uuid",
+          "required": false,
+          "deferUntil": 1
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "trigger_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "time_zone": {
+          "type": "text",
+          "required": true
+        },
+        "channel": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "trigger_at"
+        ],
+        [
+          "workspace_id",
+          "occurrence_id"
+        ],
+        [
+          "workspace_id",
+          "installment_id"
+        ],
+        [
+          "workspace_id",
+          "block_id"
+        ],
+        [
+          "workspace_id",
+          "cheque_id"
+        ],
+        [
+          "workspace_id",
+          "due_id"
+        ]
+      ],
+      "rule": "حداکثر یک هدف. بدون هدف یعنی مستقل. هر تغییر زمان نسخهٔ جدید می‌گیرد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "occurrence_id",
+          "fromFields": [
+            "workspace_id",
+            "occurrence_id"
+          ],
+          "to": "occurrence",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "block_id",
+          "fromFields": [
+            "workspace_id",
+            "block_id"
+          ],
+          "to": "calendar_block",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "installment_id",
+          "fromFields": [
+            "workspace_id",
+            "installment_id"
+          ],
+          "to": "installment",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "cheque_id",
+          "fromFields": [
+            "workspace_id",
+            "cheque_id"
+          ],
+          "to": "cheque",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        },
+        {
+          "field": "due_id",
+          "fromFields": [
+            "workspace_id",
+            "due_id"
+          ],
+          "to": "payment_due",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 1
+        }
+      ]
+    },
+    "local_alarm": {
+      "name": "local_alarm",
+      "title": "هشدار همین دستگاه",
+      "domain": 7,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "reminder_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "due_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "reminder_version": {
+          "type": "bigint",
+          "required": true
+        },
+        "os_ref": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "reminder_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "due_at"
+        ]
+      ],
+      "rule": "بازسازی از تعریف فعلی پس از تغییر مجوز، ساعت یا راه‌اندازی دوباره.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "reminder_id",
+          "fromFields": [
+            "workspace_id",
+            "reminder_id"
+          ],
+          "to": "reminder",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "cloud_job": {
+      "name": "cloud_job",
+      "title": "ارسال یا اعلان ماندگار",
+      "domain": 7,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "reminder_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "dedup_key": {
+          "type": "text",
+          "required": true
+        },
+        "channel": {
+          "type": "text",
+          "required": true
+        },
+        "scheduled_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "expected_version": {
+          "type": "bigint",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "attempts": {
+          "type": "integer",
+          "required": true
+        },
+        "lease_until": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "payload_ref": {
+          "type": "text",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "dedup_key"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "scheduled_at"
+        ],
+        [
+          "workspace_id",
+          "reminder_id"
+        ]
+      ],
+      "rule": "صف خروجی سرور. پیام بیرونی پس از ثبت نهایی ارسال شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "reminder_id",
+          "fromFields": [
+            "workspace_id",
+            "reminder_id"
+          ],
+          "to": "reminder",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "bot_update": {
+      "name": "bot_update",
+      "title": "ورودی ربات",
+      "domain": 7,
+      "scope": "G",
+      "phase": 0,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "bot_key": {
+          "type": "text",
+          "required": true
+        },
+        "update_id": {
+          "type": "bigint",
+          "required": true
+        },
+        "identity_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "received_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "bot_key",
+          "update_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "state",
+          "received_at"
+        ],
+        [
+          "identity_id"
+        ]
+      ],
+      "rule": "شناسهٔ رویداد و مصرف پیش‌نویس دو کنترل متفاوت‌اند.",
+      "links": [
+        {
+          "field": "identity_id",
+          "fromFields": [
+            "identity_id"
+          ],
+          "to": "identity",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "sync_head": {
+      "name": "sync_head",
+      "title": "سر جریان",
+      "domain": 7,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "epoch": {
+          "type": "uuid",
+          "required": true
+        },
+        "revision": {
+          "type": "bigint",
+          "required": true
+        },
+        "min_revision": {
+          "type": "bigint",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "یک ردیف قفل‌شونده در فضای ابری. نسل پس از بازیابی عوض شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "receipt": {
+      "name": "receipt",
+      "title": "رسید فرمان",
+      "domain": 7,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "member_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "digest": {
+          "type": "text",
+          "required": true
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "result": {
+          "type": "jsonb",
+          "required": true
+        },
+        "accepted_revision": {
+          "type": "bigint",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "operation_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "member_id",
+          "created_at"
+        ]
+      ],
+      "rule": "محتوای متفاوت با همان کلید رد شود. نتیجهٔ پایدار از اجرای دوباره جلوگیری می‌کند.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "member_id",
+          "fromFields": [
+            "workspace_id",
+            "member_id"
+          ],
+          "to": "membership",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "change_batch": {
+      "name": "change_batch",
+      "title": "بستهٔ تغییر",
+      "domain": 7,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "receipt_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "epoch": {
+          "type": "uuid",
+          "required": true
+        },
+        "revision": {
+          "type": "bigint",
+          "required": true
+        },
+        "schema_version": {
+          "type": "integer",
+          "required": true
+        },
+        "changes": {
+          "type": "jsonb",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "epoch",
+          "revision"
+        ],
+        [
+          "workspace_id",
+          "receipt_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "ستون تغییرات بستهٔ نسخه‌دار همراه حذف‌ها است. هر فرمان موفق یک بسته دارد. نگهداری رسید از تاریخچه مستقل است.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "receipt_id",
+          "fromFields": [
+            "workspace_id",
+            "receipt_id"
+          ],
+          "to": "receipt",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "device_cursor": {
+      "name": "device_cursor",
+      "title": "وضعیت دریافت دستگاه",
+      "domain": 7,
+      "scope": "S",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "device_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "member_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "epoch": {
+          "type": "uuid",
+          "required": true
+        },
+        "last_applied": {
+          "type": "bigint",
+          "required": true
+        },
+        "acknowledged_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "device_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "device_id"
+        ],
+        [
+          "workspace_id",
+          "member_id"
+        ]
+      ],
+      "rule": "کاربر دستگاه باید همان عضو مجاز باشد. پیشرفت سرور از تأیید دریافت گرفته می‌شود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "device_id",
+          "fromFields": [
+            "device_id"
+          ],
+          "to": "device",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "member_id",
+          "fromFields": [
+            "workspace_id",
+            "member_id"
+          ],
+          "to": "membership",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "replica_state": {
+      "name": "replica_state",
+      "title": "وضعیت نسخهٔ محلی",
+      "domain": 7,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "epoch": {
+          "type": "uuid",
+          "required": false
+        },
+        "applied_revision": {
+          "type": "bigint",
+          "required": true
+        },
+        "schema_version": {
+          "type": "integer",
+          "required": true
+        },
+        "last_sync_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id"
+        ]
+      ],
+      "indexes": [],
+      "rule": "برای هر فضا روی هر نصب یک ردیف. همراه اِعمال کامل صفحه جلو می‌رود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "pending_command": {
+      "name": "pending_command",
+      "title": "صف خروجی دستگاه",
+      "domain": 7,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "depends_on_id": {
+          "type": "uuid",
+          "required": false
+        },
+        "base_version": {
+          "type": "bigint",
+          "required": false
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "payload": {
+          "type": "jsonb",
+          "required": true
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "next_try_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "attempts": {
+          "type": "integer",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "operation_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "status",
+          "next_try_at"
+        ],
+        [
+          "workspace_id",
+          "depends_on_id"
+        ]
+      ],
+      "rule": "قبل از اولین ارسال پایدار شود. والد وابسته پیش از تعیین تکلیف فرزند پاک نشود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "depends_on_id",
+          "fromFields": [
+            "workspace_id",
+            "depends_on_id"
+          ],
+          "to": "pending_command",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "0..1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "conflict": {
+      "name": "conflict",
+      "title": "تعارض محلی",
+      "domain": 7,
+      "scope": "L",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "command_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "server_version": {
+          "type": "bigint",
+          "required": false
+        },
+        "proposed": {
+          "type": "jsonb",
+          "required": true
+        },
+        "current_value": {
+          "type": "jsonb",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "resolution_op": {
+          "type": "uuid",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "command_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "workspace_id",
+          "state",
+          "created_at"
+        ]
+      ],
+      "rule": "تا تصمیم کاربر تفاوت‌ها حفظ شود. اصلاح جدید شناسهٔ جدید دارد.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        },
+        {
+          "field": "command_id",
+          "fromFields": [
+            "workspace_id",
+            "command_id"
+          ],
+          "to": "pending_command",
+          "toFields": [
+            "workspace_id",
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..1",
+          "phase": 0
+        }
+      ]
+    },
+    "action_history": {
+      "name": "action_history",
+      "title": "تاریخچهٔ تغییر کاربر",
+      "domain": 7,
+      "scope": "W",
+      "phase": 0,
+      "columns": {
+        "workspace_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "target_kind": {
+          "type": "text",
+          "required": true
+        },
+        "target_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "effect": {
+          "type": "text",
+          "required": true
+        },
+        "undo_ref": {
+          "type": "uuid",
+          "required": false
+        },
+        "occurred_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "version": {
+          "type": "bigint",
+          "required": true
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "deleted_at": {
+          "type": "timestamptz",
+          "required": false
+        }
+      },
+      "pk": [
+        "workspace_id",
+        "id"
+      ],
+      "unique": [],
+      "indexes": [
+        [
+          "workspace_id",
+          "target_kind",
+          "target_id"
+        ],
+        [
+          "workspace_id",
+          "operation_id"
+        ]
+      ],
+      "rule": "مرجع منطقی. برای برگشت سند مالی از فرمان جبرانی استفاده شود. محتوای خام نگهداری نشود.",
+      "links": [
+        {
+          "field": "workspace_id",
+          "fromFields": [
+            "workspace_id"
+          ],
+          "to": "workspace",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 0
+        }
+      ]
+    },
+    "plan": {
+      "name": "plan",
+      "title": "نسخهٔ پلن",
+      "domain": 8,
+      "scope": "G",
+      "phase": 3,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "code": {
+          "type": "text",
+          "required": true
+        },
+        "edition": {
+          "type": "integer",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "valid_from": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "code",
+          "edition"
+        ]
+      ],
+      "indexes": [],
+      "rule": "طرح منتشرشده نسخه‌دار است. قیمت و سقف نهایی هنوز تعیین نشده‌اند.",
+      "links": []
+    },
+    "feature": {
+      "name": "feature",
+      "title": "قابلیت",
+      "domain": 8,
+      "scope": "G",
+      "phase": 3,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "code": {
+          "type": "text",
+          "required": true
+        },
+        "title": {
+          "type": "text",
+          "required": true
+        },
+        "unit": {
+          "type": "text",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "code"
+        ]
+      ],
+      "indexes": [],
+      "rule": "نمایش دلخواه کاربر با مجاز بودن قابلیت فرق دارد.",
+      "links": []
+    },
+    "plan_feature": {
+      "name": "plan_feature",
+      "title": "حق استفاده در پلن",
+      "domain": 8,
+      "scope": "G",
+      "phase": 3,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "plan_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "feature_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "enabled": {
+          "type": "boolean",
+          "required": true
+        },
+        "limit_value": {
+          "type": "bigint",
+          "required": false
+        },
+        "window_kind": {
+          "type": "text",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "plan_id",
+          "feature_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "feature_id"
+        ]
+      ],
+      "rule": "نبود سقف با سقف صفر متفاوت است.",
+      "links": [
+        {
+          "field": "plan_id",
+          "fromFields": [
+            "plan_id"
+          ],
+          "to": "plan",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        },
+        {
+          "field": "feature_id",
+          "fromFields": [
+            "feature_id"
+          ],
+          "to": "feature",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        }
+      ]
+    },
+    "subscription": {
+      "name": "subscription",
+      "title": "اشتراک کاربر",
+      "domain": 8,
+      "scope": "G",
+      "phase": 3,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "user_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "plan_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "starts_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "ends_at": {
+          "type": "timestamptz",
+          "required": false
+        },
+        "status": {
+          "type": "text",
+          "required": true
+        },
+        "provider": {
+          "type": "text",
+          "required": true
+        },
+        "external_ref": {
+          "type": "text",
+          "required": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "provider",
+          "external_ref"
+        ]
+      ],
+      "indexes": [
+        [
+          "user_id",
+          "status"
+        ],
+        [
+          "plan_id"
+        ]
+      ],
+      "rule": "اشتراک کاربر برای همهٔ دستگاه‌ها و تلگرام متصل به حساب است. یک پلن پایهٔ مؤثر در هر لحظه. تغییر پلن سابقهٔ قبلی را بازنویسی نکند.",
+      "links": [
+        {
+          "field": "user_id",
+          "fromFields": [
+            "user_id"
+          ],
+          "to": "app_user",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        },
+        {
+          "field": "plan_id",
+          "fromFields": [
+            "plan_id"
+          ],
+          "to": "plan",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        }
+      ]
+    },
+    "billing_event": {
+      "name": "billing_event",
+      "title": "رویداد تجاری",
+      "domain": 8,
+      "scope": "G",
+      "phase": 3,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "subscription_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "provider": {
+          "type": "text",
+          "required": true
+        },
+        "event_key": {
+          "type": "text",
+          "required": true
+        },
+        "kind": {
+          "type": "text",
+          "required": true
+        },
+        "amount_irr": {
+          "type": "bigint",
+          "required": false
+        },
+        "happened_at": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "provider",
+          "event_key"
+        ]
+      ],
+      "indexes": [
+        [
+          "subscription_id",
+          "happened_at"
+        ]
+      ],
+      "rule": "دریافت دوبارهٔ رویداد تمدید، حق استفاده را دو بار افزایش نمی‌دهد.",
+      "links": [
+        {
+          "field": "subscription_id",
+          "fromFields": [
+            "subscription_id"
+          ],
+          "to": "subscription",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        }
+      ]
+    },
+    "usage_event": {
+      "name": "usage_event",
+      "title": "مصرف سهمیه",
+      "domain": 8,
+      "scope": "G",
+      "phase": 3,
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "required": true
+        },
+        "subscription_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "feature_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "operation_id": {
+          "type": "uuid",
+          "required": true
+        },
+        "units": {
+          "type": "bigint",
+          "required": true
+        },
+        "period_start": {
+          "type": "timestamptz",
+          "required": true
+        },
+        "state": {
+          "type": "text",
+          "required": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "required": true
+        }
+      },
+      "pk": [
+        "id"
+      ],
+      "unique": [
+        [
+          "subscription_id",
+          "feature_id",
+          "operation_id"
+        ]
+      ],
+      "indexes": [
+        [
+          "subscription_id",
+          "feature_id",
+          "period_start"
+        ],
+        [
+          "feature_id"
+        ]
+      ],
+      "rule": "مقدار مثبت، رزرو و قطعی‌سازی یک مصرف یا آزادسازی در شکست. مبلغ اشتراک از دفتر شخصی جداست.",
+      "links": [
+        {
+          "field": "subscription_id",
+          "fromFields": [
+            "subscription_id"
+          ],
+          "to": "subscription",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        },
+        {
+          "field": "feature_id",
+          "fromFields": [
+            "feature_id"
+          ],
+          "to": "feature",
+          "toFields": [
+            "id"
+          ],
+          "parentCount": "1",
+          "childCount": "0..*",
+          "phase": 3
+        }
+      ]
+    }
+  }
+}
