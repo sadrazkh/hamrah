@@ -1,135 +1,69 @@
-# انتخاب معماری اندروید، وب و تلگرام
+# Client architecture decision
 
-نسخهٔ ۰٫۴ · تصمیم ۱۹ تأیید شد · [نیازها](01-product.md) · [مسیرها](02-experience.md) · [هوش مصنوعی](03-ai.md) · [آزمون دستگاه](05-evaluation.md)
+**Status** — Accepted choice 2 under D-019. Performance thresholds are proposals.
 
-**انتخاب مالک محصول، گزینهٔ ۲ است.** اپ اندروید با کاتلین و جت‌پک کامپوز ساخته شود. وب، نسخهٔ نصب‌پذیر و مینی‌اپ یک رابط واکنش‌گرا با ری‌اکت و تایپ‌اسکریپت داشته باشند. ربات روی سرور از همان قواعد و دادهٔ مجاز حساب ابری استفاده کند. مقایسه با گزینهٔ ۳ برای ثبت دلیل انتخاب حفظ شده است.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-تفاوت تعیین‌کننده، مالکیت پیش‌نویس هنگام بسته بودن صفحه است. دریافت پیامک، نگهداری پیش‌نویس، بازسازی یادآوری و ارسال تغییرات معوق باید بدون باز بودن صفحه ممکن باشد. در هر دو گزینه این قابلیت‌ها را به لایهٔ بومی اندروید می‌سپاریم. در گزینهٔ ۳ رابط مشترک وب برای خواندن و تغییر همین داده‌ها به یک اتصال اضافه نیاز دارد. ادعای سرعت یا مصرف کمتر هیچ‌کدام هنوز روی گوشی واقعی تأیید نشده است.
+## Surface ownership
 
-## ۱. مرز عمل هر گزینه
-
-| موضوع | گزینهٔ ۲، اندروید بومی | گزینهٔ ۳، رابط مشترک با کپسیتر |
+| Surface | Chosen stack | Boundary |
 |---|---|---|
-| رابط اندروید | برنامهٔ معمول اندروید با `Kotlin/JVM` و `Jetpack Compose` | بستهٔ محلی `React + TypeScript` در `Android WebView` با `Capacitor` |
-| ارتباط با اندروید | صفحه، مدل نمایشی و مخزن داده در محیط کاتلین | رابط وب از طریق افزونهٔ دارای قرارداد مشخص، کاتلین را صدا می‌زند |
-| دادهٔ اصلی اندروید | پایگاه محلی `Room / SQLite`، قابل استفاده از رابط و کار پس‌زمینه | همان پایگاه و همان مخزن، قابل دسترسی از طریق افزونه. کپی دوم دفتر در حافظهٔ وب ساخته نشود |
-| وب، نسخهٔ نصب‌پذیر و مینی‌اپ | یک برنامهٔ ری‌اکت با پوسته‌های متناسب با محیط | همان برنامه، به‌علاوهٔ پوستهٔ اندروید و اتصال به امکانات دستگاه |
-| ربات | سرویس سرور و پیام‌های مخصوص تلگرام | همان سرویس. رابط مکالمه‌ای ربات در هیچ‌یک به کامپوننت‌های ری‌اکت تبدیل نمی‌شود |
-| محل صرف زمان اضافه | ساخت و حفظ هماهنگی دو رابط و رفتار فرم‌ها | توسعهٔ افزونه‌ها، حفظ نسخهٔ قرارداد، بازیابی رابط و آزمون نسخه‌های وب‌ویو |
+| Android | Kotlin, Jetpack Compose, Room | Native storage, optional speech, SMS, background jobs, notifications and operating-system credentials. |
+| Web and PWA | React, TypeScript, IndexedDB, service worker | Cache versioned public assets only. Guest records and pending commands remain separate from the shell. |
+| Mini App | Shared React components and validated Telegram adapter | Treat the embedded browser as a connected channel. Avoid durable secrets or a promise of full offline parity. |
+| Bot | C# transport adapter | Shared server workflows and authorized private-chat projections. |
+| Public site | Lightweight accessible pages | Explain the product without loading the signed-in application or model packs. |
 
-عبارت «اندروید بومی با کاتلین» در این تصمیم به برنامهٔ استاندارد اندروید اشاره دارد. فناوری `Kotlin/Native` یا معماری چندسکویی پیش‌نیاز آن نیست. برای گزینهٔ سوم هم منظور بستهٔ وب داخل برنامه است. پس از نصب، باز شدن اپ به بارگیری مجدد سایت نیاز ندارد. [پشتیبانی اندروید در کپسیتر](https://capacitorjs.com/docs/android) و [افزونه‌های کاتلین](https://capacitorjs.com/docs/plugins/android)
+## Options considered
 
-## ۲. مقایسه بر اساس کار روزمره
+A shared web UI inside a Capacitor shell (choice 3) reduces duplicate screen work for the first two testers. It still requires Kotlin for bank SMS, background execution, reliable notifications and local inference. A safe hybrid design uses native SQLite as the sole Android authority, bounded typed calls and invalidation events. Passing PCM buffers, large ledgers, tokens or arbitrary commands over a JavaScript bridge increases latency and exposure. A web renderer must be counted in process memory.
 
-| معیار | تفاوت عملی | نتیجه برای این محصول |
-|---|---|---|
-| نسخهٔ آزمایشی دو نفره | در گزینهٔ ۳ کارت مبلغ، اصلاح سریع، انتخاب حساب و نمودار با همان کد در چند محیط عرضه می‌شوند. در گزینهٔ ۲ هر تغییر ظاهری موبایل در دو رابط بررسی می‌شود. | برتری گزینهٔ ۳ در سرعت تغییرات ظاهری |
-| اجرای اولیه و رم | گزینهٔ ۲ مسیر وب‌ویو را برای خانه ندارد. گزینهٔ ۳ راه‌اندازی صفحه، اجرای جاوااسکریپت و بازیابی داده از افزونه را هم دارد. خود کامپوز هم هزینهٔ اجرا دارد. | برتری معماری گزینهٔ ۲ در کاهش اجزای مسیر. اندازهٔ تفاوت نامعلوم است |
-| ویس روی پردازنده | هر دو می‌توانند همان موتور، وزن و مسیر ضبط بومی را اجرا کنند. انتقال صوت خام به جاوااسکریپت در گزینهٔ ۳ ضروری نیست. | دقت گفتار تابع موتور و ورودی است. سادگی اتصال با ۲ |
-| پیامک در نبود صفحه | هر دو به دریافت‌کنندهٔ بومی، مجوز، تشخیص قالب و ذخیرهٔ پایدار نیاز دارند. گزینهٔ ۳ باید فهرست را پس از بازگشت از مخزن بومی بازخوانی کند. | امکان فنی برابر، مسیر بازگشت ساده‌تر در ۲ |
-| یادآوری دقیق | هر دو تابع سیاست سیستم و مجوزها هستند. افزونهٔ اعلان محلی ممکن است نیاز اولیهٔ گزینهٔ ۳ را پوشش دهد. | بدون مزیت تضمین‌شده در دقت. باززمان‌بندی پیچیده در ۲ مستقیم‌تر است |
-| آفلاین و همگام‌سازی | تراکنش و صف خروجی در هر دو قابل ذخیره‌اند. در گزینهٔ ۳ کد نویسندهٔ پس‌زمینه نباید به فعال بودن رابط وب وابسته باشد. | عمق یکپارچگی موردنیاز، کفه را به نفع ۲ تغییر می‌دهد |
-| تغییر زبان و جهت | در گزینهٔ ۳ فرم و خطای فارسی و انگلیسی مشترک‌اند. در گزینهٔ ۲ رشته‌ها و قواعد قالب‌بندی قابل اشتراک‌اند، چیدمان جداست. | برتری گزینهٔ ۳ برای همسانی ظاهر |
-| تقویم و گزارش سنگین | در هر دو به صفحه‌بندی و محاسبهٔ جمع در مخزن نیاز داریم. در ۳ فقط دادهٔ قابل مشاهده از مرز افزونه بگذرد. | گزینهٔ ۳ برای بازاستفاده از نمودار وب مزیت دارد. روانی اسکرول آزمودنی است |
-| محرمانگی و انتشار | امنیت داده و بازبینی پیامک در هر دو ضروری است. در ۳ دسترسی محتوای وب به امکانات دستگاه مرز اضافه‌ای برای بازبینی است. | گزینهٔ ۲ یک سطح اتصال کمتر دارد. هیچ‌یک خودکار رمزنگاری سرتاسری نمی‌دهد |
-| پروژهٔ متن‌باز و ایجنت‌ها | گزینهٔ ۲ مالکیت پوشه‌ها را تفکیک و هزینهٔ هماهنگی تغییر محصول را زیاد می‌کند. در گزینهٔ ۳ اصلاح یک فرم اثر گسترده‌تری دارد و تغییر یک افزونه آزمون هر دو سمت را می‌طلبد. | انتخاب به ترکیب تغییرات بستگی دارد. تعداد فایل‌ها به‌تنهایی معیار نیست |
-| هزینهٔ مدل و زیرساخت | برای درخواست، مدل و سیاست ارسال یکسان، انتخاب رابط سبب کاهش نرخ سرویس نمی‌شود. | مساوی. هزینه را با مسیریابی محلی و محدود کردن داده کنترل می‌کنیم |
+The native approach duplicates some interaction code and requires coordinated releases. It gives direct control over startup, lifecycle, permission prompts, accessibility, large lists and CPU inference on constrained hardware. Both approaches need the same consent rules, synchronization engine, server and provider budget. Flutter introduces Dart and separate integration work for Telegram and the existing web stack. Kotlin Multiplatform could share domain code but adds cross-target packaging and does not replace the required web surface.
 
-### نمونهٔ تعیین‌کننده، پیامک و ویس یک خرید
+## Shared contract
 
-فرض کنید کاربر در تلگرام است، اپ اندروید باز نیست و پیامک برداشت ۲٬۵۰۰٬۰۰۰ ریال می‌رسد. کمی بعد در ربات می‌گوید «۲۵۰ هزار تومن قهوه از ملت». اینترنت گوشی هنگام رسیدن پیامک قطع بوده است.
+Share stable operation schemas, state transitions, money and date vectors, error taxonomy, design tokens, semantic labels and acceptance scenarios. Never synchronize database files, ORM entities, platform permissions or raw notification state. Android and web may use different local schemas. Verify observable results against a fixed clock in both languages.
 
-۱. در دستگاه مجاز، دریافت‌کنندهٔ اندروید مبلغ برداشت را از مانده تفکیک و یک پیشنهاد محلی با واحد صریح ایجاد می‌کند. برای بخش طولانی از کار پایدار استفاده می‌شود. اجرای مدل در دریافت‌کننده یا نیاز به نمایش صفحه منتفی است. [چرخهٔ عمر دریافت‌کننده](https://developer.android.com/develop/background-work/background-tasks/broadcasts) و [مجوز دریافت پیامک](https://developer.android.com/reference/android/provider/Telephony.Sms.Intents#SMS_RECEIVED_ACTION)
+Keep Today usable before optional work starts. Load speech on demand, validate downloaded packs before activation, retain the previous valid version and permit cancellation. Keep notifications best effort, deduplicated and rescheduled after clock or zone changes. Treat browser persistence as revocable. Announce readiness only after checking storage and the complete shell. Never discard drafts during schema or cache upgrades.
 
-۲. ربات در صورت اتصال به حساب ابری فقط اطلاعات همگام‌شده را می‌بیند. نباید ادعا کند با پیامک روی گوشی تطبیق داده است. پس از تأیید کاربر یک هزینهٔ قطعی به‌جای تبدیل پیش‌نویس محلیِ هنوز ناشناخته ثبت می‌شود.
+## Reconsideration criteria
 
-۳. هنگام اتصال، گوشی رکورد قطعی را دریافت می‌کند. اگر حساب، مبلغ، جهت و زمان نزدیک باشند، کاربر می‌تواند «همان خرید»، «جداگانه» یا «ویرایش» را بزند. پیوند پیامک باید خرج را روی ۲۵۰ هزار تومان نگه دارد. هیچ متن خام پیامکی برای مدل فرستاده نمی‌شود.
+Use matched release builds on a 3 GB Redmi Note 9 with 5,000 transactions, 500 tasks and identical audio. Record 20 cold launches, 50 offline commands, cold and warm 10-second utterances, peak total memory, 20 background switches, reminder reliability and SMS handling without an open screen. Compare implementation effort for four representative changes. Use [the scoring protocol](05-evaluation.md). Revisit the architecture only if the alternative meets the same correctness, device, privacy and maintainability constraints. Android and web delivery proceeds in parallel.
 
-۴. شناسهٔ یکتای عملیات جلوی تکرار فنی یک درخواست را می‌گیرد. ویس و پیامک دو ورودی با شناسه‌های متفاوت‌اند و به تطبیق معنایی جدا احتیاج دارند. اگر هر دو مستقل تأیید شده‌اند، اصلاح با پیشنهاد و ثبت سابقه انجام می‌شود. مبلغ یکسان به‌تنهایی دلیل حذف یا ادغام نیست.
+## Related artifacts
 
-۵. در گزینهٔ ۲، صفحه فهرست را از مخزن اندروید می‌خواند. در گزینهٔ ۳، افزونه تغییر نسخه را اعلام می‌کند و صفحه پس از بازگشت، تغییرات از آخرین نسخه را می‌خواند. اگر صفحه از حافظه خارج شده باشد، همچنان باید بتوان نتیجه را بازسازی کرد. [رفتار پردازشگر وب‌ویو زیر فشار حافظه](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview#termination-handle)
+- [02-experience.md](02-experience.md)
+- [03-ai.md](03-ai.md)
+- [09-ledger.md](09-ledger.md)
+- [07-backend.md](07-backend.md)
+- [08-sync.md](08-sync.md)
+- [36-delivery.md](36-delivery.md)
+- [38-work.html](38-work.html)
 
-**محدودیت مستقل از فریم‌ورک** — در گوگل‌پلی، مدیریت مالی مبتنی بر پیامک از موارد قابل بررسی برای استثناست و تأیید تضمین‌شده نیست. بستهٔ انتشار فاقد مجوز باید ثبت دستی و صوتی را نگه دارد. نسخهٔ تلگرام، سایت و وب‌اپ نصب‌پذیر هم به پیامک خودکار اندروید متکی نشوند. [سیاست گوگل‌پلی](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en)
+## Technical references
 
-## ۳. روش پیاده‌سازی منصفانه برای مقایسه
-
-### مسیر بومی در گزینهٔ ۲
-
-صفحهٔ کامپوز وضعیت را از مدل نمایشی می‌خواند. مدل نمایشی، هستهٔ عملیات و مخزن را فراخوانی می‌کند. دریافت‌کنندهٔ پیامک و کارگر همگام‌سازی نیز همان مخزن را به کار می‌گیرند. در اندروید، رابط ابتدا نتیجهٔ پایگاه محلی را می‌بیند. در حالت متصل، تغییرات پذیرفته‌شدهٔ سرور دوباره از همین مسیر دیده می‌شوند. [راهنمای آفلاین اندروید](https://developer.android.com/topic/architecture/data-layer/offline-first) و [پایگاه روم](https://developer.android.com/training/data-storage/room)
-
-هزینهٔ واقعی این انتخاب، نگهداری جداگانهٔ صفحهٔ امروز، فرم ثبت، تقویم، نمودارها، تنظیمات و رفتار دسترس‌پذیری است. برای مثال، اضافه کردن «تقسیم مبلغ بین چند دسته» در وب و اندروید دو رابط و دو آزمون نمایشی می‌خواهد. اختلاف منطق با نمونه‌های ورودی و خروجی مرجع، قرارداد داده و آزمون یکسان کنترل شود.
-
-### مسیر مشترک در گزینهٔ ۳
-
-برنامهٔ ری‌اکت هنگام اجرا محیط را شناسایی می‌کند. در اندروید، ذخیره و تأیید از لایهٔ بومی عبور می‌کنند. در وب، رابط از ذخیره‌سازی مرورگر و در مینی‌اپ از حساب متصل استفاده می‌کند. در طراحی پیشنهادی، یک نسخهٔ قابل ویرایش از هر پیش‌نویس در هر دستگاه وجود دارد. کپی نمایشی در رابط مجاز است.
-
-| قرارداد پیشنهادی افزونه | داده‌ای که عبور می‌کند | قاعدهٔ شکست |
-|---|---|---|
-| خواندن تغییرات | نسخهٔ آخر، شناسه و صفحهٔ محدود از موارد تغییرکرده | پس از نابودی صفحه، فهرست مجدداً از مخزن ساخته شود |
-| ضبط و پیاده‌سازی صوت | فرمان شروع و توقف، شناسهٔ جلسه، متن جزئی با نرخ محدود و متن نهایی | با لغو، منابع آزاد و متن سالم باقی بماند. صوت خام و وزن مدل بین دو محیط جابه‌جا نشوند |
-| اصلاح و تأیید | شناسهٔ پیش‌نویس، نسخه، فیلدهای اصلاحی و کلید یکتای عملیات | در تداخل، نسخهٔ تازه باز شود. تکرار همان درخواست همان نتیجه را بدهد |
-| زمان‌بندی | شناسهٔ برنامه، وضعیت مجوز و نتیجهٔ ثبت در سیستم | اگر زمان دقیق در دسترس نبود، رابط وضعیت واقعی را نمایش دهد |
-
-برای ارسال داده از رابط، فقط عملیات مشخص و مجاز در دسترس باشد. بارگذاری محتوای نامطمئن در محیط دارای اتصال بومی محدود شود. محتوای وب بیرونی به مرورگر مستقل هدایت شود. [راهنمای امنیت اتصال بومی اندروید](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges)
-
-این نسخهٔ گزینهٔ ۳ عمداً امکانات بومی را جدی می‌گیرد. تکیه بر فرم وب برای دریافت پیامک یا نگهداری دفتر مالی در حافظهٔ موقت رابط، مقایسهٔ درستی به دست نمی‌دهد. در وب مستقل، ذخیرهٔ آفلاین باید همراه با وضعیت پایداری، خطای کمبود فضا و گزینهٔ پشتیبان‌گیری باشد. [ذخیره‌سازی کپسیتر](https://capacitorjs.com/docs/guides/storage) و [سهمیه و حذف دادهٔ مرورگر](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
-
-### صدا، یادآوری و پس‌زمینه در هر دو گزینه
-
-- **صوت** — موتور نامزد `TinyASR` کتابخانهٔ راست با رابط سی دارد. اتصال آزمایشی از طریق `JNI` و لایهٔ بومی یکسان در هر دو طرح سنجیده شود. در هر دو، مدل هنگام ضبط یا به درخواست کاربر بارگذاری و پردازش خارج از مسیر نمایش انجام شود. [مخزن موتور](https://github.com/dkaraush/tinyasr) و [راهنمای ابزار بومی اندروید](https://developer.android.com/ndk/guides)
-- **کار قابل تعویق** — همگام‌سازی صف و تلاش مجدد هنگام وجود شبکه با `WorkManager` پیشنهاد می‌شود. در گزینهٔ ۳ امکان اجرای جاوااسکریپت پس‌زمینه هم وجود دارد، اما وظیفهٔ تکراری افزونه حداقل فاصلهٔ ۱۵ دقیقه دارد و زمان اجرای آن دقیق نیست. [کار پایدار اندروید](https://developer.android.com/develop/background-work/background-tasks/persistent) و [محدودیت افزونهٔ پس‌زمینه](https://github.com/ionic-team/capacitor-background-runner)
-- **قرار ساعت‌دار** — اعلان محلی زمان‌بندی شود. برای زمان دقیق در صورت نیاز و داشتن مجوز از `AlarmManager` استفاده شود. اجازهٔ اعلان و امکان زمان‌بندی دقیق دو وضعیت جدا هستند. پس از راه‌اندازی مجدد دستگاه، تغییر ساعت و منطقهٔ زمانی یا برگشت دسترسی، برنامهٔ اعلان‌ها با دادهٔ ثبت‌شده تطبیق داده شود. [راهنمای هشدار اندروید](https://developer.android.com/develop/background-work/services/alarms) و [افزونهٔ اعلان محلی](https://capacitorjs.com/docs/apis/local-notifications)
-- **بسته بودن برنامه** — خروج از صفحه، حذف فرایند تحت فشار حافظه، راه‌اندازی مجدد و توقف اجباری کاربر جدا سنجیده شوند. در حالت توقف اجباری وعدهٔ فعالیت پس‌زمینه ندهیم. برای مثال، اندروید ۱۵ هنگام ورود به وضعیت توقف، درخواست‌های معلق را لغو می‌کند. این مثال به معنی نصب آن نسخه روی گوشی آزمایش نیست. [رفتار توقف برنامه در اندروید](https://developer.android.com/about/versions/15/behavior-changes-all#enhanced-stop-states)
-
-## ۴. چه چیزی واقعاً مشترک می‌ماند؟
-
-| بخش | دامنهٔ اشتراک در پیشنهاد گزینهٔ ۲ |
-|---|---|
-| وب و مینی‌اپ | فرم‌ها، تقویم، نمودارها، ترجمه و قواعد نمایش مشترک. ورود تلگرام، دکمهٔ بازگشت، رنگ میزبان و مجوز اعلان در پوستهٔ تلگرام قرار می‌گیرند. [مستندات مینی‌اپ](https://core.telegram.org/bots/webapps) |
-| وب‌سایت عمومی | معرفی محصول، راهنما و صفحات جست‌وجوپذیر مستقل از ورود. بارگذاری معرفی به دریافت تمام کد تقویم و مدل صوتی وابسته نباشد. |
-| ربات و سرویس ابری | یک سرویس با بخش‌های جدا برای دفتر مالی، زمان‌بندی، تفسیر دستور، همگام‌سازی و تلگرام. در شروع دو نفره، اجرای هر بخش روی سرور جدا توجیه نشده است. هنگام خاموش بودن گوشی هم حساب ابری کار کند. |
-| داده و قواعد | قرارداد نسخه‌دار برای فرمان، مبلغ، زمان، تأیید و تعارض. بک‌اند سی‌شارپ، اندروید کاتلین و وب تایپ‌اسکریپت با [نمونه‌های مشترک دفتر](09-ledger.md) هم‌رفتار شوند. قرارداد، جایگزین آزمون منطق اجرایی نیست. |
-| طراحی و آزمون | نام رنگ، اندازه، متن‌ها، قالب تاریخ، رفتار خطا، دادهٔ نمونه و آزمون‌های مرجع بین دو رابط یکسان باشند. رفتار صفحه‌کلید، انتخاب متن، دسترس‌پذیری و جهت چیدمان در هر محیط جدا تست شوند. |
-
-**نمونهٔ تغییر کوچک برای سنجش هزینهٔ واقعی** — ابتدا فرم خرید و کار هم‌زمان را آماده کنید. سپس گزینهٔ «همین مبلغ، اما از حساب دیگر» را به پیش‌نمایش اضافه کنید. در ۲ تغییر فرم در دو رابط و در ۳ تغییر در یک رابط و آزمون پوسته‌های مختلف لازم است. اگر تغییر بعدی افزودن تشخیص قالب یک بانک باشد، در هر دو معماری بیشتر کار در کاتلین است. اگر تغییر سوم اضافه شدن «تسویهٔ جزئی» باشد، قرارداد، قواعد آفلاین، سرور و جریان تأیید همگی تغییر می‌کنند. این سه نوع تغییر را جدا برآورد کنید.
-
-**برای توسعه با ایجنت‌ها** — ابتدا نوع عملیات و نمونه‌های ورودی و خروجی مرجع تثبیت شوند. تغییرات هر بخش با مالکیت مشخص در پوشه‌های اندروید، وب، سرور و قراردادها ثبت شوند. آزمون مرجع «۳ میلیون از ملت به بلو» باید در همهٔ مسیرها دو تغییر موجودی، صفر درآمد و صفر هزینه ایجاد کند. در گزینهٔ ۳ علاوه بر آزمون مشترک، سازگاری نسخهٔ افزونه و صفحه هم کنترل شود. توسعهٔ متن‌باز به انتخاب هیچ‌یک از دو رابط وابسته نیست. [جزئیات مجوز مدل و انتشار](03-ai.md)
-
-## ۵. جای دو گزینهٔ دیگر
-
-| گزینه | چه چیزی به دست می‌آوریم؟ | چه زمانی دوباره بررسی شود؟ |
-|---|---|---|
-| فلاتر | اشتراک رابط مبتنی بر دارت در اندروید و وب. برای امکانات سیستمی مسیر ارتباط بومی دارد. [ارتباط با سیستم‌عامل](https://docs.flutter.dev/platform-integration/platform-channels) | اگر رابط موبایل مشترک به‌ویژه در صورت اضافه شدن آی‌اواس اولویت گرفت و نتیجهٔ بارگذاری و استفاده در وب و تلگرام مطلوب بود. امروز دلیلی برای کنار گذاشتن مسیر مشترک ری‌اکت صرفاً برای اشتراک ظاهر نداریم. |
-| کاتلین چندسکویی | اشتراک منطق قابل حمل مانند حسابداری یا زمان‌بندی با حفظ رابط‌های مجزا. [اشتراک کد بین پلتفرم‌ها](https://kotlinlang.org/docs/multiplatform/multiplatform-share-on-platforms.html) | اگر هزینهٔ اجرای یکسان قواعد در کاتلین و تایپ‌اسکریپت بالا رفت، ابتدا یک ماژول خالص با خروجی قابل مصرف در وب ارزیابی شود. این تصمیم را می‌توان جدا از انتخاب رابط اندروید گرفت. |
-
-## ۶. آزمون گزینهٔ منتخب و شرایط بازبینی
-
-پس از تأیید شروع پیاده‌سازی، فقط گزینهٔ ۲ با مسیر امروز، صدا، ثبت و اصلاح پیش‌نویس آزموده شود. آزمون مقایسه‌ای زیر صرفاً برای حالتی است که تصمیم در آینده بازبینی شود. ساخت نمونهٔ کپسیتر جزو برنامهٔ فعلی نیست.
-
-**شرایط ثابت** — ردمی نوت ۹ معمولی با رم ۳ گیگابایت به‌عنوان دستگاه هدف محافظه‌کارانه، نسخهٔ ثبت‌شدهٔ سیستم‌عامل و وب‌ویو، یک موتور صوت و مجموعه‌فایل، یک پایگاه با ۵۰۰۰ تراکنش و ۵۰۰ کار، خروجی انتشار بهینه، دمای آغاز و وضعیت اتصال مشابه. ترتیب اجراها جابه‌جا شود. برای وب‌ویو، حافظهٔ فرایند نمایش وابسته نیز گزارش شود. صرفاً اندازهٔ بسته یا حافظهٔ فرایند اصلی را مقایسه نکنید. [اندازه‌گیری حافظه](https://developer.android.com/topic/performance/memory-management) و [اندازه‌گیری در حالت انتشار](https://developer.android.com/develop/ui/compose/performance)
-
-| آزمون | دادهٔ ثبت‌شده | معیار پیشنهادی نسخهٔ آزمایشی |
-|---|---|---|
-| شروع سرد تا تایپ واقعی | ۲۰ اجرا، زمان آغاز تا پذیرفتن اولین نویسه، زمان اولین قاب جدا | صدک ۹۵ حداکثر ۳ ثانیه. بارگیری موتور صدا در این مسیر انجام نشود |
-| دستور متنی در حالت پرواز | ۵۰ اجرا، از ارسال تا پیش‌نویس قابل اصلاح | صدک ۹۵ حداکثر ۵۰۰ میلی‌ثانیه |
-| ضبط و تصحیح صوت | ویس‌های ۱۰ ثانیه‌ای، موتور گرم و سرد جدا، افزایش اوج حافظه نسبت به خانه | میانهٔ گرم حداکثر ۳ ثانیه پس از پایان ضبط. افزایش حافظه ترجیحاً زیر ۲۰۰ مگابایت. حافظهٔ کل نیز گزارش شود |
-| تغییر بین برنامه‌ها | ۲۰ بار جابه‌جایی بین چت و پیش‌نویس، بازسازی صفحه و قطع شبکه | بدون گم‌شدن اصلاح ثبت‌شده در پیش‌نویس، ثبت تکراری یا نمایش مالی نادرست |
-| پیامک و یادآوری | تست مجوز ردشده، برنامهٔ بسته، راه‌اندازی دوباره و ساعت تغییرکرده | شرایط معادل در هر دو نمونه. وضعیت دسترسی درست نمایش داده شود و اعلان تکراری تولید نشود |
-| تعامل روزانه | اسکرول تاریخچه، صفحه‌کلید فارسی، متن انگلیسی، بزرگ‌نمایی فونت و گفتارخوان | تعداد قاب‌های کند، خطای لمس و تعداد بازگشت برای اصلاح ثبت شود. هیچ دکمهٔ تأییدی پشت صفحه‌کلید نماند |
-| هزینهٔ تغییر | سه تغییر بخش ۴، زمان اصلاح، تعداد بازبینی و خرابی در هر محیط | برآورد با تغییر پذیرفته‌شده و آزمون موفق سنجیده شود. زمان تولید اولین پاسخ ایجنت کافی نیست |
-
-برای زمان اجرای واقعی، [راهنمای زمان شروع](https://developer.android.com/topic/performance/issues/launch-time) و [ابزار سنجش اندروید](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview) مبنا باشند. در ۲۰ اجرای سرد، صدک بالایی تنها نشانهٔ اولیه است. اگر نتیجه نزدیک مرز بود تعداد اجرا افزایش یابد. جدول بالا نتیجهٔ اندازه‌گیری نیست.
-
-### قاعدهٔ انتخاب
-
-۱. مسیر دارای از دست رفتن داده، اجرای بدون تأیید یا ثبت تکراری تا حل مشکل رد می‌شود. اگر هر دو در یک موتور صوت کند باشند، ابتدا خود موتور و تنظیمات آن را بررسی کنید.
-
-۲. اگر گزینهٔ ۳ روی دستگاه هدف معیارها را پاس کرد، بازیابی پس‌زمینه درست بود و در تغییرات واقعی هزینهٔ نگهداری به‌وضوح کمتر شد، انتخاب آن برای تیم کوچک توجیه دارد.
-
-۳. اگر هزینهٔ تغییر نزدیک بود یا اتصال وب به اندروید منشأ خطاهای تکراری شد، گزینهٔ ۲ ترجیح دارد. با نیازهای فعلی، این پیشنهاد اولیه است. ممکن است با تغییر اولویت عرضه یا دادهٔ واقعی آزمون تغییر کند.
-
-**نتیجهٔ ثبت‌شده** — نگهداری دو رابط پذیرفته شد. به [بررسی بک‌اند](07-backend.md) و [همگام‌سازی آفلاین](08-sync.md) مراجعه کنید. آغاز ساخت و انتشار مخزن تصمیم‌های جداگانه‌اند.
-
-## ترتیب اجرا در طراحی ۰٫۱۱
-
-نسخهٔ محلی اندروید و وب با معیارهای یکسان، هم‌زمان و با پیاده‌سازی مستقل پیش می‌روند. شرط پذیرش مشترک، ذخیره و بازگشایی موفق در هر دو است. [ساختار مخزن و مرز کلاینت‌ها](36-delivery.md) و [برگه‌های کار](38-work.html)
+- [capacitorjs.com — android](https://capacitorjs.com/docs/android)
+- [capacitorjs.com — android](https://capacitorjs.com/docs/plugins/android)
+- [developer.android.com — broadcasts](https://developer.android.com/develop/background-work/background-tasks/broadcasts)
+- [developer.android.com — Telephony.Sms.Intents](https://developer.android.com/reference/android/provider/Telephony.Sms.Intents#SMS_RECEIVED_ACTION)
+- [developer.android.com — managing webview](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview#termination-handle)
+- [support.google.com — 10208820](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en)
+- [developer.android.com — offline first](https://developer.android.com/topic/architecture/data-layer/offline-first)
+- [developer.android.com — room](https://developer.android.com/training/data-storage/room)
+- [developer.android.com — insecure webview native bridges](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges)
+- [capacitorjs.com — storage](https://capacitorjs.com/docs/guides/storage)
+- [developer.mozilla.org — Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+- [github.com — tinyasr](https://github.com/dkaraush/tinyasr)
+- [developer.android.com — guides](https://developer.android.com/ndk/guides)
+- [developer.android.com — persistent](https://developer.android.com/develop/background-work/background-tasks/persistent)
+- [github.com — capacitor background runner](https://github.com/ionic-team/capacitor-background-runner)
+- [developer.android.com — alarms](https://developer.android.com/develop/background-work/services/alarms)
+- [capacitorjs.com — local notifications](https://capacitorjs.com/docs/apis/local-notifications)
+- [developer.android.com — behavior changes all](https://developer.android.com/about/versions/15/behavior-changes-all#enhanced-stop-states)
+- [core.telegram.org — webapps](https://core.telegram.org/bots/webapps)
+- [docs.flutter.dev — platform channels](https://docs.flutter.dev/platform-integration/platform-channels)
+- [kotlinlang.org — multiplatform share on platforms](https://kotlinlang.org/docs/multiplatform/multiplatform-share-on-platforms.html)
+- [developer.android.com — memory management](https://developer.android.com/topic/performance/memory-management)
+- [developer.android.com — performance](https://developer.android.com/develop/ui/compose/performance)
+- [developer.android.com — launch time](https://developer.android.com/topic/performance/issues/launch-time)
+- [developer.android.com — macrobenchmark overview](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview)

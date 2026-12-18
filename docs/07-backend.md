@@ -1,105 +1,71 @@
-# بک‌اند و پایگاه دادهٔ دستیار شخصی
+# Backend architecture and technology rationale
 
-نسخهٔ ۰٫۸ · تصمیم‌های ۲۰ تا ۳۸ · [طرح داخلی](16-backend-design.md) · [مدل دامنه](11-domain.md) · [نمودار](13-erd.html) · [محصول](01-product.md) · [همگام‌سازی](08-sync.md) · [دفتر مالی](09-ledger.md)
+**Status** — D-020 through D-024 select C#, a modular monolith, PostgreSQL, double entry and optional custom sync.
 
-**تصمیم تأییدشده** — بک‌اند با `C#`، معماری `Modular Monolith`، سازمان‌دهی `Vertical Slice`، مدل دامنه در بخش‌های پیچیده، پایگاه `PostgreSQL` و دفتر مالی دوطرفه.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-**معماری داخلی تأییدشده** — یک پروژه و زمینهٔ داده برای هر ماژول، یک میزبان دات‌نت ۱۱ با کنترلرهای وب و تزریق مستقیم اجراکننده‌ها. در هر فرمان چندماژولی، همهٔ زمینه‌های شرکت‌کننده به یک اتصال و یک تراکنش می‌پیوندند. [مقایسه](15-backend-options.md) و [قواعد اجرا](16-backend-design.md) را ببینید. نسخهٔ ۱۸ پستگرس و پردازشگر داخلی پیشنهاد فنی‌اند.
+## Deployment model
 
-**چرا این ترکیب؟** ثبت یک انتقال باید دو مانده را با هم تغییر دهد، رسید تکرار درخواست را بسازد و تغییر را برای وب و گوشی قابل دریافت کند. نگه داشتن این کارها در یک تراکنش، رسیدگی به قطع شبکه را ساده‌تر می‌کند. تخصص مالک محصول در سی‌شارپ برای بررسی کد ایجنت‌ها، خطایابی و نگهداری این مسیرها مزیت مشخصی است. برای دو کاربر اولیه توجیهی برای خرید سرور مدل، کش توزیع‌شده یا صف جدا در دست نیست.
+A single application and PostgreSQL instance keep confirmation, ledger rows, task occurrence, draft consumption and receipt atomic. Separate modules by ownership and dependency rules. Simple unstructured monoliths start quickly but allow cross-feature writes. Microservices isolate scaling and failures but introduce distributed coordination and operational overhead. Extract services only after measured pressure, clear ownership and a recovery design. Speech processing is a candidate for an isolated worker.
 
-## ۱. معماری اجرا
+## Stack comparison
 
-| رویکرد | چه چیزی ساده می‌شود؟ | هزینه یا ریسک در این محصول | نتیجه |
-|---|---|---|---|
-| برنامهٔ یکپارچهٔ ساده | شروع سریع و استقرار واحد | اگر هر مسیر مستقیماً جدول‌ها را تغییر دهد، قواعد مالی بین ربات و وب متفاوت می‌شوند. | استقرار ساده را حفظ کنیم و نوشتن داده را مرزبندی کنیم. |
-| برنامهٔ یکپارچهٔ ماژولار | یک تراکنش برای تغییرات مرتبط، امکان دنبال کردن خطا در یک فرایند، مالکیت روشن هر بخش | انتشار بخش‌ها هم‌زمان است. خرابی فرایند می‌تواند همهٔ مسیرهای آنلاین را درگیر کند. | انتخاب پیشنهادی برای نسخهٔ نخست |
-| چند سرویس مستقل | مقیاس‌دهی و انتشار مستقل، جداسازی پردازش پرمصرف | پیام‌رسانی، تکرار، سازگاری بین سرویس‌ها، پایش و استقرار جدا لازم می‌شود. | ابتدا فقط صدای پرمصرف یا کارگر پرترافیک را در صورت نیاز جدا کنیم. |
-| توابع بدون سرور و خدمات آماده | کاهش نگهداری میزبان و شروع سریع برای وب‌هوک | وابستگی به سرویس قابل‌دسترسی، محدودیت زمان اجرا و نیاز به صف و زمان‌بندی ماندگار برای اعلان | برای مسیرهای فرعی قابل ارزیابی، انتخاب اصلی به دسترسی و هزینهٔ واقعی وابسته است. |
-
-مایکروسافت امکان تفکیک منطقی در یک واحد استقرار و هزینهٔ هماهنگی داده بین سرویس‌ها را شرح می‌دهد. [راهنمای معماری برنامه‌های وب](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) و [چالش‌های دادهٔ توزیع‌شده](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/distributed-data-management)
-
-**مرزبندی کد** — برای هر قابلیت، فرمان تغییر، اعتبارسنجی، خواندن و آزمون نزدیک هم باشند. برای «ثبت انتقال» و «دیدن خرج ماه» مسیرهای جدا در همان پایگاه کافی‌اند. جدول وضعیت فعلی، دفتر مالی و تاریخچهٔ تغییرات برای نیاز فعلی مناسب‌اند. بازسازی تمام وضعیت برنامه از روی رخدادها و استقرار بانک خواندن جدا، هزینهٔ غیرضروری دارند. [ملاحظات ثبت کامل رخدادها](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing) و [تفکیک خواندن و نوشتن](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
-
-## ۲. مقایسهٔ زبان‌ها
-
-ملاک مقایسه، هزینهٔ نگهداری همین محصول برای یک توسعه‌دهندهٔ مسلط به سی‌شارپ و ایجنت‌های کدنویسی است. هیچ رتبه‌ای برای سرعت خام زبان‌ها یا مقدار رم بدون آزمایش پیشنهاد نمی‌شود.
-
-| انتخاب | مزیت فنی برای پروژه | آنچه همچنان باید حل شود | چه زمانی ترجیح پیدا می‌کند؟ |
-|---|---|---|---|
-| سی‌شارپ با `ASP.NET Core` | تجربهٔ موجود، یک زبان برای وب‌هوک و کار زمان‌دار، تراکنش و کنترل هم‌زمانی در لایهٔ داده، امکان تولید قرارداد وب | قواعد آفلاین اندروید و مرورگر در زبان‌های دیگر اجرا می‌شوند. قرارداد و نمونه‌های مشترک ضروری‌اند. | انتخاب اول برای مالک فعلی و منطق حساس مالی |
-| تایپ‌اسکریپت با `Node.js` و `NestJS` یا `Fastify` | اشتراک بخشی از قواعد خالص و انواع با ری‌اکت و تیم یک‌زبانهٔ وب | کاتلین همچنان مستقل است. ورودی بیرونی باید هنگام اجرا اعتبارسنجی شود. مبلغ بزرگ باید با نوع امن انتقال یابد. | اگر بخش عمدهٔ تغییرات محصول در قوانین مشترک وب و سرور و تیم آینده وب‌محور باشد |
-| زبان `Go` | ساخت فایل اجرایی و امکان استفاده از مسیرهای مستقیم و صریح پایگاه داده | زبان جدید برای بازبین اصلی، نیاز به قرارداد مستقل با دو کلاینت و انتخاب جداگانهٔ ابزار مهاجرت و اعتبارسنجی | اگر اندازهٔ استقرار یا سقف منابع میزبان در آزمایش واقعی عامل تعیین‌کننده شد |
-| پایتون با `FastAPI` | ابزارهای ارزیابی مدل، اکوسیستم پردازش صوت و تولید قرارداد وب | در حالت استفاده از رابط آمادهٔ مدل، مزیت کتابخانه‌های محلی محدود می‌شود. قواعد مالی و آزمون تعارض همچنان لازم‌اند. | برای نمونهٔ آزمایش مدل یا پردازشگر مجزای صوت در صورت میزبانی خودمان |
-
-منابع قابلیت‌ها شامل [تولید قرارداد در دات‌نت](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview?view=aspnetcore-11.0)، [انواع تایپ‌اسکریپت](https://www.typescriptlang.org/docs/handbook/2/basic-types.html)، [ساخت برنامهٔ گو](https://go.dev/doc/tutorial/compile-install) و [امکانات فست‌API](https://fastapi.tiangolo.com/features/) هستند.
-
-**نسخهٔ پایه** — دات‌نت ۱۱ انتخاب شده است. [عمر پشتیبانی](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) و [بازهٔ سازگاری فراهم‌کننده](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0) بررسی شده‌اند. عدد نسخهٔ اصلاحی هنگام شروع ساخت بازبینی شود.
-
-## ۳. انتخاب بانک اطلاعاتی سرور
-
-| گزینه | تناسب با دفتر مالی و گزارش | هزینه و محدودیت | حکم پیشنهادی |
-|---|---|---|---|
-| پایگاه `PostgreSQL` | تراکنش، قیدهای رابطه‌ای و قفل سطر برای کنترل تغییرات هر فضای کار | نگهداری نسخه، پایش و پشتیبان‌گیری لازم است. تیم باید رفتار تراکنش‌ها را بشناسد. | انتخاب اصلی با مجوز متن‌باز و مسیر رشد مستقل از نسخهٔ تجاری |
-| پایگاه `SQL Server` | جایگزین کاملاً قابل دفاع برای تراکنش، گزارش و ابزارهای مایکروسافت | نسخهٔ رایگان محدودیت منابع و قابلیت دارد. برای رشد باید ویرایش و هزینهٔ استقرار بررسی شود. | اگر زیرساخت، مجوز یا تجربهٔ عملیاتی تثبیت‌شدهٔ آن را دارید، ارزش بازنگری دارد. تجربهٔ سی‌شارپ به‌تنهایی وابستگی به آن ایجاد نمی‌کند. |
-| پایگاه `SQLite` | ساده و بسیار مناسب دادهٔ دستگاه، و حتی نمونهٔ سروری کم‌نوشتن | هم‌زمانی نویسنده‌ها را محدود می‌کند. تغییر پایگاه در آینده می‌تواند آزمون تداخل‌ها و مهاجرت را تکرار کند. | روی اندروید بماند. برای آزمون هم‌زمانی سرور از پستگرس واقعی استفاده شود. |
-| پایگاه `MongoDB` | سند منعطف برای داده‌های متغیر و پشتیبانی از تراکنش چندسندی | انتقال بین حساب‌ها، تسویهٔ جزئی، گزارش و ارتباط چند موجودیت هستهٔ محصول‌اند. انعطاف ساختار سند مزیت اصلی این مسیر نیست. | پیش‌نویس منعطف در ستون `jsonb` کفایت می‌کند. بانک دوم اضافه نشود. |
-
-پیشنهاد نسخهٔ ۱۸ پستگرس برای در دسترس بودن امکانات موردنیاز و پشتیبانی تا نوامبر ۲۰۳۰ است. الزامی به استفاده از تازه‌ترین نسخهٔ اصلی نداریم. [مجوز پستگرس](https://www.postgresql.org/about/licence/)، [پشتیبانی نسخه‌ها](https://www.postgresql.org/support/versioning/)، [قیدهای داده](https://www.postgresql.org/docs/18/ddl-constraints.html)، [ویرایش‌های اس‌کیوال سرور](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025?view=sql-server-ver17)، [هم‌زمانی در اس‌کیوالایت](https://www.sqlite.org/whentouse.html) و [تراکنش در مونگو](https://www.mongodb.com/docs/manual/core/transactions/)
-
-**دسترسی داده** — برای خواندن و تغییر روزمره، مهاجرت و کنترل نسخه از چارچوب داده استفاده شود. برای قفل سطر ترتیب تغییرات، گزارش سنگین یا گرفتن کار از صف، پرس‌وجوی پارامتری مشخص با همان اتصال و تراکنش کافی است. افزودن `Dapper` فقط اگر مسیر اندازه‌گیری‌شده‌ای سود ببرد. هر آزمون قفل، تکرار یا مهاجرت با نسخهٔ واقعی بانک اجرا شود. [راهنمای انتخاب بانک آزمون](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy)
-
-## ۴. مالکیت داده و ماژول‌ها
-
-| ماژول | مسئولیت و داده | مرز مسئولیت |
+| Option | Strength | Cost for this project |
 |---|---|---|
-| هویت و فضای شخصی | کاربر، هویت تلگرام، فضای شخصی، دستگاه، مجوز و اتصال | شناسهٔ تلگرام کلید اصلی کاربر نیست. مهمان تا انتخاب همگام‌سازی هیچ حساب سروری لازم ندارد. |
-| ثبت و دستیار | متن، پیش‌نویس نسخه‌دار، تشخیص ابهام و قواعد صریح کاربر | خروجی مدل فقط پیشنهاد است. دستیار مانده یا مجوز را تعیین نمی‌کند. |
-| مالی | حساب، سند، ردیف‌های سند، طلب و بدهی، قسط و دسته | تنها این ماژول اثر قطعی مالی می‌سازد. پرداخت واقعی از پیش‌بینی جداست. |
-| برنامه‌ها | کار، تکرار، بازهٔ ثابت، پروژه، عادت و یادآوری | پیشنهاد جابه‌جایی بدون بررسی نسخهٔ تقویم و تأیید اعمال نمی‌شود. |
-| همگام‌سازی | رسید عملیات، نسخهٔ رکورد، جریان تغییرات، نشانگر و بازیابی | فرمان را به ماژول مربوط می‌رساند. مسیر مستقیم تغییر ردیف مالی توسط کلاینت ندارد. |
-| تلگرام و اعلان | ورودی تکرارپذیر، تحویل پیام، یادآوری ماندگار و وضعیت ارسال | هیچ منطق مستقل و متفاوتی برای حسابداری در ربات نوشته نشود. |
-| ارائه‌دهندهٔ هوش مصنوعی | انتخاب سرویس مجاز، سهمیه، سیاست داده و مهلت پاسخ | فراخوانی شبکه بیرون از تراکنش مالی. شکست مدل فقط به تکمیل دستی منجر شود. |
+| ASP.NET Core | Existing C# skills, typed contracts, MVC, Identity and integrated workers | Keep EF mappings and migration versions aligned. |
+| Node.js with TypeScript | Familiarity across web and server, broad integration ecosystem | Separate CPU-intensive tasks and preserve exact money beyond JS numeric precision. |
+| Go | Small deployable processes and explicit concurrency | Additional implementation work for identity, data access and team onboarding. |
+| Python with FastAPI | Useful model tooling and experiments | Requires another runtime and contract discipline. Keep behind an adapter if needed. |
+| PostgreSQL | Relational integrity, transactions, partial indexes, structured JSON and recovery | Requires tested upgrades, monitoring and restore drills. |
+| SQL Server | Mature .NET integration | Different hosting, tooling and licensing trade-offs. |
+| SQLite | Appropriate installation-local store | Single-writer constraints for a shared service. |
+| MongoDB | Flexible documents | Cross-document accounting and relational constraints require additional application logic. |
 
-پروژهٔ هر ماژول زمینه، نگاشت و مهاجرت خود را دارد. وب‌هوک و رابط وب درگاه‌های یک مجموعه فرمان در سرورند. در [نقشهٔ دقیق مالکیت](17-module-map.json)، درگاه هوش مصنوعی در دستیار قرار می‌گیرد و ماژول تجاری برای آینده پیش‌بینی شده است.
+## Ownership and execution
 
-### قرارداد مالی و مرز ثبت
+Access owns identities, devices, spaces, permissions and imports. Finance owns accounts, obligations, postings and budgets. Planning owns schedules and private records. Assistant owns captures, proposals and review state. Sync owns revisions, receipts and recovery. Delivery owns Telegram input, outbox and notifications. Billing owns entitlements independently of the personal ledger. Providers use bounded adapters with no direct database writes.
 
-هر فضای شخصی شناسهٔ مستقل دارد. شناسهٔ حساب مرجع با فضای همان سند تطبیق داده شود. شناسه‌ها در دستگاه هم قابل تولیدند. واحد ذخیره‌سازی ریال صحیح است. نمایش اولیه تومان و قابل تغییر به ریال است. چندارزی خارج از نسخهٔ اول است.
+Controllers and bot adapters authenticate, map requests and call the same workflows. The outer command owns authorization, validation and the shared transaction. Commit balanced entries and revisions before any external notification. Serve current reports through authorized read models, with explicit freshness and no hidden writes. Keep metrics free of personal content.
 
-| مثال | اثر پیشنهادی دفتر در واحد تومان برای خوانایی | اثر روی گزارش مصرف |
-|---|---|---|
-| قهوهٔ ۲۵۰ هزار تومانی | کاهش ملت ۲۵۰ هزار و افزایش هزینهٔ کافه ۲۵۰ هزار | افزایش ۲۵۰ هزار |
-| انتقال سه میلیون از ملت به بلو | کاهش ملت و افزایش بلو به یک اندازه در یک سند | صفر، کارمزد احتمالی ردیف مستقل است |
-| دو میلیون قرض به علی | کاهش بانک و افزایش طلب از علی | صفر |
-| پس گرفتن ۵۰۰ هزار تومان از علی | افزایش بانک، کاهش طلب به ۱٫۵ میلیون | صفر |
-| پیش‌بینی تعمیرگاه | پیوند مقدار برآوردی با کار تا تأیید پرداخت | صفر |
+## Implementation sequence
 
-- دفتر داخلی دوطرفه است. پیش از قطعی شدن، توازن تمام ردیف‌ها در همان تراکنش بررسی شود. مشخصات طرف‌های ثبت، کارمزد و برگشت سند در [راهنمای دفتر مالی](09-ledger.md) آمده است.
-- مبالغ نمونهٔ پیاده‌سازی در `bigint` و `long` به ریال، با تبدیل کنترل‌شده و کنترل سرریز باشند. برای قرارداد وب، مقدار صحیح پول و شمارهٔ ترتیبی بزرگ به شکل رشتهٔ ارقام استاندارد منتقل شود تا دقت جاوااسکریپت از بین نرود. [محدودیت عدد صحیح در جاوااسکریپت](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER)
-- اصلاح مبلغ سند قطعی با عملیات جبرانی پیوندخورده و نسخهٔ جایگزین در یک تراکنش انجام شود. حذف از دید کاربر، سوابق محاسباتی را بی‌صدا از بین نبرد. ماندهٔ حساب از ردیف‌ها بازسازی‌پذیر باشد و به‌صورت عدد مستقل میان دستگاه‌ها ادغام نشود.
-- برای زمان قطعی، لحظهٔ جهانی و شناسهٔ منطقه جدا باشند. کار بدون ساعت، تاریخ محلی دارد. برای «آخر هر ماه شمسی»، تقویم، قاعده، ساعت محلی و منطقه حفظ شوند. تاریخ مبنا زمان بیان است. پایگاه با ستون زمانی دارای منطقه به‌تنهایی نام منطقهٔ ورودی را حفظ نمی‌کند. [زمان در پستگرس](https://www.postgresql.org/docs/18/datatype-datetime.html)
+Start with conformance fixtures and local guest clients, then deploy the host, migrations and access boundary. Add sync, finance, planning and assistant participants before exposing connected confirmations. Verify the coffee expense, internal transfer, lending, collection and planned repair examples against the ledger spec. Add recovery and failure tests before enabling real transfers. Production capacity, external inference and channel rollout remain separate decisions.
 
-## ۵. مرزهای سرویس و عملیات روزانه
+## Related artifacts
 
-**ورودی‌ها** — فرمان و تبادل داده با `REST / JSON` و قرارداد `OpenAPI`، خواندن صفحه با `GraphQL` و خبر تغییر با `SignalR`. [تقسیم مسئولیت و قراردادها](19-api-contracts.md) رویداد ربات به همان فرمان‌های داخلی تبدیل شود. برای دادهٔ مالی، کنترل دسترسی به هر شیء و فضای شخصی روی سرور انجام شود. ورود مینی‌اپ به اعتبارسنجی سمت سرور نیاز دارد. به شناسهٔ فرستاده‌شده از صفحه اکتفا نشود. [اعتبارسنجی تلگرام](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app) و [کنترل دسترسی هر رکورد](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
+- [16-backend-design.md](16-backend-design.md)
+- [11-domain.md](11-domain.md)
+- [13-erd.html](13-erd.html)
+- [08-sync.md](08-sync.md)
+- [09-ledger.md](09-ledger.md)
+- [15-backend-options.md](15-backend-options.md)
+- [17-module-map.json](17-module-map.json)
+- [19-api-contracts.md](19-api-contracts.md)
+- [03-ai.md](03-ai.md)
+- [30-physical-design.md](30-physical-design.md)
 
-**دو صف با دو مأموریت** — دستگاه تغییر محلی تأییدشدهٔ ارسال‌نشده را نگه می‌دارد. سرور پیام یا اعلان مربوط به تغییر پذیرفته‌شده را در جدول جدا در همان تراکنش ذخیره می‌کند. کارگر `BackgroundService` با مهلت مالکیت محدود کار را دریافت می‌کند، تراکنش را می‌بندد، سپس پیام را می‌فرستد. تلاش مجدد با فاصلهٔ افزایشی و حد مشخص و ثبت موارد ناموفق دائمی لازم است. از دست رفتن پاسخ پیام‌رسان می‌تواند به اعلان تکراری منجر شود. جلوگیری از اثر مالی دوباره باید مستقل از تحویل پیام باشد. [خدمات پس‌زمینهٔ دات‌نت](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-11.0) و [الگوی صف خروجی تراکنشی](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
+## Technical references
 
-**اعلان و دسترس‌پذیری** — برای یادآوری تلگرام در زمان خاموش بودن گوشی، موعد و کانال منتخب در سرور ذخیره شوند. میزبان باید هنگام موعد فعال باشد یا سرویس بیدارساز قابل اتکا داشته باشد. شروع دوباره باید موعدهای جاافتاده را با سیاست نمایش خلاصه مرور کند. تغییر نسخهٔ یادآوری قبل از ارسال کار قدیمی بررسی شود. اعلان آفلاین روی گوشی دیگر ممکن است تا دریافت تغییرات قدیمی بماند. این محدودیت به کاربر گفته شود.
-
-**استقرار اولیه** — یک سرویس همیشه‌فعال لینوکسی و یک پستگرس، با نسخهٔ پشتیبان جدا از میزبان. برای کاربر واقعی، اجرای محلی سرور روی لپ‌تاپ خاموش‌شونده برای ربات شبانه مناسب نیست. پیاده‌سازی اولیه به `Redis`، `RabbitMQ`، `Kafka` یا خوشهٔ کانتینری وابسته نشود. نگهداری حجم صوت موقت تابع [سیاست دستیار](03-ai.md) است.
-
-**عملیات و بازیابی** مطابق تصمیم‌های ۵۵ تا ۵۷، نسخهٔ پایهٔ رمزگذاری‌شده و آرشیو پیوسته از آغاز استفادهٔ واقعی لازم‌اند. هدف بازیابی تا چهار ساعت با حداکثر ۱۵ دقیقه از دست رفتن داده و پنجرهٔ ۱۴ روزه است. پس از بازگردانی، تطبیق حذف‌ها و عوض کردن نسل فضا پیش از بازگشایی انجام شود. [طرح عملیاتی](30-physical-design.md)
-
-**موارد پایش** — سن قدیمی‌ترین عملیات صف، تعداد تعارض حل‌نشده، تأخیر اعلان، زمان قفل فضای شخصی، میانگین درخواست مدل به ازای ثبت موفق و زمان بازیابی واقعی. متن پیامک، متن خصوصی و صوت در گزارش فنی عمومی نباشند. اگر پردازش صوت پاسخ وب را مختل کرد کارگر صوت جدا شود. اگر صف از موعد عقب ماند ابتدا علت و توان مصرف‌کننده بررسی شود. اگر گزارش مانع ثبت است ابتدا شاخص‌ها و خلاصهٔ قابل بازسازی بررسی شوند.
-
-## ۶. ترتیب پیشنهادی پس از تأیید شروع ساخت
-
-۱. تعریف قراردادها و نمونه‌های مشترک برای خرید، انتقال، طلب، تعارض مبلغ و یادآوری بدون ساعت. برای هر نمونه نتیجه در کاتلین، تایپ‌اسکریپت و سی‌شارپ روشن باشد.
-
-۲. آزمون دفتر، قیدهای فضای شخصی و قطع ارتباط با یک پایگاه واقعی. شاخص پذیرش، اثر مالی واحد پس از تکرار و امکان بازسازی مانده است.
-
-۳. اتصال یک مسیر کامل آفلاین از اندروید به سرور و تلگرام. در ادامه وب نصب‌پذیر و مینی‌اپ از همان قرارداد استفاده کنند. پیش از گسترش ماژول‌ها، [آزمون‌های قطع و بازیابی](08-sync.md) اجرا شوند.
-
-۴. اضافه کردن تبدیل صوت و سرویس مدل به ورودی پیش‌نویس، سپس کنترل هزینه و کیفیت روی گوشی هدف. این مرحله به منطق تغییر مانده دسترسی مستقیم نخواهد داشت.
+- [learn.microsoft.com — common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+- [learn.microsoft.com — distributed data management](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/distributed-data-management)
+- [learn.microsoft.com — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+- [learn.microsoft.com — cqrs](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+- [learn.microsoft.com — overview](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/overview?view=aspnetcore-11.0)
+- [www.typescriptlang.org — basic types](https://www.typescriptlang.org/docs/handbook/2/basic-types.html)
+- [go.dev — compile install](https://go.dev/doc/tutorial/compile-install)
+- [fastapi.tiangolo.com — features](https://fastapi.tiangolo.com/features/)
+- [dotnet.microsoft.com — dotnet core](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+- [www.nuget.org — 11.0.0](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL/11.0.0)
+- [www.postgresql.org — licence](https://www.postgresql.org/about/licence/)
+- [www.postgresql.org — versioning](https://www.postgresql.org/support/versioning/)
+- [www.postgresql.org — ddl constraints](https://www.postgresql.org/docs/18/ddl-constraints.html)
+- [learn.microsoft.com — editions and components of sql server 2025](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025?view=sql-server-ver17)
+- [www.sqlite.org — whentouse](https://www.sqlite.org/whentouse.html)
+- [www.mongodb.com — transactions](https://www.mongodb.com/docs/manual/core/transactions/)
+- [learn.microsoft.com — choosing a testing strategy](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy)
+- [developer.mozilla.org — MAX SAFE INTEGER](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER)
+- [www.postgresql.org — datatype datetime](https://www.postgresql.org/docs/18/datatype-datetime.html)
+- [core.telegram.org — webapps](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
+- [owasp.org — 0xa1 broken object level authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
+- [learn.microsoft.com — hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-11.0)
+- [docs.aws.amazon.com — transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)

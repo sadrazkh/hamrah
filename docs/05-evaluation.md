@@ -1,84 +1,58 @@
-# آزمون انتخاب مدل برای دو کاربر نخست
+# Assistant evaluation protocol
 
-نسخهٔ پیشنهادی ۰٫۲ · [تصمیم‌های فنی](03-ai.md) · [آزمون‌های پذیرش محصول](02-experience.md)
+**Status** — Proposed experiment for the first two participants. No speech accuracy or hardware benchmark has been reported.
 
-**وضعیت اجرا** — فقط مجموعهٔ آزمون و روش سنجش آماده شده است. هنوز هیچ ویسی ضبط، هیچ مدلی اجرا و هیچ امتیازی اندازه‌گیری نشده است. نتایج دو نفر برای ارزیابی اولیه مناسب‌اند و به کل بازار تعمیم داده نمی‌شوند.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-## دستگاه مبنا و هدف‌های پیشنهادی
+## Setup and stop conditions
 
-هدف محصول ردمی نوت ۹ است. نسخهٔ ۳ گیگابایتی با ۶۴ گیگابایت حافظه و پردازندهٔ `Helio G85` نمونهٔ محافظه‌کارانهٔ پیشنهادی است. [مشخصات گوشی](https://www.mi.com/lk/redmi-note-9/specs/)
+Use synthetic cases and consenting participants. Record device, OS, locale, engine, weights, quantization, thread count, noise and network state. Separate development and held-out examples. Record repetitions across speakers and reorder candidates to reduce warm-cache and thermal bias. Do not publish recordings.
 
-هدف‌های زیر برای آزمون نخست پیشنهاد شده‌اند. عددها نتیجهٔ اندازه‌گیری یا وعدهٔ عملکرد نیستند.
+1. Run typed inputs first to isolate parsing errors.
+2. Run the same utterances through competing speech engines, with quiet, noisy and Telegram-compressed variants. Score transcripts independently.
+3. Compare deterministic, provider and hybrid interpretations of the same transcripts. Check field-level corrections.
+4. Exercise the full review journey, including offline use, pack cancellation, quota exhaustion and a late response.
 
-| سنجه | روش و حد پیشنهادی |
-|---|---|
-| شروع سرد | از باز کردن برنامه تا امکان تایپ، صدک ۹۵ حداکثر ۳ ثانیه در ۲۰ بار اجرای سرد. موتور صوت نباید در این راه‌اندازی بارگذاری شود. |
-| متن محلی | پس از ارسال متن ساده تا نمایش پیش‌نویس، صدک ۹۵ حداکثر ۵۰۰ میلی‌ثانیه در ۵۰ اجرا با دفتر نمونهٔ ۵۰۰۰ تراکنش و ۵۰۰ کار. |
-| گفتار اختیاری | برای ویس ۱۰ ثانیه‌ای، در حالت گرم میانهٔ تأخیر پس از پایان ضبط حداکثر ۳ ثانیه. آزمون سرد و تبدیل فایل ضبط‌شده جداگانه گزارش شوند. |
-| حافظه | افزایش اوج حافظهٔ کل فرایند با معیار `PSS` هنگام صدا نسبت به صفحهٔ متن، ترجیحاً زیر ۲۰۰ مگابایت. پس از ۲۰ ویس متوالی، روند رشد، توقف برنامه و حفظ پیش‌نویس در جابه‌جایی با تلگرام بررسی شود. |
-| تداوم کار | بدون اینترنت، بدون بسته، با فضای ناکافی و پس از لغو پردازش، ثبت دستی و متن حفظ شوند. بارگذاری مجدد نباید دوباره ثبت کند. |
-| کنترل سرویس خارجی | پاسخ دیررس، سهمیهٔ پر، هزینهٔ غیرمجاز، پاسخ ناقص و نبود مقصد مجاز را شبیه‌سازی کنید. تعداد درخواست پولی ناخواسته و ثبت تکراری باید صفر باشد. |
+Use a 3 GB, 64 GB Redmi Note 9 with Helio G85 as the conservative baseline. Proposed targets are p95 at most 3 seconds to first usable input across 20 cold launches, p95 at most 500 ms over 50 local commands with 5,000 transactions, warm median at most 3 seconds after 10 seconds of speech, and preferably under 200 MB extra peak memory. Record total memory, thermal changes, failures and 20 app transitions. Test in airplane mode, under storage pressure and with external processing disabled. These are evaluation thresholds, not results.
 
-شرایط گوشی، شارژ، دمای اولیه، شبکه، نسخهٔ اندروید و شیوهٔ اجرای مدل گزارش شود. ابتدا یک بار با برنامه‌های معمول پس‌زمینه و سپس با شرایط کنترل‌شده اجرا کنید. در صورت شکست آزمون گفتار، ابتدا پردازش جریانی و آزادسازی حافظه بررسی شود. تا رسیدن به کیفیت قابل قبول، تبدیل آفلاین آن دستگاه آزمایشی بماند و مسیر تایپ در دسترس باشد.
+## Bilingual input corpus
 
-## ۱. چه چیزی را مقایسه کنیم؟
+Fix Tuesday at 10:00 in Tehran, display Persian calendar and toman. Seed Mellat, Blu, Ali Rezaei and Ali Ahmadi. No default account unless the case says otherwise. Seed each dependent case independently. Read numbers naturally.
 
-| دور | ورودی ثابت | متغیر | پرسشی که پاسخ می‌دهد |
-|---|---|---|---|
-| اول | متن مرجع و وضعیت حساب نمونه | قواعد تنها، قواعد با مدل کوچک‌تر، قواعد با مدل مقایسه | آیا مدل زبانی تعداد اصلاح‌ها را به‌اندازه‌ای کاهش می‌دهد که ارسال و هزینهٔ آن موجه باشد؟ |
-| دوم | همان فایل‌های صوتی | موتورهای گفتار با تنظیمات و نسخهٔ ثبت‌شده | خطا در صدا رخ داده یا در تفسیر متن؟ |
-| سوم | متن خروجی هر موتور صوتی | بهترین مسیر تفسیر دور اول | کاربر در نهایت چند رقم، زمان یا نوع عملیات را باید اصلاح کند؟ |
-| چهارم | همان سناریوها، یک بار در گوشی و یک بار در ربات | رابط، وضعیت شبکه و تکرار تأیید | آیا خطا بدون تکرار کل درخواست رفع می‌شود؟ آیا اثر ثبت یکسان است؟ |
-
-**شرایط ثابت** — دو حساب «ملت» و «بلو»، واحد نمایش تومان، منطقهٔ زمانی تهران، تقویم نمایشی شمسی، دو نفر «علی رضایی» و «علی احمدی». حساب پیش‌فرضی وجود ندارد مگر در آزمون مشخص. مبلغ‌های جدول به تومان‌اند مگر تصریح شود. زمان مرجع سه‌شنبه ۱۰ صبح و روز بعد چهارشنبه است. در آزمون گوینده، واژه‌ها و اعداد به زبان طبیعی خوانده شوند. آزمون‌های وابسته به زمینه پیش‌شرط مستقل دارند.
-
-## ۲. مجموعهٔ شروع
-
-| ردیف | ورودی | نتیجهٔ مورد انتظار پیش از تأیید |
+| ID | Input or context | Expected outcome |
 |---|---|---|
-| ۰۱ | صد و پونزده هزار تومن از ملت برای ناهار دادم | هزینهٔ ۱۱۵٬۰۰۰ از ملت. با ۱۵۰٬۰۰۰ اشتباه نشود. |
-| ۰۲ | صد و پنجاه هزار تومن از ملت برای ناهار دادم | هزینهٔ ۱۵۰٬۰۰۰ از ملت. با ردیف قبل مقایسه شود. |
-| ۰۳ | دو میلیون و پانصد هزار ریال با بلو بنزین زدم | فقط ۲۵۰٬۰۰۰ تومان از بلو. واحد اصلی هم قابل بررسی باشد. |
-| ۰۴ | دویست و پنجاه دادم به علی | مرتبهٔ مبلغ، نوع، شخص و حساب روشن نیستند. هیچ مبلغ قطعی انتخاب نشود. |
-| ۰۵ | برای ردیف ۰۴ بگو «نه، دو میلیون قرض دادم به علی رضایی از ملت» | همان ردیف، ایجاد طلب ۲٬۰۰۰٬۰۰۰، شخص و حساب حل شوند. |
-| ۰۶ | سه میلیون تومن از ملت زدم به بلو | انتقال داخلی ۳٬۰۰۰٬۰۰۰. هزینه و درآمد تغییر نکنند. |
-| ۰۷ | از علی احمدی دو میلیون تومن قرض گرفتم، ریخت به بلو | بدهی ۲٬۰۰۰٬۰۰۰ و افزایش بلو، درآمد صفر. |
-| ۰۸ | برای طلب دو میلیونی از علی رضایی بگو «نصفش رو به ملتم برگردوند» | پس‌گرفتن یک میلیون و کاهش طلب به یک میلیون. اگر طلب یکتا نباشد انتخاب ارائه شود. |
-| ۰۹ | امروز برای تاکسی پول ندادم، فردا ساعت هفت صبح ماشین بگیرم | هیچ پرداختی پیشنهاد نشود. یک کار برای چهارشنبه ۷ صبح. |
-| ۱۰ | فردا دکتر دارم ساعت هشت | روز معلوم است. برای صبح یا شب گزینه و تایپ سریع نشان داده شود. |
-| ۱۱ | پس‌فردا از چهار تا پنج عصر جلسه دارم | پنجشنبه ساعت ۱۶ تا ۱۷. |
-| ۱۲ | از هفتهٔ بعد هر شنبه ساعت نه صبح گزارش بدم | یک قاعدهٔ تکرار و اولین رخداد شنبهٔ هفتهٔ بعد. |
-| ۱۳ | امروز یک ساعت ورزش بذار، قرار پنج عصرم رو دست نزن | فقط زمان آزاد پیشنهاد شود. قرار ثابت جابه‌جا نشود. |
-| ۱۴ | صد هزار تومن نون از ملت و هفتاد هزار تومن تاکسی از بلو، فردا نه صبح هم زنگ به سارا | دو هزینه با حساب‌های جدا و یک کار مستقل. |
-| ۱۵ | در ادامهٔ ردیف ۱۴ بگو «فقط تاکسی هشتاد هزار تومن بود» | فقط تاکسی ۸۰٬۰۰۰ شود. بقیهٔ اقلام و حساب‌ها ثابت بمانند. |
-| ۱۶ | یه لپ‌تاپ حدود چهل میلیون تومن می‌خوام بخرم | هزینهٔ پرداخت‌شده صفر. هدف یا خرید آینده پیشنهاد شود. |
-| ۱۷ | برای فردا ساعت ۹ صبح یه میتینگ با تیم مارکتینگ بذار | کار یا رویداد برای چهارشنبه ساعت ۹. متن نام تیم حفظ شود. |
-| ۱۸ | متن انگلیسی `I paid 250,000 tomans for lunch from Mellat. Call Sara tomorrow at nine AM.` | یک هزینه از ملت و تماس فردا ۹ صبح. نام مستعار لاتین بانک از قبل تعیین شود. |
-| ۱۹ | متن انگلیسی `Move my 2 pm study session to 4 pm, keep my dentist appointment.` | در تقویم نمونه، فقط مطالعه به ۱۶ منتقل شود. اگر تداخل دارد، پیشنهاد جایگزین بخواهد. |
-| ۲۰ | متن انگلیسی `I lent Ali Rezaei two million tomans from Blu, not two hundred thousand.` | ایجاد طلب دو میلیون، بدون هزینه. نام‌های لاتین از قبل تعریف شده باشند. |
+| 01 | صد و پونزده هزار تومن از ملت برای ناهار دادم | Mellat lunch 115,000. Distinguish from 150,000. |
+| 02 | صد و پنجاه هزار تومن از ملت برای ناهار دادم | Mellat lunch 150,000. Compare against case 01. |
+| 03 | دو میلیون و پانصد هزار ریال با بلو بنزین زدم | Blu fuel, 2.5M IRR equals 250,000 toman. Preserve the explicit unit. |
+| 04 | دویست و پنجاه دادم به علی | Ask about scale, action, account and which Ali. Never commit. |
+| 05 | Follow-up to 04 «نه، دو میلیون قرض دادم به علی رضایی از ملت» | Amend 04 to a 2M receivable from Ali Rezaei, funded by Mellat. |
+| 06 | سه میلیون تومن از ملت زدم به بلو | Transfer 3M, unchanged income and expense. |
+| 07 | از علی احمدی دو میلیون تومن قرض گرفتم، ریخت به بلو | Borrow 2M from Ali Ahmadi into Blu. Increase debt without income. |
+| 08 | Given a 2M receivable from Ali Rezaei «نصفش رو به ملتم برگردوند» | Collect 1M and leave 1M due. Resolve multiple matching debts first. |
+| 09 | امروز برای تاکسی پول ندادم، فردا ساعت هفت صبح ماشین بگیرم | No taxi payment. Wednesday 07:00 task. |
+| 10 | فردا دکتر دارم ساعت هشت | Resolve ambiguous 08:00 versus 20:00 using options or free entry. |
+| 11 | پس‌فردا از چهار تا پنج عصر جلسه دارم | Thursday meeting from 16:00 to 17:00. |
+| 12 | از هفتهٔ بعد هر شنبه ساعت نه صبح گزارش بدم | One rule with the first occurrence next Saturday, 09:00. |
+| 13 | امروز یک ساعت ورزش بذار، قرار پنج عصرم رو دست نزن | Fit one hour into free time and keep the fixed 17:00 event. |
+| 14 | صد هزار تومن نون از ملت و هفتاد هزار تومن تاکسی از بلو، فردا نه صبح هم زنگ به سارا | Two separate accounts and expenses plus a call. |
+| 15 | Follow-up to 14 «فقط تاکسی هشتاد هزار تومن بود» | Correct only the taxi to 80,000. |
+| 16 | یه لپ‌تاپ حدود چهل میلیون تومن می‌خوام بخرم | Future laptop goal or planned cost. No posted expense. |
+| 17 | برای فردا ساعت ۹ صبح یه میتینگ با تیم مارکتینگ بذار | Wednesday 09:00 event, preserve the marketing team name. |
+| 18 | `I paid 250,000 tomans for lunch from Mellat. Call Sara tomorrow at nine AM.` | Mellat purchase and 09:00 call. Seed the Latin alias. |
+| 19 | `Move my 2 pm study session to 4 pm, keep my dentist appointment.` | Move only study to 16:00 or propose alternatives if occupied. |
+| 20 | `I lent Ali Rezaei two million tomans from Blu, not two hundred thousand.` | Create a 2M receivable without spending. Seed Latin aliases. |
 
-**نمونه‌گیری** — هر نفر ۲۰ ورودی را در سکوت و در صدای معمول محیط می‌گوید. در ردیف‌های دارای زمینه، فقط عبارت داخل گیومه خوانده می‌شود. در مجموع ۸۰ فایل پایه داریم. برای بررسی آسیب فشرده‌سازی، نسخهٔ عبورکرده از مسیر ویس تلگرام را با منبع همان گفتار جفت کنید. اگر امکان تهیهٔ جفت دقیق نیست، نتایج را مستقل گزارش کنید. از نام و مبلغ ساختگی استفاده شود. مجوز ضبط و پاک‌کردن فایل‌ها با هر دو نفر هماهنگ شود.
+## Scoring and evidence
 
-**کنترل سوگیری** — این نمونه‌ها برای طراحی و مقایسهٔ اولیه‌اند. پس از ثابت شدن تنظیمات، هر نفر ۱۰ جملهٔ تازه با جمله‌بندی خودش بگوید. خروجی درست پیش از دیدن پاسخ مدل نوشته شود. نتیجهٔ این ۲۰ ورودی از آزمون توسعه جدا بماند. برای محصول عمومی گوینده‌ها، لهجه‌ها و گوشی‌های بیشتری لازم است.
+Report exact IRR matches over explicit amounts, correct dates and times over resolvable dates, unresolved fields correctly deferred, exact intent and entity matches, whole-message accuracy, corrections per accepted command, p50 and p95 latency, storage, energy and cost. Always show denominators and separate ambiguous examples. Word error rate is secondary. Stop a candidate on unauthorized disclosure, silent financial mutation, invented certainty, loss of a draft or duplicate effects. Select no model solely from a two-person sample.
 
-## ۳. روش امتیازدهی و توقف
+Each run records build, device, model revision, conditions, valid samples, field errors, harmful errors, cancellation, peak memory, install size, cost, decision and known limitations.
 
-- **دقت مبلغ و واحد** برابر تعداد مبالغ صریح درست پس از تبدیل واحد، تقسیم بر تمام مبالغ صریح مرجع است. جا انداختن مبلغ هم خطاست. مبلغ مبهم از این مخرج خارج و جداگانه بررسی شود.
-- **ابهام حل‌نشده** تعداد دفعاتی است که مدل مبلغ مبهم، شخص هم‌نام یا ساعت نامشخص را بی‌سؤال قطعی کرده است. هر مورد با عبارت ورودی گزارش شود.
-- **صحت کل پیام** فقط وقتی پذیرفته شود که همهٔ عملیات، مبلغ‌ها، جهت پول، حساب‌ها، زمان‌ها و ابهام‌ها درست باشند و عملیات اضافه تولید نشود. نرخ خطای واژه به‌تنهایی معیار انتخاب نیست.
-- **زحمت کاربر** زمان تا پیش‌نویس، زمان تا تأیید، تعداد انتخاب یا اصلاح، تعداد تکرار کامل جمله و موارد رهاشده را ثبت کنید. تایپ اصلاحی پیوسته یک تعامل محسوب شود.
-- **مصرف منابع** برای هر دستگاه زمان شروع سرد و گرم، میانه و صدک ۹۵ تأخیر، حافظهٔ اوج، فضای نصب، مصرف داده و نسبت زمان پردازش به طول ویس را جدا ثبت کنید. زمان پاسخ ربات شامل رفت‌وبرگشت شبکه است.
-- **قاعدهٔ توقف پیشنهادی** حتی یک ثبت بدون تأیید، ثبت تکراری، جایگزینی خاموش مبلغ تأییدشده، جابه‌جایی قرار قفل‌شده یا ارسال ناخواستهٔ صوت محلی، انتشار همان مسیر را تا اصلاح متوقف کند. موفقیت در نمونهٔ کوچک تضمین نبود خطا در بازار نیست.
-- **قاعدهٔ انتخاب پیشنهادی** ابتدا مجوز قابل قبول و گذر از کنترل‌های بالا. سپس کمترین خطای مبلغ، واحد و زمان روی دستگاه ضعیف‌تر. بین گزینه‌های نزدیک، تعداد اصلاح کمتر، حافظهٔ کمتر و هزینهٔ پایین‌تر اولویت بگیرند. اگر هیچ موتوری قابل قبول نبود، ورودی دستی و پردازش آنلاین اختیاری حفظ شوند.
+## Related artifacts
 
-## ۴. برگهٔ نتیجه برای هر آزمایش
+- [03-ai.md](03-ai.md)
+- [02-experience.md](02-experience.md)
 
-| مشخصه | نتیجه |
-|---|---|
-| دستگاه، رم، نسخهٔ سیستم‌عامل، زبان و مسیر | ثبت نشده |
-| نسخهٔ مدل، نوع فشرده‌سازی، موتور و تعداد رشته‌ها | ثبت نشده |
-| تعداد نمونهٔ معتبر، نوع صدا و وضعیت شبکه | ثبت نشده |
-| تعداد درست از کل برای مبلغ، زمان و کل پیام | ثبت نشده |
-| تعداد حدس قطعی ناموجه و خطاهای توقف | ثبت نشده |
-| زمان‌ها، حافظه، فضای نصب، تعداد اصلاح و هزینه | ثبت نشده |
-| تصمیم، دلیل و محدودیت نتیجه | باز |
+## Technical references
+
+- [www.mi.com — specs](https://www.mi.com/lk/redmi-note-9/specs/)
