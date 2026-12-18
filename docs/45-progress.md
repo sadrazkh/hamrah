@@ -1,0 +1,31 @@
+# Product progress at S05
+
+**Baseline** · `567740b` · **Roughly 35% delivered and 65% outstanding** against the [product vision](01-product.md). This snapshot includes task trash and restoration. It ends before S06. Reassess after connected workflows and after real-device acceptance. No delivery date follows from this estimate.
+
+## Milestones and product scope
+
+The [original plan](37-work-items.json) has 35 items. At this baseline, 25 have implementation or contract evidence for at least part of their scope. They cover two shared items, sixteen guest client items, Q01, C01 and S01 through S05. That count includes partial acceptance. For example, an installed PWA and a low-end Android phone still need testing. Sixteen cards describe two implementations of one guest workflow, while P03 covers both Telegram experiences.
+
+The following estimate allocates 100 points by expected engineering effort and integration risk. The weights are planning judgments. Each parenthesized number is the credit for that delivered part or the budget reserved for an outstanding part. Add the delivered points to reproduce the estimate. Count a contract only in its own row and count client integration only after the user can exercise it.
+
+| Scope | Earned / budget | Evidence credited | Work reserved |
+|---|---:|---|---|
+| D01–D02 | 4 / 4 | [Shared fixtures](../tests/fixtures/guest.json) (2), [CI workflow](../.github/workflows/guest.yml) (2) | Maintain with each change |
+| A01–A08, W01–W08, Q01 | 10 / 14 | Bilingual local purchase and task review, correction, persistence and reopen in [Android](../android/app/src/test/kotlin/hamrah/GuestAcceptanceTest.kt) (5) and [web](../web/e2e/guest.spec.ts) (5) | Device performance and process death (2), installed PWA, accessibility and storage stress (2) |
+| S01–S03, C01 | 10 / 12 | Modular host (2), connected contracts (1), email and sessions (3), [server replication](42-connected.md) (4) | Passkeys and additional sign-in methods (1), live invalidation and scale checks (1) |
+| S04 and finance depth | 6 / 12 | [Ledger](43-finance.md), balance controls and corrections (4), transfers and principal movements (2) | Installments, checks and rent (3), budgets, savings and reports (3) |
+| S05 and planning depth | 5 / 12 | [Civil schedules and reminder records](44-planning.md) (2), block review and locking (2), [task restoration](../server/tests/Hamrah.Integration.Tests/TrashTests.cs) (1) | Projects, goals, habits and focus (3), notes and journal (2), automatic scheduling and device alerts (2) |
+| S06 and assistant | 0 / 6 | Local rules counted with guest clients | Connected review and atomic consumption (3), broader commands and style settings (3) |
+| S07, A09, W09 | 0 / 12 | Transfer schema counted with C01 | Import, grouped workflows and registered reads (4), connected Android (4), connected web and PWA (4) |
+| S08, O01, Q02 and recovery | 0 / 8 | Deployment inputs counted with host | Closure and recovery safeguards (2), encrypted local backup and lock (2), restore drill (2), cross-device recovery acceptance (2) |
+| P01–P03 | 0 / 15 | Design only | Speech (4), consent-based bank SMS (3), bot (4), Mini App (4) |
+| Additional product surfaces | 0 / 5 | Design only | Public site (1), image and file support (2), commercial entitlements (2) |
+| **Total** | **35 / 100** | | **65 remaining** |
+
+This estimate excludes deferred research, behavioral learning, collaboration and end-to-end encrypted cloud spaces. Reweight explicitly if those enter delivery scope.
+
+## Evidence and release risks
+
+The [local acceptance report](../reports/local/README.md) records synthetic results for both languages. The S05 local Release run passed 3 architecture and 34 integration cases. The planning suite exercised the real PostgreSQL transaction path, including a mixed batch where task erasure preserved financial lines. Server tests do not establish client connectivity. Reminder records still need a delivery channel.
+
+Before real data, exercise opt-in import, interrupted writes and recovery across both clients. Verify SMTP and HTTPS in staging, prove restoration from backups and complete the Redmi Note 9 and standalone PWA checks. The [Harbora handoff](../deploy/README.md) leaves deployment to the operator.
