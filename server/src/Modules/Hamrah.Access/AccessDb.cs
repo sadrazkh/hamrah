@@ -11,11 +11,18 @@ public static class Registration
 {
     public static void AddAccess(this IServiceCollection services)
     {
+        services.AddOptions<SessionLimits>().Validate(o => o.Valid, "Invalid session limits.").ValidateOnStart();
+        services.AddScoped<IAccounts, Accounts>();
         services.Register<AccessDb>("access");
         services.AddIdentityCore<AppUser>(o =>
         {
             o.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
             o.SignIn.RequireConfirmedEmail = true;
+            o.Password.RequiredLength = 15;
+            o.Password.RequireDigit = o.Password.RequireLowercase = o.Password.RequireUppercase =
+                o.Password.RequireNonAlphanumeric = false;
+            o.Lockout.MaxFailedAccessAttempts = 5;
+            o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddEntityFrameworkStores<AccessDb>();
         services.AddScoped<IAccessCommands, AccessCommands>();
     }
@@ -38,7 +45,21 @@ internal sealed record Membership(Guid WorkspaceId, Guid Id, Guid UserId, string
 internal sealed record Device(Guid Id, Guid UserId, string Platform, string Label,
     DateTimeOffset? LastSeenAt, DateTimeOffset? RevokedAt, DateTimeOffset CreatedAt);
 internal sealed record Session(Guid Id, Guid UserId, Guid? DeviceId, string Channel, byte[] StampDigest,
-    DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, DateTimeOffset? RevokedAt);
+    DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, DateTimeOffset? RevokedAt)
+{
+    public string? Digest { get; set; }
+    public DateTimeOffset? AccessUntil { get; set; }
+    public DateTimeOffset? IdleUntil { get; set; }
+}
+internal sealed record Grant(Guid Id, Guid SessionId, string Digest, DateTimeOffset IssuedAt,
+    DateTimeOffset ExpiresAt)
+{
+    public DateTimeOffset? UsedAt { get; set; }
+}
+internal sealed record Challenge(Guid Id, string Purpose, string BindingDigest, DateTimeOffset ExpiresAt)
+{
+    public DateTimeOffset? UsedAt { get; set; }
+}
 
 internal sealed class AccessDb(DbContextOptions<AccessDb> options)
     : IdentityUserContext<AppUser, Guid>(options), IParticipant
@@ -93,6 +114,15 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
             .HasPrincipalKey(d => new { d.UserId, d.Id });
         session.HasIndex(s => new { s.UserId, s.RevokedAt });
         session.HasIndex(s => s.ExpiresAt);
+        session.HasIndex(s => s.Digest).IsUnique();
+        var grant = builder.Entity<Grant>();
+        grant.ToTable("refresh_grant");
+        grant.HasIndex(g => g.Digest).IsUnique();
+        grant.HasOne<Session>().WithMany().HasForeignKey(g => g.SessionId);
+        var challenge = builder.Entity<Challenge>();
+        challenge.ToTable("auth_challenge");
+        challenge.HasIndex(c => c.BindingDigest).IsUnique();
+        challenge.HasIndex(c => c.ExpiresAt);
 
         foreach (var type in builder.Model.GetEntityTypes().Where(t => !t.IsOwned()))
             foreach (var key in type.GetForeignKeys()) key.DeleteBehavior = DeleteBehavior.NoAction;

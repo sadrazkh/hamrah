@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Hamrah.Integration.Tests;
 
-public sealed class DatabaseTests : IAsyncLifetime
+public sealed partial class DatabaseTests : IAsyncLifetime
 {
     private readonly ServiceProvider root;
     private readonly string dsn;
@@ -29,6 +29,7 @@ public sealed class DatabaseTests : IAsyncLifetime
         services.AddSingleton(TimeProvider.System);
         services.AddDatabase(dsn);
         services.AddAccess();
+        services.AddSingleton<IVerificationMail>(mail);
         services.AddSync();
         services.AddScoped<CreateWorkspace>();
         root = services.BuildServiceProvider(validateScopes: true);

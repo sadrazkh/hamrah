@@ -1,3 +1,4 @@
+using Hamrah.Host;
 using Hamrah.Access;
 using Hamrah.Persistence;
 using Hamrah.Sync;
@@ -20,7 +21,7 @@ builder.Services.AddDatabase(dsn);
 builder.Services.AddAccess();
 builder.Services.AddSync();
 builder.Services.AddScoped<CreateWorkspace>();
-builder.Services.AddControllers();
+builder.AddApi();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 
 var app = builder.Build();
@@ -38,5 +39,6 @@ if (Directory.Exists(app.Environment.WebRootPath))
     app.UseDefaultFiles();
     app.UseStaticFiles();
 }
+app.UseApi();
 app.MapControllers();
 await app.RunAsync();

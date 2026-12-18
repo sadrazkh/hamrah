@@ -20,3 +20,21 @@ The [access design](26-security-design.md) and [replication rules](08-sync.md) a
 ## Verification and rollback
 
 Run `python -m unittest discover -s tools/conformance -v` and `python tools/specs/check.py`. Cover AC-098 and AC-145 through AC-147 before enabling guest transfer. Withhold unsupported routes, preserve pending work and retain previous schema readers during rollback. No guest import runtime or client connectivity is implied by a contract.
+
+## S02 · Implemented email and sessions
+
+All `/v1/auth` routes except closure and cancellation are implemented. No first-party client UI yet. Access owns `AccountSessions`. Nullable access digest, access expiry and idle deadlines deny legacy placeholder sessions. The challenge binds normalized email, purpose, current security stamp and a random 256-bit secret by digest. One completion in 15 minutes. Existing accounts receive codes only at the stored address. New registrations create a verified Identity user, personal space, membership and empty sync head atomically. Passwords require 15–128 characters, five failures lock for 15 minutes. Auth endpoints share 20 requests per minute per source IP per instance. Add upstream abuse controls before public use.
+
+Each sign-in creates a new logical device and session. The session ID is the Android grant family. Lock the account then session, check state, stamp, channel, device and expiry. Store only SHA-256 digests of random credentials. A consumed grant presented again revokes that family before returning 401. Password reset revokes all. Web cookies have no persistent browser lifetime. Limits below apply at issuance or extension, bounded by the original session expiry.
+
+| Harbora environment key | Default |
+|---|---|
+| `Sessions__WebIdleMinutes` | 30 |
+| `Sessions__WebHours` | 12 |
+| `Sessions__AccessMinutes` | 10 |
+| `Sessions__RefreshDays` | 30 |
+| `Sessions__AndroidDays` | 90 |
+
+Run the existing `migrate` step before traffic. Keep Kestrel private. Set `TrustedProxy` to the immediate trusted ingress IP and overwrite X-Forwarded-Proto and X-Forwarded-For at that proxy. Only one hop is trusted. All v1 requests require HTTPS. Persist ASP.NET Data Protection keys on a protected volume for CSRF. Set `Mail__Host`, `Mail__From`, optional `Mail__Port` (587, STARTTLS), `Mail__Username` and `Mail__Password` via deployment secrets. Missing mail config returns 503. Check real delivery and proxy handling in staging. Disable v1 at ingress on rollback and retain the additive migration.
+
+[PostgreSQL tests](../server/tests/Hamrah.Integration.Tests/AccountTests.cs) cover one-use proof, purpose mismatch, recovery, lockout, stamp, revocation and rotation replay. [HTTP tests](../server/tests/Hamrah.Integration.Tests/HttpTests.cs) exercise a loopback proxy simulation with a fake mailbox, secure cookies and CSRF. Live email, TLS termination and device storage remain operator checks. Security references include [OWASP recovery](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) and [refresh rotation](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2).

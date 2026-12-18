@@ -10,7 +10,7 @@ The guest vertical slice works on Android and the web. Both clients use local st
 |---|---|---|
 | Shared baseline | D01, D02 | Deterministic fixtures, schema checks, then parallel client builds. CI currently checks all components. |
 | Guest clients | A01–A08, W01–W08, Q01 | Resolve an ambiguous expense independently of a task. Reopen offline and reconcile actual ledger, occurrence and consumption records. Track hardware and installed-PWA tests separately. |
-| Server foundations | S01, C01, S02, S03 | S01 is implemented. Complete authentication, import and offline mapping contracts before exposing connected features. Finish authorization, device lifecycle, receipts, cursors and snapshots. |
+| Server foundations | S01, C01, S02, S03 | S01 and C01 delivered. See [connected delivery](docs/42-connected.md) for email sessions, authorization and sync runtime coverage. |
 | Connected workflows | S04–S07 | Finance, planning, assistant and registered reads share permission checks and a single transaction owner. Exercise conflicts and retries. |
 | Client integration and operations | A09, W09, S08, O01, Q02 | Explicit preview and opt-in, recovery across clients, crash-safe queue, restore drill and deletion safeguards. |
 | Later capabilities | P01–P03 | Benchmark speech, validate consent-based bank SMS and deliver the independent Telegram experience. Keep attachments, analytics, billing and collaboration as separately scoped changes. |

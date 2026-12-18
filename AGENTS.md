@@ -2,7 +2,7 @@
 
 ## Start here
 
-1. Read [current scope](ROADMAP.md), [owner decisions](docs/01-product.md), [technical index](docs/AGENTS.md) and the [implementation report](docs/41-server.md).
+1. Read [current scope](ROADMAP.md), [owner decisions](docs/01-product.md), [technical index](docs/AGENTS.md) and the [implementation report](docs/42-connected.md).
 2. Select the matching ID from [work items](docs/37-work-items.json). Check its prerequisites, allowed write paths, reference files, tests and rollback. Old planning status describes the design baseline. Check the report, code and CI for actual delivery. Honor the user's current scope and preserve unrelated edits.
 3. Identify the affected decision IDs, acceptance cases, data owner and failure modes. Define a failing example before changing behavior. If the task affects several modules, specify who owns the transaction.
 4. Implement one coherent change. Update the implementation, tests, machine-readable contract, English technical spec and affected customer guidance together. Verify the change, review the staged diff and record evidence. Commit and push each completed section to the requested repository. Never force-push or rewrite published tags.

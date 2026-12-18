@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218194653_PasskeyColumnName";
+    public override string LastMigrationId => "20261218204434_AccountSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -139,6 +139,41 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.ToTable("app_user", "access");
             });
 
+        modelBuilder.Entity("Hamrah.Access.Challenge", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("BindingDigest")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("binding_digest");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Purpose")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("purpose");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("used_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BindingDigest")
+                    .IsUnique();
+
+                b.HasIndex("ExpiresAt");
+
+                b.ToTable("auth_challenge", "access");
+            });
+
         modelBuilder.Entity("Hamrah.Access.Device", b =>
             {
                 b.Property<Guid>("Id")
@@ -175,6 +210,44 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("device", "access");
+            });
+
+        modelBuilder.Entity("Hamrah.Access.Grant", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Digest")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("digest");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset>("IssuedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("issued_at");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("used_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Digest")
+                    .IsUnique();
+
+                b.HasIndex("SessionId");
+
+                b.ToTable("refresh_grant", "access");
             });
 
         modelBuilder.Entity("Hamrah.Access.Membership", b =>
@@ -237,6 +310,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("AccessUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("access_until");
+
                 b.Property<string>("Channel")
                     .IsRequired()
                     .HasColumnType("text")
@@ -250,9 +327,17 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("device_id");
 
+                b.Property<string>("Digest")
+                    .HasColumnType("text")
+                    .HasColumnName("digest");
+
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("IdleUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("idle_until");
 
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone")
@@ -268,6 +353,9 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnName("user_id");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Digest")
+                    .IsUnique();
 
                 b.HasIndex("ExpiresAt");
 
@@ -503,6 +591,15 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.HasOne("Hamrah.Access.AppUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Access.Grant", b =>
+            {
+                b.HasOne("Hamrah.Access.Session", null)
+                    .WithMany()
+                    .HasForeignKey("SessionId")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
             });

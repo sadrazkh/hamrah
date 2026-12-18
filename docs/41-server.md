@@ -10,7 +10,9 @@ The initial guest release was followed by 39 passing software cases. Four contra
 
 Under D-064, physical testing is deferred to testers. Full process termination on Android, Redmi Note 9 cold starts and memory, real storage exhaustion, screen readers and installed-PWA standalone relaunch remain open. See [the tester checklist](../reports/local/README.md).
 
-## Implemented server
+## S01 historical baseline
+
+For current delivery read [connected delivery](42-connected.md).
 
 | Item | Delivered | Remaining |
 |---|---|---|

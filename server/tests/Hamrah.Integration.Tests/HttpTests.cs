@@ -1,0 +1,74 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Hamrah.Access;
+using Hamrah.Contracts;
+using Hamrah.Host;
+using Hamrah.Persistence;
+using Hamrah.Sync;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Hamrah.Integration.Tests;
+
+public sealed partial class DatabaseTests
+{
+    private async Task<WebApplication> StartHost()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Configuration["TrustedProxy"] = "127.0.0.1";
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddDatabase(dsn);
+        builder.Services.AddAccess();
+        builder.Services.AddSync();
+        builder.AddApi();
+        builder.Services.AddSingleton<IVerificationMail>(mail);
+        var app = builder.Build();
+        app.UseApi();
+        app.MapControllers();
+        await app.StartAsync();
+        return app;
+    }
+
+    private static string Cookie(HttpResponseMessage response) =>
+        response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+    [Fact]
+    public async Task BrowserTransportRequiresTlsAndAntiforgery()
+    {
+        await using var app = await StartHost();
+        using var http = new HttpClient(new HttpClientHandler { UseCookies = false })
+            { BaseAddress = new Uri(app.Urls.Single() + "/v1/auth/") };
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.GetAsync("csrf")).StatusCode);
+        http.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        var csrf = await http.GetAsync("csrf");
+        csrf.EnsureSuccessStatusCode();
+        var token = (await csrf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        var cookie = Cookie(csrf);
+        http.DefaultRequestHeaders.Add("Cookie", cookie);
+        var request = new EmailRequest(address, "register");
+        Assert.Equal(HttpStatusCode.Accepted, (await http.PostAsJsonAsync("email", request)).StatusCode);
+        var proof = new EmailCompletion(address, "register", mail.Code, password);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("complete", proof)).StatusCode);
+        var login = new SignIn(address, password, "web");
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.PostAsJsonAsync("login", login)).StatusCode);
+        http.DefaultRequestHeaders.Add("X-CSRF-Token", token);
+        var response = await http.PostAsJsonAsync("login", login);
+        response.EnsureSuccessStatusCode();
+        Assert.DoesNotContain("accessToken", await response.Content.ReadAsStringAsync());
+        var header = response.Headers.GetValues("Set-Cookie").Single().ToLowerInvariant();
+        Assert.Contains("secure", header);
+        Assert.Contains("httponly", header);
+        http.DefaultRequestHeaders.Remove("Cookie");
+        http.DefaultRequestHeaders.Add("Cookie", cookie + "; " + Cookie(response));
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("session")).StatusCode);
+        http.DefaultRequestHeaders.Remove("X-CSRF-Token");
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.PostAsJsonAsync("logout", new { })).StatusCode);
+        http.DefaultRequestHeaders.Add("X-CSRF-Token", token);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("logout", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("session")).StatusCode);
+    }
+}
