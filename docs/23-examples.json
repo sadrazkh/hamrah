@@ -175,7 +175,7 @@
           {
             "operationId": "00000000-0000-4000-8000-000000000107",
             "type": "CorrectEntry",
-            "entityId": "00000000-0000-4000-8000-000000001107",
+            "entityId": "00000000-0000-4000-8000-000000001101",
             "baseVersion": "1",
             "payload": {
               "effectiveEntryId": "00000000-0000-4000-8000-000000001101",
@@ -338,18 +338,45 @@
             "revision": "84",
             "changes": [
               {
-                "kind": "expense",
+                "kind": "entry",
                 "id": "00000000-0000-4000-8000-000000001101",
                 "version": "1",
                 "action": "upsert",
                 "value": {
-                  "accountId": "00000000-0000-4000-8000-000000000010",
-                  "categoryId": "00000000-0000-4000-8000-000000000011",
-                  "amount": "2500000",
-                  "currency": "IRR",
+                  "operationId": "00000000-0000-4000-8000-000000000101",
+                  "ordinal": 1,
+                  "kind": "expense",
                   "occurredAt": "2026-12-17T14:10:00+03:30",
                   "timeZone": "Asia/Tehran",
-                  "effectiveEntryId": "00000000-0000-4000-8000-000000001101"
+                  "businessDate": "2026-12-17",
+                  "rootEntryId": "00000000-0000-4000-8000-000000001101",
+                  "chainVersion": "1"
+                }
+              },
+              {
+                "kind": "posting",
+                "id": "00000000-0000-4000-8000-000000011011",
+                "version": "1",
+                "action": "upsert",
+                "value": {
+                  "entryId": "00000000-0000-4000-8000-000000001101",
+                  "accountId": "00000000-0000-4000-8000-000000000012",
+                  "lineNo": 1,
+                  "side": "debit",
+                  "amount": "2500000"
+                }
+              },
+              {
+                "kind": "posting",
+                "id": "00000000-0000-4000-8000-000000011012",
+                "version": "1",
+                "action": "upsert",
+                "value": {
+                  "entryId": "00000000-0000-4000-8000-000000001101",
+                  "accountId": "00000000-0000-4000-8000-000000000010",
+                  "lineNo": 2,
+                  "side": "credit",
+                  "amount": "2500000"
                 }
               }
             ]
@@ -367,18 +394,79 @@
         "asOfRevision": "84",
         "records": [
           {
-            "kind": "expense",
+            "kind": "ledger_account",
+            "id": "00000000-0000-4000-8000-000000000010",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "name": "کیف پول",
+              "accountClass": "asset",
+              "kind": "cash",
+              "currency": "IRR"
+            }
+          },
+          {
+            "kind": "ledger_account",
+            "id": "00000000-0000-4000-8000-000000000012",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "name": "هزینهٔ خوراک",
+              "accountClass": "expense",
+              "kind": "category",
+              "currency": "IRR"
+            }
+          },
+          {
+            "kind": "category",
+            "id": "00000000-0000-4000-8000-000000000011",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "title": "خوراک"
+            }
+          },
+          {
+            "kind": "entry",
             "id": "00000000-0000-4000-8000-000000001101",
             "version": "1",
             "action": "upsert",
             "value": {
-              "accountId": "00000000-0000-4000-8000-000000000010",
-              "categoryId": "00000000-0000-4000-8000-000000000011",
-              "amount": "2500000",
-              "currency": "IRR",
+              "operationId": "00000000-0000-4000-8000-000000000101",
+              "ordinal": 1,
+              "kind": "expense",
               "occurredAt": "2026-12-17T14:10:00+03:30",
               "timeZone": "Asia/Tehran",
-              "effectiveEntryId": "00000000-0000-4000-8000-000000001101"
+              "businessDate": "2026-12-17",
+              "rootEntryId": "00000000-0000-4000-8000-000000001101",
+              "chainVersion": "1"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011011",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001101",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "debit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011012",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001101",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "credit",
+              "amount": "2500000"
             }
           }
         ],

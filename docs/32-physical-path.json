@@ -1,0 +1,1088 @@
+{
+  "edition": "0.10",
+  "scope": "independent synthetic stream, pre-authorized balance policy, last batch is a server-side trash event",
+  "seed": {
+    "schemaVersion": 1,
+    "workspaceId": "00000000-0000-4000-8000-000000000001",
+    "epoch": "00000000-0000-4000-8000-000000000003",
+    "asOfRevision": "80",
+    "records": [
+      {
+        "kind": "ledger_account",
+        "id": "00000000-0000-4000-8000-000000000010",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "name": "کیف پول",
+          "accountClass": "asset",
+          "kind": "cash",
+          "currency": "IRR"
+        }
+      },
+      {
+        "kind": "ledger_account",
+        "id": "00000000-0000-4000-8000-000000000012",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "name": "هزینهٔ خوراک",
+          "accountClass": "expense",
+          "kind": "category",
+          "currency": "IRR"
+        }
+      },
+      {
+        "kind": "category",
+        "id": "00000000-0000-4000-8000-000000000011",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "accountId": "00000000-0000-4000-8000-000000000012",
+          "title": "خوراک"
+        }
+      },
+      {
+        "kind": "calendar_state",
+        "id": "00000000-0000-4000-8000-000000000022",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "scheduleVersion": "1"
+        }
+      },
+      {
+        "kind": "balance_policy",
+        "id": "00000000-0000-4000-8000-000000000013",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "accountId": "00000000-0000-4000-8000-000000000010",
+          "openingState": "unknown",
+          "unknownPolicy": "allow",
+          "negativePolicy": "allow"
+        }
+      }
+    ],
+    "finalCursor": "cursor-80"
+  },
+  "steps": [
+    {
+      "push": {
+        "schemaVersion": 1,
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "commands": [
+          {
+            "operationId": "00000000-0000-4000-8000-000000000201",
+            "type": "CaptureText",
+            "entityId": "00000000-0000-4000-8000-000000000020",
+            "baseVersion": null,
+            "payload": {
+              "text": "۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم",
+              "capturedAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "locale": "fa-IR",
+              "allowExternalProcessing": false
+            }
+          }
+        ]
+      },
+      "receipt": {
+        "operationId": "00000000-0000-4000-8000-000000000201",
+        "status": "accepted",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "revision": "81",
+        "entityId": "00000000-0000-4000-8000-000000000020",
+        "entityVersion": "1"
+      }
+    },
+    {
+      "push": {
+        "schemaVersion": 1,
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "commands": [
+          {
+            "operationId": "00000000-0000-4000-8000-000000000202",
+            "type": "ReviseDraftItem",
+            "entityId": "00000000-0000-4000-8000-000000000021",
+            "baseVersion": "1",
+            "payload": {
+              "field": "amount",
+              "mode": "choice",
+              "value": "2500000"
+            }
+          }
+        ]
+      },
+      "receipt": {
+        "operationId": "00000000-0000-4000-8000-000000000202",
+        "status": "accepted",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "revision": "82",
+        "entityId": "00000000-0000-4000-8000-000000000021",
+        "entityVersion": "2"
+      }
+    },
+    {
+      "push": {
+        "schemaVersion": 1,
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "commands": [
+          {
+            "operationId": "00000000-0000-4000-8000-000000000203",
+            "type": "ConfirmDraftItems",
+            "entityId": "00000000-0000-4000-8000-000000000020",
+            "baseVersion": "1",
+            "payload": {
+              "items": [
+                {
+                  "itemId": "00000000-0000-4000-8000-000000000021",
+                  "version": "2"
+                },
+                {
+                  "itemId": "00000000-0000-4000-8000-000000000023",
+                  "version": "1"
+                }
+              ],
+              "targets": [
+                {
+                  "kind": "ledger_account",
+                  "id": "00000000-0000-4000-8000-000000000010",
+                  "version": "1"
+                },
+                {
+                  "kind": "category",
+                  "id": "00000000-0000-4000-8000-000000000011",
+                  "version": "1"
+                },
+                {
+                  "kind": "ledger_account",
+                  "id": "00000000-0000-4000-8000-000000000012",
+                  "version": "1"
+                },
+                {
+                  "kind": "calendar_state",
+                  "id": "00000000-0000-4000-8000-000000000022",
+                  "version": "1"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "receipt": {
+        "operationId": "00000000-0000-4000-8000-000000000203",
+        "status": "accepted",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "revision": "83",
+        "entityId": "00000000-0000-4000-8000-000000000020",
+        "entityVersion": "1"
+      }
+    },
+    {
+      "push": {
+        "schemaVersion": 1,
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "commands": [
+          {
+            "operationId": "00000000-0000-4000-8000-000000000204",
+            "type": "CorrectEntry",
+            "entityId": "00000000-0000-4000-8000-000000001101",
+            "baseVersion": "1",
+            "payload": {
+              "effectiveEntryId": "00000000-0000-4000-8000-000000001101",
+              "amount": "2800000",
+              "currency": "IRR"
+            }
+          }
+        ]
+      },
+      "receipt": {
+        "operationId": "00000000-0000-4000-8000-000000000204",
+        "status": "accepted",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "revision": "84",
+        "entityId": "00000000-0000-4000-8000-000000001101",
+        "entityVersion": "2"
+      }
+    }
+  ],
+  "changes": {
+    "schemaVersion": 1,
+    "workspaceId": "00000000-0000-4000-8000-000000000001",
+    "epoch": "00000000-0000-4000-8000-000000000003",
+    "batches": [
+      {
+        "revision": "81",
+        "operationId": "00000000-0000-4000-8000-000000000201",
+        "changes": [
+          {
+            "kind": "conversation",
+            "id": "00000000-0000-4000-8000-000000000019",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "channel": "android",
+              "locale": "fa-IR",
+              "state": "open"
+            }
+          },
+          {
+            "kind": "capture",
+            "id": "00000000-0000-4000-8000-000000000020",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "conversationId": "00000000-0000-4000-8000-000000000019",
+              "clientRef": "00000000-0000-4000-8000-000000000201",
+              "kind": "text",
+              "capturedAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran"
+            }
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000021",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 1,
+              "intent": "RecordExpense",
+              "state": "incomplete",
+              "missing": [
+                "amount"
+              ],
+              "payload": {
+                "accountId": "00000000-0000-4000-8000-000000000010",
+                "categoryId": "00000000-0000-4000-8000-000000000011",
+                "currency": "IRR",
+                "occurredAt": "2026-12-17T14:10:00+03:30",
+                "timeZone": "Asia/Tehran"
+              }
+            }
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000023",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 2,
+              "intent": "CreateTask",
+              "state": "ready",
+              "missing": [],
+              "payload": {
+                "title": "تماس با سارا",
+                "dueDate": "2026-12-18",
+                "dueTime": "09:00",
+                "timeZone": "Asia/Tehran"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "revision": "82",
+        "operationId": "00000000-0000-4000-8000-000000000202",
+        "changes": [
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000021",
+            "version": "2",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 1,
+              "intent": "RecordExpense",
+              "state": "ready",
+              "missing": [],
+              "payload": {
+                "accountId": "00000000-0000-4000-8000-000000000010",
+                "categoryId": "00000000-0000-4000-8000-000000000011",
+                "currency": "IRR",
+                "occurredAt": "2026-12-17T14:10:00+03:30",
+                "timeZone": "Asia/Tehran",
+                "amount": "2500000"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "revision": "83",
+        "operationId": "00000000-0000-4000-8000-000000000203",
+        "changes": [
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000021",
+            "version": "3",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 1,
+              "intent": "RecordExpense",
+              "state": "used",
+              "missing": [],
+              "payload": {
+                "accountId": "00000000-0000-4000-8000-000000000010",
+                "categoryId": "00000000-0000-4000-8000-000000000011",
+                "currency": "IRR",
+                "occurredAt": "2026-12-17T14:10:00+03:30",
+                "timeZone": "Asia/Tehran",
+                "amount": "2500000"
+              }
+            }
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000023",
+            "version": "2",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 2,
+              "intent": "CreateTask",
+              "state": "used",
+              "missing": [],
+              "payload": {
+                "title": "تماس با سارا",
+                "dueDate": "2026-12-18",
+                "dueTime": "09:00",
+                "timeZone": "Asia/Tehran"
+              }
+            }
+          },
+          {
+            "kind": "draft_use",
+            "id": "00000000-0000-4000-8000-000000000024",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "itemId": "00000000-0000-4000-8000-000000000021",
+              "approvedVersion": "2",
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "resultKind": "entry",
+              "resultId": "00000000-0000-4000-8000-000000001101"
+            }
+          },
+          {
+            "kind": "draft_use",
+            "id": "00000000-0000-4000-8000-000000000025",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "itemId": "00000000-0000-4000-8000-000000000023",
+              "approvedVersion": "1",
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "resultKind": "task",
+              "resultId": "00000000-0000-4000-8000-000000000030"
+            }
+          },
+          {
+            "kind": "entry",
+            "id": "00000000-0000-4000-8000-000000001101",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "ordinal": 1,
+              "kind": "expense",
+              "occurredAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "businessDate": "2026-12-17",
+              "rootEntryId": "00000000-0000-4000-8000-000000001101",
+              "chainVersion": "1"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011011",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001101",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "debit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011012",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001101",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "credit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "task",
+            "id": "00000000-0000-4000-8000-000000000030",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "state": "open",
+              "priority": 0,
+              "splittable": false,
+              "title": "تماس با سارا",
+              "dueDate": "2026-12-18",
+              "dueTime": "09:00",
+              "timeZone": "Asia/Tehran"
+            }
+          },
+          {
+            "kind": "occurrence",
+            "id": "00000000-0000-4000-8000-000000000031",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "taskId": "00000000-0000-4000-8000-000000000030",
+              "slotKey": "once",
+              "plannedDate": "2026-12-18",
+              "plannedTime": "09:00",
+              "timeZone": "Asia/Tehran",
+              "state": "open"
+            }
+          },
+          {
+            "kind": "calendar_state",
+            "id": "00000000-0000-4000-8000-000000000022",
+            "version": "2",
+            "action": "upsert",
+            "value": {
+              "scheduleVersion": "2"
+            }
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000040",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "targetKind": "entry",
+              "targetId": "00000000-0000-4000-8000-000000001101",
+              "effect": "create",
+              "occurredAt": "2026-12-17T14:10:00+03:30"
+            }
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000041",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "targetKind": "task",
+              "targetId": "00000000-0000-4000-8000-000000000030",
+              "effect": "create",
+              "occurredAt": "2026-12-17T14:10:00+03:30"
+            }
+          }
+        ]
+      },
+      {
+        "revision": "84",
+        "operationId": "00000000-0000-4000-8000-000000000204",
+        "changes": [
+          {
+            "kind": "entry",
+            "id": "00000000-0000-4000-8000-000000001102",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000204",
+              "ordinal": 1,
+              "kind": "reversal",
+              "occurredAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "businessDate": "2026-12-17",
+              "reversesId": "00000000-0000-4000-8000-000000001101"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011021",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001102",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "credit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011022",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001102",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "debit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "entry",
+            "id": "00000000-0000-4000-8000-000000001103",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000204",
+              "ordinal": 2,
+              "kind": "expense",
+              "occurredAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "businessDate": "2026-12-17",
+              "rootEntryId": "00000000-0000-4000-8000-000000001101",
+              "chainVersion": "2",
+              "replacesId": "00000000-0000-4000-8000-000000001101"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011031",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001103",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "debit",
+              "amount": "2800000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011032",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001103",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "credit",
+              "amount": "2800000"
+            }
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000042",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000204",
+              "targetKind": "entry",
+              "targetId": "00000000-0000-4000-8000-000000001101",
+              "effect": "correct",
+              "occurredAt": "2026-12-18T11:00:00+03:30"
+            }
+          }
+        ]
+      },
+      {
+        "revision": "85",
+        "operationId": "00000000-0000-4000-8000-000000000205",
+        "changes": [
+          {
+            "kind": "occurrence",
+            "id": "00000000-0000-4000-8000-000000000031",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "task",
+            "id": "00000000-0000-4000-8000-000000000030",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "calendar_state",
+            "id": "00000000-0000-4000-8000-000000000022",
+            "version": "3",
+            "action": "upsert",
+            "value": {
+              "scheduleVersion": "3"
+            }
+          }
+        ]
+      }
+    ],
+    "nextCursor": "cursor-85",
+    "hasMore": false
+  },
+  "replay": {
+    "push": {
+      "schemaVersion": 1,
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "epoch": "00000000-0000-4000-8000-000000000003",
+      "commands": [
+        {
+          "operationId": "00000000-0000-4000-8000-000000000203",
+          "type": "ConfirmDraftItems",
+          "entityId": "00000000-0000-4000-8000-000000000020",
+          "baseVersion": "1",
+          "payload": {
+            "items": [
+              {
+                "itemId": "00000000-0000-4000-8000-000000000021",
+                "version": "2"
+              },
+              {
+                "itemId": "00000000-0000-4000-8000-000000000023",
+                "version": "1"
+              }
+            ],
+            "targets": [
+              {
+                "kind": "ledger_account",
+                "id": "00000000-0000-4000-8000-000000000010",
+                "version": "1"
+              },
+              {
+                "kind": "category",
+                "id": "00000000-0000-4000-8000-000000000011",
+                "version": "1"
+              },
+              {
+                "kind": "ledger_account",
+                "id": "00000000-0000-4000-8000-000000000012",
+                "version": "1"
+              },
+              {
+                "kind": "calendar_state",
+                "id": "00000000-0000-4000-8000-000000000022",
+                "version": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "sameReceipt": {
+      "operationId": "00000000-0000-4000-8000-000000000203",
+      "status": "accepted",
+      "epoch": "00000000-0000-4000-8000-000000000003",
+      "revision": "83",
+      "entityId": "00000000-0000-4000-8000-000000000020",
+      "entityVersion": "1"
+    },
+    "newBatches": 0
+  },
+  "expected": {
+    "originalDay": "2026-12-17",
+    "cashDeltaIrr": "-2800000",
+    "expenseDeltaIrr": "2800000",
+    "entries": 3,
+    "postings": 6,
+    "visibleTasks": 0
+  },
+  "afterPurgeFrom80": {
+    "schemaVersion": 1,
+    "workspaceId": "00000000-0000-4000-8000-000000000001",
+    "epoch": "00000000-0000-4000-8000-000000000003",
+    "batches": [
+      {
+        "revision": "81",
+        "operationId": "00000000-0000-4000-8000-000000000201",
+        "changes": [
+          {
+            "kind": "conversation",
+            "id": "00000000-0000-4000-8000-000000000019",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "channel": "android",
+              "locale": "fa-IR",
+              "state": "open"
+            }
+          },
+          {
+            "kind": "capture",
+            "id": "00000000-0000-4000-8000-000000000020",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "conversationId": "00000000-0000-4000-8000-000000000019",
+              "clientRef": "00000000-0000-4000-8000-000000000201",
+              "kind": "text",
+              "capturedAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran"
+            }
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000021",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 1,
+              "intent": "RecordExpense",
+              "state": "incomplete",
+              "missing": [
+                "amount"
+              ],
+              "payload": {
+                "accountId": "00000000-0000-4000-8000-000000000010",
+                "categoryId": "00000000-0000-4000-8000-000000000011",
+                "currency": "IRR",
+                "occurredAt": "2026-12-17T14:10:00+03:30",
+                "timeZone": "Asia/Tehran"
+              }
+            }
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000023",
+            "version": "1",
+            "action": "delete"
+          }
+        ]
+      },
+      {
+        "revision": "82",
+        "operationId": "00000000-0000-4000-8000-000000000202",
+        "changes": [
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000021",
+            "version": "2",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 1,
+              "intent": "RecordExpense",
+              "state": "ready",
+              "missing": [],
+              "payload": {
+                "accountId": "00000000-0000-4000-8000-000000000010",
+                "categoryId": "00000000-0000-4000-8000-000000000011",
+                "currency": "IRR",
+                "occurredAt": "2026-12-17T14:10:00+03:30",
+                "timeZone": "Asia/Tehran",
+                "amount": "2500000"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "revision": "83",
+        "operationId": "00000000-0000-4000-8000-000000000203",
+        "changes": [
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000021",
+            "version": "3",
+            "action": "upsert",
+            "value": {
+              "captureId": "00000000-0000-4000-8000-000000000020",
+              "position": 1,
+              "intent": "RecordExpense",
+              "state": "used",
+              "missing": [],
+              "payload": {
+                "accountId": "00000000-0000-4000-8000-000000000010",
+                "categoryId": "00000000-0000-4000-8000-000000000011",
+                "currency": "IRR",
+                "occurredAt": "2026-12-17T14:10:00+03:30",
+                "timeZone": "Asia/Tehran",
+                "amount": "2500000"
+              }
+            }
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000023",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "draft_use",
+            "id": "00000000-0000-4000-8000-000000000024",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "itemId": "00000000-0000-4000-8000-000000000021",
+              "approvedVersion": "2",
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "resultKind": "entry",
+              "resultId": "00000000-0000-4000-8000-000000001101"
+            }
+          },
+          {
+            "kind": "draft_use",
+            "id": "00000000-0000-4000-8000-000000000025",
+            "version": "1",
+            "action": "delete"
+          },
+          {
+            "kind": "entry",
+            "id": "00000000-0000-4000-8000-000000001101",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "ordinal": 1,
+              "kind": "expense",
+              "occurredAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "businessDate": "2026-12-17",
+              "rootEntryId": "00000000-0000-4000-8000-000000001101",
+              "chainVersion": "1"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011011",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001101",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "debit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011012",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001101",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "credit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "task",
+            "id": "00000000-0000-4000-8000-000000000030",
+            "version": "1",
+            "action": "delete"
+          },
+          {
+            "kind": "occurrence",
+            "id": "00000000-0000-4000-8000-000000000031",
+            "version": "1",
+            "action": "delete"
+          },
+          {
+            "kind": "calendar_state",
+            "id": "00000000-0000-4000-8000-000000000022",
+            "version": "2",
+            "action": "upsert",
+            "value": {
+              "scheduleVersion": "2"
+            }
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000040",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000203",
+              "targetKind": "entry",
+              "targetId": "00000000-0000-4000-8000-000000001101",
+              "effect": "create",
+              "occurredAt": "2026-12-17T14:10:00+03:30"
+            }
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000041",
+            "version": "1",
+            "action": "delete"
+          }
+        ]
+      },
+      {
+        "revision": "84",
+        "operationId": "00000000-0000-4000-8000-000000000204",
+        "changes": [
+          {
+            "kind": "entry",
+            "id": "00000000-0000-4000-8000-000000001102",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000204",
+              "ordinal": 1,
+              "kind": "reversal",
+              "occurredAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "businessDate": "2026-12-17",
+              "reversesId": "00000000-0000-4000-8000-000000001101"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011021",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001102",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "credit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011022",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001102",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "debit",
+              "amount": "2500000"
+            }
+          },
+          {
+            "kind": "entry",
+            "id": "00000000-0000-4000-8000-000000001103",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000204",
+              "ordinal": 2,
+              "kind": "expense",
+              "occurredAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "businessDate": "2026-12-17",
+              "rootEntryId": "00000000-0000-4000-8000-000000001101",
+              "chainVersion": "2",
+              "replacesId": "00000000-0000-4000-8000-000000001101"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011031",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001103",
+              "accountId": "00000000-0000-4000-8000-000000000012",
+              "lineNo": 1,
+              "side": "debit",
+              "amount": "2800000"
+            }
+          },
+          {
+            "kind": "posting",
+            "id": "00000000-0000-4000-8000-000000011032",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "entryId": "00000000-0000-4000-8000-000000001103",
+              "accountId": "00000000-0000-4000-8000-000000000010",
+              "lineNo": 2,
+              "side": "credit",
+              "amount": "2800000"
+            }
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000042",
+            "version": "1",
+            "action": "upsert",
+            "value": {
+              "operationId": "00000000-0000-4000-8000-000000000204",
+              "targetKind": "entry",
+              "targetId": "00000000-0000-4000-8000-000000001101",
+              "effect": "correct",
+              "occurredAt": "2026-12-18T11:00:00+03:30"
+            }
+          }
+        ]
+      },
+      {
+        "revision": "85",
+        "operationId": "00000000-0000-4000-8000-000000000205",
+        "changes": [
+          {
+            "kind": "occurrence",
+            "id": "00000000-0000-4000-8000-000000000031",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "task",
+            "id": "00000000-0000-4000-8000-000000000030",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "calendar_state",
+            "id": "00000000-0000-4000-8000-000000000022",
+            "version": "3",
+            "action": "upsert",
+            "value": {
+              "scheduleVersion": "3"
+            }
+          }
+        ]
+      },
+      {
+        "revision": "86",
+        "operationId": "00000000-0000-4000-8000-000000000206",
+        "changes": [
+          {
+            "kind": "draft_use",
+            "id": "00000000-0000-4000-8000-000000000025",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "draft_item",
+            "id": "00000000-0000-4000-8000-000000000023",
+            "version": "3",
+            "action": "delete"
+          },
+          {
+            "kind": "action_history",
+            "id": "00000000-0000-4000-8000-000000000041",
+            "version": "2",
+            "action": "delete"
+          },
+          {
+            "kind": "occurrence",
+            "id": "00000000-0000-4000-8000-000000000031",
+            "version": "3",
+            "action": "delete"
+          },
+          {
+            "kind": "task",
+            "id": "00000000-0000-4000-8000-000000000030",
+            "version": "3",
+            "action": "delete"
+          }
+        ]
+      }
+    ],
+    "nextCursor": "cursor-86",
+    "hasMore": false
+  }
+}
