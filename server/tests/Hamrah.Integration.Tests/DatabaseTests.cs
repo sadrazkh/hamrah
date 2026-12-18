@@ -1,6 +1,7 @@
 using Hamrah.Access;
 using Hamrah.Contracts;
 using Hamrah.Persistence;
+using Hamrah.Finance;
 using Hamrah.Planning;
 using Hamrah.Sync;
 using Hamrah.Workflows;
@@ -33,6 +34,7 @@ public sealed partial class DatabaseTests : IAsyncLifetime
         services.AddSingleton<IVerificationMail>(mail);
         services.AddSync();
         services.AddPlanning();
+        services.AddFinance();
         services.AddScoped<Hamrah.Workflows.Replication>();
         services.AddScoped<CreateWorkspace>();
         root = services.BuildServiceProvider(validateScopes: true);
@@ -42,7 +44,7 @@ public sealed partial class DatabaseTests : IAsyncLifetime
     {
         await using var scope = root.CreateAsyncScope();
         var modules = scope.ServiceProvider.GetServices<IParticipant>().OrderBy(x => x.Order).ToArray();
-        Assert.Equal(3, modules.Length);
+        Assert.Equal(4, modules.Length);
         foreach (var part in modules)
         {
             var database = part.Context.Database;

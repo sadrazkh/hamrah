@@ -1,6 +1,6 @@
 # PostgreSQL 18 storage and recovery specification
 
-**Status** — Target physical model. See [connected delivery](42-connected.md) for the tested Access, Planning and Sync migrations.
+**Status** — Target physical model. See [connected delivery](42-connected.md) for the tested Access, Planning and Sync migrations and [S04](43-finance.md) for Finance.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

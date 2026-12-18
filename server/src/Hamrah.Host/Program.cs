@@ -1,6 +1,7 @@
 using Hamrah.Host;
 using Hamrah.Access;
 using Hamrah.Persistence;
+using Hamrah.Finance;
 using Hamrah.Planning;
 using Hamrah.Sync;
 using Hamrah.Workflows;
@@ -22,6 +23,7 @@ builder.Services.AddDatabase(dsn);
 builder.Services.AddAccess();
 builder.Services.AddSync();
 builder.Services.AddPlanning();
+builder.Services.AddFinance();
 builder.Services.AddScoped<Hamrah.Workflows.Replication>();
 builder.Services.AddScoped<CreateWorkspace>();
 builder.AddApi();

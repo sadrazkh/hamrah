@@ -206,11 +206,21 @@
       "hamrah.contracts": {
         "type": "Project"
       },
+      "hamrah.finance": {
+        "type": "Project",
+        "dependencies": {
+          "Hamrah.Contracts": "[1.0.0, )",
+          "Hamrah.Persistence": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[11.0.1, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
+        }
+      },
       "hamrah.host": {
         "type": "Project",
         "dependencies": {
           "Hamrah.Access": "[1.0.0, )",
           "Hamrah.Contracts": "[1.0.0, )",
+          "Hamrah.Finance": "[1.0.0, )",
           "Hamrah.Persistence": "[1.0.0, )",
           "Hamrah.Planning": "[1.0.0, )",
           "Hamrah.Sync": "[1.0.0, )",
