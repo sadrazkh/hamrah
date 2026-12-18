@@ -1,0 +1,105 @@
+"""خواندن وضعیت قطعی ابری. ورود و کنترل عضویت برای تمام عملیات لازم است."""
+type Query {
+  today(workspaceId: ID!, date: LocalDate!, timeZone: String!, first: Int! = 20, after: String): DayView
+  finances(workspaceId: ID!, from: LocalDate!, untilExclusive: LocalDate!, first: Int! = 20, after: String): FinanceView
+  draft(workspaceId: ID!, id: ID!): DraftView
+  scheduleProposal(workspaceId: ID!, id: ID!): ProposalView
+}
+"""رشتهٔ ده‌دهی ریال صحیح با علامت اختیاری منفی و بدون جداکننده."""
+scalar Rial
+"""رشتهٔ ده‌دهی نامنفی. با عدد اعشاری مرورگر تبدیل نشود."""
+scalar Counter
+"""روز مدنی میلادی با قالب YYYY-MM-DD."""
+scalar LocalDate
+"""لحظهٔ دقیق با اختلاف زمانی بر اساس RFC 3339."""
+scalar Instant
+type SnapshotInfo {
+  workspaceId: ID!
+  epoch: ID!
+  revision: Counter!
+  asOf: Instant!
+}
+type PageInfo { hasNextPage: Boolean!, endCursor: String }
+type DayView {
+  snapshot: SnapshotInfo!
+  tasks: TaskPage
+  duePayments: [DuePayment!]
+  expenses: Rial
+}
+type TaskPage { nodes: [Task!]!, pageInfo: PageInfo! }
+type Task {
+  occurrenceId: ID!
+  title: String!
+  version: Counter!
+  state: String!
+  plannedDate: LocalDate
+  plannedTime: String
+  timeZone: String
+}
+type DuePayment {
+  installmentId: ID!
+  version: Counter!
+  dueOn: LocalDate!
+  outstanding: Rial!
+}
+type FinanceView {
+  snapshot: SnapshotInfo!
+  netExpense: Rial
+  accounts: [Account!]
+  entries: EntryPage
+}
+type Account {
+  id: ID!
+  name: String!
+  balanceKnown: Boolean!
+  balance: Rial
+  netChange: Rial!
+  version: Counter!
+}
+type EntryPage { nodes: [Entry!]!, pageInfo: PageInfo! }
+type Entry {
+  entityId: ID!
+  effectiveEntryId: ID!
+  version: Counter!
+  kind: String!
+  businessDate: LocalDate!
+  amount: Rial!
+  occurredAt: Instant!
+  description: String
+}
+type DraftView {
+  snapshot: SnapshotInfo!
+  id: ID!
+  version: Counter!
+  items: [DraftItem!]!
+}
+type DraftItem {
+  id: ID!
+  version: Counter!
+  state: String!
+  intent: String!
+  preview: String!
+  missing: [Clarification!]!
+}
+type Clarification {
+  field: String!
+  code: String!
+  allowFreeText: Boolean!
+  choices: [Choice!]!
+}
+type Choice { value: String!, label: String! }
+type ProposalView {
+  snapshot: SnapshotInfo!
+  id: ID!
+  version: Counter!
+  calendarVersion: Counter!
+  unplacedMinutes: Int!
+  moves: [Move!]!
+}
+type Move {
+  targetId: ID!
+  expectedVersion: Counter!
+  startsAt: Instant
+  endsAt: Instant
+  action: String!
+}

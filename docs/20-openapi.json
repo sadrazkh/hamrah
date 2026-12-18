@@ -1,0 +1,2161 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "همراه | فرمان‌ها و تبادل داده",
+    "version": "0.8.0",
+    "description": "قرارداد طراحی برای حساب متصل. تمام عملیات نیازمند هویت معتبر و مجوز مربوط هستند. سازوکار نهایی احراز هویت جداگانه تعیین می‌شود. هیچ مسیر عمومی فرض نشود."
+  },
+  "x-access": "authenticated-only",
+  "x-live-event": {
+    "hub": "/hubs/v1/changes",
+    "event": "WorkspaceChanged",
+    "schema": {
+      "$ref": "#/components/schemas/Hint"
+    }
+  },
+  "paths": {
+    "/v1/capabilities": {
+      "get": {
+        "operationId": "getCapabilities",
+        "summary": "دریافت قابلیت‌های نسخه و حساب",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "دریافت قابلیت‌های نسخه و حساب",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/sync/push": {
+      "post": {
+        "operationId": "pushCommands",
+        "summary": "ارسال فرمان‌های مستقل و دریافت نتیجهٔ هر مورد",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ارسال فرمان‌های مستقل و دریافت نتیجهٔ هر مورد",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "operationId": "00000000-0000-4000-8000-000000000101",
+                      "status": "accepted",
+                      "entityId": "00000000-0000-4000-8000-000000001101",
+                      "entityVersion": "1",
+                      "epoch": "00000000-0000-4000-8000-000000000003",
+                      "revision": "84"
+                    },
+                    {
+                      "operationId": "00000000-0000-4000-8000-000000000102",
+                      "status": "conflict",
+                      "code": "calendar.changed",
+                      "current": [
+                        {
+                          "kind": "block",
+                          "id": "00000000-0000-4000-8000-000000000014",
+                          "version": "6"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Push"
+              },
+              "example": {
+                "schemaVersion": 1,
+                "workspaceId": "00000000-0000-4000-8000-000000000001",
+                "epoch": "00000000-0000-4000-8000-000000000003",
+                "commands": [
+                  {
+                    "operationId": "00000000-0000-4000-8000-000000000101",
+                    "type": "RecordExpense",
+                    "entityId": "00000000-0000-4000-8000-000000001101",
+                    "baseVersion": null,
+                    "payload": {
+                      "accountId": "00000000-0000-4000-8000-000000000010",
+                      "categoryId": "00000000-0000-4000-8000-000000000011",
+                      "amount": "2500000",
+                      "currency": "IRR",
+                      "occurredAt": "2026-12-17T14:10:00+03:30",
+                      "timeZone": "Asia/Tehran"
+                    }
+                  },
+                  {
+                    "operationId": "00000000-0000-4000-8000-000000000102",
+                    "type": "ApplyProposal",
+                    "entityId": "00000000-0000-4000-8000-000000001102",
+                    "baseVersion": "3",
+                    "payload": {
+                      "calendarVersion": "7",
+                      "targets": [
+                        {
+                          "kind": "block",
+                          "id": "00000000-0000-4000-8000-000000000014",
+                          "version": "5"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sync/changes": {
+      "get": {
+        "operationId": "getChanges",
+        "summary": "دریافت بسته‌های تغییر کامل",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "دریافت بسته‌های تغییر کامل",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                },
+                "example": {
+                  "schemaVersion": 1,
+                  "workspaceId": "00000000-0000-4000-8000-000000000001",
+                  "epoch": "00000000-0000-4000-8000-000000000003",
+                  "nextCursor": "opaque-B",
+                  "hasMore": false,
+                  "batches": [
+                    {
+                      "operationId": "00000000-0000-4000-8000-000000000101",
+                      "revision": "84",
+                      "changes": [
+                        {
+                          "kind": "expense",
+                          "id": "00000000-0000-4000-8000-000000001101",
+                          "version": "1",
+                          "action": "upsert",
+                          "value": {
+                            "accountId": "00000000-0000-4000-8000-000000000010",
+                            "categoryId": "00000000-0000-4000-8000-000000000011",
+                            "amount": "2500000",
+                            "currency": "IRR",
+                            "occurredAt": "2026-12-17T14:10:00+03:30",
+                            "timeZone": "Asia/Tehran",
+                            "effectiveEntryId": "00000000-0000-4000-8000-000000001101"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/sync/snapshot": {
+      "get": {
+        "operationId": "getSnapshot",
+        "summary": "گرفتن تصویر اولیه یا صفحهٔ بعدی همان تصویر",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "pageToken",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "گرفتن تصویر اولیه یا صفحهٔ بعدی همان تصویر",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                },
+                "example": {
+                  "schemaVersion": 1,
+                  "workspaceId": "00000000-0000-4000-8000-000000000001",
+                  "epoch": "00000000-0000-4000-8000-000000000003",
+                  "asOfRevision": "84",
+                  "records": [
+                    {
+                      "kind": "expense",
+                      "id": "00000000-0000-4000-8000-000000001101",
+                      "version": "1",
+                      "action": "upsert",
+                      "value": {
+                        "accountId": "00000000-0000-4000-8000-000000000010",
+                        "categoryId": "00000000-0000-4000-8000-000000000011",
+                        "amount": "2500000",
+                        "currency": "IRR",
+                        "occurredAt": "2026-12-17T14:10:00+03:30",
+                        "timeZone": "Asia/Tehran",
+                        "effectiveEntryId": "00000000-0000-4000-8000-000000001101"
+                      }
+                    }
+                  ],
+                  "finalCursor": "opaque-B"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/sync/ack": {
+      "post": {
+        "operationId": "ackChanges",
+        "summary": "تأیید اعمال پایدار نشانگر",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "تأیید اعمال پایدار نشانگر"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ack"
+              },
+              "example": {
+                "workspaceId": "00000000-0000-4000-8000-000000000001",
+                "epoch": "00000000-0000-4000-8000-000000000003",
+                "cursor": "opaque-B"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sync/receipts/{operationId}": {
+      "get": {
+        "operationId": "getReceipt",
+        "summary": "استعلام نتیجهٔ یک فرمان در فضای مجاز",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "operationId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "path"
+          },
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "استعلام نتیجهٔ یک فرمان در فضای مجاز",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "operationId": "00000000-0000-4000-8000-000000000101",
+                  "status": "accepted",
+                  "entityId": "00000000-0000-4000-8000-000000001101",
+                  "entityVersion": "1",
+                  "epoch": "00000000-0000-4000-8000-000000000003",
+                  "revision": "84"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/assistant/voice": {
+      "post": {
+        "operationId": "submitVoice",
+        "summary": "ارسال اختیاری صوت برای تولید پیش‌نویس",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "ارسال اختیاری صوت برای تولید پیش‌نویس",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceUpload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assistant/voice/{captureId}": {
+      "get": {
+        "operationId": "getVoiceStatus",
+        "summary": "پیگیری استخراج صوت",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "captureId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "path"
+          },
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "پیگیری استخراج صوت",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Identifier": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "Counter": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]{0,18})$",
+        "description": "رشتهٔ ده‌دهی نامنفی. سقف دامنه 9223372036854775807 است."
+      },
+      "AmountIrr": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$",
+        "description": "ریال مثبت صحیح. بازهٔ long در دامنه بررسی می‌شود."
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ]
+      },
+      "Target": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Counter"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id",
+          "version"
+        ]
+      },
+      "DraftTarget": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Counter"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "itemId",
+          "version"
+        ]
+      },
+      "WarningAck": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "policyVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "observedRevision": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "balance.unknown",
+              "balance.negative"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "accountId",
+          "policyVersion",
+          "observedRevision",
+          "code"
+        ]
+      },
+      "Money": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/AmountIrr"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "IRR"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "RecordExpense": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RecordExpense"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "categoryId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "accountId",
+              "categoryId",
+              "amount",
+              "currency",
+              "occurredAt",
+              "timeZone"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "Transfer": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Transfer"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "fromAccountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "toAccountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "fee": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "feeCategoryId": {
+                "$ref": "#/components/schemas/Identifier"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "fromAccountId",
+              "toAccountId",
+              "amount",
+              "currency",
+              "occurredAt",
+              "timeZone"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CorrectEntry": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CorrectEntry"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "effectiveEntryId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "effectiveEntryId",
+              "amount",
+              "currency"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CreateTask": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CreateTask"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "dueDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "dueTime": {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "SetOccurrenceState": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SetOccurrenceState"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "done"
+                ]
+              },
+              "changedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "state",
+              "changedAt"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ConfirmSettlement": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ConfirmSettlement"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "principal": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "fee": {
+                "$ref": "#/components/schemas/Counter"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "draft": {
+                "$ref": "#/components/schemas/DraftTarget"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "accountId",
+              "principal",
+              "fee",
+              "currency",
+              "occurredAt",
+              "timeZone"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ApplyProposal": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ApplyProposal"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "calendarVersion": {
+                "$ref": "#/components/schemas/Counter"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Target"
+                },
+                "minItems": 1,
+                "maxItems": 100
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "calendarVersion",
+              "targets"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CaptureText": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CaptureText"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "capturedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "fa-IR",
+                  "en"
+                ]
+              },
+              "allowExternalProcessing": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "capturedAt",
+              "timeZone",
+              "locale",
+              "allowExternalProcessing"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ReviseDraftItem": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ReviseDraftItem"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "choice",
+                  "freeText"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "value",
+              "mode"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ConfirmDraftItems": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ConfirmDraftItems"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DraftTarget"
+                },
+                "minItems": 1,
+                "maxItems": 20
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Target"
+                },
+                "minItems": 0,
+                "maxItems": 100
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "items",
+              "targets"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "DismissDraftItem": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DismissDraftItem"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/RecordExpense"
+          },
+          {
+            "$ref": "#/components/schemas/Transfer"
+          },
+          {
+            "$ref": "#/components/schemas/CorrectEntry"
+          },
+          {
+            "$ref": "#/components/schemas/CreateTask"
+          },
+          {
+            "$ref": "#/components/schemas/SetOccurrenceState"
+          },
+          {
+            "$ref": "#/components/schemas/ConfirmSettlement"
+          },
+          {
+            "$ref": "#/components/schemas/ApplyProposal"
+          },
+          {
+            "$ref": "#/components/schemas/CaptureText"
+          },
+          {
+            "$ref": "#/components/schemas/ReviseDraftItem"
+          },
+          {
+            "$ref": "#/components/schemas/ConfirmDraftItems"
+          },
+          {
+            "$ref": "#/components/schemas/DismissDraftItem"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "RecordExpense": "#/components/schemas/RecordExpense",
+            "Transfer": "#/components/schemas/Transfer",
+            "CorrectEntry": "#/components/schemas/CorrectEntry",
+            "CreateTask": "#/components/schemas/CreateTask",
+            "SetOccurrenceState": "#/components/schemas/SetOccurrenceState",
+            "ConfirmSettlement": "#/components/schemas/ConfirmSettlement",
+            "ApplyProposal": "#/components/schemas/ApplyProposal",
+            "CaptureText": "#/components/schemas/CaptureText",
+            "ReviseDraftItem": "#/components/schemas/ReviseDraftItem",
+            "ConfirmDraftItems": "#/components/schemas/ConfirmDraftItems",
+            "DismissDraftItem": "#/components/schemas/DismissDraftItem"
+          }
+        }
+      },
+      "Push": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Command"
+            },
+            "minItems": 1,
+            "maxItems": 25
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "workspaceId",
+          "epoch",
+          "commands"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "alreadyApplied",
+              "conflict",
+              "rejected",
+              "needsConfirmation",
+              "retryLater"
+            ]
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            },
+            "minItems": 0
+          },
+          "resultIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 0
+          },
+          "originalOperationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "retryAfterSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "warning": {
+            "$ref": "#/components/schemas/WarningAck"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "operationId",
+          "status"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "alreadyApplied"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "epoch",
+                "revision",
+                "entityId",
+                "entityVersion"
+              ]
+            },
+            "else": {
+              "required": [
+                "code"
+              ],
+              "not": {
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "alreadyApplied"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "originalOperationId"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "retryLater"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "retryAfterSeconds"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "needsConfirmation"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "warning"
+              ]
+            }
+          }
+        ]
+      },
+      "Results": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "minItems": 1,
+            "maxItems": 25
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "results"
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "value": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "تصویر مجاز نسخهٔ موجودیت. اعتبارسنجی محتوای هر نوع در قرارداد همان ماژول تکمیل می‌شود."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id",
+          "version",
+          "action"
+        ],
+        "if": {
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "upsert"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "value"
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      },
+      "Batch": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "operationId",
+          "changes"
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Batch"
+            },
+            "minItems": 0
+          },
+          "nextCursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "workspaceId",
+          "epoch",
+          "schemaVersion",
+          "batches",
+          "nextCursor",
+          "hasMore"
+        ]
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "asOfRevision": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "minItems": 0
+          },
+          "nextPageToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "finalCursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "workspaceId",
+          "epoch",
+          "asOfRevision",
+          "schemaVersion",
+          "records"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "nextPageToken"
+            ]
+          },
+          {
+            "required": [
+              "finalCursor"
+            ]
+          }
+        ]
+      },
+      "Ack": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "workspaceId",
+          "epoch",
+          "cursor"
+        ]
+      },
+      "Hint": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "latestRevision": {
+            "$ref": "#/components/schemas/Counter"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "workspaceId",
+          "epoch",
+          "latestRevision"
+        ]
+      },
+      "Capabilities": {
+        "type": "object",
+        "properties": {
+          "supportedSchemas": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            },
+            "minItems": 1
+          },
+          "maxCommands": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25
+          },
+          "maxBodyBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777216
+          },
+          "supportedCommands": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "minItems": 1
+          },
+          "voiceEnabled": {
+            "type": "boolean"
+          },
+          "liveEnabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "supportedSchemas",
+          "maxCommands",
+          "maxBodyBytes",
+          "supportedCommands",
+          "voiceEnabled",
+          "liveEnabled"
+        ]
+      },
+      "VoiceJob": {
+        "type": "object",
+        "properties": {
+          "captureId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "ready",
+              "failed",
+              "expired"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "captureId",
+          "state"
+        ]
+      },
+      "VoiceUpload": {
+        "type": "object",
+        "properties": {
+          "captureId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "fa-IR",
+              "en"
+            ]
+          },
+          "voiceConsent": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "allowExternalProcessing": {
+            "type": "boolean"
+          },
+          "audio": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "captureId",
+          "workspaceId",
+          "capturedAt",
+          "timeZone",
+          "locale",
+          "voiceConsent",
+          "allowExternalProcessing",
+          "audio"
+        ]
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "خطای کل درخواست",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "string"
+            }
+          },
+          "Content-Language": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+fragment CloudPoint on SnapshotInfo { workspaceId epoch revision asOf }
+query Today($ws: ID!, $day: LocalDate!, $zone: String!, $money: Boolean!, $after: String) {
+  today(workspaceId: $ws, date: $day, timeZone: $zone, first: 20, after: $after) {
+    snapshot { ...CloudPoint }
+    tasks {
+      nodes { occurrenceId title version state plannedDate plannedTime timeZone }
+      pageInfo { hasNextPage endCursor }
+    }
+    expenses @include(if: $money)
+    duePayments @include(if: $money) { installmentId version dueOn outstanding }
+  }
+}
+query ReviewMoney($ws: ID!, $from: LocalDate!, $until: LocalDate!, $after: String) {
+  finances(workspaceId: $ws, from: $from, untilExclusive: $until, first: 20, after: $after) {
+    snapshot { ...CloudPoint }
+    netExpense
+    accounts { id name balanceKnown balance netChange version }
+    entries {
+      nodes { entityId effectiveEntryId version kind businessDate amount occurredAt description }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}
+query ReviewDraft($ws: ID!, $id: ID!) {
+  draft(workspaceId: $ws, id: $id) {
+    snapshot { ...CloudPoint }
+    id version
+    items {
+      id version state intent preview
+      missing { field code allowFreeText choices { value label } }
+    }
+  }
+}
+query ReviewSchedule($ws: ID!, $id: ID!) {
+  scheduleProposal(workspaceId: $ws, id: $id) {
+    snapshot { ...CloudPoint }
+    id version calendarVersion unplacedMinutes
+    moves { targetId expectedVersion startsAt endsAt action }
+  }
+}
