@@ -35,7 +35,7 @@
   ],
   "tables": {
     "access.app_user": {
-      "title": "کاربر ابری",
+      "title": "App user",
       "source": "14",
       "scope": "G",
       "stage": "base",
@@ -160,10 +160,10 @@
           "stage": "base"
         }
       ],
-      "rule": "هویت داخلی ثابت، وضعیت فعال یا بسته. مهمان محلی به این ردیف نیاز ندارد."
+      "rule": "Stable internal identity. Track active or closed state. A local guest requires no user row."
     },
     "access.identity": {
-      "title": "هویت ورود",
+      "title": "Identity",
       "source": "14",
       "scope": "G",
       "stage": "base",
@@ -240,10 +240,10 @@
           "stage": "base"
         }
       ],
-      "rule": "ابتدا مالکیت اثبات شود. اتصال دوبارهٔ هویت لغوشده نیازمند اعتبارسنجی است."
+      "rule": "Require proof of ownership and reverify before reconnecting a revoked identity."
     },
     "access.device": {
-      "title": "نصب متصل",
+      "title": "Device",
       "source": "14",
       "scope": "G",
       "stage": "base",
@@ -311,10 +311,10 @@
           "stage": "base"
         }
       ],
-      "rule": "هر نصب برای هر حساب رکورد جدا دارد. لغو دسترسی، دادهٔ آفلاین را از راه دور تضمینی پاک نمی‌کند."
+      "rule": "Use a separate installation record per account. Revocation cannot guarantee remote erasure of offline data."
     },
     "access.workspace": {
-      "title": "فضای شخصی",
+      "title": "Workspace",
       "source": "14",
       "scope": "R",
       "stage": "base",
@@ -381,10 +381,10 @@
       "unique": [],
       "foreignKeys": [],
       "indexes": [],
-      "rule": "نوع فعلی شخصی، واحد نمایش اولیه تومان، گزینهٔ دیگر ریال. کلید محلی می‌تواند قبل از ورود ساخته شود."
+      "rule": "Initially personal. Display toman by default or rial by choice. Local roots may predate login."
     },
     "access.membership": {
-      "title": "عضویت فضای ابری",
+      "title": "Membership",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -490,10 +490,10 @@
           "stage": "base"
         }
       ],
-      "rule": "در نسخهٔ اول دقیقاً یک مالک فعال در هر فضای ابری و هیچ عضو مشترک."
+      "rule": "Exactly one active owner per connected workspace in v1. Sharing is deferred."
     },
     "access.preference": {
-      "title": "ترجیحات شخصی",
+      "title": "Preference",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -562,10 +562,10 @@
         }
       ],
       "indexes": [],
-      "rule": "پنهان‌سازی ماژول داده را حذف نمی‌کند. تنظیمات شخصی پیش از اشتراک گروهی به سطح عضو تفکیک شوند."
+      "rule": "Hiding a module retains all data. Move personal preferences to membership scope before sharing."
     },
     "local.local_policy": {
-      "title": "انتخاب‌های این نصب",
+      "title": "Local policy",
       "source": "14",
       "scope": "L",
       "stage": "base",
@@ -633,10 +633,10 @@
         }
       ],
       "indexes": [],
-      "rule": "برای هر فضای محلی فقط یک ردیف. رضایت‌ها مستقل و دسترسی واقعی سیستم جداگانه بررسی شود."
+      "rule": "One record per installation and space. Check each local consent and actual OS permission independently."
     },
     "access.import_session": {
-      "title": "اتصال مهمان",
+      "title": "Import session",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -733,10 +733,10 @@
           "stage": "base"
         }
       ],
-      "rule": "قبل از ادغام، مقصد و موارد مشترک بازبینی شوند."
+      "rule": "Review destination, counts and possible matches before merging."
     },
     "access.import_item": {
-      "title": "تطبیق قلم مهمان",
+      "title": "Import item",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -824,10 +824,10 @@
         }
       ],
       "indexes": [],
-      "rule": "مقصد از نوع مشخص است. پیوند به خرید موجود نباید اثر مالی جدید ایجاد کند."
+      "rule": "Validate target kind and scope. Linking to an existing purchase must not repeat its financial effect."
     },
     "finance.ledger_account": {
-      "title": "حساب دفتر",
+      "title": "Ledger account",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -917,10 +917,10 @@
           "stage": "base"
         }
       ],
-      "rule": "دارایی، بدهی، حقوق مالکانه، هزینه یا درآمد. فقط IRR. حساب دارای گردش بایگانی می‌شود."
+      "rule": "Asset, liability, equity, expense or income. IRR only. Archive accounts with prior activity."
     },
     "finance.balance_policy": {
-      "title": "تنظیم موجودی حساب",
+      "title": "Balance policy",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -1037,10 +1037,10 @@
         }
       ],
       "indexes": [],
-      "rule": "برای هر حساب پولی، وضعیت نامعلوم، صفر معلوم یا ماندهٔ آغازین ثبت‌شده. سیاست نامعلوم و منفی مستقل‌اند. پیش‌فرض هر دو هشدار و امکان ثبت با تأیید کاربر است."
+      "rule": "Distinguish unknown opening, known zero and posted opening. Configure unknown and negative separately, default to warn."
     },
     "finance.payment_method": {
-      "title": "کارت یا ابزار پرداخت",
+      "title": "Payment method",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -1141,10 +1141,10 @@
           "stage": "core"
         }
       ],
-      "rule": "شمارهٔ کامل کارت نگهداری نشود. چند کارت می‌توانند به یک حساب اشاره کنند."
+      "rule": "Do not store full card numbers. Multiple methods may point to one account."
     },
     "finance.category": {
-      "title": "دسته یا زیردسته",
+      "title": "Category",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -1252,10 +1252,10 @@
           "stage": "base"
         }
       ],
-      "rule": "حساب هزینه یا درآمد، بدون چرخه. ردیف سند به حساب دفتر این دسته متصل است."
+      "rule": "Acyclic tree mapped to an expense or income account used for postings."
     },
     "finance.entry": {
-      "title": "سند قطعی",
+      "title": "Entry",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -1431,10 +1431,10 @@
           "stage": "base"
         }
       ],
-      "rule": "هر فرمان می‌تواند چند سند بسازد. اصلاح، سند معکوس و سند جایگزین را هم‌زمان می‌سازد. ثبت قطعی تغییرناپذیر است. اصلاح مبلغ به روز خرید برمی‌گردد و زمان ویرایش در تاریخچه می‌ماند."
+      "rule": "Immutable after posting. A correction produces reversal and replacement atomically. Preserve business date and record edit time."
     },
     "finance.posting": {
-      "title": "ردیف سند",
+      "title": "Posting",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -1549,10 +1549,10 @@
           "stage": "base"
         }
       ],
-      "rule": "مبلغ صحیح مثبت، سمت بدهکار یا بستانکار. حداقل دو ردیف و توازن کامل در هر سند."
+      "rule": "Positive integral amount and debit or credit side. Require two or more lines and exact balance."
     },
     "local.bank_hint": {
-      "title": "نشانهٔ بانکی روی دستگاه",
+      "title": "Bank hint",
       "source": "14",
       "scope": "L",
       "stage": "core",
@@ -1684,10 +1684,10 @@
           "stage": "core"
         }
       ],
-      "rule": "شناسهٔ پیام تکراری ملاک است. مبلغ و زمان به‌تنهایی یکتا نیستند. متن خام، ماندهٔ پیامک و رمز ذخیره نشوند."
+      "rule": "Deduplicate by message identity. Amount and time alone are insufficient. Exclude raw SMS, reported balance and OTP."
     },
     "finance.budget": {
-      "title": "بودجهٔ دوره",
+      "title": "Budget",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -1777,10 +1777,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "شروع شامل و پایان خارج بازه است. بدون دسته یعنی کل هزینه‌ها."
+      "rule": "Half-open period. No category filter means all expenses."
     },
     "finance.budget_category": {
-      "title": "دسته در بودجه",
+      "title": "Budget category",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -1884,10 +1884,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "عضویت هم‌زمان والد و فرزند نباید جمع را دوباره بشمارد."
+      "rule": "Do not double count a descendant when both it and its parent belong to a budget."
     },
     "finance.saving_goal": {
-      "title": "هدف پس‌انداز",
+      "title": "Saving goal",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -1995,10 +1995,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "مبلغ هدف مثبت. پیشرفت از تخصیص خالص ردیف‌های واقعی است."
+      "rule": "Require a positive target. Compute progress from net allocations of posted lines."
     },
     "finance.saving_allocation": {
-      "title": "سهم پس‌انداز",
+      "title": "Saving allocation",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -2107,10 +2107,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "سهم علامت‌دار هم‌جهت با اثر ردیف روی حساب هدف است. قدر مطلق مجموع تخصیص‌ها از ردیف بیشتر نشود."
+      "rule": "Match the line's sign on the target account. The total allocation magnitude cannot exceed the posting."
     },
     "finance.person": {
-      "title": "طرف حساب",
+      "title": "Person",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -2189,10 +2189,10 @@
           "stage": "core"
         }
       ],
-      "rule": "نام یکتا نیست. دو نفر هم‌نام با شناسه و توضیح جدا می‌شوند."
+      "rule": "Names may repeat. Distinguish contacts by ID and disambiguating details."
     },
     "finance.obligation": {
-      "title": "طلب، بدهی یا وام",
+      "title": "Obligation",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -2373,10 +2373,10 @@
           "stage": "core"
         }
       ],
-      "rule": "یک حساب تفصیلی اختصاصی، مبلغ اصل مثبت. قرارداد پیشنهادی قبل از فعال شدن مانده ایجاد نمی‌کند."
+      "rule": "Require a dedicated subaccount and positive principal. No balance before activation."
     },
     "finance.installment": {
-      "title": "سررسید و قسط",
+      "title": "Installment",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -2489,10 +2489,10 @@
           "stage": "core"
         }
       ],
-      "rule": "حتی طلب یکجا یک ردیف دارد. مجموع اصل اقساط با اصل قرارداد سازگار باشد."
+      "rule": "Even a lump sum has one due. Principal totals must match the agreement."
     },
     "finance.settlement": {
-      "title": "تخصیص تسویه",
+      "title": "Settlement",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -2622,10 +2622,10 @@
           "stage": "core"
         }
       ],
-      "rule": "سهم اصل و هزینه جدا و غیرمنفی. معکوس با پیوند به تخصیص اصلی از مانده کسر معکوس می‌شود."
+      "rule": "Separate nonnegative principal and charges. Link reversals to the original allocation and undo its effect."
     },
     "finance.cheque": {
-      "title": "چک دریافتی یا پرداختی",
+      "title": "Cheque",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -2789,10 +2789,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "دریافت یا صدور چک، پرداخت وجه فرض نشود. وصول مرتبط به قسط یک سند مشترک دارد."
+      "rule": "Issuing or receiving a check is not cash settlement. Clearing and linked installment share one posting document."
     },
     "finance.payment_plan": {
-      "title": "پرداخت دوره‌ای",
+      "title": "Payment plan",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -2940,10 +2940,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "اجاره یا قبض با مبلغ قابل اصلاح، صرف ایجاد برنامه خرج نیست."
+      "rule": "Editable periodic bill or rent amount. Scheduling alone never creates spending."
     },
     "finance.payment_due": {
-      "title": "نوبت پرداخت",
+      "title": "Payment due",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -3072,10 +3072,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "سررسید فقط یادآوری و پیش‌نویس می‌سازد. تا تأیید پرداخت واقعی سند مالی ثبت نشود."
+      "rule": "Create only a reminder and draft at maturity. Require a confirmed actual payment."
     },
     "planning.recurrence": {
-      "title": "قاعدهٔ تکرار",
+      "title": "Recurrence",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -3179,10 +3179,10 @@
         }
       ],
       "indexes": [],
-      "rule": "فاصله مثبت، روز اصلی ماه ۱ تا ۳۱. پیش‌فرض آخرین روز معتبر و امکان انتخاب رد نوبت برای هر برنامه."
+      "rule": "Positive interval. Preserve intended day 1–31. Clamp by default or skip by schedule."
     },
     "planning.task": {
-      "title": "کار یا زیرکار",
+      "title": "Task",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -3371,10 +3371,10 @@
           "stage": "core"
         }
       ],
-      "rule": "زیرکار بدون چرخه، ساعت نیازمند تاریخ و منطقه است. وضعیت یک نوبت تکراری از الگوی کار جداست."
+      "rule": "Prevent subtask cycles. A clock time requires date and zone. Keep template and instance state separate."
     },
     "planning.calendar_state": {
-      "title": "نسخهٔ تقویم",
+      "title": "Calendar state",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -3437,10 +3437,10 @@
         }
       ],
       "indexes": [],
-      "rule": "یک شمارنده در هر فضا برای تغییرات مؤثر بر زمان‌بندی. قبل از اعمال پیشنهاد دوباره بررسی شود."
+      "rule": "One scheduling version per workspace. Recheck it before applying proposals."
     },
     "planning.occurrence": {
-      "title": "نوبت کار",
+      "title": "Occurrence",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -3559,10 +3559,10 @@
           "stage": "base"
         }
       ],
-      "rule": "کلید از نوبت اصلی تولید شود و با جابه‌جایی تغییر نکند. برای کار بدون تکرار مقدار ثابت once است."
+      "rule": "Use the original slot as stable key across moves. Use once for a nonrecurring task."
     },
     "planning.calendar_block": {
-      "title": "بازه یا قرار",
+      "title": "Calendar block",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -3683,10 +3683,10 @@
           "stage": "core"
         }
       ],
-      "rule": "پایان بعد از شروع است. قرار مستقل می‌تواند نوبت کار نداشته باشد."
+      "rule": "End follows start. An independent appointment need not link to an occurrence."
     },
     "planning.availability": {
-      "title": "بازهٔ آزاد معمول",
+      "title": "Availability",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -3771,10 +3771,10 @@
           "stage": "core"
         }
       ],
-      "rule": "در صورت عبور از نیمه‌شب به دو بازه تفکیک شود."
+      "rule": "Split intervals that cross midnight."
     },
     "planning.proposal": {
-      "title": "پیشنهاد برنامه‌ریزی",
+      "title": "Proposal",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -3869,10 +3869,10 @@
           "stage": "core"
         }
       ],
-      "rule": "نسخهٔ تقویم از شمارندهٔ دامنه است. پیش از اجرا بازه‌ها مجدداً بررسی شوند."
+      "rule": "Capture the domain calendar version and revalidate intervals before execution."
     },
     "planning.proposed_move": {
-      "title": "تغییر پیشنهادی",
+      "title": "Proposed move",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -4025,10 +4025,10 @@
           "stage": "core"
         }
       ],
-      "rule": "دست‌کم یکی از نوبت یا بلوک معلوم باشد. هر دو باید مربوط به یک کار باشند."
+      "rule": "Require an occurrence or block. When both are present they must identify the same task."
     },
     "planning.planned_cost": {
-      "title": "هزینهٔ پیش‌بینی‌شده",
+      "title": "Planned cost",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -4162,10 +4162,10 @@
           "stage": "core"
         }
       ],
-      "rule": "انجام کار به معنی پرداخت نیست. فقط سند قطعی در گزارش هزینه می‌آید."
+      "rule": "Task completion is independent of payment. Only posted entries count in expense reports."
     },
     "planning.tag": {
-      "title": "برچسب",
+      "title": "Tag",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4234,10 +4234,10 @@
         }
       ],
       "indexes": [],
-      "rule": "نام یکسان با نویسه‌های فارسی و عربی به یک کلید استاندارد تبدیل شود."
+      "rule": "Normalize equivalent Arabic and Persian characters for uniqueness."
     },
     "planning.task_tag": {
-      "title": "برچسب کار",
+      "title": "Task tag",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4341,10 +4341,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "هر برچسب فقط یک بار روی یک کار قرار می‌گیرد."
+      "rule": "A tag applies once per task."
     },
     "planning.project": {
-      "title": "پروژهٔ شخصی",
+      "title": "Project",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4429,10 +4429,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "پایان پروژه نباید پیش از شروع آن باشد. بایگانی، کارهای وابسته را حذف نمی‌کند."
+      "rule": "End cannot precede start. Archiving retains dependent tasks."
     },
     "planning.goal": {
-      "title": "هدف",
+      "title": "Goal",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4553,10 +4553,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "هدف پس‌انداز، مبلغ را فقط از ماژول مالی می‌گیرد. یک هدف دو مبنای پیشرفت ندارد."
+      "rule": "Use one progress source. Financial savings progress comes from Finance."
     },
     "planning.goal_progress": {
-      "title": "پیشرفت دستی",
+      "title": "Goal progress",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4653,10 +4653,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "برای هدف دستی است. تکمیل خودکار با افزایش دستی یک فعالیت جمع نشود."
+      "rule": "Manual targets only. Do not mix explicit increments with automated completion of the same activity."
     },
     "planning.habit": {
-      "title": "عادت",
+      "title": "Habit",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4788,10 +4788,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "حالت یک‌بار در روز یا شمارشی. هدف هر نوبت مثبت باشد."
+      "rule": "Once-per-day or counted mode. Require a positive per-slot target."
     },
     "planning.habit_log": {
-      "title": "انجام عادت",
+      "title": "Habit log",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -4889,10 +4889,10 @@
         }
       ],
       "indexes": [],
-      "rule": "برای یک بار در روز کلید ثابت و برای شمارش مستقل شناسهٔ هر عمل استفاده شود."
+      "rule": "Use a fixed key for daily completion and a separate action ID for each counted event."
     },
     "planning.focus_session": {
-      "title": "تمرکز و ثبت زمان",
+      "title": "Focus session",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -5026,10 +5026,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "زمان فعال از فاصلهٔ شروع تا پایان منهای مکث‌ها محاسبه می‌شود."
+      "rule": "Active duration equals elapsed time minus pauses."
     },
     "planning.note": {
-      "title": "یادداشت یا ژورنال",
+      "title": "Note",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -5145,10 +5145,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "با روشن بودن همگام‌سازی هر دو نوع به حساب می‌روند. متن متعارض خودکار از بین نرود."
+      "rule": "Include notes and journals in optional sync. Preserve conflicting text for resolution."
     },
     "planning.checklist_item": {
-      "title": "مورد چک‌لیست",
+      "title": "Checklist item",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -5245,10 +5245,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "انجام یک مورد روی متن یادداشت و ردیف‌های دیگر اثر ندارد."
+      "rule": "Toggling a row must not rewrite sibling rows or the note body."
     },
     "planning.note_tag": {
-      "title": "برچسب یادداشت",
+      "title": "Note tag",
       "source": "14",
       "scope": "W",
       "stage": "extended",
@@ -5352,10 +5352,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "پیوند به برچسب موجود همان فضا. لغو پیوند یادداشت را حذف نمی‌کند."
+      "rule": "Scope tags to the note workspace. Unlinking never deletes the note."
     },
     "assistant.conversation": {
-      "title": "گفت‌وگو",
+      "title": "Conversation",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -5440,10 +5440,10 @@
           "stage": "base"
         }
       ],
-      "rule": "زمینهٔ فعال از نگهداری دائمی سابقه جداست."
+      "rule": "Bound active context separately from retained history."
     },
     "assistant.capture": {
-      "title": "ورودی دستیار",
+      "title": "Capture",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -5560,10 +5560,10 @@
           "stage": "base"
         }
       ],
-      "rule": "متن لازم به میزان کمینه. صوت و متن خام پیامک در این ردیف قرار نمی‌گیرند."
+      "rule": "Minimize text. Keep raw SMS and audio out of replicated payloads."
     },
     "assistant.draft_item": {
-      "title": "پیش‌نویس هر دستور",
+      "title": "Draft item",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -5676,10 +5676,10 @@
           "stage": "base"
         }
       ],
-      "rule": "نسخه مستقل هر ردیف. دادهٔ پراکندهٔ پیش‌نویس با قرارداد هر نوع اعتبارسنجی شود."
+      "rule": "Version each row independently. Validate structured content against its item kind."
     },
     "assistant.draft_use": {
-      "title": "مصرف تأیید",
+      "title": "Draft use",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -5780,10 +5780,10 @@
           "stage": "base"
         }
       ],
-      "rule": "هر ردیف یک بار. مرجع نتیجهٔ منطقی برای فرمان گروهی می‌تواند شناسهٔ مجموعهٔ نتیجه باشد."
+      "rule": "Consume each item once. A combined confirmation can refer to an authorized result set."
     },
     "assistant.memory_rule": {
-      "title": "حافظه و نام مستعار",
+      "title": "Memory rule",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -5952,10 +5952,10 @@
           "stage": "core"
         }
       ],
-      "rule": "هدف متناسب با نوع انتخاب شود. تغییر یک فیلد بدون اجازه به قاعدهٔ ماندگار تبدیل نشود."
+      "rule": "Validate the target kind. A correction does not establish a permanent preference without consent."
     },
     "assistant.assistant_style": {
-      "title": "شخصیت دستیار",
+      "title": "Assistant style",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -6033,10 +6033,10 @@
         }
       ],
       "indexes": [],
-      "rule": "یک ردیف در هر فضا. لحن، مجوز یا محاسبه را تغییر نمی‌دهد."
+      "rule": "One per workspace. Tone cannot change permission checks or calculations."
     },
     "local.pending_audio": {
-      "title": "صدای معوق",
+      "title": "Pending audio",
       "source": "14",
       "scope": "L",
       "stage": "core",
@@ -6117,10 +6117,10 @@
         }
       ],
       "indexes": [],
-      "rule": "تنها با انتخاب کاربر. پروندهٔ صوت محلی با پایان نیاز پاک شود."
+      "rule": "Queue locally only by explicit choice. Remove the recording when no longer needed."
     },
     "assistant.attachment": {
-      "title": "پیوست تأییدشده",
+      "title": "Attachment",
       "source": "14",
       "scope": "W",
       "stage": "files",
@@ -6242,10 +6242,10 @@
           "stage": "files"
         }
       ],
-      "rule": "فقط فاز بعد. سیاست نگهداری اصل و همگام‌سازی محتوا باید پیش از فعال شدن تعیین شود."
+      "rule": "Later phase. Define retention for the original object and extracted fields independently."
     },
     "planning.reminder": {
-      "title": "تعریف یادآوری",
+      "title": "Reminder",
       "source": "14",
       "scope": "W",
       "stage": "core",
@@ -6467,10 +6467,10 @@
           "stage": "extended"
         }
       ],
-      "rule": "حداکثر یک هدف. بدون هدف یعنی مستقل. هر تغییر زمان نسخهٔ جدید می‌گیرد."
+      "rule": "At most one target. No target means standalone. Rescheduling creates a new version."
     },
     "local.local_alarm": {
-      "title": "هشدار همین دستگاه",
+      "title": "Local alarm",
       "source": "14",
       "scope": "L",
       "stage": "core",
@@ -6562,10 +6562,10 @@
           "stage": "core"
         }
       ],
-      "rule": "بازسازی از تعریف فعلی پس از تغییر مجوز، ساعت یا راه‌اندازی دوباره."
+      "rule": "Rebuild from current reminders after clock, permission or boot changes."
     },
     "delivery.cloud_job": {
-      "title": "ارسال یا اعلان ماندگار",
+      "title": "Cloud job",
       "source": "14",
       "scope": "S",
       "stage": "core",
@@ -6695,10 +6695,10 @@
           "stage": "core"
         }
       ],
-      "rule": "صف خروجی سرور. پیام بیرونی پس از ثبت نهایی ارسال شود."
+      "rule": "Durable outbox. Dispatch only after the domain transaction commits."
     },
     "delivery.bot_update": {
-      "title": "ورودی ربات",
+      "title": "Bot update",
       "source": "14",
       "scope": "G",
       "stage": "core",
@@ -6784,10 +6784,10 @@
           "stage": "core"
         }
       ],
-      "rule": "شناسهٔ رویداد و مصرف پیش‌نویس دو کنترل متفاوت‌اند."
+      "rule": "Inbound event deduplication and draft consumption protect different boundaries."
     },
     "sync.sync_head": {
-      "title": "سر جریان",
+      "title": "Sync head",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -6845,10 +6845,10 @@
         }
       ],
       "indexes": [],
-      "rule": "یک ردیف قفل‌شونده در فضای ابری. نسل پس از بازیابی عوض شود."
+      "rule": "One lockable head per workspace. Rotate its epoch after restore."
     },
     "sync.receipt": {
-      "title": "رسید فرمان",
+      "title": "Receipt",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -6950,10 +6950,10 @@
           "stage": "base"
         }
       ],
-      "rule": "محتوای متفاوت با همان کلید رد شود. نتیجهٔ پایدار از اجرای دوباره جلوگیری می‌کند."
+      "rule": "Reject different content under an existing key. A durable result prevents re-execution."
     },
     "sync.change_batch": {
-      "title": "بستهٔ تغییر",
+      "title": "Change batch",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -7049,10 +7049,10 @@
           "stage": "base"
         }
       ],
-      "rule": "فهرست مرتب توصیفگرها و ارجاع به تصویر همان نسخه. متن خام، صوت و تصویر کامل در فهرست قرار نگیرند."
+      "rule": "Ordered descriptors reference exact-version payloads. Exclude raw text, audio and full images from the descriptor list."
     },
     "sync.device_cursor": {
-      "title": "وضعیت دریافت دستگاه",
+      "title": "Device cursor",
       "source": "14",
       "scope": "S",
       "stage": "base",
@@ -7161,10 +7161,10 @@
           "stage": "base"
         }
       ],
-      "rule": "کاربر دستگاه باید همان عضو مجاز باشد. پیشرفت سرور از تأیید دریافت گرفته می‌شود."
+      "rule": "Device owner must match the authorized member. Advance on durable acknowledgements."
     },
     "local.replica_state": {
-      "title": "وضعیت نسخهٔ محلی",
+      "title": "Replica state",
       "source": "14",
       "scope": "L",
       "stage": "base",
@@ -7232,10 +7232,10 @@
         }
       ],
       "indexes": [],
-      "rule": "برای هر فضا روی هر نصب یک ردیف. همراه اِعمال کامل صفحه جلو می‌رود."
+      "rule": "One per local installation and space. Advance atomically with a complete page."
     },
     "local.pending_command": {
-      "title": "صف خروجی دستگاه",
+      "title": "Pending command",
       "source": "14",
       "scope": "L",
       "stage": "base",
@@ -7351,10 +7351,10 @@
           "stage": "base"
         }
       ],
-      "rule": "قبل از اولین ارسال پایدار شود. والد وابسته پیش از تعیین تکلیف فرزند پاک نشود."
+      "rule": "Persist before first transmission. Retain dependent commands until children are reconciled."
     },
     "local.conflict": {
-      "title": "تعارض محلی",
+      "title": "Conflict",
       "source": "14",
       "scope": "L",
       "stage": "base",
@@ -7451,10 +7451,10 @@
           "stage": "base"
         }
       ],
-      "rule": "تا تصمیم کاربر تفاوت‌ها حفظ شود. اصلاح جدید شناسهٔ جدید دارد."
+      "rule": "Preserve competing versions until resolution. A revised decision receives a new operation ID."
     },
     "sync.action_history": {
-      "title": "تاریخچهٔ تغییر کاربر",
+      "title": "Action history",
       "source": "14",
       "scope": "W",
       "stage": "base",
@@ -7558,10 +7558,10 @@
           "stage": "base"
         }
       ],
-      "rule": "مرجع منطقی. برای برگشت سند مالی از فرمان جبرانی استفاده شود. محتوای خام نگهداری نشود."
+      "rule": "Validate typed targets. Undo finance via compensating commands. Omit raw source content."
     },
     "billing.plan": {
-      "title": "نسخهٔ پلن",
+      "title": "Plan",
       "source": "14",
       "scope": "G",
       "stage": "billing",
@@ -7613,10 +7613,10 @@
       ],
       "foreignKeys": [],
       "indexes": [],
-      "rule": "طرح منتشرشده نسخه‌دار است. قیمت و سقف نهایی هنوز تعیین نشده‌اند."
+      "rule": "Version released plans. Pricing and final limits are undecided."
     },
     "billing.feature": {
-      "title": "قابلیت",
+      "title": "Feature",
       "source": "14",
       "scope": "G",
       "stage": "billing",
@@ -7657,10 +7657,10 @@
       ],
       "foreignKeys": [],
       "indexes": [],
-      "rule": "نمایش دلخواه کاربر با مجاز بودن قابلیت فرق دارد."
+      "rule": "A user's display preference is independent of entitlement."
     },
     "billing.plan_feature": {
-      "title": "حق استفاده در پلن",
+      "title": "Plan feature",
       "source": "14",
       "scope": "G",
       "stage": "billing",
@@ -7742,10 +7742,10 @@
           "stage": "billing"
         }
       ],
-      "rule": "نبود سقف با سقف صفر متفاوت است."
+      "rule": "An absent limit differs from a zero limit."
     },
     "billing.subscription": {
-      "title": "اشتراک کاربر",
+      "title": "Subscription",
       "source": "14",
       "scope": "G",
       "stage": "billing",
@@ -7846,10 +7846,10 @@
           "stage": "billing"
         }
       ],
-      "rule": "اشتراک کاربر برای همهٔ دستگاه‌ها و تلگرام متصل به حساب است. یک پلن پایهٔ مؤثر در هر لحظه. تغییر پلن سابقهٔ قبلی را بازنویسی نکند."
+      "rule": "Belongs to the account across all devices and Telegram. At most one effective base plan."
     },
     "billing.billing_event": {
-      "title": "رویداد تجاری",
+      "title": "Billing event",
       "source": "14",
       "scope": "G",
       "stage": "billing",
@@ -7932,10 +7932,10 @@
           "stage": "billing"
         }
       ],
-      "rule": "دریافت دوبارهٔ رویداد تمدید، حق استفاده را دو بار افزایش نمی‌دهد."
+      "rule": "Deduplicate renewals before changing entitlements."
     },
     "billing.usage_event": {
-      "title": "مصرف سهمیه",
+      "title": "Usage event",
       "source": "14",
       "scope": "G",
       "stage": "billing",
@@ -8033,10 +8033,10 @@
           "stage": "billing"
         }
       ],
-      "rule": "مقدار مثبت، رزرو و قطعی‌سازی یک مصرف یا آزادسازی در شکست. مبلغ اشتراک از دفتر شخصی جداست."
+      "rule": "Positive quantity. Reserve, commit or release on failure. Keep charges outside the personal ledger."
     },
     "access.passkey": {
-      "title": "کلید عبور",
+      "title": "Passkey",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8083,10 +8083,10 @@
           "stage": "base"
         }
       ],
-      "rule": "ساختار نسخهٔ سه چارچوب. طول شناسه بین یک و ۱۰۲۳ بایت. فقط اطلاعات عمومی و فراداده."
+      "rule": "Identity schema v3. Credential ID length is 1–1023 bytes. Store public data and metadata only."
     },
     "access.user_claim": {
-      "title": "ویژگی هویت",
+      "title": "User claim",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8138,10 +8138,10 @@
           "stage": "base"
         }
       ],
-      "rule": "شناسه عددی تولیدشده در بانک. مجوز فضا در عضویت است."
+      "rule": "Database-generated numeric key. Membership grants workspace access."
     },
     "access.user_token": {
-      "title": "مقدار چارچوب ورود",
+      "title": "User token",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8186,10 +8186,10 @@
         }
       ],
       "indexes": [],
-      "rule": "فقط برای دادهٔ لازم چارچوب با محافظت مقدار. توکن نشست اینجا ذخیره نشود."
+      "rule": "Protected framework values only. Keep session tokens out of this table."
     },
     "access.auth_session": {
-      "title": "نشست قابل لغو",
+      "title": "Auth session",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8280,10 +8280,10 @@
           "stage": "base"
         }
       ],
-      "rule": "مالک دستگاه و نشست یکسان، اعتبار و وضعیت در هر درخواست بررسی شود."
+      "rule": "Device and session owners must agree. Check validity and revocation per request."
     },
     "access.refresh_grant": {
-      "title": "گردش مجوز تمدید",
+      "title": "Refresh grant",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8354,10 +8354,10 @@
           "stage": "base"
         }
       ],
-      "rule": "مصرف اتمی و چرخش، استفادهٔ مجدد مشکوک خانوادهٔ نشست را متوقف کند."
+      "rule": "Atomically consume and rotate. Suspected reuse suspends the session family."
     },
     "access.auth_challenge": {
-      "title": "چالش کوتاه‌عمر",
+      "title": "Auth challenge",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8432,10 +8432,10 @@
           "stage": "base"
         }
       ],
-      "rule": "پیوند تلگرام و اثبات هر دو سمت، ورود و بازیابی با کاربرد جدا و مصرف یک‌باره."
+      "rule": "Bind purpose and parties. Use once for login, recovery or a verified two-sided link."
     },
     "access.recovery_code": {
-      "title": "کد بازیابی",
+      "title": "Recovery code",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8492,10 +8492,10 @@
           "stage": "base"
         }
       ],
-      "rule": "کد مستقل یک‌بارمصرف با هش محافظت‌شده."
+      "rule": "Independent one-use code with a protected digest."
     },
     "access.security_event": {
-      "title": "رویداد امنیتی",
+      "title": "Security event",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8553,10 +8553,10 @@
           "stage": "base"
         }
       ],
-      "rule": "بدون متن ورودی، توکن یا مشخصات واقعی دستگاه."
+      "rule": "Exclude input text, credentials and real device details."
     },
     "access.consent_event": {
-      "title": "رضایت برای پردازش",
+      "title": "Consent event",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8620,10 +8620,10 @@
           "stage": "base"
         }
       ],
-      "rule": "ثبت نسخهٔ رضایت ابری. اجازهٔ محلی روی دستگاه باقی می‌ماند."
+      "rule": "Record versioned cloud consent. Installation permissions stay local."
     },
     "access.account_closure": {
-      "title": "درخواست حذف حساب",
+      "title": "Account closure",
       "source": "30",
       "scope": "G",
       "stage": "base",
@@ -8688,10 +8688,10 @@
           "stage": "base"
         }
       ],
-      "rule": "درخواست فعال یکتا، حذف این ردیف همراه حساب و کنترل بازیابی مستقل."
+      "rule": "One active request. Purge with the account and maintain independent restore safeguards."
     },
     "sync.change_payload": {
-      "title": "تصویر مجاز نسخه",
+      "title": "Change payload",
       "source": "30",
       "scope": "S",
       "stage": "base",
@@ -8789,10 +8789,10 @@
           "stage": "base"
         }
       ],
-      "rule": "مقدار فقط برای درج و به‌روزرسانی، بعد از پاک‌سازی فقط علامت حذف مجاز است."
+      "rule": "Values for upserts only. After purge retain only the allowed deletion marker."
     },
     "sync.tombstone": {
-      "title": "نشان حذف",
+      "title": "Tombstone",
       "source": "30",
       "scope": "S",
       "stage": "base",
@@ -8877,10 +8877,10 @@
           "stage": "base"
         }
       ],
-      "rule": "بدون محتوا. بازگردانی معتبر نسخهٔ بالاتر دارد."
+      "rule": "Contains no personal content. A valid restoration carries a higher version."
     },
     "sync.snapshot_ticket": {
-      "title": "اجازهٔ دریافت تصویر ثابت",
+      "title": "Snapshot ticket",
       "source": "30",
       "scope": "S",
       "stage": "base",
@@ -8974,7 +8974,7 @@
           "stage": "base"
         }
       ],
-      "rule": "اشاره به تصویر موقت محافظت‌شده. در هر صفحه عضویت و اعتبار بازبینی شود."
+      "rule": "Reference a temporary protected snapshot. Validate expiry and membership on every page."
     }
   }
 }

@@ -1,42 +1,42 @@
 {
   "version": "0.6",
   "domains": [
-    "هویت و فضای شخصی",
-    "حساب‌ها و دفتر مالی",
-    "بدهی، اقساط و چک",
-    "وظایف و تقویم",
-    "پروژه، هدف و ژورنال",
-    "دستیار و حافظه",
-    "اعلان و همگام‌سازی",
-    "اشتراک و قابلیت‌ها"
+    "Identity and workspaces",
+    "Accounts and ledger",
+    "Obligations and checks",
+    "Tasks and calendar",
+    "Projects, goals and journal",
+    "Assistant and memory",
+    "Delivery and sync",
+    "Subscription and entitlements"
   ],
   "summaries": [
-    "کاربر ابری می‌تواند چند هویت و دستگاه داشته باشد. فضای محلی پیش از ایجاد حساب نیز وجود دارد.",
-    "هر سند قطعی به دو یا چند ردیف متوازن وابسته است. گزارش از ردیف‌ها ساخته می‌شود.",
-    "برنامهٔ پرداخت از سند پرداخت جداست. تخصیص، تسویهٔ جزئی را به سررسید پیوند می‌دهد.",
-    "الگوی تکرار روز اصلی را نگه می‌دارد. تغییر یک نوبت به رخدادهای بعدی سرایت نمی‌کند.",
-    "هدف، پروژه، عادت و یادداشت مستقل از نمایش کارت‌های خانه‌اند.",
-    "هر ورودی به چند مورد قابل تأیید تفکیک می‌شود. اصلاح یک مورد سایر موارد را عوض نمی‌کند.",
-    "کارهای محلی، رسید سمت سرور و پیام خروجی مسئولیت‌های جدا دارند.",
-    "خریدار اشتراک یک کاربر است. دفتر شخصی او با صورتحساب سرویس مخلوط نمی‌شود."
+    "Local roots can predate cloud users. Link an identity only after proof.",
+    "Reports derive from balanced posted lines. Drafts have no financial effect.",
+    "An allocation links an actual payment to a due and supports partial settlement.",
+    "Recurrence preserves the requested day. An occurrence exception is local to that occurrence.",
+    "Visibility of a module does not determine the lifetime of its records.",
+    "One capture can yield several independent versioned items.",
+    "Device queues, server receipts and external delivery jobs have distinct responsibilities.",
+    "Entitlements belong to an account. Service billing stays outside its personal ledger."
   ],
   "scopes": {
-    "W": "محلی و قابل همگام‌سازی",
-    "G": "فقط سرور، سراسری",
-    "S": "فقط سرور، وابسته به فضا",
-    "L": "فقط روی دستگاه، وابسته به فضا",
-    "R": "ریشهٔ فضا در دستگاه و سرور"
+    "W": "Workspace replica eligible for opt-in sync",
+    "G": "Global server-only record",
+    "S": "Workspace server-only record",
+    "L": "Installation-only workspace record",
+    "R": "Local or connected workspace root"
   },
   "phases": [
-    "مسیر پایه",
-    "تکمیل دامنه",
-    "فاز بعد، فایل",
-    "آمادگی تجاری"
+    "Core journey",
+    "Extended domain",
+    "Later attachments",
+    "Commercial readiness"
   ],
   "tables": {
     "app_user": {
       "name": "app_user",
-      "title": "کاربر ابری",
+      "title": "App user",
       "domain": 1,
       "scope": "G",
       "phase": 0,
@@ -71,12 +71,12 @@
       ],
       "unique": [],
       "indexes": [],
-      "rule": "هویت داخلی ثابت، وضعیت فعال یا بسته. مهمان محلی به این ردیف نیاز ندارد.",
+      "rule": "Stable internal identity. Track active or closed state. A local guest requires no user row.",
       "links": []
     },
     "identity": {
       "name": "identity",
-      "title": "هویت ورود",
+      "title": "Identity",
       "domain": 1,
       "scope": "G",
       "phase": 0,
@@ -124,7 +124,7 @@
           "user_id"
         ]
       ],
-      "rule": "ابتدا مالکیت اثبات شود. اتصال دوبارهٔ هویت لغوشده نیازمند اعتبارسنجی است.",
+      "rule": "Require proof of ownership and reverify before reconnecting a revoked identity.",
       "links": [
         {
           "field": "user_id",
@@ -143,7 +143,7 @@
     },
     "device": {
       "name": "device",
-      "title": "نصب متصل",
+      "title": "Device",
       "domain": 1,
       "scope": "G",
       "phase": 0,
@@ -187,7 +187,7 @@
           "revoked_at"
         ]
       ],
-      "rule": "هر نصب برای هر حساب رکورد جدا دارد. لغو دسترسی، دادهٔ آفلاین را از راه دور تضمینی پاک نمی‌کند.",
+      "rule": "Use a separate installation record per account. Revocation cannot guarantee remote erasure of offline data.",
       "links": [
         {
           "field": "user_id",
@@ -206,7 +206,7 @@
     },
     "workspace": {
       "name": "workspace",
-      "title": "فضای شخصی",
+      "title": "Workspace",
       "domain": 1,
       "scope": "R",
       "phase": 0,
@@ -261,12 +261,12 @@
       ],
       "unique": [],
       "indexes": [],
-      "rule": "نوع فعلی شخصی، واحد نمایش اولیه تومان، گزینهٔ دیگر ریال. کلید محلی می‌تواند قبل از ورود ساخته شود.",
+      "rule": "Initially personal. Display toman by default or rial by choice. Local roots may predate login.",
       "links": []
     },
     "membership": {
       "name": "membership",
-      "title": "عضویت فضای ابری",
+      "title": "Membership",
       "domain": 1,
       "scope": "S",
       "phase": 0,
@@ -324,7 +324,7 @@
           "user_id"
         ]
       ],
-      "rule": "در نسخهٔ اول دقیقاً یک مالک فعال در هر فضای ابری و هیچ عضو مشترک.",
+      "rule": "Exactly one active owner per connected workspace in v1. Sharing is deferred.",
       "links": [
         {
           "field": "workspace_id",
@@ -356,7 +356,7 @@
     },
     "preference": {
       "name": "preference",
-      "title": "ترجیحات شخصی",
+      "title": "Preference",
       "domain": 1,
       "scope": "W",
       "phase": 0,
@@ -405,7 +405,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "پنهان‌سازی ماژول داده را حذف نمی‌کند. تنظیمات شخصی پیش از اشتراک گروهی به سطح عضو تفکیک شوند.",
+      "rule": "Hiding a module retains all data. Move personal preferences to membership scope before sharing.",
       "links": [
         {
           "field": "workspace_id",
@@ -424,7 +424,7 @@
     },
     "local_policy": {
       "name": "local_policy",
-      "title": "انتخاب‌های این نصب",
+      "title": "Local policy",
       "domain": 1,
       "scope": "L",
       "phase": 0,
@@ -472,7 +472,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "برای هر فضای محلی فقط یک ردیف. رضایت‌ها مستقل و دسترسی واقعی سیستم جداگانه بررسی شود.",
+      "rule": "One record per installation and space. Check each local consent and actual OS permission independently.",
       "links": [
         {
           "field": "workspace_id",
@@ -491,7 +491,7 @@
     },
     "import_session": {
       "name": "import_session",
-      "title": "اتصال مهمان",
+      "title": "Import session",
       "domain": 1,
       "scope": "S",
       "phase": 0,
@@ -550,7 +550,7 @@
           "state"
         ]
       ],
-      "rule": "قبل از ادغام، مقصد و موارد مشترک بازبینی شوند.",
+      "rule": "Review destination, counts and possible matches before merging.",
       "links": [
         {
           "field": "workspace_id",
@@ -584,7 +584,7 @@
     },
     "import_item": {
       "name": "import_item",
-      "title": "تطبیق قلم مهمان",
+      "title": "Import item",
       "domain": 1,
       "scope": "S",
       "phase": 0,
@@ -639,7 +639,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "مقصد از نوع مشخص است. پیوند به خرید موجود نباید اثر مالی جدید ایجاد کند.",
+      "rule": "Validate target kind and scope. Linking to an existing purchase must not repeat its financial effect.",
       "links": [
         {
           "field": "workspace_id",
@@ -673,7 +673,7 @@
     },
     "ledger_account": {
       "name": "ledger_account",
-      "title": "حساب دفتر",
+      "title": "Ledger account",
       "domain": 2,
       "scope": "W",
       "phase": 0,
@@ -735,7 +735,7 @@
           "archived_at"
         ]
       ],
-      "rule": "دارایی، بدهی، حقوق مالکانه، هزینه یا درآمد. فقط IRR. حساب دارای گردش بایگانی می‌شود.",
+      "rule": "Asset, liability, equity, expense or income. IRR only. Archive accounts with prior activity.",
       "links": [
         {
           "field": "workspace_id",
@@ -754,7 +754,7 @@
     },
     "balance_policy": {
       "name": "balance_policy",
-      "title": "تنظیم موجودی حساب",
+      "title": "Balance policy",
       "domain": 2,
       "scope": "W",
       "phase": 0,
@@ -823,7 +823,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "برای هر حساب پولی، وضعیت نامعلوم، صفر معلوم یا ماندهٔ آغازین ثبت‌شده. سیاست نامعلوم و منفی مستقل‌اند. پیش‌فرض هر دو هشدار و امکان ثبت با تأیید کاربر است.",
+      "rule": "Distinguish unknown opening, known zero and posted opening. Configure unknown and negative separately, default to warn.",
       "links": [
         {
           "field": "workspace_id",
@@ -872,7 +872,7 @@
     },
     "payment_method": {
       "name": "payment_method",
-      "title": "کارت یا ابزار پرداخت",
+      "title": "Payment method",
       "domain": 2,
       "scope": "W",
       "phase": 0,
@@ -933,7 +933,7 @@
           "account_id"
         ]
       ],
-      "rule": "شمارهٔ کامل کارت نگهداری نشود. چند کارت می‌توانند به یک حساب اشاره کنند.",
+      "rule": "Do not store full card numbers. Multiple methods may point to one account.",
       "links": [
         {
           "field": "workspace_id",
@@ -967,7 +967,7 @@
     },
     "category": {
       "name": "category",
-      "title": "دسته یا زیردسته",
+      "title": "Category",
       "domain": 2,
       "scope": "W",
       "phase": 0,
@@ -1025,7 +1025,7 @@
           "parent_id"
         ]
       ],
-      "rule": "حساب هزینه یا درآمد، بدون چرخه. ردیف سند به حساب دفتر این دسته متصل است.",
+      "rule": "Acyclic tree mapped to an expense or income account used for postings.",
       "links": [
         {
           "field": "workspace_id",
@@ -1074,7 +1074,7 @@
     },
     "entry": {
       "name": "entry",
-      "title": "سند قطعی",
+      "title": "Entry",
       "domain": 2,
       "scope": "W",
       "phase": 0,
@@ -1162,7 +1162,7 @@
           "kind"
         ]
       ],
-      "rule": "هر فرمان می‌تواند چند سند بسازد. اصلاح، سند معکوس و سند جایگزین را هم‌زمان می‌سازد. ثبت قطعی تغییرناپذیر است. اصلاح مبلغ به روز خرید برمی‌گردد و زمان ویرایش در تاریخچه می‌ماند.",
+      "rule": "Immutable after posting. A correction produces reversal and replacement atomically. Preserve business date and record edit time.",
       "links": [
         {
           "field": "workspace_id",
@@ -1211,7 +1211,7 @@
     },
     "posting": {
       "name": "posting",
-      "title": "ردیف سند",
+      "title": "Posting",
       "domain": 2,
       "scope": "W",
       "phase": 0,
@@ -1275,7 +1275,7 @@
           "entry_id"
         ]
       ],
-      "rule": "مبلغ صحیح مثبت، سمت بدهکار یا بستانکار. حداقل دو ردیف و توازن کامل در هر سند.",
+      "rule": "Positive integral amount and debit or credit side. Require two or more lines and exact balance.",
       "links": [
         {
           "field": "workspace_id",
@@ -1324,7 +1324,7 @@
     },
     "bank_hint": {
       "name": "bank_hint",
-      "title": "نشانهٔ بانکی روی دستگاه",
+      "title": "Bank hint",
       "domain": 2,
       "scope": "L",
       "phase": 0,
@@ -1395,7 +1395,7 @@
           "entry_id"
         ]
       ],
-      "rule": "شناسهٔ پیام تکراری ملاک است. مبلغ و زمان به‌تنهایی یکتا نیستند. متن خام، ماندهٔ پیامک و رمز ذخیره نشوند.",
+      "rule": "Deduplicate by message identity. Amount and time alone are insufficient. Exclude raw SMS, reported balance and OTP.",
       "links": [
         {
           "field": "workspace_id",
@@ -1444,7 +1444,7 @@
     },
     "budget": {
       "name": "budget",
-      "title": "بودجهٔ دوره",
+      "title": "Budget",
       "domain": 2,
       "scope": "W",
       "phase": 1,
@@ -1506,7 +1506,7 @@
           "ends_before"
         ]
       ],
-      "rule": "شروع شامل و پایان خارج بازه است. بدون دسته یعنی کل هزینه‌ها.",
+      "rule": "Half-open period. No category filter means all expenses.",
       "links": [
         {
           "field": "workspace_id",
@@ -1525,7 +1525,7 @@
     },
     "budget_category": {
       "name": "budget_category",
-      "title": "دسته در بودجه",
+      "title": "Budget category",
       "domain": 2,
       "scope": "W",
       "phase": 1,
@@ -1580,7 +1580,7 @@
           "category_id"
         ]
       ],
-      "rule": "عضویت هم‌زمان والد و فرزند نباید جمع را دوباره بشمارد.",
+      "rule": "Do not double count a descendant when both it and its parent belong to a budget.",
       "links": [
         {
           "field": "workspace_id",
@@ -1629,7 +1629,7 @@
     },
     "saving_goal": {
       "name": "saving_goal",
-      "title": "هدف پس‌انداز",
+      "title": "Saving goal",
       "domain": 2,
       "scope": "W",
       "phase": 1,
@@ -1687,7 +1687,7 @@
           "account_id"
         ]
       ],
-      "rule": "مبلغ هدف مثبت. پیشرفت از تخصیص خالص ردیف‌های واقعی است.",
+      "rule": "Require a positive target. Compute progress from net allocations of posted lines.",
       "links": [
         {
           "field": "workspace_id",
@@ -1736,7 +1736,7 @@
     },
     "saving_allocation": {
       "name": "saving_allocation",
-      "title": "سهم پس‌انداز",
+      "title": "Saving allocation",
       "domain": 2,
       "scope": "W",
       "phase": 1,
@@ -1795,7 +1795,7 @@
           "posting_id"
         ]
       ],
-      "rule": "سهم علامت‌دار هم‌جهت با اثر ردیف روی حساب هدف است. قدر مطلق مجموع تخصیص‌ها از ردیف بیشتر نشود.",
+      "rule": "Match the line's sign on the target account. The total allocation magnitude cannot exceed the posting.",
       "links": [
         {
           "field": "workspace_id",
@@ -1844,7 +1844,7 @@
     },
     "person": {
       "name": "person",
-      "title": "طرف حساب",
+      "title": "Person",
       "domain": 3,
       "scope": "W",
       "phase": 0,
@@ -1897,7 +1897,7 @@
           "display_name"
         ]
       ],
-      "rule": "نام یکتا نیست. دو نفر هم‌نام با شناسه و توضیح جدا می‌شوند.",
+      "rule": "Names may repeat. Distinguish contacts by ID and disambiguating details.",
       "links": [
         {
           "field": "workspace_id",
@@ -1916,7 +1916,7 @@
     },
     "obligation": {
       "name": "obligation",
-      "title": "طلب، بدهی یا وام",
+      "title": "Obligation",
       "domain": 3,
       "scope": "W",
       "phase": 0,
@@ -2007,7 +2007,7 @@
           "rule_id"
         ]
       ],
-      "rule": "یک حساب تفصیلی اختصاصی، مبلغ اصل مثبت. قرارداد پیشنهادی قبل از فعال شدن مانده ایجاد نمی‌کند.",
+      "rule": "Require a dedicated subaccount and positive principal. No balance before activation.",
       "links": [
         {
           "field": "workspace_id",
@@ -2086,7 +2086,7 @@
     },
     "installment": {
       "name": "installment",
-      "title": "سررسید و قسط",
+      "title": "Installment",
       "domain": 3,
       "scope": "W",
       "phase": 0,
@@ -2158,7 +2158,7 @@
           "due_on"
         ]
       ],
-      "rule": "حتی طلب یکجا یک ردیف دارد. مجموع اصل اقساط با اصل قرارداد سازگار باشد.",
+      "rule": "Even a lump sum has one due. Principal totals must match the agreement.",
       "links": [
         {
           "field": "workspace_id",
@@ -2192,7 +2192,7 @@
     },
     "settlement": {
       "name": "settlement",
-      "title": "تخصیص تسویه",
+      "title": "Settlement",
       "domain": 3,
       "scope": "W",
       "phase": 0,
@@ -2259,7 +2259,7 @@
           "entry_id"
         ]
       ],
-      "rule": "سهم اصل و هزینه جدا و غیرمنفی. معکوس با پیوند به تخصیص اصلی از مانده کسر معکوس می‌شود.",
+      "rule": "Separate nonnegative principal and charges. Link reversals to the original allocation and undo its effect.",
       "links": [
         {
           "field": "workspace_id",
@@ -2323,7 +2323,7 @@
     },
     "cheque": {
       "name": "cheque",
-      "title": "چک دریافتی یا پرداختی",
+      "title": "Cheque",
       "domain": 3,
       "scope": "W",
       "phase": 1,
@@ -2410,7 +2410,7 @@
           "installment_id"
         ]
       ],
-      "rule": "دریافت یا صدور چک، پرداخت وجه فرض نشود. وصول مرتبط به قسط یک سند مشترک دارد.",
+      "rule": "Issuing or receiving a check is not cash settlement. Clearing and linked installment share one posting document.",
       "links": [
         {
           "field": "workspace_id",
@@ -2474,7 +2474,7 @@
     },
     "payment_plan": {
       "name": "payment_plan",
-      "title": "پرداخت دوره‌ای",
+      "title": "Payment plan",
       "domain": 3,
       "scope": "W",
       "phase": 1,
@@ -2547,7 +2547,7 @@
           "category_id"
         ]
       ],
-      "rule": "اجاره یا قبض با مبلغ قابل اصلاح، صرف ایجاد برنامه خرج نیست.",
+      "rule": "Editable periodic bill or rent amount. Scheduling alone never creates spending.",
       "links": [
         {
           "field": "workspace_id",
@@ -2611,7 +2611,7 @@
     },
     "payment_due": {
       "name": "payment_due",
-      "title": "نوبت پرداخت",
+      "title": "Payment due",
       "domain": 3,
       "scope": "W",
       "phase": 1,
@@ -2687,7 +2687,7 @@
           "due_on"
         ]
       ],
-      "rule": "سررسید فقط یادآوری و پیش‌نویس می‌سازد. تا تأیید پرداخت واقعی سند مالی ثبت نشود.",
+      "rule": "Create only a reminder and draft at maturity. Require a confirmed actual payment.",
       "links": [
         {
           "field": "workspace_id",
@@ -2736,7 +2736,7 @@
     },
     "recurrence": {
       "name": "recurrence",
-      "title": "قاعدهٔ تکرار",
+      "title": "Recurrence",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -2812,7 +2812,7 @@
       ],
       "unique": [],
       "indexes": [],
-      "rule": "فاصله مثبت، روز اصلی ماه ۱ تا ۳۱. پیش‌فرض آخرین روز معتبر و امکان انتخاب رد نوبت برای هر برنامه.",
+      "rule": "Positive interval. Preserve intended day 1–31. Clamp by default or skip by schedule.",
       "links": [
         {
           "field": "workspace_id",
@@ -2831,7 +2831,7 @@
     },
     "task": {
       "name": "task",
-      "title": "کار یا زیرکار",
+      "title": "Task",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -2934,7 +2934,7 @@
           "rule_id"
         ]
       ],
-      "rule": "زیرکار بدون چرخه، ساعت نیازمند تاریخ و منطقه است. وضعیت یک نوبت تکراری از الگوی کار جداست.",
+      "rule": "Prevent subtask cycles. A clock time requires date and zone. Keep template and instance state separate.",
       "links": [
         {
           "field": "workspace_id",
@@ -2998,7 +2998,7 @@
     },
     "calendar_state": {
       "name": "calendar_state",
-      "title": "نسخهٔ تقویم",
+      "title": "Calendar state",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3042,7 +3042,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "یک شمارنده در هر فضا برای تغییرات مؤثر بر زمان‌بندی. قبل از اعمال پیشنهاد دوباره بررسی شود.",
+      "rule": "One scheduling version per workspace. Recheck it before applying proposals.",
       "links": [
         {
           "field": "workspace_id",
@@ -3061,7 +3061,7 @@
     },
     "occurrence": {
       "name": "occurrence",
-      "title": "نوبت کار",
+      "title": "Occurrence",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3137,7 +3137,7 @@
           "state"
         ]
       ],
-      "rule": "کلید از نوبت اصلی تولید شود و با جابه‌جایی تغییر نکند. برای کار بدون تکرار مقدار ثابت once است.",
+      "rule": "Use the original slot as stable key across moves. Use once for a nonrecurring task.",
       "links": [
         {
           "field": "workspace_id",
@@ -3171,7 +3171,7 @@
     },
     "calendar_block": {
       "name": "calendar_block",
-      "title": "بازه یا قرار",
+      "title": "Calendar block",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3245,7 +3245,7 @@
           "occurrence_id"
         ]
       ],
-      "rule": "پایان بعد از شروع است. قرار مستقل می‌تواند نوبت کار نداشته باشد.",
+      "rule": "End follows start. An independent appointment need not link to an occurrence.",
       "links": [
         {
           "field": "workspace_id",
@@ -3279,7 +3279,7 @@
     },
     "availability": {
       "name": "availability",
-      "title": "بازهٔ آزاد معمول",
+      "title": "Availability",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3337,7 +3337,7 @@
           "from_time"
         ]
       ],
-      "rule": "در صورت عبور از نیمه‌شب به دو بازه تفکیک شود.",
+      "rule": "Split intervals that cross midnight.",
       "links": [
         {
           "field": "workspace_id",
@@ -3356,7 +3356,7 @@
     },
     "proposal": {
       "name": "proposal",
-      "title": "پیشنهاد برنامه‌ریزی",
+      "title": "Proposal",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3422,7 +3422,7 @@
           "from_date"
         ]
       ],
-      "rule": "نسخهٔ تقویم از شمارندهٔ دامنه است. پیش از اجرا بازه‌ها مجدداً بررسی شوند.",
+      "rule": "Capture the domain calendar version and revalidate intervals before execution.",
       "links": [
         {
           "field": "workspace_id",
@@ -3441,7 +3441,7 @@
     },
     "proposed_move": {
       "name": "proposed_move",
-      "title": "تغییر پیشنهادی",
+      "title": "Proposed move",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3518,7 +3518,7 @@
           "occurrence_id"
         ]
       ],
-      "rule": "دست‌کم یکی از نوبت یا بلوک معلوم باشد. هر دو باید مربوط به یک کار باشند.",
+      "rule": "Require an occurrence or block. When both are present they must identify the same task.",
       "links": [
         {
           "field": "workspace_id",
@@ -3582,7 +3582,7 @@
     },
     "planned_cost": {
       "name": "planned_cost",
-      "title": "هزینهٔ پیش‌بینی‌شده",
+      "title": "Planned cost",
       "domain": 4,
       "scope": "W",
       "phase": 0,
@@ -3648,7 +3648,7 @@
           "category_id"
         ]
       ],
-      "rule": "انجام کار به معنی پرداخت نیست. فقط سند قطعی در گزارش هزینه می‌آید.",
+      "rule": "Task completion is independent of payment. Only posted entries count in expense reports.",
       "links": [
         {
           "field": "workspace_id",
@@ -3712,7 +3712,7 @@
     },
     "tag": {
       "name": "tag",
-      "title": "برچسب",
+      "title": "Tag",
       "domain": 4,
       "scope": "W",
       "phase": 1,
@@ -3761,7 +3761,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "نام یکسان با نویسه‌های فارسی و عربی به یک کلید استاندارد تبدیل شود.",
+      "rule": "Normalize equivalent Arabic and Persian characters for uniqueness.",
       "links": [
         {
           "field": "workspace_id",
@@ -3780,7 +3780,7 @@
     },
     "task_tag": {
       "name": "task_tag",
-      "title": "برچسب کار",
+      "title": "Task tag",
       "domain": 4,
       "scope": "W",
       "phase": 1,
@@ -3835,7 +3835,7 @@
           "tag_id"
         ]
       ],
-      "rule": "هر برچسب فقط یک بار روی یک کار قرار می‌گیرد.",
+      "rule": "A tag applies once per task.",
       "links": [
         {
           "field": "workspace_id",
@@ -3884,7 +3884,7 @@
     },
     "project": {
       "name": "project",
-      "title": "پروژهٔ شخصی",
+      "title": "Project",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -3942,7 +3942,7 @@
           "due_on"
         ]
       ],
-      "rule": "پایان پروژه نباید پیش از شروع آن باشد. بایگانی، کارهای وابسته را حذف نمی‌کند.",
+      "rule": "End cannot precede start. Archiving retains dependent tasks.",
       "links": [
         {
           "field": "workspace_id",
@@ -3961,7 +3961,7 @@
     },
     "goal": {
       "name": "goal",
-      "title": "هدف",
+      "title": "Goal",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4035,7 +4035,7 @@
           "due_on"
         ]
       ],
-      "rule": "هدف پس‌انداز، مبلغ را فقط از ماژول مالی می‌گیرد. یک هدف دو مبنای پیشرفت ندارد.",
+      "rule": "Use one progress source. Financial savings progress comes from Finance.",
       "links": [
         {
           "field": "workspace_id",
@@ -4069,7 +4069,7 @@
     },
     "goal_progress": {
       "name": "goal_progress",
-      "title": "پیشرفت دستی",
+      "title": "Goal progress",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4127,7 +4127,7 @@
           "logged_at"
         ]
       ],
-      "rule": "برای هدف دستی است. تکمیل خودکار با افزایش دستی یک فعالیت جمع نشود.",
+      "rule": "Manual targets only. Do not mix explicit increments with automated completion of the same activity.",
       "links": [
         {
           "field": "workspace_id",
@@ -4161,7 +4161,7 @@
     },
     "habit": {
       "name": "habit",
-      "title": "عادت",
+      "title": "Habit",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4234,7 +4234,7 @@
           "rule_id"
         ]
       ],
-      "rule": "حالت یک‌بار در روز یا شمارشی. هدف هر نوبت مثبت باشد.",
+      "rule": "Once-per-day or counted mode. Require a positive per-slot target.",
       "links": [
         {
           "field": "workspace_id",
@@ -4283,7 +4283,7 @@
     },
     "habit_log": {
       "name": "habit_log",
-      "title": "انجام عادت",
+      "title": "Habit log",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4346,7 +4346,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "برای یک بار در روز کلید ثابت و برای شمارش مستقل شناسهٔ هر عمل استفاده شود.",
+      "rule": "Use a fixed key for daily completion and a separate action ID for each counted event.",
       "links": [
         {
           "field": "workspace_id",
@@ -4380,7 +4380,7 @@
     },
     "focus_session": {
       "name": "focus_session",
-      "title": "تمرکز و ثبت زمان",
+      "title": "Focus session",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4455,7 +4455,7 @@
           "started_at"
         ]
       ],
-      "rule": "زمان فعال از فاصلهٔ شروع تا پایان منهای مکث‌ها محاسبه می‌شود.",
+      "rule": "Active duration equals elapsed time minus pauses.",
       "links": [
         {
           "field": "workspace_id",
@@ -4504,7 +4504,7 @@
     },
     "note": {
       "name": "note",
-      "title": "یادداشت یا ژورنال",
+      "title": "Note",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4574,7 +4574,7 @@
           "project_id"
         ]
       ],
-      "rule": "با روشن بودن همگام‌سازی هر دو نوع به حساب می‌روند. متن متعارض خودکار از بین نرود.",
+      "rule": "Include notes and journals in optional sync. Preserve conflicting text for resolution.",
       "links": [
         {
           "field": "workspace_id",
@@ -4608,7 +4608,7 @@
     },
     "checklist_item": {
       "name": "checklist_item",
-      "title": "مورد چک‌لیست",
+      "title": "Checklist item",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4666,7 +4666,7 @@
           "position"
         ]
       ],
-      "rule": "انجام یک مورد روی متن یادداشت و ردیف‌های دیگر اثر ندارد.",
+      "rule": "Toggling a row must not rewrite sibling rows or the note body.",
       "links": [
         {
           "field": "workspace_id",
@@ -4700,7 +4700,7 @@
     },
     "note_tag": {
       "name": "note_tag",
-      "title": "برچسب یادداشت",
+      "title": "Note tag",
       "domain": 5,
       "scope": "W",
       "phase": 1,
@@ -4755,7 +4755,7 @@
           "tag_id"
         ]
       ],
-      "rule": "پیوند به برچسب موجود همان فضا. لغو پیوند یادداشت را حذف نمی‌کند.",
+      "rule": "Scope tags to the note workspace. Unlinking never deletes the note.",
       "links": [
         {
           "field": "workspace_id",
@@ -4804,7 +4804,7 @@
     },
     "conversation": {
       "name": "conversation",
-      "title": "گفت‌وگو",
+      "title": "Conversation",
       "domain": 6,
       "scope": "W",
       "phase": 0,
@@ -4862,7 +4862,7 @@
           "state"
         ]
       ],
-      "rule": "زمینهٔ فعال از نگهداری دائمی سابقه جداست.",
+      "rule": "Bound active context separately from retained history.",
       "links": [
         {
           "field": "workspace_id",
@@ -4881,7 +4881,7 @@
     },
     "capture": {
       "name": "capture",
-      "title": "ورودی دستیار",
+      "title": "Capture",
       "domain": 6,
       "scope": "W",
       "phase": 0,
@@ -4956,7 +4956,7 @@
           "captured_at"
         ]
       ],
-      "rule": "متن لازم به میزان کمینه. صوت و متن خام پیامک در این ردیف قرار نمی‌گیرند.",
+      "rule": "Minimize text. Keep raw SMS and audio out of replicated payloads.",
       "links": [
         {
           "field": "workspace_id",
@@ -4990,7 +4990,7 @@
     },
     "draft_item": {
       "name": "draft_item",
-      "title": "پیش‌نویس هر دستور",
+      "title": "Draft item",
       "domain": 6,
       "scope": "W",
       "phase": 0,
@@ -5062,7 +5062,7 @@
           "updated_at"
         ]
       ],
-      "rule": "نسخه مستقل هر ردیف. دادهٔ پراکندهٔ پیش‌نویس با قرارداد هر نوع اعتبارسنجی شود.",
+      "rule": "Version each row independently. Validate structured content against its item kind.",
       "links": [
         {
           "field": "workspace_id",
@@ -5096,7 +5096,7 @@
     },
     "draft_use": {
       "name": "draft_use",
-      "title": "مصرف تأیید",
+      "title": "Draft use",
       "domain": 6,
       "scope": "W",
       "phase": 0,
@@ -5158,7 +5158,7 @@
           "operation_id"
         ]
       ],
-      "rule": "هر ردیف یک بار. مرجع نتیجهٔ منطقی برای فرمان گروهی می‌تواند شناسهٔ مجموعهٔ نتیجه باشد.",
+      "rule": "Consume each item once. A combined confirmation can refer to an authorized result set.",
       "links": [
         {
           "field": "workspace_id",
@@ -5192,7 +5192,7 @@
     },
     "memory_rule": {
       "name": "memory_rule",
-      "title": "حافظه و نام مستعار",
+      "title": "Memory rule",
       "domain": 6,
       "scope": "W",
       "phase": 0,
@@ -5283,7 +5283,7 @@
           "target_category_id"
         ]
       ],
-      "rule": "هدف متناسب با نوع انتخاب شود. تغییر یک فیلد بدون اجازه به قاعدهٔ ماندگار تبدیل نشود.",
+      "rule": "Validate the target kind. A correction does not establish a permanent preference without consent.",
       "links": [
         {
           "field": "workspace_id",
@@ -5347,7 +5347,7 @@
     },
     "assistant_style": {
       "name": "assistant_style",
-      "title": "شخصیت دستیار",
+      "title": "Assistant style",
       "domain": 6,
       "scope": "W",
       "phase": 0,
@@ -5403,7 +5403,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "یک ردیف در هر فضا. لحن، مجوز یا محاسبه را تغییر نمی‌دهد.",
+      "rule": "One per workspace. Tone cannot change permission checks or calculations.",
       "links": [
         {
           "field": "workspace_id",
@@ -5422,7 +5422,7 @@
     },
     "pending_audio": {
       "name": "pending_audio",
-      "title": "صدای معوق",
+      "title": "Pending audio",
       "domain": 6,
       "scope": "L",
       "phase": 0,
@@ -5471,7 +5471,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "تنها با انتخاب کاربر. پروندهٔ صوت محلی با پایان نیاز پاک شود.",
+      "rule": "Queue locally only by explicit choice. Remove the recording when no longer needed.",
       "links": [
         {
           "field": "workspace_id",
@@ -5505,7 +5505,7 @@
     },
     "attachment": {
       "name": "attachment",
-      "title": "پیوست تأییدشده",
+      "title": "Attachment",
       "domain": 6,
       "scope": "W",
       "phase": 2,
@@ -5570,7 +5570,7 @@
           "entry_id"
         ]
       ],
-      "rule": "فقط فاز بعد. سیاست نگهداری اصل و همگام‌سازی محتوا باید پیش از فعال شدن تعیین شود.",
+      "rule": "Later phase. Define retention for the original object and extracted fields independently.",
       "links": [
         {
           "field": "workspace_id",
@@ -5619,7 +5619,7 @@
     },
     "reminder": {
       "name": "reminder",
-      "title": "تعریف یادآوری",
+      "title": "Reminder",
       "domain": 7,
       "scope": "W",
       "phase": 0,
@@ -5723,7 +5723,7 @@
           "due_id"
         ]
       ],
-      "rule": "حداکثر یک هدف. بدون هدف یعنی مستقل. هر تغییر زمان نسخهٔ جدید می‌گیرد.",
+      "rule": "At most one target. No target means standalone. Rescheduling creates a new version.",
       "links": [
         {
           "field": "workspace_id",
@@ -5817,7 +5817,7 @@
     },
     "local_alarm": {
       "name": "local_alarm",
-      "title": "هشدار همین دستگاه",
+      "title": "Local alarm",
       "domain": 7,
       "scope": "L",
       "phase": 0,
@@ -5872,7 +5872,7 @@
           "due_at"
         ]
       ],
-      "rule": "بازسازی از تعریف فعلی پس از تغییر مجوز، ساعت یا راه‌اندازی دوباره.",
+      "rule": "Rebuild from current reminders after clock, permission or boot changes.",
       "links": [
         {
           "field": "workspace_id",
@@ -5906,7 +5906,7 @@
     },
     "cloud_job": {
       "name": "cloud_job",
-      "title": "ارسال یا اعلان ماندگار",
+      "title": "Cloud job",
       "domain": 7,
       "scope": "S",
       "phase": 0,
@@ -5981,7 +5981,7 @@
           "reminder_id"
         ]
       ],
-      "rule": "صف خروجی سرور. پیام بیرونی پس از ثبت نهایی ارسال شود.",
+      "rule": "Durable outbox. Dispatch only after the domain transaction commits.",
       "links": [
         {
           "field": "workspace_id",
@@ -6015,7 +6015,7 @@
     },
     "bot_update": {
       "name": "bot_update",
-      "title": "ورودی ربات",
+      "title": "Bot update",
       "domain": 7,
       "scope": "G",
       "phase": 0,
@@ -6071,7 +6071,7 @@
           "identity_id"
         ]
       ],
-      "rule": "شناسهٔ رویداد و مصرف پیش‌نویس دو کنترل متفاوت‌اند.",
+      "rule": "Inbound event deduplication and draft consumption protect different boundaries.",
       "links": [
         {
           "field": "identity_id",
@@ -6090,7 +6090,7 @@
     },
     "sync_head": {
       "name": "sync_head",
-      "title": "سر جریان",
+      "title": "Sync head",
       "domain": 7,
       "scope": "S",
       "phase": 0,
@@ -6130,7 +6130,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "یک ردیف قفل‌شونده در فضای ابری. نسل پس از بازیابی عوض شود.",
+      "rule": "One lockable head per workspace. Rotate its epoch after restore.",
       "links": [
         {
           "field": "workspace_id",
@@ -6149,7 +6149,7 @@
     },
     "receipt": {
       "name": "receipt",
-      "title": "رسید فرمان",
+      "title": "Receipt",
       "domain": 7,
       "scope": "S",
       "phase": 0,
@@ -6208,7 +6208,7 @@
           "created_at"
         ]
       ],
-      "rule": "محتوای متفاوت با همان کلید رد شود. نتیجهٔ پایدار از اجرای دوباره جلوگیری می‌کند.",
+      "rule": "Reject different content under an existing key. A durable result prevents re-execution.",
       "links": [
         {
           "field": "workspace_id",
@@ -6242,7 +6242,7 @@
     },
     "change_batch": {
       "name": "change_batch",
-      "title": "بستهٔ تغییر",
+      "title": "Change batch",
       "domain": 7,
       "scope": "S",
       "phase": 0,
@@ -6296,7 +6296,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "ستون تغییرات بستهٔ نسخه‌دار همراه حذف‌ها است. هر فرمان موفق یک بسته دارد. نگهداری رسید از تاریخچه مستقل است.",
+      "rule": "One versioned batch per accepted command. Include deletion descriptors. Receipt retention is independent.",
       "links": [
         {
           "field": "workspace_id",
@@ -6330,7 +6330,7 @@
     },
     "device_cursor": {
       "name": "device_cursor",
-      "title": "وضعیت دریافت دستگاه",
+      "title": "Device cursor",
       "domain": 7,
       "scope": "S",
       "phase": 0,
@@ -6387,7 +6387,7 @@
           "member_id"
         ]
       ],
-      "rule": "کاربر دستگاه باید همان عضو مجاز باشد. پیشرفت سرور از تأیید دریافت گرفته می‌شود.",
+      "rule": "Device owner must match the authorized member. Advance on durable acknowledgements.",
       "links": [
         {
           "field": "workspace_id",
@@ -6434,7 +6434,7 @@
     },
     "replica_state": {
       "name": "replica_state",
-      "title": "وضعیت نسخهٔ محلی",
+      "title": "Replica state",
       "domain": 7,
       "scope": "L",
       "phase": 0,
@@ -6482,7 +6482,7 @@
         ]
       ],
       "indexes": [],
-      "rule": "برای هر فضا روی هر نصب یک ردیف. همراه اِعمال کامل صفحه جلو می‌رود.",
+      "rule": "One per local installation and space. Advance atomically with a complete page.",
       "links": [
         {
           "field": "workspace_id",
@@ -6501,7 +6501,7 @@
     },
     "pending_command": {
       "name": "pending_command",
-      "title": "صف خروجی دستگاه",
+      "title": "Pending command",
       "domain": 7,
       "scope": "L",
       "phase": 0,
@@ -6572,7 +6572,7 @@
           "depends_on_id"
         ]
       ],
-      "rule": "قبل از اولین ارسال پایدار شود. والد وابسته پیش از تعیین تکلیف فرزند پاک نشود.",
+      "rule": "Persist before first transmission. Retain dependent commands until children are reconciled.",
       "links": [
         {
           "field": "workspace_id",
@@ -6606,7 +6606,7 @@
     },
     "conflict": {
       "name": "conflict",
-      "title": "تعارض محلی",
+      "title": "Conflict",
       "domain": 7,
       "scope": "L",
       "phase": 0,
@@ -6665,7 +6665,7 @@
           "created_at"
         ]
       ],
-      "rule": "تا تصمیم کاربر تفاوت‌ها حفظ شود. اصلاح جدید شناسهٔ جدید دارد.",
+      "rule": "Preserve competing versions until resolution. A revised decision receives a new operation ID.",
       "links": [
         {
           "field": "workspace_id",
@@ -6699,7 +6699,7 @@
     },
     "action_history": {
       "name": "action_history",
-      "title": "تاریخچهٔ تغییر کاربر",
+      "title": "Action history",
       "domain": 7,
       "scope": "W",
       "phase": 0,
@@ -6769,7 +6769,7 @@
           "operation_id"
         ]
       ],
-      "rule": "مرجع منطقی. برای برگشت سند مالی از فرمان جبرانی استفاده شود. محتوای خام نگهداری نشود.",
+      "rule": "Validate typed targets. Undo finance via compensating commands. Omit raw source content.",
       "links": [
         {
           "field": "workspace_id",
@@ -6788,7 +6788,7 @@
     },
     "plan": {
       "name": "plan",
-      "title": "نسخهٔ پلن",
+      "title": "Plan",
       "domain": 8,
       "scope": "G",
       "phase": 3,
@@ -6832,12 +6832,12 @@
         ]
       ],
       "indexes": [],
-      "rule": "طرح منتشرشده نسخه‌دار است. قیمت و سقف نهایی هنوز تعیین نشده‌اند.",
+      "rule": "Version released plans. Pricing and final limits are undecided.",
       "links": []
     },
     "feature": {
       "name": "feature",
-      "title": "قابلیت",
+      "title": "Feature",
       "domain": 8,
       "scope": "G",
       "phase": 3,
@@ -6872,12 +6872,12 @@
         ]
       ],
       "indexes": [],
-      "rule": "نمایش دلخواه کاربر با مجاز بودن قابلیت فرق دارد.",
+      "rule": "A user's display preference is independent of entitlement.",
       "links": []
     },
     "plan_feature": {
       "name": "plan_feature",
-      "title": "حق استفاده در پلن",
+      "title": "Plan feature",
       "domain": 8,
       "scope": "G",
       "phase": 3,
@@ -6925,7 +6925,7 @@
           "feature_id"
         ]
       ],
-      "rule": "نبود سقف با سقف صفر متفاوت است.",
+      "rule": "An absent limit differs from a zero limit.",
       "links": [
         {
           "field": "plan_id",
@@ -6957,7 +6957,7 @@
     },
     "subscription": {
       "name": "subscription",
-      "title": "اشتراک کاربر",
+      "title": "Subscription",
       "domain": 8,
       "scope": "G",
       "phase": 3,
@@ -7017,7 +7017,7 @@
           "plan_id"
         ]
       ],
-      "rule": "اشتراک کاربر برای همهٔ دستگاه‌ها و تلگرام متصل به حساب است. یک پلن پایهٔ مؤثر در هر لحظه. تغییر پلن سابقهٔ قبلی را بازنویسی نکند.",
+      "rule": "Belongs to the account across all devices and Telegram. At most one effective base plan.",
       "links": [
         {
           "field": "user_id",
@@ -7049,7 +7049,7 @@
     },
     "billing_event": {
       "name": "billing_event",
-      "title": "رویداد تجاری",
+      "title": "Billing event",
       "domain": 8,
       "scope": "G",
       "phase": 3,
@@ -7106,7 +7106,7 @@
           "happened_at"
         ]
       ],
-      "rule": "دریافت دوبارهٔ رویداد تمدید، حق استفاده را دو بار افزایش نمی‌دهد.",
+      "rule": "Deduplicate renewals before changing entitlements.",
       "links": [
         {
           "field": "subscription_id",
@@ -7125,7 +7125,7 @@
     },
     "usage_event": {
       "name": "usage_event",
-      "title": "مصرف سهمیه",
+      "title": "Usage event",
       "domain": 8,
       "scope": "G",
       "phase": 3,
@@ -7183,7 +7183,7 @@
           "feature_id"
         ]
       ],
-      "rule": "مقدار مثبت، رزرو و قطعی‌سازی یک مصرف یا آزادسازی در شکست. مبلغ اشتراک از دفتر شخصی جداست.",
+      "rule": "Positive quantity. Reserve, commit or release on failure. Keep charges outside the personal ledger.",
       "links": [
         {
           "field": "subscription_id",

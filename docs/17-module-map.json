@@ -5,7 +5,7 @@
   "status": "proposed-logical-ownership",
   "modules": {
     "Access": {
-      "title": "هویت و فضای شخصی",
+      "title": "Identity and personal workspaces",
       "schema": "access",
       "tables": [
         "app_user",
@@ -25,7 +25,7 @@
       "phase": "core"
     },
     "Finance": {
-      "title": "دفتر و تعهدات",
+      "title": "Ledger and obligations",
       "schema": "finance",
       "tables": [
         "ledger_account",
@@ -54,7 +54,7 @@
       "phase": "core"
     },
     "Planning": {
-      "title": "برنامه و اطلاعات شخصی",
+      "title": "Planning and personal records",
       "schema": "planning",
       "tables": [
         "recurrence",
@@ -87,7 +87,7 @@
       "phase": "core"
     },
     "Assistant": {
-      "title": "دستیار و پیش‌نویس",
+      "title": "Assistant and proposals",
       "schema": "assistant",
       "tables": [
         "conversation",
@@ -106,7 +106,7 @@
       "phase": "core"
     },
     "Sync": {
-      "title": "همگام‌سازی و تاریخچه",
+      "title": "Synchronization and history",
       "schema": "sync",
       "tables": [
         "sync_head",
@@ -123,7 +123,7 @@
       "phase": "core"
     },
     "Delivery": {
-      "title": "دریافت پیام و تحویل اعلان",
+      "title": "Inbound messages and notification delivery",
       "schema": "delivery",
       "tables": [
         "cloud_job",
@@ -137,7 +137,7 @@
       "phase": "core"
     },
     "Billing": {
-      "title": "اشتراک و سهمیه",
+      "title": "Subscriptions and quotas",
       "schema": "billing",
       "tables": [
         "plan",
