@@ -33,5 +33,32 @@
     "occurrences": 1,
     "consumedItems": 2,
     "pendingUploads": 0
-  }
+  },
+  "taskCases": [
+    {
+      "text": "Call Mina tomorrow at 1:15 pm",
+      "title": "Call Mina",
+      "dueTime": "13:15"
+    },
+    {
+      "text": "فردا ساعت ۱۲ صبح با ندا تماس بگیرم",
+      "title": "تماس با ندا",
+      "dueTime": "00:00"
+    },
+    {
+      "text": "Call Ali tomorrow at 25:99",
+      "title": "Call Ali at 25:99",
+      "dueTime": ""
+    },
+    {
+      "text": "Call Sara tomorrow at 9:300",
+      "title": "Call Sara at 9:300",
+      "dueTime": ""
+    },
+    {
+      "text": "Call Mom tomorrow at 15 pm",
+      "title": "Call Mom at 15 pm",
+      "dueTime": ""
+    }
+  ]
 }
