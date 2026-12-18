@@ -196,3 +196,46 @@ test('correction preserves the original day and balances all three vouchers', as
   ).toBe(2800000n)
   await expect(page.getByTestId('expense-row')).toHaveCount(1)
 })
+
+test('evicting the shell preserves data and clears the offline-ready indicator', async ({ page }) => {
+  await start(page, false)
+  await page.locator('#message').fill(guest.cases[0].text)
+  await page.getByTestId('review').click()
+  await page.getByTestId('save-task').click()
+  await expect.poll(async () => (await records(page)).tasks.length).toBe(1)
+  await page.evaluate(async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('hamrah-shell-')) await caches.delete(key)
+    }
+  })
+  await page.reload()
+  await expect(page.getByTestId('large')).toBeVisible()
+  await expect(page.getByTestId('offline-pending')).toBeVisible()
+  expect((await records(page)).tasks).toHaveLength(1)
+})
+
+test('simulated quota failure during posting rolls back both items and allows retry', async ({ page }) => {
+  await start(page, false)
+  await page.locator('#message').fill(guest.cases[0].text)
+  await page.getByTestId('review').click()
+  await page.getByTestId('large').click()
+  await page.getByTestId('save-both').click()
+  await page.evaluate(() => {
+    const add = IDBObjectStore.prototype.add
+    IDBObjectStore.prototype.add = function (...args) {
+      if (this.name === 'postings') throw new DOMException('Simulated quota', 'QuotaExceededError')
+      return add.apply(this, args)
+    }
+  })
+  await page.getByTestId('approve').click()
+  await expect(page.getByText(/فضای مرورگر را بررسی/)).toBeVisible()
+  for (const rows of Object.values(await records(page))) expect(rows).toHaveLength(0)
+  await page.reload()
+  await page.getByTestId('save-both').click()
+  await page.getByTestId('approve').click()
+  await expect.poll(async () => (await records(page)).receipts.length).toBe(1)
+  const rows = await records(page)
+  expect(rows.entries).toHaveLength(1)
+  expect(rows.postings).toHaveLength(2)
+  expect(rows.tasks).toHaveLength(1)
+})
