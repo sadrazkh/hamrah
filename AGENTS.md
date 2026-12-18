@@ -11,7 +11,7 @@
 
 | Path | Responsibility | Verification |
 |---|---|---|
-| `docs/` | Designs, decisions, contracts and examples | [Spec rules](docs/AGENTS.md) |
+| `docs/` | Designs, decisions, contracts and examples | `python tools/specs/check.py` and [spec rules](docs/AGENTS.md) |
 | `tests/fixtures/` and `tools/conformance/` | Cross-client fixtures and schema checks | `python -m unittest discover -s tools/conformance -v` after installing its requirements |
 | `android/` | Kotlin, Compose, Room | From this directory run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug`. Use `.\gradlew.bat` on Windows. |
 | `web/` | React, TypeScript, IndexedDB, PWA | From this directory run `npm ci`, `npm test`, `npm run build`, `npx playwright install chromium`, `npm run test:e2e`. |

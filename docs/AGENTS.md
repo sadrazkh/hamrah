@@ -26,7 +26,8 @@ Read [repository instructions](../AGENTS.md) first. Use this file to select the 
 4. A network change requires operation and error schemas, examples, registered reads, permission map, previous-version compatibility and offline replay cases. A new endpoint cannot be inferred from a wire example. Keep the queue on upgrade, rejected access and interrupted import.
 5. For finance, use [ledger examples](09-ledger.md) and test atomic failure and duplicate delivery on a real database. For mobile claims, attach actual device data. For cloud claims, specify who can decrypt the data and which copy the retention rule covers.
 6. Maintain Persian and English user-facing examples. The Persian HTML reader and prototypes are localized design aids. Keep their user-visible behavior aligned when requirements change. Do not replace localized payload values with English identifiers.
-7. Verify Markdown links, contracts and affected builds. Record untested conditions separately. Keep detailed checklists and ephemeral output out of product requirements.
+7. Regenerate the data dictionary with `python tools/specs/dictionary.py` after changing the logical schema. After editing work items, run `python tools/specs/check.py --refresh` to refresh English agent briefs in the offline task browser. Maintain Persian display copy separately.
+8. Run `python tools/specs/check.py` from the repository root to verify links, ID continuity, dependencies, references, ownership and generated artifacts. Verify contracts and affected builds. Record untested conditions separately. Keep ephemeral output out of product requirements.
 
 ## Working across modules
 
