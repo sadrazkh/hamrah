@@ -1,0 +1,721 @@
+{
+  "edition": "0.7",
+  "schemaSource": "14-schema.json",
+  "schemaVersion": "0.6",
+  "status": "proposed-logical-ownership",
+  "modules": {
+    "Access": {
+      "title": "هویت و فضای شخصی",
+      "schema": "access",
+      "tables": [
+        "app_user",
+        "identity",
+        "device",
+        "workspace",
+        "membership",
+        "preference",
+        "import_session",
+        "import_item"
+      ],
+      "examples": [
+        "CreateWorkspace",
+        "LinkIdentity",
+        "AuthorizeWorkspace"
+      ],
+      "phase": "core"
+    },
+    "Finance": {
+      "title": "دفتر و تعهدات",
+      "schema": "finance",
+      "tables": [
+        "ledger_account",
+        "balance_policy",
+        "payment_method",
+        "category",
+        "entry",
+        "posting",
+        "budget",
+        "budget_category",
+        "saving_goal",
+        "saving_allocation",
+        "person",
+        "obligation",
+        "installment",
+        "settlement",
+        "cheque",
+        "payment_plan",
+        "payment_due"
+      ],
+      "examples": [
+        "RecordExpense",
+        "CorrectEntry",
+        "ConfirmSettlement"
+      ],
+      "phase": "core"
+    },
+    "Planning": {
+      "title": "برنامه و اطلاعات شخصی",
+      "schema": "planning",
+      "tables": [
+        "recurrence",
+        "task",
+        "calendar_state",
+        "occurrence",
+        "calendar_block",
+        "availability",
+        "proposal",
+        "proposed_move",
+        "planned_cost",
+        "tag",
+        "task_tag",
+        "project",
+        "goal",
+        "goal_progress",
+        "habit",
+        "habit_log",
+        "focus_session",
+        "note",
+        "checklist_item",
+        "note_tag",
+        "reminder"
+      ],
+      "examples": [
+        "ApplyProposal",
+        "SaveNote",
+        "ScheduleReminder"
+      ],
+      "phase": "core"
+    },
+    "Assistant": {
+      "title": "دستیار و پیش‌نویس",
+      "schema": "assistant",
+      "tables": [
+        "conversation",
+        "capture",
+        "draft_item",
+        "draft_use",
+        "memory_rule",
+        "assistant_style",
+        "attachment"
+      ],
+      "examples": [
+        "CreateDraft",
+        "ValidateDraft",
+        "ConsumeDraft"
+      ],
+      "phase": "core"
+    },
+    "Sync": {
+      "title": "همگام‌سازی و تاریخچه",
+      "schema": "sync",
+      "tables": [
+        "sync_head",
+        "receipt",
+        "change_batch",
+        "device_cursor",
+        "action_history"
+      ],
+      "examples": [
+        "LockHead",
+        "FindReceipt",
+        "AppendBatch"
+      ],
+      "phase": "core"
+    },
+    "Delivery": {
+      "title": "دریافت پیام و تحویل اعلان",
+      "schema": "delivery",
+      "tables": [
+        "cloud_job",
+        "bot_update"
+      ],
+      "examples": [
+        "AcceptUpdate",
+        "ScheduleDelivery",
+        "ClaimJob"
+      ],
+      "phase": "core"
+    },
+    "Billing": {
+      "title": "اشتراک و سهمیه",
+      "schema": "billing",
+      "tables": [
+        "plan",
+        "feature",
+        "plan_feature",
+        "subscription",
+        "billing_event",
+        "usage_event"
+      ],
+      "examples": [
+        "ResolveEntitlements",
+        "ReserveUsage"
+      ],
+      "phase": "future"
+    }
+  },
+  "clientOnly": [
+    "local_policy",
+    "bank_hint",
+    "pending_audio",
+    "local_alarm",
+    "replica_state",
+    "pending_command",
+    "conflict"
+  ],
+  "crossModuleForeignKeys": [
+    {
+      "child": "ledger_account",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "balance_policy",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "payment_method",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "category",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "entry",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "posting",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "budget",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "budget_category",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "saving_goal",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "saving_goal",
+      "field": "goal_id",
+      "parent": "goal",
+      "childOwner": "Finance",
+      "parentOwner": "Planning",
+      "phase": 1
+    },
+    {
+      "child": "saving_allocation",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "person",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "obligation",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "obligation",
+      "field": "rule_id",
+      "parent": "recurrence",
+      "childOwner": "Finance",
+      "parentOwner": "Planning",
+      "phase": 0
+    },
+    {
+      "child": "installment",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "settlement",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "cheque",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "payment_plan",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "payment_plan",
+      "field": "rule_id",
+      "parent": "recurrence",
+      "childOwner": "Finance",
+      "parentOwner": "Planning",
+      "phase": 1
+    },
+    {
+      "child": "payment_due",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Finance",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "recurrence",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "task",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "calendar_state",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "occurrence",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "calendar_block",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "availability",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "proposal",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "proposed_move",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "planned_cost",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "planned_cost",
+      "field": "category_id",
+      "parent": "category",
+      "childOwner": "Planning",
+      "parentOwner": "Finance",
+      "phase": 0
+    },
+    {
+      "child": "planned_cost",
+      "field": "actual_entry_id",
+      "parent": "entry",
+      "childOwner": "Planning",
+      "parentOwner": "Finance",
+      "phase": 0
+    },
+    {
+      "child": "tag",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "task_tag",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "project",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "goal",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "goal_progress",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "habit",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "habit_log",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "focus_session",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "note",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "checklist_item",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "note_tag",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 1
+    },
+    {
+      "child": "reminder",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Planning",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "reminder",
+      "field": "installment_id",
+      "parent": "installment",
+      "childOwner": "Planning",
+      "parentOwner": "Finance",
+      "phase": 0
+    },
+    {
+      "child": "reminder",
+      "field": "cheque_id",
+      "parent": "cheque",
+      "childOwner": "Planning",
+      "parentOwner": "Finance",
+      "phase": 1
+    },
+    {
+      "child": "reminder",
+      "field": "due_id",
+      "parent": "payment_due",
+      "childOwner": "Planning",
+      "parentOwner": "Finance",
+      "phase": 1
+    },
+    {
+      "child": "conversation",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "capture",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "draft_item",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "draft_use",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "memory_rule",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "memory_rule",
+      "field": "target_account_id",
+      "parent": "ledger_account",
+      "childOwner": "Assistant",
+      "parentOwner": "Finance",
+      "phase": 0
+    },
+    {
+      "child": "memory_rule",
+      "field": "target_person_id",
+      "parent": "person",
+      "childOwner": "Assistant",
+      "parentOwner": "Finance",
+      "phase": 0
+    },
+    {
+      "child": "memory_rule",
+      "field": "target_category_id",
+      "parent": "category",
+      "childOwner": "Assistant",
+      "parentOwner": "Finance",
+      "phase": 0
+    },
+    {
+      "child": "assistant_style",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "attachment",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Assistant",
+      "parentOwner": "Access",
+      "phase": 2
+    },
+    {
+      "child": "attachment",
+      "field": "entry_id",
+      "parent": "entry",
+      "childOwner": "Assistant",
+      "parentOwner": "Finance",
+      "phase": 2
+    },
+    {
+      "child": "sync_head",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "receipt",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "receipt",
+      "field": "member_id",
+      "parent": "membership",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "change_batch",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "device_cursor",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "device_cursor",
+      "field": "device_id",
+      "parent": "device",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "device_cursor",
+      "field": "member_id",
+      "parent": "membership",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "action_history",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Sync",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "cloud_job",
+      "field": "workspace_id",
+      "parent": "workspace",
+      "childOwner": "Delivery",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "cloud_job",
+      "field": "reminder_id",
+      "parent": "reminder",
+      "childOwner": "Delivery",
+      "parentOwner": "Planning",
+      "phase": 0
+    },
+    {
+      "child": "bot_update",
+      "field": "identity_id",
+      "parent": "identity",
+      "childOwner": "Delivery",
+      "parentOwner": "Access",
+      "phase": 0
+    },
+    {
+      "child": "subscription",
+      "field": "user_id",
+      "parent": "app_user",
+      "childOwner": "Billing",
+      "parentOwner": "Access",
+      "phase": 3
+    }
+  ],
+  "note": "Ownership is exclusive for writes. A foreign key does not grant application write access. Phase labels refer to the logical data model."
+}
