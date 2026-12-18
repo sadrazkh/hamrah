@@ -1,6 +1,6 @@
 # Connected client API contract
 
-**Status** — Design only. The current host exposes health probes and optional static files. C01 must close the identity and import gaps before connecting clients.
+**Status** — Connected design with [C01 access and guest operations](42-connected.md). Use the delivery matrix before enabling routes.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

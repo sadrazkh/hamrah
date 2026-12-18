@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.9.0",
-    "description": "Connected first-party design contract. Session issuance and renewal are out of scope. Authorize each operation and target independently."
+    "version": "0.10.0",
+    "description": "Connected design contract. See implementation matrix in 42-connected.md. Authorize every operation and target."
   },
-  "x-access": "authenticated-only",
+  "x-access": "per-operation",
   "x-live-event": {
     "hub": "/hubs/v1/changes",
     "event": "WorkspaceChanged",
@@ -912,6 +912,1033 @@
           "object-access",
           "capture-owner"
         ]
+      }
+    },
+    "/v1/auth/csrf": {
+      "get": {
+        "operationId": "getCsrf",
+        "security": [],
+        "x-access-checks": [
+          "same-origin"
+        ],
+        "responses": {
+          "200": {
+            "description": "getCsrf",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Csrf"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/auth/email": {
+      "post": {
+        "operationId": "requestEmail",
+        "security": [],
+        "x-access-checks": [
+          "rate-limit"
+        ],
+        "responses": {
+          "202": {
+            "description": "requestEmail"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/complete": {
+      "post": {
+        "operationId": "completeEmail",
+        "security": [],
+        "x-access-checks": [
+          "rate-limit",
+          "purpose-bound",
+          "one-use"
+        ],
+        "responses": {
+          "204": {
+            "description": "completeEmail"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailCompletion"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "signIn",
+        "security": [
+          {},
+          {
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "rate-limit",
+          "verified-email",
+          "web-antiforgery"
+        ],
+        "responses": {
+          "200": {
+            "description": "signIn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          }
+        },
+        "description": "Web login requires X-CSRF-Token and matching antiforgery cookie. Android login rejects ambient web credentials."
+      }
+    },
+    "/v1/auth/refresh": {
+      "post": {
+        "operationId": "rotateGrant",
+        "security": [],
+        "x-access-checks": [
+          "one-use",
+          "family-revocation"
+        ],
+        "responses": {
+          "200": {
+            "description": "rotateGrant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidLogin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refresh"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/session": {
+      "get": {
+        "operationId": "currentSession",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active"
+        ],
+        "responses": {
+          "200": {
+            "description": "currentSession",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner"
+        ],
+        "responses": {
+          "204": {
+            "description": "logout"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "device-owner"
+        ],
+        "responses": {
+          "200": {
+            "description": "listDevices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Devices"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/auth/revoke": {
+      "post": {
+        "operationId": "revokeDevice",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "device-owner"
+        ],
+        "responses": {
+          "204": {
+            "description": "revokeDevice"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRevocation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/close": {
+      "post": {
+        "operationId": "closeAccount",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "recent-proof",
+          "revoke-all"
+        ],
+        "responses": {
+          "202": {
+            "description": "closeAccount"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseAccount"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/cancel-closure": {
+      "post": {
+        "operationId": "cancelClosure",
+        "security": [],
+        "x-access-checks": [
+          "one-use",
+          "closure-window"
+        ],
+        "responses": {
+          "204": {
+            "description": "cancelClosure"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelClosure"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/guest/preview": {
+      "post": {
+        "operationId": "previewGuest",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "import-owner",
+          "review-binding",
+          "recheck-before-commit"
+        ],
+        "responses": {
+          "200": {
+            "description": "previewGuest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestPreview"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/guest/approve": {
+      "post": {
+        "operationId": "approveGuest",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "import-owner",
+          "review-binding",
+          "recheck-before-commit"
+        ],
+        "responses": {
+          "200": {
+            "description": "approveGuest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestApproval"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/guest/chunks": {
+      "post": {
+        "operationId": "stageGuest",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "import-owner",
+          "review-binding",
+          "recheck-before-commit"
+        ],
+        "responses": {
+          "200": {
+            "description": "stageGuest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestChunk"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/guest/{importId}": {
+      "get": {
+        "operationId": "resumeGuest",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "import-owner",
+          "review-binding"
+        ],
+        "responses": {
+          "200": {
+            "description": "resumeGuest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "parameters": [
+          {
+            "name": "importId",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true
+          }
+        ]
+      }
+    },
+    "/v1/guest/cancel": {
+      "post": {
+        "operationId": "cancelGuest",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "import-owner",
+          "review-binding",
+          "recheck-before-commit"
+        ],
+        "responses": {
+          "200": {
+            "description": "cancelGuest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestCancel"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -3171,6 +4198,699 @@
           "effect",
           "occurredAt"
         ]
+      },
+      "EmailRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254,
+            "format": "email"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "register",
+              "recover"
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "purpose"
+        ]
+      },
+      "EmailCompletion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254,
+            "format": "email"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "register",
+              "recover"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          }
+        },
+        "required": [
+          "email",
+          "purpose",
+          "code",
+          "password"
+        ]
+      },
+      "SignIn": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "android"
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "channel"
+        ]
+      },
+      "Refresh": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "Csrf": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "SessionInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "deviceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "userId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaceIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 0,
+            "maxItems": 250
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web",
+              "android"
+            ]
+          }
+        },
+        "required": [
+          "sessionId",
+          "deviceId",
+          "userId",
+          "expiresAt",
+          "workspaceIds",
+          "channel"
+        ]
+      },
+      "WebLogin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "deviceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "userId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaceIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 0,
+            "maxItems": 250
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "web"
+            ]
+          }
+        },
+        "required": [
+          "sessionId",
+          "deviceId",
+          "userId",
+          "expiresAt",
+          "workspaceIds",
+          "channel"
+        ]
+      },
+      "AndroidLogin": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "deviceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "userId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaceIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "minItems": 0,
+            "maxItems": 250
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "android"
+            ]
+          },
+          "accessToken": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "accessExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        },
+        "required": [
+          "sessionId",
+          "deviceId",
+          "userId",
+          "expiresAt",
+          "workspaceIds",
+          "channel",
+          "accessToken",
+          "accessExpiresAt",
+          "refreshToken"
+        ]
+      },
+      "LoginResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/WebLogin"
+          },
+          {
+            "$ref": "#/components/schemas/AndroidLogin"
+          }
+        ]
+      },
+      "Devices": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "deviceId": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "web",
+                    "android"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "current": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "deviceId",
+                "channel",
+                "createdAt",
+                "current"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10000
+          }
+        },
+        "required": [
+          "devices"
+        ]
+      },
+      "CloseAccount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          },
+          "confirm": {
+            "const": true
+          }
+        },
+        "required": [
+          "password",
+          "confirm"
+        ]
+      },
+      "CancelClosure": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "code"
+        ]
+      },
+      "GuestItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "task",
+              "occurrence",
+              "entry",
+              "ledger_account",
+              "category",
+              "note",
+              "journal",
+              "draft_item"
+            ]
+          },
+          "version": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "sourceId",
+          "kind",
+          "version",
+          "digest"
+        ]
+      },
+      "GuestPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sourceSpaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sourceDigest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestItem"
+            },
+            "minItems": 1,
+            "maxItems": 250
+          },
+          "includePrivate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "workspaceId",
+          "epoch",
+          "sourceSpaceId",
+          "sourceDigest",
+          "items",
+          "includePrivate"
+        ]
+      },
+      "GuestMapping": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "targetId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "new",
+              "possibleDuplicate",
+              "conflict",
+              "changedInterpretation",
+              "blocked"
+            ]
+          },
+          "targetVersion": {
+            "$ref": "#/components/schemas/Counter"
+          }
+        },
+        "required": [
+          "sourceId",
+          "targetId",
+          "classification",
+          "targetVersion"
+        ]
+      },
+      "GuestPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "importId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "reviewDigest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestMapping"
+            },
+            "minItems": 1,
+            "maxItems": 250
+          }
+        },
+        "required": [
+          "importId",
+          "reviewDigest",
+          "expiresAt",
+          "revision",
+          "items"
+        ]
+      },
+      "GuestApproval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "importId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "reviewDigest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sourceDigest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "transfer",
+              "merge"
+            ]
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sourceId": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "create",
+                    "link",
+                    "skip"
+                  ]
+                },
+                "targetId": {
+                  "$ref": "#/components/schemas/Identifier"
+                }
+              },
+              "required": [
+                "sourceId",
+                "action",
+                "targetId"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 250
+          }
+        },
+        "required": [
+          "importId",
+          "reviewDigest",
+          "sourceDigest",
+          "mode",
+          "decisions"
+        ]
+      },
+      "GuestChunk": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "importId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "reviewDigest": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "part": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "final": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sourceId": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "command": {
+                  "$ref": "#/components/schemas/Command"
+                }
+              },
+              "required": [
+                "sourceId",
+                "command"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 25
+          }
+        },
+        "required": [
+          "importId",
+          "reviewDigest",
+          "part",
+          "final",
+          "items"
+        ]
+      },
+      "GuestStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "importId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "approved",
+              "staged",
+              "completed",
+              "cancelled",
+              "reviewRequired",
+              "expired"
+            ]
+          },
+          "nextPart": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestMapping"
+            },
+            "minItems": 0,
+            "maxItems": 250
+          }
+        },
+        "required": [
+          "importId",
+          "state",
+          "nextPart",
+          "mappings"
+        ]
+      },
+      "GuestCancel": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "importId": {
+            "$ref": "#/components/schemas/Identifier"
+          }
+        },
+        "required": [
+          "importId"
+        ]
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "DeviceRevocation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "$ref": "#/components/schemas/Identifier"
+          }
+        },
+        "required": [
+          "deviceId"
+        ]
       }
     },
     "responses": {
@@ -3201,7 +4921,7 @@
       "IdentityBearer": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "ASP.NET Core Identity opaque token",
+        "bearerFormat": "Opaque first-party access token",
         "description": "Valid Android session or short-lived Mini App session"
       },
       "WebSession": {

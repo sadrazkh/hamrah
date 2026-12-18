@@ -24,7 +24,7 @@ Authenticate the destination, confirm its owner and show counts, duplicate candi
 | Bot | Authenticate webhook source and update ID, verify private participant and linkage, bind actions to target, version and user. Buttons expire after use or revision. |
 | SignalR | Authorize subscription from current membership. Recheck token expiry, disconnect revoked sessions and suppress personal content in hints. |
 
-Proposed trial limits are 10 minutes for Android access, 30 days of refresh inactivity and a 90-day absolute session cap, 30 minutes idle and 12 hours absolute on web, 15 minutes for Mini App and a five-minute recent-proof window. These are provisional. Online expiry cannot erase local-only data.
+Approved configurable defaults are 10 minutes for Android access, 30 days of refresh inactivity and a 90-day absolute session cap, 30 minutes idle and 12 hours absolute on web. Mini App expiry and recent-proof windows remain provisional. Expiry preserves local data. See [C01](42-connected.md).
 
 Check account state, session expiry, device ownership, security stamp, active workspace membership, target ownership, field access and entitlement for every relevant operation. Recheck sensitive writes under transaction locks. Bound registered GraphQL reads and prevent unauthorized fields, references and aggregates. Protect per-account caches and pending work during switching. Enforce [the policy matrix](27-access-policy.json) at transport and workflow boundaries.
 

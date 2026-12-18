@@ -101,6 +101,174 @@
         "capture-owner"
       ],
       "cookieAntiforgery": false
+    },
+    "getCsrf": {
+      "method": "GET",
+      "path": "/v1/auth/csrf",
+      "checks": [
+        "same-origin"
+      ],
+      "cookieAntiforgery": false
+    },
+    "requestEmail": {
+      "method": "POST",
+      "path": "/v1/auth/email",
+      "checks": [
+        "rate-limit"
+      ],
+      "cookieAntiforgery": false
+    },
+    "completeEmail": {
+      "method": "POST",
+      "path": "/v1/auth/complete",
+      "checks": [
+        "rate-limit",
+        "purpose-bound",
+        "one-use"
+      ],
+      "cookieAntiforgery": false
+    },
+    "signIn": {
+      "method": "POST",
+      "path": "/v1/auth/login",
+      "checks": [
+        "rate-limit",
+        "verified-email",
+        "web-antiforgery"
+      ],
+      "cookieAntiforgery": true
+    },
+    "rotateGrant": {
+      "method": "POST",
+      "path": "/v1/auth/refresh",
+      "checks": [
+        "one-use",
+        "family-revocation"
+      ],
+      "cookieAntiforgery": false
+    },
+    "currentSession": {
+      "method": "GET",
+      "path": "/v1/auth/session",
+      "checks": [
+        "active-session",
+        "account-active"
+      ],
+      "cookieAntiforgery": false
+    },
+    "logout": {
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner"
+      ],
+      "cookieAntiforgery": true
+    },
+    "listDevices": {
+      "method": "GET",
+      "path": "/v1/auth/devices",
+      "checks": [
+        "active-session",
+        "account-active",
+        "device-owner"
+      ],
+      "cookieAntiforgery": false
+    },
+    "revokeDevice": {
+      "method": "POST",
+      "path": "/v1/auth/revoke",
+      "checks": [
+        "active-session",
+        "account-active",
+        "device-owner"
+      ],
+      "cookieAntiforgery": true
+    },
+    "closeAccount": {
+      "method": "POST",
+      "path": "/v1/auth/close",
+      "checks": [
+        "active-session",
+        "account-active",
+        "recent-proof",
+        "revoke-all"
+      ],
+      "cookieAntiforgery": true
+    },
+    "cancelClosure": {
+      "method": "POST",
+      "path": "/v1/auth/cancel-closure",
+      "checks": [
+        "one-use",
+        "closure-window"
+      ],
+      "cookieAntiforgery": false
+    },
+    "previewGuest": {
+      "method": "POST",
+      "path": "/v1/guest/preview",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "import-owner",
+        "review-binding",
+        "recheck-before-commit"
+      ],
+      "cookieAntiforgery": true
+    },
+    "approveGuest": {
+      "method": "POST",
+      "path": "/v1/guest/approve",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "import-owner",
+        "review-binding",
+        "recheck-before-commit"
+      ],
+      "cookieAntiforgery": true
+    },
+    "stageGuest": {
+      "method": "POST",
+      "path": "/v1/guest/chunks",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "import-owner",
+        "review-binding",
+        "recheck-before-commit"
+      ],
+      "cookieAntiforgery": true
+    },
+    "resumeGuest": {
+      "method": "GET",
+      "path": "/v1/guest/{importId}",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "import-owner",
+        "review-binding"
+      ],
+      "cookieAntiforgery": false
+    },
+    "cancelGuest": {
+      "method": "POST",
+      "path": "/v1/guest/cancel",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "import-owner",
+        "review-binding",
+        "recheck-before-commit"
+      ],
+      "cookieAntiforgery": true
     }
   },
   "graph": {
