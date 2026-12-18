@@ -1,84 +1,60 @@
-# همگام‌سازی آفلاین و جلوگیری از ثبت تکراری
+# Custom offline synchronization
 
-نسخهٔ ۰٫۸ · تصمیم‌های ۲۴، ۳۴ و ۳۸ · [مدل دامنه](11-domain.md) · [بک‌اند](07-backend.md) · [دفتر مالی](09-ledger.md) · [راهنمای مشتری](10-customer.html#sync)
+**Status** — Target protocol. Only workspace initialization and the initial sync head exist on the server. Current guest clients do not exchange data.
 
-**اصل طراحی** — ثبت محلی پس از تأیید کاربر فوراً قابل مشاهده است. اگر اتصال ابری فعال باشد، دستگاه فرمان را تا تعیین تکلیف نگه می‌دارد. سرور برای تغییر پذیرفته‌شده یک رسید و یک بستهٔ تغییر ایجاد می‌کند. رسید تکرار ایمن را ممکن می‌کند و بستهٔ تغییر به همهٔ دستگاه‌ها، از جمله فرستنده، وضعیت قطعی مشترک را می‌رساند.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-### محدودهٔ نسخهٔ اول
+## Consistency model
 
-انتخاب پروژه ماژول `Synchronization` داخل همان برنامهٔ سی‌شارپ و همان پایگاه پستگرس است. «اختصاصی» یعنی تیم پروژه منطق تبادل را کنترل می‌کند. مشتری با انتخاب حالت ابری به سرویس محصول وصل می‌شود و نیازی به نصب سرور ندارد. حالت محلی با این انتخاب تغییری نمی‌کند.
+PostgreSQL owns committed connected state. Room and IndexedDB each own an installation-local replica and optimistic changes. Guest workspaces have no outbound queue. A connected client keeps separate state for each account and workspace. A Telegram session is online only. Do not copy a device database into the cloud.
 
-**ساده‌تر از چه نظر؟** یک استقرار، یک پایگاه اصلی، همان حساب‌های کاربر و همان تراکنش مالی داریم. در عوض باید صف، تلاش دوباره، حذف، تاریخچه، بازیابی، تغییر نسخهٔ قرارداد و آزمون‌های چند دستگاه را خودمان نگهداری کنیم. [راهنمای اندروید](https://developer.android.com/topic/architecture/data-layer/offline-first) همین مسئولیت‌ها را برای راهکار اختصاصی توضیح می‌دهد. [موتور آمادهٔ پاورسینک](https://docs.powersync.com/architecture/client-architecture) بخشی از اجرای صف و پایگاه محلی را به عهده می‌گیرد.
+A custom command protocol keeps draft consumption, accounting invariants and permission checks in the same transaction. Generic CRUD replication, last-writer-wins and CRDTs cannot independently decide whether two settlements exceed the same debt. A managed replica such as PowerSync can reduce read-side work but leaves authorized commands, domain conflicts and recovery with the product. Revisit only with measured maintenance costs.
 
-| بازه | موارد لازم | موارد قابل تعویق |
-|---|---|---|
-| اولین مسیر آزمایشی | یک هزینه، یک انتقال، یک کار و اصلاح مبلغ. ثبت اتمی داده و صف، دریافت نسخه‌دار، رسید تکرار، کنترل دسترسی و نمایش تعارض | ارتباط زنده، ادغام خودکار متن، صف بیرونی، اشتراک چندنفره |
-| پیش از سپردن دادهٔ واقعی به محصول | بازیابی تصویر، حذف نسخه‌دار، تغییر حساب، پشتیبان‌گیری و تمرین بازگردانی، آزمون‌های ۳۰ تا ۴۴ | بهینه‌سازی برای بار بالا و تقسیم سرورها |
-| گسترش قابلیت‌ها | هر نوع عملیات جدید باید قاعدهٔ تطبیق، تعارض، برگشت و نمونهٔ مشترک بین سه زبان داشته باشد. | افزودن موتور عمومی برای همهٔ جدول‌ها |
+## Identity and ordering
 
-**شرط بازبینی** — اگر بخش عمدهٔ تغییرات هر قابلیت به بازنویسی صف، دریافت صفحه‌ها و بازیابی در دو کلاینت اختصاص یافت، همان آزمایش را با پاورسینک مقایسه کنید. فقط در صورت کاهش هزینهٔ نگهداری و حفظ قواعد مالی و حریم خصوصی، جایگزینی بررسی شود. یک موتور آماده به‌تنهایی نمی‌تواند تشخیص دهد ویس و پیامک دقیقاً مربوط به یک خریدند.
+- Bind an immutable operation ID to a workspace, actor and canonical request digest. Reuse it for transport retry only. A changed amount, selection, version or acknowledged warning requires a new operation. Record the original receipt for replay and reject a reused ID with different content.
+- A draft item has one durable consumption across channels. A similar real-world transaction is a review candidate, never automatically merged. Telegram update deduplication is a separate concern.
+- Use an entity version for optimistic edits. A workspace epoch identifies a recovery generation. The head revision orders committed batches in that generation. Never order commits by client time, UUID or an allocated global sequence.
+- Each connected local mutation and its pending command commit together. Keep the confirmed base separate from the optimistic overlay. An upload success or live notification does not advance the pull cursor.
 
-## ۱. چرا این روش؟
+## Exchange algorithm
 
-| روش | مزیت | مسئلهٔ پروژه | تصمیم پیشنهادی |
-|---|---|---|---|
-| ارسال کل فایل یا مقایسهٔ زمان آخرین ویرایش | ساخت اولیه ساده | دو دستگاه می‌توانند کار یکدیگر را حذف کنند. ساعت دستگاه معیار قابل اعتمادی برای تقدم مالی نیست. | فقط خروجی و بازیابی کنترل‌شده، بدون ادغام خودکار |
-| آخرین تغییر برنده با بانک سندی | ذخیرهٔ آفلاین و دریافت تغییرات آماده است. | روی یک سند مالی، تفاوت دو مبلغ باید به کاربر نشان داده شود. [رفتار پیش‌فرض فایراستور](https://firebase.google.com/docs/firestore/manage-data/enable-offline) برای چند تغییر روی یک سند آخرین نوشتن را می‌پذیرد. | برای فیلدهای کم‌خطر با سیاست صریح قابل بررسی، برای مبلغ نامناسب |
-| موتور آماده مانند `PowerSync` | پایگاه محلی مدیریت‌شده، صف آپلود، دریافت تغییرات، پیاده‌سازی کاتلین و وب | سرویس همگام‌سازی جدا، بررسی سازگاری با روم و هزینهٔ اجرای اس‌کیوالایت در مرورگر لازم است. اعتبارسنجی فرمان مالی و رفع تعارض کسب‌وکار باقی می‌ماند. | رقیب جدی اگر نگهداری دریافت تغییرات و بازیابی در دو کلاینت پرهزینه شد |
-| ادغام خودکار ساختارهای مشارکتی با `CRDT` | برای متن مشترک و برخی مجموعه‌ها می‌توان قواعد همگرایی مشخص کرد. | دو اصلاح هم‌زمان برای یک پرداخت یا دو تسویهٔ آخر یک بدهی به تصمیم دامنه نیاز دارند. فعلاً اشتراک گروهی در محصول نیست. | در آینده برای یادداشت مشترک مستقل ارزیابی شود |
-| فرمان‌های تأییدشده و جریان تغییرات هر فضای شخصی | یک مسیر برای گوشی و ربات، قابلیت ثبت دلیل تعارض و انتقال اتمی بین حساب‌ها | نگهداری صف، نسخه، بازیابی، تغییر قرارداد و آزمون خطا بر عهدهٔ تیم است. | انتخاب پروژه با آزمون اولیه برای مالی و کارها |
+1. After sign-in, preview the destination and reconcile identities. Validate access, schema support and epoch. If there is no compatible base, acquire a consistent snapshot at a fixed watermark, page into staging and replace the base transactionally. Keep unconfirmed local work separate.
+2. Push independent operations with stable IDs and versions. Execute each in its own scope. One explicitly selected group is one command. Respect dependency order and block children of rejected parents. The response carries separate outcomes.
+3. Recheck account, membership, device and target in the transaction. Serialize workspace writers with `SELECT ... FOR UPDATE` on the head. Recheck receipt and consumed items under the lock. Commit domain effects, receipt, ordered change batch and delivery intent together. Roll back all effects on error.
+4. Fetch complete batches strictly after the last durable cursor. Validate scope, payload and version. Apply the full page and advance the local cursor in one transaction. Reconcile local IDs and remove matching optimistic effects exactly once regardless of response order.
+5. Acknowledge only a durable cursor. Coalesce invalidation hints. Pull on startup, reconnect, foreground and missed-event recovery. Retry transient errors with bounded backoff and jitter. Respect server delays, pause on authentication loss and surface conflicts. Background work is best effort.
+6. If the cursor precedes the retained floor, obtain a fresh snapshot. If the epoch changes, preserve pending operations and reconcile known receipts and durable effects before offering review. Never blindly resend uncertain payments into a restored database.
 
-موتور آماده می‌تواند بخش دریافت و ذخیرهٔ محلی را به عهده بگیرد. اگر در بازبینی آینده انتخاب شد، دفتر یا صف دوم با همان وظیفه ساخته نشود. بررسی عملی باید با یک انتقال، تکرار تأیید و اصلاح هر دو دستگاه انجام شود. [معماری پاورسینک](https://docs.powersync.com/architecture/client-architecture)، [کیت کاتلین](https://docs.powersync.com/client-sdks/reference/kotlin) و [کیت وب](https://docs.powersync.com/client-sdks/reference/javascript-web)
+## Conflict and recovery policy
 
-## ۲. مرز هر محیط
+For independently valid new items allow addition. Revalidate financial corrections against the latest chain, task moves against calendar versions, settlements against outstanding obligations and reminders against the active occurrence. Reject a stale edit to a deleted item and offer an explicit recovery choice. Preserve competing note versions for review. Avoid silent substitution of a changed account, currency or date.
 
-| محیط | دادهٔ عملیاتی | زمان تبادل |
-|---|---|---|
-| اندروید بدون حساب | داده، تاریخچه، پیش‌نویس و یادآوری روی دستگاه | هیچ آپلود خودکار حتی پس از وصل شدن اینترنت. خروجی پشتیبان مستقل لازم است. |
-| اندروید متصل | پایگاه `Room / SQLite`، تغییرات قطعی دریافتی و صف محلی | هنگام شروع، بازگشت، تغییر محلی و فرصت شبکه با `WorkManager`. دکمهٔ تلاش مجدد در دسترس است. |
-| وب نصب‌پذیر | پوستهٔ ذخیره‌شده برای باز شدن و `IndexedDB` برای رکورد، عملیات معوق و نشانگر | هنگام باز شدن، برگشت به صفحه، اتصال مجدد و درخواست دستی. کار پس‌زمینهٔ مرورگر فقط به‌عنوان بهبود اختیاری |
-| سایت روی رایانهٔ عمومی | حالت متصل با ذخیرهٔ ماندگار فقط پس از انتخاب دستگاه مورداعتماد | در حالت بدون نگهداری محلی، قطع شبکه ذخیرهٔ قطعی را متوقف می‌کند. این حالت نباید وعدهٔ ثبت آفلاین بدهد. |
-| ربات و مینی‌اپ | حساب متصل سمت سرور و پیش‌نویس مشترک نسخه‌دار | مستقل از نصب و روشن بودن گوشی اندروید. اگر دستگاه هنوز آپلود نکرده، ربات از تغییر محلی آن خبر ندارد. |
+Scope caches and credentials to the signed-in user. Stop old workers when identity changes. Keep an offline logout queue sealed for its owner. A guest import needs a preview, explicit decision, resumable session and stable source-to-target mapping. Cancel without changing either source. Do not infer cloud opt-in from connectivity.
 
-طرز کار صف اندروید با [راهنمای آفلاین اندروید](https://developer.android.com/topic/architecture/data-layer/offline-first) هم‌راستاست. در وب، حافظهٔ مرورگر محدود و قابل حذف است. اگر تراکنش ذخیره شکست خورد، برچسب «ذخیره شد» نمایش داده نشود. [ذخیرهٔ تراکنشی مرورگر](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)، [محدودیت حافظه](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) و [پشتیبانی محدود همگام‌سازی پس‌زمینه](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API)
+The example envelopes below are historical. The current [OpenAPI draft](20-openapi.json), [physical trace](32-physical-path.json) and [approval branches](39-confirmation-cases.json) define the target field names.
 
-### وضعیت‌هایی که کاربر می‌بیند
+## Acceptance criteria
 
-| وضعیت | اثر بر گزارش |
+| ID | Trigger and required outcome |
 |---|---|
-| پیش‌نویس | تا تأیید کاربر هیچ اثر مالی یا یادآوری قطعی ندارد. |
-| فقط روی دستگاه | کاربر محلی تأیید کرده و اثر در همین دستگاه دیده می‌شود. هیچ ارسال خودکاری برنامه‌ریزی نشده است. |
-| منتظر همگام‌سازی | اثر محلی تأییدشده در جمع دستگاه یک بار دیده می‌شود. تعداد موارد معوق و زمان آخرین تبادل معلوم‌اند. |
-| پذیرفته‌شده، در حال دریافت | رسید وجود دارد. تا دریافت نسخهٔ سرور، اثر محلی فقط یک بار حفظ می‌شود. این وضعیت می‌تواند در ظاهر با وضعیت قبل یکسان باشد. |
-| همگام‌شده | تغییر پذیرفته‌شده در دادهٔ پایهٔ دستگاه هم اعمال شده و اثر موقت جایگزین شده است. |
-| نیازمند بررسی | نسخهٔ پذیرفته‌شده و پیشنهاد دستگاه جدا نمایش داده شوند. اثر مورد اختلاف به جمع قطعی دوباره اضافه نشود. |
+| AC-030 | Crash after local confirmation before network. Both change and pending command survive together. |
+| AC-031 | Lose the committed response and deliver three times. One effect and the same receipt return. |
+| AC-032 | Reuse the operation ID with another amount. Reject it without additional effects. |
+| AC-033 | Two writers overlap in one space. Commit order controls the revision and no batch can be skipped. |
+| AC-034 | A client at 81 receives receipt 84. Fetch and apply 82, 83 and 84 before acknowledging 84. |
+| AC-035 | Fail halfway through a page or import. Restore the previous visible state and resume safely. |
+| AC-036 | Receive the server change before its 250,000 local receipt. Count the purchase once. |
+| AC-037 | Two devices edit one amount. Reject stale confirmation and show the current version for review. |
+| AC-038 | Duplicate one bot event and confirm in the Mini App. One consumer wins the same item. |
+| AC-039 | Return beyond the retained history with an outstanding edit. Replace the base and preserve the edit for review. |
+| AC-040 | Switch browser accounts. Expose no prior account cache, queue or connection. |
+| AC-041 | Crash after committing a reminder intent. Recover the outbox without a duplicate logical notification. |
+| AC-042 | Create, edit and delete before the first upload. Compact only unsent independent work or replay ordered dependencies. |
+| AC-043 | Restore an older server while the client is ahead. Change epoch, preserve the queue and reconcile uncertain writes. |
+| AC-044 | Two devices each settle 700,000 of 1 million outstanding. Prevent overpayment and require a fresh decision. |
 
-نمونهٔ قابل نمایش در صفحهٔ مالی «جمع این گوشی ۶۷۰ هزار تومان، شامل ۲۵۰ هزار تومان منتظر ارسال». ربات می‌تواند آخرین زمان دریافت اطلاعات را بگوید. تعداد مواردی را که هرگز به سرور نرسیده‌اند نمی‌تواند بداند.
-
-## ۳. قرارداد داده و فراخوانی‌ها
-
-نام‌ها پیشنهادی‌اند. همهٔ عملیات ابری به کاربر مجاز و فضای شخصی مشخص محدود شوند. شناسهٔ دستگاه برای عیب‌یابی و مالکیت صف است و به‌تنهایی مجوز نیست.
-
-| جزء | مسئولیت | قاعده |
-|---|---|---|
-| شناسهٔ موجودیت `entityId` | هویت خرید، یادآوری یا کار | روی دستگاه و بدون اینترنت قابل تولید باشد. یک ویرایش جدید، هویت خرید را تغییر نمی‌دهد. |
-| شناسهٔ فرمان `operationId` | تشخیص ارسال تکراری یک قصد تأییدشده | پیش از تلاش اول ساخته شود. همان محتوا همیشه همان شناسه را دارد. فرمان اصلاح‌شده شناسهٔ تازه می‌گیرد. |
-| نسخهٔ موجودیت `baseVersion` | نسخه‌ای که کاربر هنگام تصمیم دیده است | در ایجاد، انتظار نبود موجودیت. در ویرایش، مقایسه با نسخهٔ فعلی. برای تغییر چند رکورد، نسخهٔ همهٔ موارد مؤثر بررسی شود. |
-| شناسه و نسخهٔ پیش‌نویس | کنترل اعتبار تأیید | تأیید قبلی بعد از تغییر همان پیش‌نویس معتبر نیست. مصرف هر ردیف تأییدشده اتمی باشد. |
-| شمارهٔ تغییر `revision` | ترتیب انتشار بستهٔ قطعی در یک فضای کار | بین فضای دو نفر مقایسه نشود. نسخهٔ موجودیت و ترتیب جریان دو مفهوم مستقل‌اند. |
-| نشانگر `cursor` و نسل `epoch` | تا کجای تاریخچه در دستگاه اعمال شده است | فقط بعد از اعمال اتمی جلو برود. به فضا، نسل و دامنهٔ دسترسی وابسته باشد. |
-
-| مسیر پیشنهادی | ورودی و خروجی |
-|---|---|
-| مسیر `POST /v1/sync/push` | فهرست محدود فرمان‌ها با نسخهٔ قرارداد. برای هر فرمان مستقل یک نتیجه برگردد. انتقال و تغییرات وابسته، یک فرمان غیرقابل تفکیک باشند. |
-| مسیر `GET /v1/sync/changes` | نشانگر قبلی و حد صفحه. خروجی شامل بسته‌های کامل مرتب، نشانگر بعد و وضعیت ادامهٔ صفحه است. |
-| مسیر `GET /v1/sync/snapshot` | تصویر سازگار از فضای مجاز به همراه نسل و نشانگر همان تصویر برای نصب تازه یا بازیابی |
-| مسیر `GET /v1/sync/receipts/{operationId}` | نتیجهٔ قبلی فرمان نامطمئن در همان حساب. در بازیابی، بررسی گروهی شناسه‌ها نیز قابل افزودن است. |
-| مسیر `POST /v1/sync/ack` | تأیید نشانگر پس از اعمال پایدار صفحه، برای همان دستگاه و نسل |
-
-### نمونهٔ پرداخت
-
-این نمونهٔ قرارداد برای خرید تأییدشدهٔ دستی است. مقادیر صرفاً آزمایشی‌اند. برای فرمان ناشی از دستیار، شناسه و نسخهٔ پیش‌نویس مرتبط نیز بررسی می‌شود. مجوز و مالکیت از هویت معتبر درخواست تعیین شوند.
+## Reference examples from the design baseline
 
 ```json
 {
@@ -104,8 +80,6 @@
 }
 ```
 
-نمونهٔ پاسخ پذیرفته‌شده برای همان فرمان در صفحهٔ ارسال
-
 ```json
 {
   "results": [
@@ -121,99 +95,29 @@
 }
 ```
 
-اگر آخرین تغییر دریافتی ۸۱ باشد، رسید ۸۴ به دستگاه حق پرش از ۸۲ و ۸۳ را نمی‌دهد. پاسخ تکراری همان نتیجه را برگرداند. در دریافت، بستهٔ ۸۴ شناسهٔ علت یعنی `00000000-0000-4000-8000-000000000101` را همراه دادهٔ مجاز برمی‌گرداند تا اثر موقت و نسخهٔ قطعی دو بار جمع نشوند.
+## Related artifacts
 
-## ۴. الگوریتم یک رفت‌وبرگشت
+- [11-domain.md](11-domain.md)
+- [07-backend.md](07-backend.md)
+- [09-ledger.md](09-ledger.md)
+- [10-customer.html](10-customer.html#sync)
+- [19-api-contracts.md](19-api-contracts.md)
+- [30-physical-design.md](30-physical-design.md)
+- [16-backend-design.md](16-backend-design.md)
 
-### روی گوشی یا وب آمادهٔ آفلاین
+## Technical references
 
-۱. پیش‌نویس را جدا از سند ثبت‌شده ذخیره کنید. پس از تأیید، در یک تراکنش محلی اثر نمایشی، نسخهٔ مبنا و فرمان معوق را ذخیره کنید. در حالت صرفاً محلی دادهٔ نهایی محلی ثبت می‌شود و صف ارسال ساخته نمی‌شود.
-
-۲. برای یک حساب و دستگاه، یک هماهنگ‌کننده صف را پردازش کند. چند تب مرورگر نیز باید تکرارپذیر باشند. ابتدا تغییرات معتبر از آخرین نشانگر دریافت شوند. پیش‌نویس یا عملیات محلی روی دادهٔ دریافتی نابود نشود. اگر ارتباط هنگام دریافت قطع شد، از همان آخرین صفحهٔ کامل ادامه دهید.
-
-۳. فرمان‌های مستقل آماده ارسال شوند. فرمان وابسته مثل اصلاح خریدی که هنوز رسید ایجاد ندارد، پس از تعیین تکلیف والد ارسال شود. پیش از اولین ارسال می‌توان با تأیید دوباره نسخهٔ تازه ساخت. بعد از شروع ارسال، محتوا و شناسه ثابت می‌مانند. یک تعارض نباید سایر کارهای مستقل را متوقف کند.
-
-۴. رسید پذیرفته‌شده از تلاش مجدد عادی جلوگیری می‌کند. دریافت تغییر بعدی، نسخهٔ پایه را جایگزین کرده و اثر نمایشی همان عملیات را حذف می‌کند. اگر بستهٔ تغییر زودتر از رسید رسید، تطبیق با شناسهٔ علت همین نتیجه را دارد. تعارض‌ها و ردهای قطعی در بخش «نیازمند بررسی» حفظ شوند.
-
-۵. هر صفحهٔ دریافتی با حذف‌ها، تغییرات و نشانگر بعدی در یک تراکنش محلی نوشته شود. اعلان‌ها و زمان‌بندی پس از آن با نسخهٔ کنونی تطبیق داده شوند. پس از خطای موقت یا محدودیت درخواست، تلاش با فاصلهٔ افزایشی و کمی تغییر تصادفی انجام شود. با رد مجوز یا انقضای دسترسی، ارسال همان فضا تا تعیین تکلیف متوقف شود.
-
-### روی سرور
-
-۱. نسخهٔ قرارداد، هویت، عضویت و حدود اندازهٔ درخواست بررسی شوند. پردازش صدا و درخواست مدل خارج از تراکنش انجام شوند. تنها فرمان‌های معتبر دامنه برای تغییر قطعی پذیرفته شوند.
-
-۲. تراکنش کوتاه آغاز و ردیف شمارندهٔ همان فضا با `SELECT ... FOR UPDATE` قفل شود. همهٔ مسیرهای نوشتن، از جمله ربات و کارهای خودکار تغییر‌دهندهٔ داده، از همین ترتیب پیروی کنند. دسترسی فعلی پیش از اجرای تغییر دوباره کنترل شود.
-
-۳. قید یکتا برای ترکیب فضای کار و شناسهٔ عملیات تعریف شود. در صورت وجود رسید، مالک و خلاصهٔ محتوای پایدار درخواست بررسی شوند. ورودی یکسان نتیجهٔ قبلی می‌گیرد. استفادهٔ مجدد شناسه با مبلغ یا نوع متفاوت رد می‌شود. وضعیت‌های موقت زیرساخت رسید موفق ایجاد نمی‌کنند.
-
-۴. برای فرمان جدید، نسخهٔ پیش‌نویس، نسخهٔ موجودیت، وضعیت حساب و قواعد دامنه بررسی شوند. قفل فضای کار به‌تنهایی تصمیم کاربر بر مبنای نسخهٔ قدیمی را معتبر نمی‌کند. در تعارض، هر دو مقدار برای تصمیم کاربر ارائه شوند. تأیید اصلاح‌شده یک فرمان جدید است. [کنترل هم‌زمانی در چارچوب داده](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
-
-۵. برای نتیجهٔ پذیرفته‌شده، دادهٔ دامنه، افزایش شمارهٔ تغییر، بستهٔ تغییر، رسید و کار خروجی لازم در **یک تراکنش پایگاه داده** نوشته شوند. کل تغییر انتقال یا جابه‌جایی گروهی در یک بسته منتشر شود. در عملیات بزرگ، پیش از پذیرش حد اندازه بررسی گردد. پاسخ موفق فقط پس از ثبت نهایی تراکنش ارسال شود. [مرز تراکنش در چارچوب داده](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
-
-**چرا شمارهٔ خودکار ساده کافی نیست؟** فرض کنید سفارش اول شمارهٔ ۸۳ گرفته ولی هنوز ثبت نهایی نشده است. سفارش دوم شمارهٔ ۸۴ می‌گیرد و زودتر نهایی می‌شود. اگر دستگاه با دیدن ۸۴ نشانگر را جلو ببرد، ۸۳ ممکن است هرگز به آن نرسد. برای نسخهٔ نخست، قفل یک ردیف برای هر فضای شخصی و افزایش تراکنشی همان ردیف، نوشتن‌های یک فضا را مرتب می‌کند. تراکنش‌های دو کاربر مستقل روی همان قفل منتظر نمی‌مانند. این سادگی در فضای مشترک پرترافیک هزینه دارد و باید زمان انتظار پایش شود. [رفتار شماره‌های ترتیبی](https://www.postgresql.org/docs/18/transaction-iso.html) و [قفل ردیف در پستگرس](https://www.postgresql.org/docs/18/explicit-locking.html)
-
-### دریافت بدون جاافتادگی
-
-در نخستین صفحه، بالاترین شمارهٔ قطعی قابل مشاهده به‌عنوان انتهای همان دور در نشانگر ثبت شود. فقط بسته‌های بزرگ‌تر از محل اعمال‌شده و حداکثر تا پایان آن دور، به‌ترتیب صعودی خوانده شوند. تغییرهای جدید دور بعد می‌آیند. ردیف جریان باید حاوی دادهٔ نسخه‌دار یا ارجاع به نسخهٔ تغییرناپذیر باشد. خواندن نسخهٔ فعلی یک جدول برای بازسازی صفحات قدیمی کافی نیست. شکست صفحه نباید نیمی از انتقال را قابل مشاهده کند.
-
-در حالت فعال، خبر `WorkspaceChanged` از مسیر `SignalR` دریافت را بیدار می‌کند. در قطع ارتباط، هنگام بازگشت یا درخواست دستی دریافت عادی انجام می‌شود. درستی داده به اتصال لحظه‌ای وابسته نیست. [قرارداد کامل ارتباط](19-api-contracts.md)
-
-## ۵. تعارض‌ها و رفتار قابل مشاهده
-
-| رخداد | تصمیم پیشنهادی | چیزی که کاربر می‌بیند |
-|---|---|---|
-| وب مبلغ خرید نسخهٔ ۳ را به ۲۸۰ هزار و گوشی آفلاین آن را به ۳۲۰ هزار تغییر می‌دهد | نخستین تغییر پذیرفته‌شده نسخهٔ ۴ می‌شود. دیگری با نسخهٔ ۳ خودکار جایگزینش نمی‌کند. | «روی این گوشی ۳۲۰ هزار، در حساب ۲۸۰ هزار» همراه انتخاب هریک یا تایپ مبلغ دیگر. اصلاح قطعی با نسخهٔ تازه ثبت شود. |
-| تغییر دسته در یک دستگاه و مبلغ در دیگری | در نسخهٔ نخست، تغییر مالی روی نسخهٔ قدیمی دوباره بازبینی شود. | فقط تفاوت‌ها نشان داده شوند. سایر فیلدها حفظ شوند. |
-| دو تسویهٔ ۷۰۰ هزار تومانی برای طلب یک‌میلیونی | پس از اولی مانده ۳۰۰ هزار است. دومی نباید خودکار به ۳۰۰ هزار تبدیل یا طلب را منفی کند. | مانده، مبلغ ورودی و گزینهٔ اصلاح یا لغو |
-| تکمیل هم‌زمان همان رخداد یک عادت | برای عادت روزی یک بار، کلید یکتای عادت و تاریخ محلی. برای عادت شمارشی، هر افزایش مستقل شناسهٔ جدا دارد. | یک تیک یا شمارش واقعی متناسب با نوع عادت |
-| قرار ثابت تازه‌ای میان پیشنهاد و تأیید ایجاد می‌شود | نسخهٔ تقویم و تداخل بازبینی شود. نتیجهٔ وابسته یکجا پذیرفته یا رد شود. | نمایش فقط موارد ناسازگار و زمان‌های جایگزین |
-| حذف در وب و ویرایش روی گوشی | علامت حذف نسخه‌دار منتشر شود. ویرایش دیررس، رکورد حذف‌شده را خودکار برنگرداند. | «این مورد حذف شده» با انتخاب کنار گذاشتن یا ساخت مورد تازه پس از بررسی |
-| ویس، پیامک و بعداً رسید تصویر | شناسه‌ها متفاوت‌اند. تطبیق مبلغ، حساب، نوع و زمان فقط نامزد پیوند می‌سازد. | «همان خرید»، «خرید جدا» و «اصلاح». پیوند به سند قبلی جمع را افزایش نمی‌دهد. |
-| تأیید همان پیش‌نویس از ربات و مینی‌اپ | یکتایی مصرف ردیف پیش‌نویس علاوه بر شناسهٔ عملیات لازم است. | نتیجهٔ موجود یا نسخهٔ به‌روز، بدون اثر دوم |
-
-**مرز تلگرام** — شناسهٔ رویداد ربات همراه شناسهٔ ربات در ورودی ماندگار یکتا شود. ابتدا دریافت رویداد به‌صورت پایدار ثبت و سپس به وب‌هوک پاسخ موفق داده شود. اگر همان به‌روزرسانی تکرار شد، پردازش جدید ساخته نشود. دو کلیک جدا می‌توانند شناسهٔ رویداد متفاوت داشته باشند و به کنترل مصرف پیش‌نویس هم نیاز دارند. [شناسهٔ به‌روزرسانی](https://core.telegram.org/bots/api#update) و [تلاش دوبارهٔ وب‌هوک](https://core.telegram.org/bots/api#setwebhook)
-
-## ۶. شروع همگام‌سازی و بازیابی
-
-**پیوستن مهمان** — هر دو مجموعه دست‌نخورده بمانند تا کاربر حساب مقصد، دامنهٔ داده، تعداد رکورد و نامزدهای تطبیق را ببیند. مقایسهٔ اولیه در صورت امکان با دریافت دادهٔ مجاز حساب و تطبیق روی دستگاه انجام شود. متن خام پیامک و پیش‌نویس صوتی خصوصی جزو واردسازی پیش‌فرض نیستند. پس از تأیید، واردسازی با شناسهٔ پایدار برای هر قلم و امکان ادامهٔ مرحلهٔ نیمه‌کاره انجام شود. سوابق مالی مرتبط به ترتیب حساب، سند و تسویه وارد شوند. تأیید پیوند یک رکورد نباید سند مالی تکراری بسازد.
-
-**تصویر آغازین** — برای مجموعهٔ کوچک، خواندن سازگار داده و شمارندهٔ همان فضا در یک تراکنش با نمای ثابت انجام شود. نتیجه برای انتقال در صفحات ثابت آماده شود و تراکنش هنگام انتظار شبکه باز نماند. روی دستگاه، تصویر در فضای موقت اعتبارسنجی و پس از تکمیل جایگزین شود. سپس تغییرات بعد از نشانگر تصویر دریافت شوند. اگر فضا کافی نیست، نسخهٔ فعلی و صف محلی حفظ و خطا اعلام شود.
-
-**گوشی قدیمی یا بازیابی سرور** — تاریخچهٔ تغییرات و علامت‌های حذف تا ۱۸۰ روز طبق تصمیم ۵۴ باقی بمانند. وقتی نشانگر قدیمی‌تر است، پاسخ `reset_required` صادر شود. در تغییر نسل، فرمان‌های مشکوک قرنطینه شوند. پیش از هر ارسال مجدد، رسیدها، هویت پایدار رکورد و تفاوت با تصویر تازه بررسی شود. نداشتن رسید پس از بازیابی سرور به‌تنهایی ثابت نمی‌کند پرداخت قبلاً ثبت نشده است. رکوردهای محلی جلوتر از نسخهٔ بازیابی‌شده برای تطبیق نگه داشته شوند.
-
-**نگهداری** — برای ثبت مالی، پیوند یکتای فرمان و نتیجه را با سابقهٔ سند نگه دارید تا حذف تاریخچهٔ موقت همگام‌سازی جلوی تشخیص تکرار را نگیرد. بعد از انقضای رسید سایر فرمان‌ها، موارد قدیمی و نامطمئن نیازمند بازبینی باشند. مهلت سطل و لغو حذف حساب هر کدام ۳۰ روز است. پنجرهٔ بازیابی ۱۴ روزه است. مهلت رسیدهای غیرمالی و جزئیات خروجی جدا مشخص شوند. [طراحی فیزیکی](30-physical-design.md)
-
-**خاموش کردن همگام‌سازی** — توقف تبادل، خروج از حساب و حذف دادهٔ ابری سه انتخاب جدا باشند. پیشنهاد نخست، توقف همراه حفظ فضای محلی و توضیح تغییرات معوق است. پیش از خروج، گزینهٔ دریافت خروجی یا تکمیل ارسال با رضایت کاربر ارائه شود. با تغییر حساب، هیچ فرمان معوق کاربر اول به فضای کاربر دوم نرود. کاربر صرفاً محلی نسخهٔ پشتیبان مستقل لازم دارد.
-
-**رمزنگاری آینده** — این قرارداد برای ابر استاندارد است و فرض می‌کند سرور مجاز می‌تواند مبلغ، نسخه و مالکیت را ارزیابی کند. جداسازی دادهٔ خصوصی و سیاست انتقال، مسیر آینده را آسان‌تر می‌کند. در رمزنگاری سرتاسری واقعی، قواعد نیازمند خواندن محتوا از جمله جست‌وجو، توازن دفتر و گزارش مستقیم ربات نیاز به طراحی مجدد دارند. افزودن یک گزینهٔ تنظیمات به‌تنهایی کافی نیست.
-
-## ۷. آزمون‌های فنی پذیرش
-
-وضعیت همهٔ موارد «تعریف‌شده، اجرا نشده» است. آزمایش‌های هم‌زمانی روی پستگرس واقعی، آزمون بازیابی روی اندروید و مرورگر هدف و آزمون‌های مالی با دادهٔ ساختگی انجام شوند.
-
-| شناسه | محرک | شرط قبولی |
-|---|---|---|
-| آزمون ۳۰ | قطع برنامه پس از تأیید محلی و قبل از شبکه | ثبت و صف با هم وجود دارند یا هیچ‌کدام. شروع دوباره تراکنش دوم نمی‌سازد. |
-| آزمون ۳۱ | پاسخ پس از ثبت نهایی گم شود و فرمان سه بار برسد | یک اثر، یک رسید پایدار، یک بستهٔ تغییر |
-| آزمون ۳۲ | همان شناسه با مبلغ دیگر برسد | ورودی متفاوت رد می‌شود. سند اول ثابت می‌ماند. |
-| آزمون ۳۳ | دو تراکنش هم‌زمان دادهٔ یک فضا را تغییر دهند و اولی کند باشد | دریافت‌کننده تغییر قبلی را جا نمی‌اندازد. فضای کاربر دوم منتظر همان قفل نیست. |
-| آزمون ۳۴ | گوشی در نسخهٔ ۸۱ باشد، پاسخ ارسال ۸۴ و تغییرات میانی ۸۲ و ۸۳ باشند | هر سه بسته دقیقاً یک بار روی نسخهٔ پایه دیده می‌شوند. |
-| آزمون ۳۵ | خطای محلی حین اعمال یک صفحه یا انتقال | نشانگر قبلی حفظ و هر دو سوی انتقال با هم دیده می‌شوند. |
-| آزمون ۳۶ | اثر محلی ۲۵۰ هزار تأیید شود و بستهٔ سرور پیش از رسید برگردد | مجموع هزینهٔ همان خرید همواره یک بار ۲۵۰ هزار تومان است. |
-| آزمون ۳۷ | ویرایش مبلغ در دو دستگاه و سپس تأیید روی نسخهٔ منسوخ | یک نتیجهٔ پذیرفته‌شده و یک تعارض قابل اصلاح. تغییر بدون اطلاع ممنوع است. |
-| آزمون ۳۸ | یک رویداد ربات دو بار و همان تأیید از مینی‌اپ هم برسد | فقط یک سند و یک شناسهٔ نتیجه، حتی با دو شناسهٔ درخواست |
-| آزمون ۳۹ | گوشی پس از پاک‌سازی سابقهٔ قدیمی با یک ویرایش معوق متصل شود | تصویر تازه و صف قبلی قابل تطبیق‌اند. رکورد حذف‌شده بی‌اجازه برنمی‌گردد. |
-| آزمون ۴۰ | خروج کاربر اول و ورود کاربر دوم روی همان مرورگر | داده، صف، نشانگر و اعلان از مرز حساب عبور نمی‌کنند. |
-| آزمون ۴۱ | قطع فرایند بعد از ذخیرهٔ تراکنش و قبل از ارسال یادآوری | کار ماندگار دوباره قابل دریافت است. ارسال پیام تکراری سند مالی جدید نمی‌سازد. |
-| آزمون ۴۲ | ایجاد، ویرایش و حذف یک کار پیش از اولین اتصال | فرمان‌های وابسته به ترتیب حل شوند و کار ناخواسته یا اعلان باقی‌مانده ایجاد نشود. |
-| آزمون ۴۳ | بازگردانی نسخهٔ قدیمی سرور و جلوتر بودن گوشی | تغییر نسل تشخیص داده شود. صف، رکوردهای جلوتر و موارد نامطمئن پیش از جایگزینی حفظ شوند. |
-| آزمون ۴۴ | دو دستگاه هم‌زمان ۷۰۰ هزار از یک میلیون طلب را تسویه کنند | ماندهٔ قطعی ۳۰۰ هزار، مورد دوم در انتظار تصمیم، بدون تغییر خاموش مبلغ |
-
-## ارتباط با مدل داده
-
-قرارداد اختصاصی در [بخش هفتم مدل دامنه](11-domain.md) به جدول‌ها نگاشت شده است. همگام‌سازی فعال، کارها، دفتر، یادداشت و ژورنال را پوشش می‌دهد. دسترسی مدل بیرونی و مجوز پیامک هر نصب مستقل است. برگرداندن داده‌ها از سرور نباید رضایت دستگاه دیگری را فعال کند.
-
-اگر دو کانال هم‌زمان یک پیش‌نویس را تأیید کنند، قید یکتای `draft_use` و بررسی نسخهٔ هدف ملاک‌اند. برای یک قسط با دو پیش‌نویس متفاوت، باید مانده و نسخهٔ قسط در همان تراکنش بررسی شوند. تکرار پرداخت کامل مجاز نیست. پرداخت دوم جزئی نیازمند تأیید ماندهٔ تازه است.
-
-## اجرای قرارداد در بک‌اند چندماژولی
-
-در هر فرمان مستقل یک محدودهٔ وابستگی تازه و یک تراکنش پایگاه وجود دارد. فقط زمینه‌های ماژول‌های شرکت‌کننده به آن متصل شوند. ذخیرهٔ موفق یک ماژول به‌تنهایی مجوز بازگرداندن پاسخ موفق نیست. خروجی صریح همهٔ ماژول‌ها یک بستهٔ تغییر می‌سازد. در خطای مبهم نهایی‌سازی، ابتدا رسید همان فرمان بررسی می‌شود. [ترتیب اجرا و آزمون‌های ۶۵ تا ۷۸](16-backend-design.md)
+- [developer.android.com — offline first](https://developer.android.com/topic/architecture/data-layer/offline-first)
+- [docs.powersync.com — client architecture](https://docs.powersync.com/architecture/client-architecture)
+- [firebase.google.com — enable offline](https://firebase.google.com/docs/firestore/manage-data/enable-offline)
+- [docs.powersync.com — kotlin](https://docs.powersync.com/client-sdks/reference/kotlin)
+- [docs.powersync.com — javascript web](https://docs.powersync.com/client-sdks/reference/javascript-web)
+- [developer.mozilla.org — IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+- [developer.mozilla.org — Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+- [developer.mozilla.org — Background Synchronization API](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API)
+- [learn.microsoft.com — concurrency](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
+- [learn.microsoft.com — transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+- [www.postgresql.org — transaction iso](https://www.postgresql.org/docs/18/transaction-iso.html)
+- [www.postgresql.org — explicit locking](https://www.postgresql.org/docs/18/explicit-locking.html)
+- [core.telegram.org — api](https://core.telegram.org/bots/api#update)
+- [core.telegram.org — api](https://core.telegram.org/bots/api#setwebhook)

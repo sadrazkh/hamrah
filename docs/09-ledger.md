@@ -1,68 +1,56 @@
-# دفتر مالی دوطرفه و نمونه‌های مرجع
+# Double-entry ledger
 
-نسخهٔ ۰٫۶ · تصمیم‌های ۲۳، ۲۵، ۲۸، ۲۹، ۳۱ و ۳۲ · [بک‌اند](07-backend.md) · [همگام‌سازی](08-sync.md) · [مثال‌های قابل نمایش به مشتری](10-customer.html#money)
+**Status** — Accounting contract for all channels. The guest implementation currently supports expenses and corrections only.
 
-**تصمیم محصول** — یک ورودی از کاربر می‌تواند چند ردیف حسابداری داشته باشد. هستهٔ مالی مسئول توازن سند است. کاربر برای ثبت خرید، قرض یا انتقال، حساب بدهکار و بستانکار انتخاب نمی‌کند. این الگو از اصل توازن در [راهنمای حسابداری دوطرفهٔ گنوکش](https://www.gnucash.org/docs/v5/C/gnucash-guide/basics-accounting1.html) استفاده می‌کند.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-## ۱. داده و مالکیت
+## Units, ownership and invariants
 
-| مفهوم | نقش و قید پیشنهادی |
-|---|---|
-| حساب دفتر | هر حساب به یک فضای شخصی و یک نوع دارایی، بدهی، حقوق مالکانه، درآمد یا هزینه تعلق دارد. کارت‌های متصل به یک حساب، دارایی مجزایی ایجاد نمی‌کنند. |
-| پیش‌نویس | برداشت دستیار، ورودی دستیِ هنوز تأییدنشده یا پیشنهاد پیامک. تا پیش از تأیید، اثری بر مانده، هزینه یا درآمد قطعی ندارد. |
-| سند | یک رویداد قطعی با شناسهٔ پایدار، مالک، زمان وقوع، ارز، نوع، مرجع فرمان و در صورت نیاز پیوند به سند اصلاح‌شده |
-| ردیف | دارای حساب، سمت بدهکار یا بستانکار و مبلغ مثبت است. حداقل دو ردیف در هر سند. مجموع دو سمت در یک ارز باید برابر باشد. |
-| مدرک | ویس، پیامک یا در فاز بعد رسید می‌تواند به سند مرتبط شود. اتصال مدرک جدید به سند، رویداد مالی تازه نمی‌سازد. نگهداری متن خام پیامک روی سرور مجاز نیست. |
-| مانده | حاصل ردیف‌های قطعی با لحاظ جهت طبیعی حساب است. خلاصهٔ ذخیره‌شده برای سرعت نمایش باید با جمع مجدد دفتر قابل بازسازی باشد. |
+Store positive whole rials as checked signed 64-bit amounts. One toman equals ten rials. Never calculate with binary floating point. Use a decimal string at the network boundary and exact arithmetic for aggregate sums. A non-divisible amount must retain rial precision. Currency is IRR. Never infer scale from an ambiguous shorthand.
 
-در قرارداد پیشنهادی، افزایش دارایی و هزینه بدهکار و افزایش بدهی، درآمد و حقوق مالکانه بستانکار است. «کاهش موجودی بانک» در رابط، برای یک حساب دارایی به معنی ثبت بستانکار است. مبلغ علامت‌دار نمایشی را مستقیماً به ستون مبلغ ردیف نگاشت نکنید.
+A ledger account belongs to one workspace and has an asset, liability, equity, income or expense class. Multiple bank cards may reference the same account. Assets and expenses increase on debit. Income, liability and equity increase on credit. Rebuild any summary from posted lines using the account's normal direction. A missing opening balance is distinct from an explicitly confirmed zero. Use a balanced opening transaction where appropriate.
 
-## ۲. نمونه‌های مرجع سه کلاینت و سرور
+Every posted entry references its command, business date, occurrence instant, zone, currency, type and optional predecessor. Require at least two strictly positive lines, correct scope and equal debit and credit totals per currency. Close the document atomically. Do not append to a closed document or mutate old lines. Drafts, SMS, voice, attached evidence, estimates and scheduled dues have no independent financial effect.
 
-مبلغ‌های جدول به **تومان** هستند. مبالغ ورودی تومانی دقیقاً یک‌بار در ۱۰ ضرب و به ریال صحیح ذخیره می‌شوند. تغییر نمایش مقدار ذخیره‌شده را عوض نمی‌کند. نمونه‌های کافه، انتقال، قرض و بازپرداخت با [صفحهٔ کاربران](10-customer.html#money) یکسان‌اند. نمونهٔ بازپرداخت به قرض ردیف قبل وابسته است.
+## Reference postings
 
-| شناسه و ورودی | بدهکار | بستانکار | انتظار از گزارش |
+Values below are **toman** for readability. Multiply by ten for persistence.
+
+| Case | Debit | Credit | Reporting effect |
 |---|---|---|---|
-| نمونهٔ ۱ · خرید قهوه از ملت | هزینهٔ کافه ۲۵۰٬۰۰۰ | بانک ملت ۲۵۰٬۰۰۰ | خرج ۲۵۰٬۰۰۰ و کاهش موجودی به همان مبلغ |
-| نمونهٔ ۲ · انتقال به بلو | بانک بلو ۳٬۰۰۰٬۰۰۰ | بانک ملت ۳٬۰۰۰٬۰۰۰ | تغییر مجموع موجودی، هزینه و درآمد هر سه صفر |
-| نمونهٔ ۳ · قرض به علی | طلب از علی ۲٬۰۰۰٬۰۰۰ | بانک ملت ۲٬۰۰۰٬۰۰۰ | نقد کمتر، طلب بیشتر، خرج صفر |
-| نمونهٔ ۴ · برگشت بخشی از اصل طلب | بانک ملت ۵۰۰٬۰۰۰ | طلب از علی ۵۰۰٬۰۰۰ | طلب باقی‌مانده ۱٬۵۰۰٬۰۰۰ و درآمد صفر |
-| نمونهٔ ۵ · دریافت قرض از سارا | بانک بلو ۱٬۰۰۰٬۰۰۰ | بدهی به سارا ۱٬۰۰۰٬۰۰۰ | افزایش پول قابل استفاده و بدهی، درآمد صفر |
-| نمونهٔ ۶ · انتقال با کارمزد فرضی | بانک بلو ۳٬۰۰۰٬۰۰۰ و هزینهٔ کارمزد ۲٬۰۰۰ | بانک ملت ۳٬۰۰۲٬۰۰۰ | فقط ۲٬۰۰۰ هزینهٔ جدید است. |
-| نمونهٔ ۷ · دریافت حقوق | بانک ملت ۸٬۰۰۰٬۰۰۰ | درآمد حقوق ۸٬۰۰۰٬۰۰۰ | درآمد ۸٬۰۰۰٬۰۰۰ |
-| نمونهٔ ۸ · پیش‌بینی تعمیرگاه | بدون ردیف | بدون ردیف | تا تأیید وقوع پرداخت، فقط برآورد مرتبط با کار است. |
+| 1 Coffee | Cafe expense 250,000 | Mellat 250,000 | Expense 250,000 |
+| 2 Transfer | Blu 3,000,000 | Mellat 3,000,000 | No income, expense or net cash change |
+| 3 Lend to Ali | Ali receivable 2,000,000 | Mellat 2,000,000 | Cash becomes a receivable |
+| 4 Collect principal | Mellat 500,000 | Ali receivable 500,000 | Receivable remains 1,500,000 |
+| 5 Borrow from Sara | Blu 1,000,000 | Sara liability 1,000,000 | Debt and cash increase together |
+| 6 Transfer with fee | Blu 3,000,000 and fee expense 2,000 | Mellat 3,002,000 | Only the fee counts as spending |
+| 7 Salary | Mellat 8,000,000 | Salary income 8,000,000 | Income 8,000,000 |
+| 8 Planned repair | None | None | Estimate linked to a task |
 
-**آزمون تجمعی** — ابتدا ماندهٔ ملت ۱۰ میلیون و بلو ۲ میلیون تومان و طلب از علی صفر است. پس از اجرای نمونه‌های ۱ تا ۴، ماندهٔ ملت ۵٬۲۵۰٬۰۰۰، بلو ۵٬۰۰۰٬۰۰۰ و طلب ۱٬۵۰۰٬۰۰۰ تومان است. جمع موجودی نقد ۱۰٬۲۵۰٬۰۰۰ و مجموع نقد و طلب ۱۱٬۷۵۰٬۰۰۰ تومان می‌شود. از ۱۲ میلیون اولیه، فقط ۲۵۰ هزار تومان خرج شده است. این آزمون، خطای شمردن انتقال یا قرض به‌عنوان خرج را آشکار می‌کند.
+Start cases 1–4 with Mellat 10,000,000, Blu 2,000,000 and no receivable. Expect Mellat 5,250,000, Blu 5,000,000, cash 10,250,000 and assets including receivables 11,750,000. Total spending is 250,000.
 
-## ۳. قواعد مشترک ثبت
+## Corrections and controls
 
-۱. ماژول مالی تنها مسیر قطعی کردن سند است. ربات، مدل، صفحهٔ مدیریت و همگام‌سازی فقط فرمان دامنه ارسال کنند. پیش‌نویس مشترک در دو کانال فقط یک بار قابل مصرف است.
+For each source account evaluate unknown and negative balances independently. New accounts warn and require explicit acceptance. Other settings allow or block. Recheck the policy and data version in the same transaction before posting. For a correction, calculate the projected balance after reversing the previous effect. Reverse every line, then post a new balanced replacement linked to the active predecessor. Preserve original business date and actual audit time. A cancellation reverses without replacement. Never treat a transfer or principal payment as income or expense. Split fees and interest explicitly.
 
-۲. هر سند تمام ردیف‌ها را با هم می‌پذیرد یا هیچ‌کدام را. در صورت نبود حساب، تفاوت مالک، مبلغ نامعتبر، ارز ناسازگار، سند نامتوازن یا تغییر نسخه، از ثبت ناقص جلوگیری شود. برای کاربر آفلاین، اثر محلی و فرمان معوق در همان تراکنش محلی نوشته شوند. سرور دوباره اعتبارسنجی کند.
+## Acceptance criteria
 
-۳. مقدار مبهم مثل «۲۵۰ دادم» با انتخاب مبلغ و واحد یا ورود آزاد حل شود. اگر همان شخص یک خرید و یک قرض داشته باشد، جهت و منظور را هم تأیید بگیرید. اصلاح مبلغ نباید یادآوری مستقل همان پیام را تغییر دهد.
+| ID | Trigger and required outcome |
+|---|---|
+| AC-045 | Replay cases 1–4. Recomputing balances from lines matches the cumulative reference. |
+| AC-046 | Fail while writing the last fee line of case 6. No cash, fee or receipt remains. |
+| AC-047 | Correct coffee from 250,000 to 280,000 and retry. Exactly one reversal and replacement change the total by 30,000. |
+| AC-048 | Reject an imbalanced entry or an account from another workspace before commit. |
+| AC-049 | Borrow as in case 5 and repay principal. No income or expense is recorded. |
+| AC-050 | Ask about unscaled 250. Extract the SMS debit separately from its reported balance. |
 
-۴. شناسهٔ فرمان برای ارسال دوبارهٔ یک ثبت است. وقتی دو منبع مستقل به یک خرید اشاره دارند، کاربر ارتباط را انتخاب می‌کند. رسیدن پیامک ۲٬۵۰۰٬۰۰۰ ریالی پس از ثبت قهوهٔ ۲۵۰٬۰۰۰ تومانی نباید خودکار خرج را دو برابر کند یا خرید دوم واقعی را حذف کند.
+## Related artifacts
 
-۵. برای اصلاح مبلغ سند قطعی، پیشنهاد طراحی ثبت معکوس کامل سند قبلی و ثبت جایگزین در یک عملیات اتمی است. برای مثال، قهوه از ۲۵۰ هزار به ۲۸۰ هزار اصلاح می‌شود. کافه ۲۵۰ هزار بستانکار و ملت ۲۵۰ هزار بدهکار، سپس کافه ۲۸۰ هزار بدهکار و ملت ۲۸۰ هزار بستانکار می‌شوند. کاربر در فهرست عادی یک خرید ۲۸۰ هزاری و در تاریخچه دلیل تغییر را می‌بیند. هزینهٔ خالص فقط ۳۰ هزار تومان افزایش می‌یابد.
+- [07-backend.md](07-backend.md)
+- [08-sync.md](08-sync.md)
+- [10-customer.html](10-customer.html#money)
+- [11-domain.md](11-domain.md)
 
-۶. دو دستگاه با تغییر متعارض، یک سند را بدون بازبینی جایگزین نمی‌کنند. اگر سند قبلاً معکوس شده، اجرای دوبارهٔ برگشت نباید موجودی را دوباره افزایش دهد. تغییرات وابسته مثل تسویهٔ بخشی از طلب، پیش از برگشت اصل آن بررسی شوند.
+## Technical references
 
-## ۴. آزمون تکمیلی و مرز ادعا
-
-| شناسه | محرک | شرط پذیرش |
-|---|---|---|
-| آزمون ۴۵ | اجرای پشت‌سرهم نمونه‌های ۱ تا ۴ روی فضای نمونه | تمام مانده‌ها، خرج و طلب با آزمون تجمعی برابرند. جمع دوباره از دفتر همان خروجی را می‌دهد. |
-| آزمون ۴۶ | کارمزد نمونهٔ ۶ و شکست ثبت آخرین ردیف | در موفقیت فقط کارمزد خرج است و در شکست هیچ ردیف یا ماندهٔ ناقص باقی نمی‌ماند. |
-| آزمون ۴۷ | اصلاح قهوه از ۲۵۰ به ۲۸۰ هزار و تکرار همان درخواست | یک خرید فعال، سابقهٔ معکوس قابل مشاهده و فقط ۲۸۰ هزار تومان هزینهٔ خالص |
-| آزمون ۴۸ | سند با دو سمت نابرابر یا حساب متعلق به دیگری | بدون تغییر مانده و بدون انتشار بستهٔ موفق رد شود. |
-| آزمون ۴۹ | دریافت قرض نمونهٔ ۵ و سپس تسویهٔ اصل آن | بدهی ابتدا بیشتر و بعد صفر شود. اصل قرض درآمد و بازپرداخت اصل آن هزینه نشود. |
-| آزمون ۵۰ | مبلغ «۲۵۰» بدون مقیاس و پیامک با رقم برداشت و مانده | تا تأیید، هیچ سندی ساخته نشود. رقم مانده جای مبلغ برداشت قرار نگیرد. |
-
-همهٔ این موارد برای آزمون آینده تعریف شده‌اند. طراحی دوطرفه خطای دسته‌بندی یا تشخیص مبلغ را به‌تنهایی برطرف نمی‌کند. مبلغ، واحد و تأیید کاربر همچنان ضروری‌اند. چندارزی خارج از نسخهٔ اول است. زمان نگهداری تاریخچه پس از حذف حساب کاربری هنوز باز است.
-
-## مانده، سررسید و تاریخ گزارش
-
-سیاست موجودی نامعلوم و موجودی منفی برای هر حساب جداست. پیش‌فرض هر دو هشدار و ادامه با تأیید است. با ماندهٔ نامعلوم فقط خالص تغییرات معلوم است. برای مثال، اگر تنها خرج ثبت‌شده ۲۵۰ هزار تومان باشد، مانده را «نامعلوم» و خالص تغییرات را منفی ۲۵۰ هزار تومان نمایش دهید. ماندهٔ اولیهٔ صفر باید انتخاب صریح باشد.
-
-در روز سررسید، قسط یا چک بدون تأیید در گردش بانک یا خرج دوره نمی‌آید. در مثال اصلاح قهوه، افزایش ۳۰ هزار تومانی در روز خرید اعمال می‌شود. تاریخ واقعی اصلاح جداگانه در سابقه می‌ماند. بازپرداخت واقعی فروشنده رویدادی جدا در روز دریافت است. [تعریف ستون‌ها و قواعد ثبت](11-domain.md)
+- [www.gnucash.org — basics accounting1](https://www.gnucash.org/docs/v5/C/gnucash-guide/basics-accounting1.html)
