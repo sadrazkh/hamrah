@@ -1,0 +1,753 @@
+{
+  "edition": "0.11",
+  "status": "design",
+  "scope": "independent cloud examples, same seed, reset between branches",
+  "seed": {
+    "schemaVersion": 1,
+    "workspaceId": "00000000-0000-4000-8000-000000000001",
+    "epoch": "00000000-0000-4000-8000-000000000003",
+    "asOfRevision": "80",
+    "records": [
+      {
+        "kind": "ledger_account",
+        "id": "00000000-0000-4000-8000-000000000010",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "name": "کیف پول",
+          "accountClass": "asset",
+          "kind": "cash",
+          "currency": "IRR"
+        }
+      },
+      {
+        "kind": "ledger_account",
+        "id": "00000000-0000-4000-8000-000000000012",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "name": "هزینهٔ خوراک",
+          "accountClass": "expense",
+          "kind": "category",
+          "currency": "IRR"
+        }
+      },
+      {
+        "kind": "category",
+        "id": "00000000-0000-4000-8000-000000000011",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "accountId": "00000000-0000-4000-8000-000000000012",
+          "title": "خوراک"
+        }
+      },
+      {
+        "kind": "calendar_state",
+        "id": "00000000-0000-4000-8000-000000000022",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "scheduleVersion": "1"
+        }
+      },
+      {
+        "kind": "balance_policy",
+        "id": "00000000-0000-4000-8000-000000000013",
+        "version": "1",
+        "action": "upsert",
+        "value": {
+          "accountId": "00000000-0000-4000-8000-000000000010",
+          "openingState": "unknown",
+          "unknownPolicy": "warn",
+          "negativePolicy": "warn"
+        }
+      }
+    ],
+    "finalCursor": "cursor-80"
+  },
+  "common": [
+    {
+      "push": {
+        "schemaVersion": 1,
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "commands": [
+          {
+            "operationId": "00000000-0000-4000-8000-000000000201",
+            "type": "CaptureText",
+            "entityId": "00000000-0000-4000-8000-000000000020",
+            "baseVersion": null,
+            "payload": {
+              "text": "۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم",
+              "capturedAt": "2026-12-17T14:10:00+03:30",
+              "timeZone": "Asia/Tehran",
+              "locale": "fa-IR",
+              "allowExternalProcessing": false
+            }
+          }
+        ]
+      },
+      "receipt": {
+        "operationId": "00000000-0000-4000-8000-000000000201",
+        "status": "accepted",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "revision": "81",
+        "entityId": "00000000-0000-4000-8000-000000000020",
+        "entityVersion": "1"
+      }
+    },
+    {
+      "push": {
+        "schemaVersion": 1,
+        "workspaceId": "00000000-0000-4000-8000-000000000001",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "commands": [
+          {
+            "operationId": "00000000-0000-4000-8000-000000000202",
+            "type": "ReviseDraftItem",
+            "entityId": "00000000-0000-4000-8000-000000000021",
+            "baseVersion": "1",
+            "payload": {
+              "field": "amount",
+              "mode": "choice",
+              "value": "2500000"
+            }
+          }
+        ]
+      },
+      "receipt": {
+        "operationId": "00000000-0000-4000-8000-000000000202",
+        "status": "accepted",
+        "epoch": "00000000-0000-4000-8000-000000000003",
+        "revision": "82",
+        "entityId": "00000000-0000-4000-8000-000000000021",
+        "entityVersion": "2"
+      }
+    }
+  ],
+  "branches": {
+    "group": [
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000303",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  },
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000303",
+          "status": "needsConfirmation",
+          "code": "balance.unknown",
+          "warning": {
+            "accountId": "00000000-0000-4000-8000-000000000010",
+            "policyVersion": "1",
+            "observedRevision": "82",
+            "code": "balance.unknown"
+          }
+        }
+      },
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000304",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  },
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              },
+              "warnings": [
+                {
+                  "accountId": "00000000-0000-4000-8000-000000000010",
+                  "policyVersion": "1",
+                  "observedRevision": "82",
+                  "code": "balance.unknown"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000304",
+          "status": "accepted",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "revision": "83",
+          "entityId": "00000000-0000-4000-8000-000000000020",
+          "entityVersion": "1"
+        }
+      },
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000304",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  },
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              },
+              "warnings": [
+                {
+                  "accountId": "00000000-0000-4000-8000-000000000010",
+                  "policyVersion": "1",
+                  "observedRevision": "82",
+                  "code": "balance.unknown"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000304",
+          "status": "accepted",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "revision": "83",
+          "entityId": "00000000-0000-4000-8000-000000000020",
+          "entityVersion": "1"
+        }
+      }
+    ],
+    "separate": [
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000305",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000305",
+          "status": "accepted",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "revision": "83",
+          "entityId": "00000000-0000-4000-8000-000000000020",
+          "entityVersion": "1"
+        }
+      },
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000306",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000306",
+          "status": "needsConfirmation",
+          "code": "balance.unknown",
+          "warning": {
+            "accountId": "00000000-0000-4000-8000-000000000010",
+            "policyVersion": "1",
+            "observedRevision": "83",
+            "code": "balance.unknown"
+          }
+        }
+      },
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000307",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  }
+                ]
+              },
+              "warnings": [
+                {
+                  "accountId": "00000000-0000-4000-8000-000000000010",
+                  "policyVersion": "1",
+                  "observedRevision": "83",
+                  "code": "balance.unknown"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000307",
+          "status": "accepted",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "revision": "84",
+          "entityId": "00000000-0000-4000-8000-000000000020",
+          "entityVersion": "1"
+        }
+      }
+    ],
+    "stale": [
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000303",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  },
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000303",
+          "status": "needsConfirmation",
+          "code": "balance.unknown",
+          "warning": {
+            "accountId": "00000000-0000-4000-8000-000000000010",
+            "policyVersion": "1",
+            "observedRevision": "82",
+            "code": "balance.unknown"
+          }
+        }
+      },
+      {
+        "externalRevision": "83",
+        "change": "unrelated account activity, policy and target versions unchanged"
+      },
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000308",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  },
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              },
+              "warnings": [
+                {
+                  "accountId": "00000000-0000-4000-8000-000000000010",
+                  "policyVersion": "1",
+                  "observedRevision": "82",
+                  "code": "balance.unknown"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000308",
+          "status": "needsConfirmation",
+          "code": "balance.unknown",
+          "warning": {
+            "accountId": "00000000-0000-4000-8000-000000000010",
+            "policyVersion": "1",
+            "observedRevision": "83",
+            "code": "balance.unknown"
+          }
+        }
+      },
+      {
+        "push": {
+          "schemaVersion": 1,
+          "workspaceId": "00000000-0000-4000-8000-000000000001",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "commands": [
+            {
+              "operationId": "00000000-0000-4000-8000-000000000309",
+              "type": "ConfirmDraftItems",
+              "entityId": "00000000-0000-4000-8000-000000000020",
+              "baseVersion": "1",
+              "payload": {
+                "items": [
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000021",
+                    "version": "2"
+                  },
+                  {
+                    "itemId": "00000000-0000-4000-8000-000000000023",
+                    "version": "1"
+                  }
+                ],
+                "targets": [
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "category",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "ledger_account",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "version": "1"
+                  },
+                  {
+                    "kind": "calendar_state",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "version": "1"
+                  }
+                ]
+              },
+              "warnings": [
+                {
+                  "accountId": "00000000-0000-4000-8000-000000000010",
+                  "policyVersion": "1",
+                  "observedRevision": "83",
+                  "code": "balance.unknown"
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "operationId": "00000000-0000-4000-8000-000000000309",
+          "status": "accepted",
+          "epoch": "00000000-0000-4000-8000-000000000003",
+          "revision": "84",
+          "entityId": "00000000-0000-4000-8000-000000000020",
+          "entityVersion": "1"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "group": {
+      "newBatches": 1,
+      "lastRevision": "83",
+      "replay": "00000000-0000-4000-8000-000000000304"
+    },
+    "separate": {
+      "newBatches": 2,
+      "lastRevision": "84",
+      "taskConsumedAt": "83",
+      "expenseConsumedAt": "84"
+    },
+    "stale": {
+      "newBatches": 1,
+      "lastRevision": "84",
+      "rejectedObservation": "82"
+    }
+  },
+  "invariant": {
+    "entries": 1,
+    "postings": 2,
+    "irr": "2500000",
+    "tasks": 1,
+    "occurrences": 1,
+    "consumedItems": 2,
+    "unknownOpening": true
+  },
+  "localInput": [
+    {
+      "text": "۲۵۰",
+      "unit": null,
+      "expect": "ambiguous"
+    },
+    {
+      "text": "۲۵۰",
+      "unit": "toman",
+      "irr": "2500"
+    },
+    {
+      "text": "٢٥٠٬٠٠٠",
+      "unit": "toman",
+      "irr": "2500000"
+    },
+    {
+      "text": "250,000",
+      "unit": "toman",
+      "irr": "2500000"
+    },
+    {
+      "text": "۲۵۰۰۰۰۱",
+      "unit": "rial",
+      "irr": "2500001"
+    },
+    {
+      "text": "۰",
+      "unit": "toman",
+      "expect": "invalid"
+    },
+    {
+      "text": "-5",
+      "unit": "rial",
+      "expect": "invalid"
+    },
+    {
+      "text": "12,34",
+      "unit": "toman",
+      "expect": "invalid"
+    },
+    {
+      "text": "۲٫۵",
+      "unit": "rial",
+      "expect": "invalid"
+    },
+    {
+      "text": "9223372036854775807",
+      "unit": "rial",
+      "irr": "9223372036854775807"
+    },
+    {
+      "text": "922337203685477581",
+      "unit": "toman",
+      "expect": "overflow"
+    }
+  ]
+}
