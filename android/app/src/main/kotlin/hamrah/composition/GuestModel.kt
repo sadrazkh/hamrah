@@ -1,0 +1,152 @@
+package hamrah.composition
+
+import android.app.Application
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import hamrah.R
+import hamrah.assistant.InputKind
+import hamrah.assistant.suggest
+import hamrah.confirmation.Choice
+import hamrah.confirmation.Review
+import hamrah.storage.GuestDb
+import hamrah.storage.GuestStore
+import hamrah.storage.Home
+import hamrah.storage.Outcome
+import hamrah.storage.WalletPolicy
+import hamrah.storage.SavedExpense
+import java.time.ZonedDateTime
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+class GuestModel(app: Application) : AndroidViewModel(app) {
+    private val preferences = app.getSharedPreferences("preferences", 0)
+    private val db = Room.databaseBuilder(app, GuestDb::class.java, "guest.db").build()
+    private val store = GuestStore(db)
+
+    var persian by mutableStateOf(preferences.getBoolean("fa", true))
+        private set
+    var home by mutableStateOf<Home?>(null)
+        private set
+    var editor by mutableStateOf<Review?>(null)
+        private set
+    var message by mutableStateOf("")
+    var mode by mutableStateOf(InputKind.AUTO)
+    var busy by mutableStateOf(false)
+        private set
+    @get:StringRes
+    var notice by mutableStateOf(0)
+        private set
+
+    init { load() }
+
+    fun toggleLanguage() {
+        persian = !persian
+        preferences.edit().putBoolean("fa", persian).apply()
+    }
+
+    private fun perform(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        notice = 0
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // User data, including the original sentence, must not go into logs.
+                notice = R.string.failed
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun load() = perform { home = store.home() }
+
+    fun propose() {
+        if (message.isBlank()) return
+        val draft = suggest(message, ZonedDateTime.now(ZoneId.of("Asia/Tehran")), mode)
+        if (!draft.taskOpen && !draft.expenseOpen) {
+            notice = R.string.manual_mode
+            return
+        }
+        perform {
+            val id = store.open(draft)
+            editor = Review(id, 1, draft)
+            message = ""
+            mode = InputKind.AUTO
+            home = store.home()
+        }
+    }
+
+    fun open(draft: Review) {
+        if (busy) return
+        editor = draft
+        notice = 0
+    }
+
+    fun edit(draft: Review) {
+        if (!busy) editor = draft
+    }
+
+    private suspend fun refresh(outcome: Outcome, reopen: Boolean, @StringRes saved: Int) {
+        val id = editor?.id
+        val latest = store.home()
+        home = latest
+        editor = if (reopen || outcome == Outcome.STALE) latest.drafts.find { it.id == id } else null
+        notice = if (outcome == Outcome.SAVED) saved else R.string.outdated
+    }
+
+    fun keep(reopen: Boolean = false) {
+        val draft = editor ?: return
+        perform { refresh(store.revise(draft), reopen, if (reopen) 0 else R.string.draft_saved) }
+    }
+
+    fun discard(expense: Boolean, task: Boolean) {
+        val draft = editor ?: return
+        val c = draft.capture
+        val remaining = c.copy(expenseOpen = c.expenseOpen && !expense, taskOpen = c.taskOpen && !task)
+        perform { refresh(store.revise(draft.copy(capture = remaining)), true, 0) }
+    }
+
+    fun configure(policy: WalletPolicy) = perform {
+        val outcome = store.configure(policy)
+        home = store.home()
+        notice = if (outcome == Outcome.SAVED) R.string.policy_saved else R.string.outdated
+    }
+
+    fun correct(previous: SavedExpense, amount: Long, version: Long, acknowledged: Boolean) = perform {
+        val result = store.correct(previous, amount, version, acknowledged)
+        home = store.home()
+        notice = if (result == Outcome.SAVED) R.string.saved_expense else R.string.outdated
+    }
+
+    fun confirm(snapshot: Review, choice: Choice, acknowledged: Boolean) {
+        if (snapshot != editor) return
+        val version = home?.policy(snapshot.capture.wallet)?.version ?: return
+        perform {
+            val outcome = store.confirm(snapshot, choice, acknowledged, version)
+            refresh(outcome, true, when (choice) {
+                Choice.BOTH -> R.string.saved_both
+                Choice.TASK -> R.string.saved_task
+                Choice.EXPENSE -> R.string.saved_expense
+            })
+        }
+    }
+
+    fun mark(id: String, done: Boolean) = perform {
+        store.markTask(id, done)
+        home = store.home()
+    }
+
+    override fun onCleared() {
+        db.close()
+    }
+}

@@ -1,0 +1,117 @@
+package hamrah.storage
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import androidx.room.Upsert
+import hamrah.assistant.Capture
+import hamrah.finance.Policy
+
+// This database holds exactly one local guest. A cloud workspace never reuses this file.
+@Entity(tableName = "workspace")
+data class Workspace(@PrimaryKey val singleton: Int, val id: String)
+
+@Entity(tableName = "wallet_policy")
+data class WalletPolicy(
+    @PrimaryKey val wallet: String,
+    val version: Long = 0,
+    val zeroOpening: Boolean = false,
+    val unknown: Policy = Policy.WARN,
+    val negative: Policy = Policy.WARN,
+)
+
+@Entity(tableName = "draft")
+data class DraftRow(
+    @PrimaryKey val id: String,
+    val version: Long,
+    @Embedded val data: Capture,
+)
+
+@Entity(tableName = "draft_use", primaryKeys = ["draftId", "kind"])
+data class Consumption(val draftId: String, val kind: String, val operationId: String, val resultId: String)
+
+@Entity(tableName = "ledger_entry", indices = [Index(value = ["previous", "kind"], unique = true)])
+data class Entry(
+    @PrimaryKey val id: String, val title: String, val businessDate: String,
+    val capturedAt: String, val zone: String, val category: String, val wallet: String,
+    val kind: String = "purchase", val previous: String? = null,
+    val createdAt: String,
+)
+
+@Entity(
+    tableName = "posting", primaryKeys = ["entryId", "side"],
+    foreignKeys = [ForeignKey(entity = Entry::class, parentColumns = ["id"], childColumns = ["entryId"])]
+)
+data class Posting(val entryId: String, val side: String, val account: String, val amountIrr: Long)
+
+@Entity(tableName = "task")
+data class Task(@PrimaryKey val id: String, val title: String, val zone: String)
+
+@Entity(
+    tableName = "occurrence", indices = [Index(value = ["taskId", "slotKey"], unique = true)],
+    foreignKeys = [ForeignKey(entity = Task::class, parentColumns = ["id"], childColumns = ["taskId"])]
+)
+data class Occurrence(
+    @PrimaryKey val id: String, val taskId: String, val slotKey: String,
+    val day: String, val time: String?, val done: Boolean,
+)
+
+data class SavedExpense(
+    val id: String, val title: String, val businessDate: String, val wallet: String, val category: String, val amountIrr: Long,
+)
+data class ScheduledTask(val id: String, val title: String, val day: String, val time: String?, val done: Boolean)
+
+@Dao
+interface GuestDao {
+    @Upsert suspend fun upsertPolicy(policy: WalletPolicy)
+    @Query("SELECT * FROM wallet_policy WHERE wallet = :id") suspend fun policy(id: String): WalletPolicy?
+    @Query("SELECT * FROM wallet_policy") suspend fun policies(): List<WalletPolicy>
+    @Insert suspend fun addWorkspace(row: Workspace)
+    @Query("SELECT * FROM workspace WHERE singleton = 1") suspend fun workspace(): Workspace?
+    @Insert suspend fun addDraft(row: DraftRow)
+    @Query("SELECT * FROM draft WHERE id = :id") suspend fun draft(id: String): DraftRow?
+    @Query("SELECT * FROM draft ORDER BY id DESC") suspend fun drafts(): List<DraftRow>
+    @Update suspend fun updateDraft(row: DraftRow)
+    @Query("DELETE FROM draft WHERE id = :id") suspend fun removeDraft(id: String)
+    @Insert suspend fun addUse(row: Consumption)
+    @Query("SELECT COUNT(*) FROM draft_use WHERE draftId = :id") suspend fun useCount(id: String): Int
+    @Insert suspend fun addEntry(row: Entry)
+    @Query("SELECT * FROM ledger_entry WHERE id = :id") suspend fun entry(id: String): Entry?
+    @Query("SELECT * FROM ledger_entry") suspend fun entries(): List<Entry>
+    @Insert suspend fun addPosting(row: Posting)
+    @Query("SELECT * FROM posting") suspend fun postings(): List<Posting>
+    @Query("""
+        SELECT l.id, l.title, l.businessDate, l.wallet, l.category, p.amountIrr
+        FROM ledger_entry l JOIN posting p ON p.entryId = l.id AND p.side = 'DEBIT'
+        WHERE l.kind != 'reversal'
+        AND NOT EXISTS (SELECT 1 FROM ledger_entry later WHERE later.previous = l.id)
+        ORDER BY l.businessDate DESC, l.id DESC
+    """) suspend fun purchases(): List<SavedExpense>
+    @Insert suspend fun addTask(row: Task)
+    @Insert suspend fun addOccurrence(row: Occurrence)
+    @Query("UPDATE occurrence SET done = :done WHERE id = :id")
+    suspend fun mark(id: String, done: Boolean)
+
+    @Query("""
+        SELECT o.id, t.title, o.day, o.time, o.done
+        FROM occurrence o JOIN task t ON t.id = o.taskId
+        ORDER BY o.done, o.day, o.time IS NULL, o.time, o.id
+    """) suspend fun agenda(): List<ScheduledTask>
+}
+
+@Database(
+    entities = [Workspace::class, WalletPolicy::class, DraftRow::class, Consumption::class, Entry::class,
+        Posting::class, Task::class, Occurrence::class],
+    version = 1, exportSchema = true
+)
+abstract class GuestDb : RoomDatabase() {
+    abstract fun guest(): GuestDao
+}
