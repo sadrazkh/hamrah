@@ -1,106 +1,52 @@
-# مقایسهٔ گزینه‌های طراحی فیزیکی داده
+# Physical design alternatives
 
-نسخهٔ طراحی ۰٫۱۰ · [تصمیم‌های محصول](01-product.md) · [نقشهٔ جدول‌ها](31-physical-map.json) · [طرح فیزیکی و آزمون‌ها](30-physical-design.md) · [مرور تعاملی](33-database.html)
+**Status** — Decision record for D-050–D-057. Validate index and retention proposals against measured workloads.
 
-**مسئلهٔ اصلی** کاربر مهمان یک خرید و یک کار را از متن استخراج می‌کند، مبلغ را تصحیح می‌کند و دو مورد را تأیید می‌کند. بعداً با انتخاب خودش این داده‌ها را به حساب متصل می‌کند. دستگاه دوم باید مانده و کار را درست ببیند، حتی اگر پاسخ ثبت گم شود یا اولین گوشی بعداً مبلغ را ویرایش کند. هزینهٔ هر گزینه را با همین مسیر می‌سنجیم.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-**مرز تصمیم** تصمیم‌های ۵۰ تا ۵۷ انتخاب مالک محصول‌اند. چینش فیزیکی، جزئیات نگاشت، ایندکس‌های آغازین، زمان‌بندی نسخهٔ پایه و ترتیب انتشار، پیشنهاد فنی برای آزمون‌اند. طراحی قبلی یک پروژه و یک زمینهٔ داده برای هر ماژول، کنترلرهای سی‌شارپ و مرز مشترک تراکنش حفظ شده است. این بسته فاقد مهاجرت و کد اجرایی محصول است.
+## Options
 
-## ۱. پایگاه، اسکیما و محل استقرار داده
-
-| مدل | هزینهٔ شروع | تضمین‌ها و محدودیت‌ها | حکم |
-|---|---|---|---|
-| یک اسکیمای مشترک با پیشوند ماژول | تغییرات اولیه ساده‌اند. | مرز دسترسی به نام‌گذاری و رعایت قرارداد وابسته است. تاریخچهٔ زمینه‌ها باید از هم جدا بماند. | برای نمونهٔ کوتاه مناسب‌تر است. |
-| یک پایگاه `PostgreSQL 18` با اسکیمای هر ماژول | کنترل ترتیب انتشار و کلیدهای بین‌ماژولی لازم است. | امکان استفاده از تراکنش و کلید خارجی در یک پایگاه و تاریخچهٔ مهاجرت مستقل | انتخاب ۵۰ |
-| پایگاه جدا برای هر ماژول | جداسازی بهره‌برداری بیشتر | تراکنش محلی مشترک و کلید خارجی مستقیم بین پایگاه‌ها از دست می‌روند. هماهنگی چندمرحله‌ای لازم می‌شود. | برای پرداخت و ثبت رسید انتخاب فعلی را نقض می‌کند. |
-| اسکیما یا بانک جدا برای هر کاربر | جداسازی فیزیکی و جابه‌جایی گزینشی ساده‌تر در برخی محیط‌ها | تکثیر تغییرات ساختار، مدیریت اتصال، بازیابی و کارگرها برای هر کاربر | برای کاربران شخصی مقرون‌به‌صرفه تشخیص داده نشد. |
-
-کاربران با شناسهٔ فضای داده تفکیک می‌شوند. برای نسخهٔ نخست، کلیدهای مرکب و مجوز کاربردی الزامی‌اند. سیاست امنیت سطح ردیف `RLS` می‌تواند لایهٔ دفاعی دوم باشد. در صورت انتخاب، نقش زمان اجرا باید مشمول سیاست باشد، شناسهٔ فضا فقط در همان تراکنش تنظیم شود و اتصال بازاستفاده‌شده از فضای قبلی داده نگیرد. مالک جدول و نقش‌های استثنا رفتار متفاوتی دارند. فعال کردن آن برای همهٔ جدول‌ها پیش از طراحی مسیر کارگر و بازیابی توصیه نمی‌شود. [سیاست ردیف‌های پستگرس](https://www.postgresql.org/docs/18/ddl-rowsecurity.html)
-
-در تمام دستورات حساس نام کامل اسکیما درج شود. نقش عادی مجوز ساخت شیء در مسیر جست‌وجو نداشته باشد. چون یک اتصال در چند ماژول می‌نویسد، تفکیک اسکیما به‌تنهایی دسترسی داخلی هر ماژول را در سطح اتصال محدود نمی‌کند. [اسکیما و مسیر جست‌وجو](https://www.postgresql.org/docs/18/ddl-schemas.html)
-
-## ۲. نگاشت هویت
-
-| راه | اثر بر کد و داده | نتیجه |
-|---|---|---|
-| کاربر چارچوب و حساب برنامه یک ردیف | یک کلید و یک تراکنش برای تداوم مالکیت، بدون رکورد پروفایل یتیم. وابستگی نگاشت به چارچوب در ماژول هویت محصور می‌شود. | انتخاب ۵۱ |
-| پروفایل و اعتبارنامهٔ کاربر با دو جدول یک‌به‌یک | جایگزینی سامانهٔ هویت ساده‌تر می‌شود. ایجاد، بستن و بازیابی به کنترل دو ردیف نیاز دارند. | در صورت جدا شدن سرویس هویت قابل بازبینی است. |
-| ذخیره‌ساز سفارشی کامل | آزادی بیشتر در شکل جدول با هزینهٔ نگهداری. پیاده‌سازی قراردادهای ورود بیرونی، رمز، کلید عبور و رقابت نوشتن به تیم منتقل می‌شود. | فقط با دلیل مشخص پس از آزمون نگاشت استاندارد |
-
-در مدل رسمی، کلید کاربر ساده است ولی ورود بیرونی کلید مرکب دارد. همچنین اندیس ایمیل عادی به‌تنهایی یکتایی ایمیل محصول را تضمین نمی‌کند. راه سازگار، حفظ کلید استاندارد ورود بیرونی، اضافه کردن شناسهٔ یکتای داخلی برای ارجاع ربات و تعریف جداگانهٔ سیاست نشانی تأییدشده است. برای کلید عبور، نسخهٔ مدل چارچوب باید شامل نگاشت آن باشد. [تعریف واقعی مدل هویت در دات‌نت ۱۱](https://github.com/dotnet/aspnetcore/blob/v11.0.0/src/Identity/EntityFrameworkCore/src/IdentityUserContext.cs) و [تنظیم مدل هویت](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/customize-identity-model?view=aspnetcore-11.0)
-
-## ۳. شناسه‌ها و کلیدهای اصلی
-
-| نوع | مزیت | هزینه |
-|---|---|---|
-| عدد ترتیبی `bigint` | هشت بایت و مناسب شناسه‌های داخلی کوچک | روی چند دستگاه بدون سرور نیاز به نگاشت، تخصیص بازه یا شناسهٔ دوم دارد. |
-| شناسهٔ تصادفی `UUIDv4` | مستقل از زمان و تولیدپذیر روی دستگاه | پراکندگی درج روی درخت شاخص بیشتر است. همچنان برای رکوردهای قدیمی پذیرفته شود. |
-| شناسهٔ زمان‌دار `UUIDv7` | تولید آفلاین و نزدیکی زمانی شناسه‌های تازه در شاخص | شانزده بایت، افشای تقریبی زمان تولید و وابستگی ترتیب ظاهری به ساعت دستگاه |
-| عدد داخلی همراه شناسهٔ عمومی | قابل استفاده برای مسیرهای بسیار حجیم با روابط داخلی زیاد | کلید و نگاشت دوم، آزمون بیشتر برای ورود مهمان و اصلاحات چنددستگاهی |
-
-تصمیم ۵۲ تولید نسخهٔ هفت برای شناسه‌های جدید داده است. شناسهٔ عملیات، رخداد و رکورد مستقل‌اند. فقط برای شناسه‌ای که هنوز تولید نشده مقدار جدید ایجاد شود. در سرور امکان تولید نسخهٔ هفت وجود دارد. در کلاینت بدون کتابخانهٔ آزموده، از تولید دستی الگوریتم پرهیز و سازگاری پیش از ساخت بررسی شود. [نوع و تابع شناسهٔ پستگرس](https://www.postgresql.org/docs/18/functions-uuid.html) و [تولید شناسه در فراهم‌کننده](https://www.npgsql.org/efcore/modeling/generated-properties.html)
-
-کلید سادهٔ شناسه برای جداول سراسری و جفت `workspace_id, id` برای ردیف‌های داخل فضا انتخاب شده‌اند. کلید ساده به‌علاوهٔ یکتایی همان جفت هم می‌تواند مانع ارجاع به فضای دیگر شود، ولی به یک شاخص یکتای دیگر نیاز دارد. به دلیل اندازهٔ ۳۲ بایتی خود دو شناسه، شاخص‌های طولانی و تکراری باید سنجیده شوند. شناسهٔ نسخهٔ هفت برای رمز، کلید بازیابی یا توکن نشست مناسب‌سازی نشده است. ساعت آن معیار ترتیب قطعی انتشار نیست.
-
-## ۴. ایندکس‌ها و محدودیت‌ها
-
-| نوع | کاربرد در همراه | محدودیت یا زمان افزودن |
-|---|---|---|
-| درخت مرتب `B-tree` | یکتایی فرمان، شمارهٔ انتشار، پیوند سند، صفحه‌بندی روز و فهرست نوبت‌ها | ستون‌های ابتدای کلید از الگوی واقعی جست‌وجو پیروی کنند. |
-| شاخص جزئی | تنها مالک فعال، کارهای آماده، نشست فعال و دادهٔ حذف‌نشده | شرط پرس‌وجو باید شرط شاخص را پوشش دهد. ساعت جاری در شرط پایدار شاخص قرار نگیرد. |
-| پوشش ستون با `INCLUDE` | کاهش مراجعه به جدول در گزارش پرتکرار در صورت مشاهدهٔ سود واقعی | دادهٔ تکمیلی شاخص را بزرگ و نوشتن را پرهزینه می‌کند. |
-| شاخص معکوس `GIN` | جست‌وجوی محتوای خاص پس از اثبات الگوی استفاده | برای بستهٔ تغییر که با شمارهٔ انتشار خوانده می‌شود ناموجه است. طرح جست‌وجوی متن خصوصی باید با حفاظت فاز بعد سازگار باشد. |
-| خلاصهٔ بازه‌ای `BRIN` یا پارتیشن | در مقیاس زیاد برای ردیف‌های پیوستهٔ زمانی یا پاک‌سازی دوره‌ای | گزینهٔ آینده. پارتیشن‌بندی زودهنگام می‌تواند روی کلید یکتا و ارجاع اثر بگذارد. |
-| نما یا خلاصهٔ مانده | کاهش جمع‌زدن در تاریخچهٔ بزرگ | باید از دفتر بازسازی شود. در شروع، جمع گردش با شاخص مناسب مبناست. |
-
-در جدول `posting` جست‌وجوی یک سند از یکتایی `workspace_id, entry_id, line_no` استفاده می‌کند. افزون بر آن، گردش حساب به مسیری با `workspace_id, account_id` نیاز دارد. شاخص روی کلید خارجی سمت فرزند در پستگرس خودکار نیست. هم‌پوشانی با شاخص‌های قراردادی چارچوب داده هنگام تولید مهاجرت بررسی شود. [ترتیب ستون‌ها](https://www.postgresql.org/docs/18/indexes-multicolumn.html)، [شاخص‌های جزئی](https://www.postgresql.org/docs/18/indexes-partial.html) و [قیدهای پایگاه](https://www.postgresql.org/docs/18/ddl-constraints.html)
-
-**سه سطح کنترل** قید ردیف برای مبلغ مثبت، یکتایی و ارجاع برای جلوگیری از تکرار و جدایی فضا، و کنترل تراکنشی برای توازن سند و مالک فعال. قواعد تعامل مثل پذیرفتن هشدار موجودی به ماژول مالی تعلق دارند. کنترل چندردیفی را به `CHECK` یک ردیف نسپارید. [تریگر قیدی تعویق‌پذیر](https://www.postgresql.org/docs/18/sql-createtrigger.html)
-
-## ۵. نگاشت در چارچوب داده
-
-| انتخاب | مزیت | ریسک و توصیه |
-|---|---|---|
-| مدل رابطه‌ای با پیکربندی صریح | نوع، کلید مرکب، ایندکس و تغییر مدل در هر ماژول قابل بازبینی است. | پیشنهاد اصلی برای دفتر، کار و نشست |
-| دادهٔ ساختاریافتهٔ `jsonb` | مناسب بدنهٔ پیش‌نویس و بسته‌های نسخه‌دار با تغییر شکل | ارجاع‌های حیاتی و مبلغ قطعی در ستون رابطه‌ای بمانند. بدنه به‌صورت صریح اعتبارسنجی شود. |
-| نوع شمارشی پستگرس | دامنهٔ بستهٔ معتبر در بانک | حذف یا جابه‌جایی مقدار بین نسخه‌ها به مهاجرت محتاطانه نیاز دارد. |
-| متن کوتاه با قید مقدار | قرارداد وب، گوشی و سرور قابل خواندن و مقایسه است. | گزینهٔ پیشنهادی برای وضعیت‌ها. پیش از ارسال حالت تازه، خوانندهٔ قبلی آماده شود. |
-| نسخهٔ کاربردی `bigint` | پایدار و قابل انتقال بین سرور، دستگاه و بازیابی | در همهٔ دستورات و تغییر گروهی باید افزایش نسخه کنترل شود. |
-| نشانگر داخلی `xmin` | کنترل هم‌زمانی در همان بانک با تنظیم فراهم‌کننده | برای نسخهٔ قرارداد، ترتیب انتشار یا بازگردانی بین پایگاه‌ها استفاده نشود. |
-
-برای مقدار ثابت و کوچک قابل مدل‌کردن از نگاشت صریح و برای بدنهٔ پویا از مدل نسخه‌دار استفاده شود. [نگاشت دادهٔ ساختاریافته](https://www.npgsql.org/efcore/mapping/json.html)، [هم‌زمانی در فراهم‌کننده](https://www.npgsql.org/efcore/modeling/concurrency.html) و [زمان در فراهم‌کننده](https://www.npgsql.org/doc/types/datetime.html) را ببینید.
-
-## ۶. هماهنگی تراکنش چند زمینه
-
-| روش | نتیجهٔ شکست هنگام ثبت رسید |
+| Decision | Trade-off and rationale |
 |---|---|
-| نهایی‌سازی جدا در هر ماژول | ممکن است پول در دفتر ثبت شود و دستگاه موفقیت را نبیند. برای این محصول رد می‌شود. |
-| اتصال و تراکنش صریح مشترک | شکست هر ذخیره یا قید نهایی کل فرمان را برمی‌گرداند. انتخاب ۳۴ حفظ شده است. |
-| تراکنش محیطی خودکار | وابستگی بیشتری به رفتار فراهم‌کننده و مدیریت اتصال دارد. برای تک‌پایگاه نیازی به این ابهام دیده نمی‌شود. |
-| هماهنگی غیرهم‌زمان با جبران | مناسب اقدام خارج از بانک مثل تحویل پیام. در میانهٔ سند و رسید مسیر اصلی پذیرفته نیست. |
+| Storage boundary | One PostgreSQL 18 database with module schemas permits a shared transaction and clear ownership. A flat schema obscures ownership. Per-module databases require distributed recovery. A per-user database complicates rollout and reporting. |
+| Identity | A shared Guid user record avoids synchronizing two user lifecycles. Keep provider and device state separate. Framework-generated tables still require explicit naming, indexes and retention. |
+| Keys | Sequential integers cannot be allocated independently offline. UUIDv4 is compatible but random. UUIDv7 aids locality without serving as a causal clock. Composite workspace keys allow declarative scope checks. |
+| Indexing | Start with B-tree and focused unique or partial indexes. Excess indexes amplify write cost. Use JSONB only for bounded, versioned structures. Defer partitioning, BRIN or GIN until workload evidence justifies them. |
+| ORM | Fluent EF mappings and controlled migrations keep model changes reviewable. Use explicit SQL for cross-schema constraints, deferred checks, atomic posting and hot paths. Avoid ORM navigation across module ownership. |
+| Coordination | A single shared connection and transaction avoid partial outcomes. Targeted locking serializes writes per space. Broader serializable isolation increases retry complexity. Choose consistent snapshots for reads spanning pages. |
+| Deployment | Dedicated ordered migrations with independent histories allow a compatible upgrade. Startup migration by every replica risks contention and excessive privileges. Test installation, upgrade and rollback separately. |
+| Deletion and recovery | Trash supports user reversal, content-free tombstones prevent resurrection, and point-in-time recovery protects operations. None replaces the other. Bound each retention policy independently. |
 
-برای تغییر فضای شخصی، `Read Committed` با قفل ردیف همان فضا سادگی و ترتیب قابل فهمی دارد. کنترل صرف نسخهٔ خوش‌بینانه برای مقابله با تصمیم کهنه مفید است ولی به‌تنهایی ترتیب انتشار یک جریان را نمی‌سازد. `Serializable` در صورت قواعد پیچیدهٔ بین چند ریشه قابل بررسی است و راهبرد تلاش دوبارهٔ کل واحد می‌خواهد. برای تصویر سازگار چندجدولی، خواندن کوتاه با `Repeatable Read` مناسب است. [جداسازی پستگرس](https://www.postgresql.org/docs/18/transaction-iso.html) و [تراکنش بین زمینه‌ها](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+## Review triggers
 
-## ۷. راه انتشار مهاجرت‌ها
+Measure query plans, index growth, slow migrations, head-lock latency, WAL archive lag and restore duration. Revisit sharding or separate stores only if observed scale or isolation requirements exceed this design. Treat device storage as an independently versioned representation. Keep the public API stable across physical changes.
 
-| گزینه | ارزیابی |
-|---|---|
-| اجرای خودکار در آغاز هر نمونهٔ وب | شروع ساده است ولی به اختیار تغییر ساختار در فرایند وب و مدیریت رقابت و شکست نیاز دارد. پیشنهاد نمی‌شود. |
-| بستهٔ اجرایی مهاجرت هر زمینه | مناسب تحویل خودکار با مجری واحد و بازبینی دستورهای متناظر. ترتیب بین زمینه‌ها همچنان مستقل است. |
-| اسکریپت بازبینی‌شده و فهرست انتشار مشترک | اثر دقیق هر تغییر مشخص است و می‌توان مسیر خالی و ارتقا را مقایسه کرد. پیشنهاد برای این پروژه |
-| مهاجرت دستی همهٔ جدول‌ها | اختیار کامل، با ریسک فاصله گرفتن از تصویر مدل چارچوب. فقط برای قیود بین‌ماژولی و ویژگی‌های خاص بانک در مهاجرت مالک عمل شود. |
+## Related artifacts
 
-تاریخچهٔ جدا برای هر زمینه همراه یک ترتیب اجرایی سراسری لازم است. در تغییر پرترافیک، ساخت هم‌زمان شاخص و اعتبارسنجی مرحله‌ای کلید خارجی گزینه‌اند. ساخت هم‌زمان شاخص در بلوک تراکنشی عادی مجاز نیست و شکست آن باید پیش از ادامه بررسی شود. [اعمال مهاجرت](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)، [تاریخچهٔ مستقل](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/history-table)، [ساخت شاخص](https://www.postgresql.org/docs/18/sql-createindex.html) و [افزودن و اعتبارسنجی قید](https://www.postgresql.org/docs/18/sql-altertable.html)
+- [31-physical-map.json](31-physical-map.json)
+- [30-physical-design.md](30-physical-design.md)
+- [33-database.html](33-database.html)
 
-## ۸. حذف و بازیابی
+## Technical references
 
-| موضوع | گزینهٔ سبک‌تر | تصمیم یا پیشنهاد |
-|---|---|---|
-| اشتباه کاربر در کار یا یادداشت | حذف فوری بدون بازگشت | ۳۰ روز مهلت بازگردانی و امکان پاک‌کردن زودتر |
-| دستگاه قدیمی | تصویر کامل پس از یک ماه | نگهداری ۱۸۰ روز تغییر و علامت حذف. پس از خروج از بازه، تصویر تازه و بازبینی صف |
-| اشتباه مالی | ویرایش یا حذف مستقیم سند | ثبت جبرانی متوازن با حفظ تاریخ گزارش و سابقه |
-| حذف حساب ابری | حذف غیرقابل لغو فوری | توقف دسترسی عادی، ۳۰ روز فرصت لغو، سپس حذف از پایگاه فعال |
-| خرابی سرور | خروجی روزانه با خطر از دست رفتن یک روز کار | نسخهٔ پایه و آرشیو پیوسته با هدف حداکثر ۱۵ دقیقه از دست رفتن داده و بازیابی تا چهار ساعت |
-| بازهٔ بازیابی عملیاتی | یک هفته یا یک ماه | پنجرهٔ ۱۴ روز با حفظ تمام اجزای لازم برای بازسازی |
-
-[بازیابی نقطه‌ای پستگرس](https://www.postgresql.org/docs/18/continuous-archiving.html) به نسخهٔ پایه و توالی بدون شکاف گزارش تغییرات متکی است. [خروجی منطقی](https://www.postgresql.org/docs/18/backup-dump.html) برای جابه‌جایی و بررسی مفید است و به‌تنهایی هدف پانزده‌دقیقه‌ای را محقق نمی‌کند. مهلت سطل زباله، تاریخچهٔ تبادل، فرصت پشیمانی از حذف حساب و پشتیبان عملیاتی دوره‌های مستقلی دارند. [جزئیات برخورد این دوره‌ها](30-physical-design.md)
+- [www.postgresql.org — ddl rowsecurity](https://www.postgresql.org/docs/18/ddl-rowsecurity.html)
+- [www.postgresql.org — ddl schemas](https://www.postgresql.org/docs/18/ddl-schemas.html)
+- [github.com — IdentityUserContext.cs](https://github.com/dotnet/aspnetcore/blob/v11.0.0/src/Identity/EntityFrameworkCore/src/IdentityUserContext.cs)
+- [learn.microsoft.com — customize identity model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/customize-identity-model?view=aspnetcore-11.0)
+- [www.postgresql.org — functions uuid](https://www.postgresql.org/docs/18/functions-uuid.html)
+- [www.npgsql.org — generated properties](https://www.npgsql.org/efcore/modeling/generated-properties.html)
+- [www.postgresql.org — indexes multicolumn](https://www.postgresql.org/docs/18/indexes-multicolumn.html)
+- [www.postgresql.org — indexes partial](https://www.postgresql.org/docs/18/indexes-partial.html)
+- [www.postgresql.org — ddl constraints](https://www.postgresql.org/docs/18/ddl-constraints.html)
+- [www.postgresql.org — sql createtrigger](https://www.postgresql.org/docs/18/sql-createtrigger.html)
+- [www.npgsql.org — json](https://www.npgsql.org/efcore/mapping/json.html)
+- [www.npgsql.org — concurrency](https://www.npgsql.org/efcore/modeling/concurrency.html)
+- [www.npgsql.org — datetime](https://www.npgsql.org/doc/types/datetime.html)
+- [www.postgresql.org — transaction iso](https://www.postgresql.org/docs/18/transaction-iso.html)
+- [learn.microsoft.com — transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+- [learn.microsoft.com — applying](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
+- [learn.microsoft.com — history table](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/history-table)
+- [www.postgresql.org — sql createindex](https://www.postgresql.org/docs/18/sql-createindex.html)
+- [www.postgresql.org — sql altertable](https://www.postgresql.org/docs/18/sql-altertable.html)
+- [www.postgresql.org — continuous archiving](https://www.postgresql.org/docs/18/continuous-archiving.html)
+- [www.postgresql.org — backup dump](https://www.postgresql.org/docs/18/backup-dump.html)

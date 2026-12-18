@@ -1,145 +1,60 @@
-# مقایسهٔ احراز هویت، امنیت و رمزنگاری
+# Authentication and protection alternatives
 
-نسخهٔ ۰٫۹ · [تصمیم‌های محصول](01-product.md) · [قواعد و سناریوهای پذیرش](26-security-design.md) · [مرور تعاملی](28-privacy.html)
+**Status** — Architecture decision record for D-041–D-049. Reassess the open operational choices before enabling cloud access.
 
-**جمع‌بندی برای تصمیم‌گیری** حالت محلی به ثبت‌نام وابسته نیست. در حالت متصل، سرور برای همگام‌سازی، گزارش و پاسخ به ربات به اطلاعات مجاز دسترسی دارد. رمزنگاری دیسک و پشتیبان در نسخهٔ اول و حفاظت جداگانهٔ متن‌های حساس در فاز بعد انتخاب شده‌اند. رمزنگاری سرتاسری همچنان یک گزینهٔ آینده با محدودیت‌های محصول است. بررسی حاضر طراحی است و از اجرای کنترل‌ها روی سرور یا گوشی خبر نمی‌دهد.
+[Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 
-## ۱. روش‌های ورود برای بازار اولیهٔ ایران
+## Decision matrix
 
-| گزینه | تجربه و مزیت | هزینه و محدودیت | جایگاه |
-|---|---|---|---|
-| کلید عبور `Passkey` | تأیید با قفل دستگاه یا روش معتبر در دسترس. سرور کلید عمومی نگه می‌دارد. اتصال اعتبارنامه به دامنه، مقاومت در برابر فریب کاربر را بهتر می‌کند. | سازگاری مرورگر، ارائه‌دهندهٔ اعتبارنامه، تغییر گوشی و بازیابی باید آزموده شوند. کلیدهای همگام‌شده می‌توانند روی چند دستگاه در دسترس باشند. | اولویت وب و اندروید |
-| ایمیل و رمز عبور | آشنا، قابل استفاده روی دستگاه فاقد کلید عبور و مستقل از هزینهٔ پیامک | مدیریت رمز، فراموشی و تحویل ایمیل. تأیید ایمیل به‌تنهایی نباید همهٔ کنترل‌های بازیابی را کنار بزند. | جایگزین انتخابی |
-| ورود با گوگل | کاربر دارای حساب گوگل لازم نیست برای همراه رمز تازه‌ای حفظ کند. | وابستگی به دسترسی کاربر به ارائه‌دهنده و امکان بازیابی آن حساب | اختیاری، با پیوند صریح به شناسهٔ داخلی |
-| هویت تلگرام | شروع از ربات و مینی‌اپ بدون نصب اپ و بدون الزام ایمیل | کنترل حساب تلگرام دروازهٔ اطلاعات مجاز آن کانال است. باید برای قطع دسترسی و خروج از وابستگی به تلگرام راهی وجود داشته باشد. | کانال مستقل محصول |
-| شمارهٔ همراه و کد پیامکی | برای بخشی از کاربران ساده و آشناست. | هزینهٔ ارسال، تأخیر، تعویض سیم‌کارت و واگذاری شماره. باید مسیر جایگزین داشته باشد. | فاز بعد. ارتباطی با مجوز خواندن پیامک بانکی ندارد. |
-| لینک ورود ایمیلی یا کد ایمیلی | کاهش نیاز به حفظ رمز | با دسترسی به صندوق ایمیل گره می‌خورد و بین دستگاه‌ها ممکن است کاربر را از جریان فعلی خارج کند. | برای تأیید نشانی و پیام بازیابی کاربرد دارد. به‌عنوان روش اصلی انتخاب نشد. |
-
-طبق [مستند اندروید](https://developer.android.com/identity/passkeys)، پشتیبانی کلید عبور در `Credential Manager` از اندروید ۹ آغاز می‌شود. در ردمی نوت ۹، حضور ارائه‌دهندهٔ فعال، نسخهٔ سیستم، قفل صفحه و نتیجهٔ واقعی دستگاه جدا بررسی شوند. در [راهنمای دات‌نت ۱۱](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/passkeys/?view=aspnetcore-11.0)، امکانات چارچوب و الگوی آمادهٔ رابط دو موضوع مستقل‌اند. برای کنترلر و رابط ری‌اکت، مسیر ثبت، استفاده و حذف اعتبارنامه باید مشخص و آزموده شود.
-
-**سیاست پیشنهادی رمز** برای رمز تک‌عاملی حداقل ۱۵ نویسه، پذیرش عبارت‌های طولانی، امکان چسباندن از مدیر رمز، پذیرش فارسی با یکسان‌سازی تعریف‌شده، بررسی رمزهای رایج یا افشاشده و پرهیز از تعویض دوره‌ای بدون دلیل. برای ذخیره از سازوکار هش نسخه‌دار چارچوب با هزینهٔ محاسباتی بازبینی‌شده استفاده شود. رمز بازیافت‌پذیر ذخیره نشود. [راهنمای احراز هویت مؤسسهٔ استاندارد آمریکا](https://pages.nist.gov/800-63-4/sp800-63b.html) مرجع فنی سیاست پیشنهادی است. ایمیل تأیید نشانی را به‌عنوان عامل مستقل قوی محسوب نکنید.
-
-**نکتهٔ عملیاتی** دسترسی، تأخیر، امکان استفاده و هزینهٔ واقعی ارائه‌دهندگان در ایران به‌صورت میدانی آزموده نشده است. طراحی ورود نباید بر در دسترس بودن دائمی یک سرویس خارجی یا اپ تلگرام متکی باشد. برای گوگل، پس از اعتبارسنجی سمت سرور شناسهٔ پایدار ارائه‌دهنده به کاربر متصل می‌شود. [راهنمای تأیید هویت گوگل](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) دلیل استفاده از شناسهٔ پایدار به جای ایمیل را توضیح می‌دهد.
-
-## ۲. مهمان، حساب ابری و انتقال
-
-| گزینه | مزیت | ریسک | تصمیم |
-|---|---|---|---|
-| ساخت حساب ناشناس روی سرور از اولین اجرا | ادامهٔ مسیر آنلاین ساده‌تر می‌شود. | نیاز به ارتباط اولیه و ایجاد هویت پیش از انتخاب کاربر | کنار گذاشته شد. |
-| فضای محلی با بارگذاری خودکار هنگام ورود | تعداد مراحل کم | انتقال ناخواستهٔ ژورنال و تکرار تراکنش در حساب موجود | کنار گذاشته شد. |
-| دو فضای جدا و انتخاب صریح مقصد | حفظ حریم خصوصی و کنترل دوباره‌کاری | پیش‌نمایش، نگاشت شناسه‌ها و ادامه بعد از قطع لازم است. | انتخاب مالک محصول |
-| نگهداری همیشگی چند نسخهٔ مستقل | مناسب فضاهای شخصی متفاوت | کاربر ممکن است خرج را در فضای اشتباه ثبت کند. | جدایی تا زمان تصمیم کاربر. فضای فعال واضح نمایش داده شود. |
-
-ورود فقط هویت ابری را مشخص می‌کند. فعال‌کردن همگام‌سازی، انتقال دادهٔ محلی، اجازهٔ پردازش صوت و اتصال تلگرام چهار انتخاب مستقل‌اند. اگر حساب ابری خالی است، شروع فضای تازه یا انتقال با تأیید انجام می‌شود. اگر قبلاً با ربات کار شده، ابتدا تعداد حساب‌ها، ثبت‌ها، یادداشت‌ها و موارد مشابه نمایش داده شوند. پیش‌نمایش محلی تا قبل از اجازهٔ انتقال محتوای خصوصی را به سرور نفرستد. ورود به حساب به تنهایی دلیل حذف مبدأ نیست.
-
-## ۳. انتخاب زیرساخت هویت
-
-| راه | امکانات و مزیت | هزینهٔ واقعی تیم | نتیجه |
-|---|---|---|---|
-| چارچوب `ASP.NET Core Identity` | مدیریت حساب، رمز، روش ورود بیرونی، کلید عبور، کوکی و توکن اختصاصی با همان میزبان | فهرست دستگاه‌ها، کنترل نشست مستقل، پیوند تلگرام و فرایند بازیابی محصول باید طراحی شوند. | انتخاب شروع |
-| ترکیب چارچوب هویت و `OpenIddict` | در کنار حساب‌های موجود، امکان ارائهٔ ورود و مجوز استاندارد به چند مصرف‌کننده | چرخهٔ اعتبارنامهٔ کلاینت‌ها، کلیدها، مجوزها و آزمون‌های پروتکل | بازبینی هنگام نیاز به ارائهٔ `OIDC` یا دسترسی تفویضی |
-| سامانهٔ مستقل `Keycloak` | جداسازی سرویس ورود و مدیریت مشترک هویت بین چند محصول | استقرار مستقل، ارتقا، پایش، بازیابی، اتصال با دادهٔ محصول و نگهداری محیط | اگر چند محصول یا نیاز سازمانی ایجاد شد. |
-| سرویس مدیریت‌شده مانند `Entra External ID` یا `Auth0` | بخشی از بهره‌برداری هویت به ارائه‌دهنده واگذار می‌شود. | هزینه، وابستگی، امکان استفادهٔ واقعی برای کاربران هدف، محل داده و مهاجرت خروجی | بدون بررسی دسترسی و قرارداد خدمت انتخاب نشود. |
-| نوشتن سرویس هویت و فرمت توکن از صفر | کنترل مستقیم جزئیات | بار طراحی و بازبینی سازوکارهای حساس بر عهدهٔ تیم کوچک قرار می‌گیرد. | توجیه ندارد. |
-
-[مستند هویت مایکروسافت](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-11.0) صراحتاً قالب توکن داخلی را اختصاصی معرفی می‌کند. ورود به کمک گوگل یا [ورود رسمی تلگرام](https://core.telegram.org/bots/telegram-login) به معنی مصرف هویت یک ارائه‌دهنده است. برای این کار لازم نیست همراه خودش سرویس‌دهندهٔ استاندارد ورود به اپ‌های دیگر شود.
-
-[ساختار اوپن‌آیدیکت](https://documentation.openiddict.com/introduction)، [رفتار لغو توکن](https://documentation.openiddict.com/configuration/token-storage)، [نیازهای عملیاتی کی‌کلوک](https://www.keycloak.org/server/configuration-production) و [هویت مشتریان در سرویس مدیریت‌شده](https://learn.microsoft.com/en-us/entra/external-id/customers/overview-customers-ciam) مرجع مقایسه‌اند. دلیل انتخاب سبک‌تر، محدود شدن عرضه به کلاینت‌های رسمی و یک میزبان است. این انتخاب نیاز به کنترل مجوز و نشست سمت سرور را از بین نمی‌برد.
-
-## ۴. نشست‌ها، دستگاه‌ها و قفل برنامه
-
-| روش | مزیت | محدودیت | جای استفاده |
-|---|---|---|---|
-| کوکی امن با وضعیت نشست سمت سرور | مرورگر اعتبارنامهٔ اصلی را از کد رابط دور نگه می‌دارد. | درخواست‌های تغییردهنده نیازمند کنترل مبدأ و ضدجعل هستند. | وب و نسخهٔ نصب‌پذیر هم‌مبدأ |
-| توکن حامل اختصاصی چارچوب | استفاده از سازوکار موجود سی‌شارپ برای اپ | نیاز به حفاظت محل ذخیره، محدودیت عمر و کنترل لغو | اندروید، با نشست هر نصب |
-| توکن خودبسندهٔ استاندارد `JWT` | برای چند مصرف‌کننده و اعتبارسنج مستقل مناسب است. | لغو زودتر از انقضا و تغییر مجوز همچنان به راهکار جدا نیاز دارد. | وقتی مصرف‌کنندهٔ استاندارد لازم شود |
-| مرجع نشست کوتاه با بررسی سرور | کنترل مرکزی خروج و اعتبار هر درخواست | نیاز به خواندن وضعیت و مدیریت انقضا | روش مکمل کانال‌ها، به‌خصوص مینی‌اپ |
-| قفل اختیاری برنامه | محافظت از مشاهده هنگام در اختیار بودن گوشی باز | در حالت وابسته به بازکردن کلید، پردازش پس‌زمینه ممکن است معطل شود. | پیشنهاد هنگام اولین اجرا، انتخاب با کاربر |
-
-توکن‌های صادرشدهٔ آماده می‌توانند تا انقضا معتبر بمانند. برای خروج یک دستگاه، یک رکورد نشست قابل لغو و بررسی آن در درخواست و تمدید لازم است. [رفتار تغییرات امنیتی در چارچوب](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-11.0) و [اصول مدیریت نشست](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) مبنای انتخاب‌اند.
-
-لغو نصب متصل با حذف دادهٔ محلی آن تفاوت دارد. روی دستگاه بدون اینترنت، مشاهدهٔ نسخهٔ محلی ممکن است تا بازگشت ارتباط ادامه یابد. «خروج از همهٔ دستگاه‌ها» باید صریحاً اثر آن بر ربات، مینی‌اپ و اتصال‌های زنده را توضیح دهد.
-
-## ۵. اتصال تلگرام به حساب اصلی
-
-| راه | نتیجهٔ محصول | جایگاه |
+| Area | Options and trade-offs | Chosen direction |
 |---|---|---|
-| ساخت حساب ابری با شروع از تلگرام | کاربر بدون اپ بومی از ربات و مینی‌اپ استفاده می‌کند. | انتخاب قبلی حفظ می‌شود. راه جایگزین ورود پیشنهاد شود. |
-| پیوند از حساب واردشده با تأیید دوطرفه | کاربر متوجه حساب مقصد و سطح نمایش می‌شود. | روش پیشنهادی اتصال حساب موجود |
-| تطبیق خودکار با تلفن، نام کاربری یا ایمیل | تشابه مشخصات می‌تواند باعث پیوند نادرست شود. | ممنوع |
-| انتقال همهٔ جزئیات فقط به مینی‌اپ | محتوای کمتری در تاریخچهٔ گفت‌وگو می‌ماند. | انتخاب اختیاری محدودتر برای کاربر |
+| Sign-in | Passkeys bind to a relying party but require compatible authenticators and a stable origin. Passwords require abuse controls and recovery. Google availability varies. SMS adds delivery and carrier risk. Email links alone make mailbox access decisive. | Passkey first, verified email and password fallback, optional Google. Defer SMS sign-in. Preserve independent Telegram onboarding. |
+| Guest transition | Creating anonymous server users introduces retention and connectivity requirements. Destructive import makes an incorrect link hard to undo. | Local-only first. Prove destination ownership, preview conflicts and ask before any transfer. |
+| Identity platform | A complete OIDC service eases federation but brings protocol, maintenance and licensing trade-offs. Handwritten credential storage introduces avoidable risk. | ASP.NET Core Identity with first-party sessions. Revisit OIDC for federation or external clients. |
+| Session lifecycle | Stateless access alone complicates prompt revocation. Central validation costs a lookup but can stop a device or channel. | Short-lived credentials with an authoritative session, rotating refresh grants and revocation checks. Device lock is independent. |
+| Telegram | Implicit links by phone, email or username risk attaching the wrong owner. Verified Telegram launch data identifies the Telegram party only. | One-use, time-bound, two-sided proof with an explicit destination. |
+| Encryption | OS isolation is lightweight. App-level database keys improve at-rest protection but complicate background work. Server-readable cloud storage supports bot, search and authorized inference. End-to-end encryption would require client processing or explicit controlled disclosure for these features. | Protect transport, cloud disks and backups, restrict server access and defer separate field encryption. No E2EE promise. |
+| Recovery | Provider and device keys make daily access convenient. Independent backup secrets allow recovery after loss but cannot be reconstructed by support. | Separate operational, session, storage and export keys. Issue single-use recovery codes and offer a second login method. |
+| AI and SMS | Local execution reduces disclosure. Cloud processing adds cost and independent retention. | Independent opt-ins, local SMS extraction, scoped provider requests, immediate deletion of temporary audio. |
+| API boundary | Client hiding, opaque identifiers and registered queries alone cannot establish entitlement. | Check request, workspace, object, field and channel permissions including at commit and at deferred delivery. |
 
-**رفتار پیش‌فرض قطعی** در گفت‌وگوی خصوصی، جزئیات مالی و برنامه قابل نمایش‌اند. ژورنال فقط با درخواست صریح همان کاربر در همان گفت‌وگوی مجاز نمایش داده می‌شود. درخواست «امروز چه دارم؟» اجازهٔ درج ژورنال نیست. اعلان خودکار، خلاصهٔ عمومی و نمای گروهی نباید متن ژورنال داشته باشند. پیش‌نمایش اعلان در صفحهٔ قفل تابع تنظیمات تلگرام و سیستم‌عامل نیز هست. امکان نمایش خلاصه و پنهان کردن مبلغ برای کاربر پیش‌بینی شود.
+## Decisions still required
 
-**اثر انتخاب** تصرف دسترسی به حساب تلگرام می‌تواند دسترسی به جزئیات مالی و برنامه را هم فراهم کند. درخواست صریح ژورنال فقط شرط نمایش است و عامل دوم محسوب نمی‌شود. قطع پیوند، دسترسی‌های آیندهٔ همراه را متوقف می‌کند. حذف پیام‌های قدیمی، نسخهٔ روی دستگاه‌های دیگر و محتوای نگهداری‌شده نزد تلگرام از این عمل نتیجه نمی‌شود. [حریم خصوصی تلگرام و ربات‌ها](https://telegram.org/privacy#6-3-bots) و [اعتبارسنجی مینی‌اپ](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app) را ببینید.
+Select the production relying-party domain, package identity, signing custody, email provider, key management system, retention for temporary text and logs, notification preview policy and supported banks. Test user recovery and low-memory behavior before advertising protection. A user's cloud recovery, local database access and decryption of a portable backup are distinct capabilities.
 
-## ۶. رمزنگاری محلی و ابری
+## Related artifacts
 
-| لایه | چه چیزی را پوشش می‌دهد؟ | چه چیزی باقی می‌ماند؟ | انتخاب |
-|---|---|---|---|
-| ارتباط امن `TLS` | حفاظت از تبادل میان دو نقطهٔ ارتباط | هر نقطه به محتوای مجاز خود دسترسی دارد. | تمام ارتباط‌های شبکه‌ای |
-| حفاظت سیستم‌عامل اندروید و فضای خصوصی اپ | جداسازی دادهٔ اپ و استفاده از قفل دستگاه | اگر فایل پایگاه در وضعیت قابل خواندن کپی شود، به حفاظت تکمیلی نیاز است. | مبنای دستگاه |
-| رمزگذاری فایل پایگاه با `SQLCipher` | حفاظت مستقل فایل پایگاه و امکان استفادهٔ محلی از SQL | حجم کتابخانه، هزینهٔ باز کردن پایگاه و مدیریت کلید گمشده. فایل صوت، گزارش‌ها و فایل جانبی جدا بررسی شوند. | نامزد اندروید با آزمون ردمی نوت ۹ |
-| رمزگذاری رکوردهای مرورگر با `Web Crypto` | امکان حفاظت محتوای حساس بیرون از جلسهٔ باز | جست‌وجو، نگهداری کلید و اجرای پس‌زمینه دشوارتر می‌شوند. کد مجاز در صفحهٔ باز ممکن است متن آشکار را ببیند. | برای ذخیرهٔ حساس روی مرورگر مورداعتماد بررسی شود. |
-| دیسک و پشتیبان رمزگذاری‌شدهٔ سرور | کاهش ریسک افشای رسانهٔ ذخیره‌سازی یا نسخهٔ پشتیبان جداشده | سرویس فعال و صاحبان دسترسی کافی به سرور همچنان می‌توانند دادهٔ مجاز را بخوانند. | انتخاب نسخهٔ اول |
-| رمزگذاری سطح فیلد با کلید جدا برای هر فضا | محدود کردن خوانایی مستقیم متن یادداشت، ژورنال و محتوای انتخابی از بانک | جست‌وجو و نمایه‌سازی، گردش کلید و نسخه‌های قبلی نیاز به طراحی دارند. سرور مجاز همچنان قادر به رمزگشایی است. | فاز بعد |
-| رمزنگاری سرتاسری با کلید نزد کاربر | سرور عادی متن را نمی‌خواند. | محاسبات و جست‌وجوی حساس به دستگاه منتقل می‌شوند. گم شدن کلید می‌تواند داده را غیرقابل‌بازیابی کند. | گزینهٔ آینده با تصمیم محصول مستقل |
+- [26-security-design.md](26-security-design.md)
+- [28-privacy.html](28-privacy.html)
+- [03-ai.md](03-ai.md)
 
-[مستند رمزنگاری پستگرس](https://www.postgresql.org/docs/18/encryption-options.html) محدودیت حفاظت دیسک در حالت فعال را توضیح می‌دهد. برای اندروید [سازگاری رمزنگاری پایگاه با روم](https://github.com/sqlcipher/sqlcipher-android) و [محل نگهداری کلید دستگاه](https://developer.android.com/privacy-and-security/keystore) دو قابلیت مستقل‌اند. وجود کلید غیرقابل استخراج یا پشتیبانی سخت‌افزاری قوی در همهٔ گوشی‌ها با یک سطح تضمین فرض نشود.
+## Technical references
 
-**وب و نسخهٔ قابل نصب** ذخیرهٔ حساس روی دستگاه مشترک نباید پیش‌فرض باشد. [راهنمای ذخیره‌سازی مرورگر](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html) دلیل کافی نبودن `IndexedDB` برای محرمانگی را توضیح می‌دهد. [ویژگی استخراج‌پذیری کلید وب](https://developer.mozilla.org/en-US/docs/Web/API/CryptoKey/extractable) خروجی گرفتن از کلید را کنترل می‌کند. این ویژگی به‌تنهایی جلوی استفاده از کلید توسط کدی که در همان مبدأ اجرا می‌شود را نمی‌گیرد.
-
-### چه قابلیت‌هایی با رمزنگاری سرتاسری تغییر می‌کنند؟
-
-| قابلیت | ابر استاندارد انتخاب‌شده | فضای فرضی که فقط کاربر کلید دارد |
-|---|---|---|
-| ربات هنگام خاموش بودن گوشی | پاسخ به گزارش و ثبت با مجوز امکان‌پذیر است. | گزارش کامل دادهٔ بسته روی سرور قابل محاسبه نیست. پیام عادی ارسال‌شده به ربات از مسیر تلگرام عبور می‌کند. |
-| مینی‌اپ | از نشست معتبر و دادهٔ مجاز سرور استفاده می‌کند. | برای مشاهدهٔ بخش بسته به ورود کلید و رمزگشایی در محیط قابل اعتماد نیاز دارد. |
-| دستیار | دادهٔ حداقلی با رضایت جداگانه پردازش می‌شود. | استخراج روی دستگاه یا ارسال گزینشی متن آشکار با اطلاع کاربر لازم است. |
-| گزارش و همگام‌سازی | سرور می‌تواند مانده، نسخه و تعارض مالی را کنترل کند. | همگام‌سازی متن رمز ممکن است، ولی کنترل توازن و تعارض مبتنی بر دادهٔ پنهان نیازمند بازطراحی است. |
-| یادآوری و بازیابی | اعلان ابری و بازیابی حساب امکان‌پذیرند. | ممکن است فقط زمان و اعلان مبهم باقی بماند. بازیابی حساب کلید متن را برنمی‌گرداند. |
-
-اگر حفظ گزارش کامل از ربات همچنان مهم باشد، گزینهٔ کم‌تداخل آینده یک بخش خصوصی اختیاری برای بخشی از متن‌هاست. این پیشنهاد تعهد نسخهٔ اول را تغییر نمی‌دهد. یادداشت و ژورنال طبق تصمیم ۲۶ همراه بقیهٔ داده‌ها همگام می‌شوند.
-
-## ۷. تفکیک کلیدها و بازیابی
-
-| دارایی | حفاظت پیشنهادی | پیامد از دست دادن |
-|---|---|---|
-| اعتبارنامهٔ ورود | کلید عمومی کلید عبور، هش رمز و شواهد روش‌های پیوندخورده در ماژول هویت | راه جایگزین ورود یا بازیابی حساب لازم است. |
-| کلید پایگاه دستگاه | کلید دادهٔ تصادفی با حفاظت کلید دستگاه، جدا از کلید نشست | بازیابی از ابر یا پشتیبان قابل‌حمل در صورت بی‌اعتبار شدن کلید |
-| کلید فایل قابل‌حمل | حفاظت با رمز مستقل انتخابی کاربر یا کلید بازیابی اختصاصی فایل | بازیابی حساب ابری جایگزین رمز فایل نمی‌شود. |
-| حلقهٔ کلیدهای `ASP.NET Core Data Protection` | محل پایدار، جداسازی محیط‌ها و محافظت مستقل در حالت ذخیره | در صورت از دست رفتن، نشست‌ها یا دادهٔ محافظت‌شدهٔ چارچوب ممکن است دیگر خوانده نشوند. |
-| کلید دیسک و پشتیبان سرور | نگهداری جدا از فایل و از یکدیگر، دسترسی محدود و نسخهٔ قابل بازیابی | بدون نمونهٔ آزمودهٔ کلید، نسخهٔ پشتیبان به‌تنهایی کافی نیست. |
-| کلیدهای فیلدی فاز بعد | کلید داده با نسخهٔ مستقل و حفاظت توسط کلید بالادستی | باید وضعیت پوشش هر نسخه از داده، شاخص، صف و پشتیبان قابل ردیابی باشد. |
-
-برای رمز محلیِ قابل حمل، بررسی الگوریتم استاندارد مشتق‌سازی کلید مانند `Argon2id` و قالب رمزنگاری اصالت‌سنجی‌شدهٔ نگهداری‌شده توسط کتابخانهٔ معتبر پیشنهاد می‌شود. در نسخهٔ خودکار، دستگاه می‌تواند کلید لازم را زیر حفاظت سیستم‌عامل نگه دارد. رمز خام کاربر در فایل یا تنظیمات نوشته نشود. انتخاب قالب و پارامتر روی ردمی نوت ۹ و مرورگر هدف آزموده شود. [مشخصات مشتق‌سازی کلید](https://www.rfc-editor.org/rfc/rfc9106.html) و [راهنمای تفکیک کلیدها و محافظت داده](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html) مبنای بررسی‌اند.
-
-برای کلیدهای چارچوب، در صورت تعیین محل ذخیرهٔ سفارشی، حفاظت در حالت ذخیره را صریحاً پیکربندی و بررسی کنید. [راهنمای حفاظت دادهٔ دات‌نت](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-11.0) به اثر تغییر مسیر ذخیره روی حفاظت پیش‌فرض اشاره دارد. کلیدهای چارچوب نباید تنها راه گشودن پشتیبان مستقل کاربر باشند.
-
-**سه انتخاب بازیابی** کلید عبور دیگر یا ابزار بازیابی از قبل فعال‌شده برای کاربر آماده، سریع‌ترین راه است. بازنشانی با تکیهٔ صرف بر صندوق ایمیل هزینهٔ پشتیبانی را کم می‌کند، ولی تمام ریسک را روی همان صندوق می‌گذارد و به‌عنوان راه عمومی انتخاب نشده است. بررسی دستی در آینده برای پرونده‌های استثنایی طراحی شود. هیچ‌یک به پشتیبانی امکان باز کردن فایل محلی بدون کلید نمی‌دهد. [اصول بازیابی حساب](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
-
-## ۸. هوش مصنوعی، صوت و پیامک
-
-| مسیر | دادهٔ لازم | مرز و پیامد انتخاب |
-|---|---|---|
-| تبدیل صوت محلی | فایل صوتی روی دستگاه | مناسب حریم خصوصی در صورت کیفیت و سرعت کافی. در نبود مدل، تایپ و تصحیح باقی بمانند. |
-| پردازش روی سرور همراه | فقط صوت انتخاب‌شده برای این عمل | حذف فوری پس از پردازش یا لغو با سقف یک ساعت از دریافت برای فایل ناتمام |
-| تبدیل صوت یا تفسیر متن نزد سرویس بیرونی | فقط محتوای همان دستور و حداقل زمینهٔ مجاز | رضایت پردازش بیرونی مستقل است. نگهداری داده نزد ارائه‌دهنده جدا بررسی می‌شود. |
-| پردازش پیامک بانکی روی دستگاه | مبلغ، واحد، جهت و نشانهٔ لازم برای تطبیق | بدون ارسال متن خام یا کد به سرور و مدل. ثبت فقط پس از تأیید. |
-| چسباندن یا ورود دستی | متن انتخابی یا فیلدهای فرم | جایگزین در نبود مجوز، پشتیبانی بانک یا تأیید کانال انتشار |
-
-[سیاست گوگل پلی برای مجوز پیامک](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en) مدیریت مالی مبتنی بر پیامک را در موارد قابل بررسی آورده است. تأیید انتشار خودکار نیست. پیش از عرضه، ضرورت قابلیت، حداقل مجوز و مسیر اظهار و بررسی همان کانال ارزیابی شود. درخواست مجوز به زمان فعال‌کردن این قابلیت محدود است. رد مجوز نباید کار با دفتر را متوقف کند.
-
-در محصول دوزبانه، پیش از ارسال صوت یا متن، گیرنده، کاربرد و سیاست نگهداری به زبان انتخابی نمایش داده شود. اگر سرویسی تعهدی مطابق نیاز محصول ندارد، مسیر محلی یا ورود دستی باقی بماند. نام یک مدل یا رایگان بودن آن به‌تنهایی مجوز ارسال دادهٔ شخصی نیست. [تصمیم‌های هوش مصنوعی](03-ai.md)
-
-## ۹. امنیت رابط‌ها و مرزهای مجوز
-
-| سطح | انتخاب | دلیل |
-|---|---|---|
-| دروازهٔ وب | بررسی هویت، اعتبار نشست، حد اندازه، تعداد درخواست و مسیر مجاز | محدود کردن فشار منابع و جلوگیری از پذیرش درخواست خارج از قرارداد |
-| فرمان کاربردی | مجوز کاربر روی فضای درخواست، تمام هدف‌ها و نسخهٔ مؤثر حتی هنگام دریافت رسید قبلی | کنترلر تنها ورودی نیست. ربات و کارگر نیز به همین قاعده نیاز دارند. |
-| گراف | فهرست عملیات مجاز، کنترل ریشه و فیلد، دامنهٔ داده، عمق، هزینه و صفحه‌بندی | درخواست ثبت‌شده با متغیرهای متفاوت همچنان می‌تواند به داده‌ای خارج از محدوده اشاره کند. |
-| خبر زنده | عضویت سمت سرور و بررسی انقضا، قطع پس از لغو و پیام حداقلی | خبر تغییر نباید کانال انتقال محتوای شخصی یا تغییر مالی شود. |
-| پایگاه | مجوز حداقلی نقش‌ها، تفکیک نقش مهاجرت و اجرای عادی و کلیدهای مرکب | مجوز روی رکورد و محدودیت یکپارچگی مکمل هم‌اند. |
-
-محدود شدن به کلاینت‌های رسمی سیاست عرضه است. نام اپ، عامل مرورگر یا کلید ثابت داخل برنامه، هویت کاربر را اثبات نمی‌کند. برای زمینهٔ کاربردی به [مجوز دسترسی به هر شیء](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) و برای گراف به [راهنمای امنیت گراف](https://graphql.org/learn/security/) رجوع کنید. مسیرهای حساس کوکی‌محور به [کنترل ضدجعل دات‌نت](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-11.0) نیاز دارند. [امنیت کانال زنده](https://learn.microsoft.com/en-us/aspnet/core/signalr/security?view=aspnetcore-11.0) و [رفتار انقضای اتصال](https://learn.microsoft.com/en-us/aspnet/core/signalr/authn-and-authz?view=aspnetcore-11.0) مبنای تصمیم قطع اتصال و حفاظت از گزارش درخواست‌اند.
+- [developer.android.com — passkeys](https://developer.android.com/identity/passkeys)
+- [learn.microsoft.com — passkeys](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/passkeys/?view=aspnetcore-11.0)
+- [pages.nist.gov — sp800 63b](https://pages.nist.gov/800-63-4/sp800-63b.html)
+- [developers.google.com — verify google id token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+- [learn.microsoft.com — identity api authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-11.0)
+- [core.telegram.org — telegram login](https://core.telegram.org/bots/telegram-login)
+- [documentation.openiddict.com — introduction](https://documentation.openiddict.com/introduction)
+- [documentation.openiddict.com — token storage](https://documentation.openiddict.com/configuration/token-storage)
+- [www.keycloak.org — configuration production](https://www.keycloak.org/server/configuration-production)
+- [learn.microsoft.com — overview customers ciam](https://learn.microsoft.com/en-us/entra/external-id/customers/overview-customers-ciam)
+- [cheatsheetseries.owasp.org — Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- [telegram.org — privacy](https://telegram.org/privacy#6-3-bots)
+- [core.telegram.org — webapps](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
+- [www.postgresql.org — encryption options](https://www.postgresql.org/docs/18/encryption-options.html)
+- [github.com — sqlcipher android](https://github.com/sqlcipher/sqlcipher-android)
+- [developer.android.com — keystore](https://developer.android.com/privacy-and-security/keystore)
+- [cheatsheetseries.owasp.org — HTML5 Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html)
+- [developer.mozilla.org — extractable](https://developer.mozilla.org/en-US/docs/Web/API/CryptoKey/extractable)
+- [www.rfc-editor.org — rfc9106](https://www.rfc-editor.org/rfc/rfc9106.html)
+- [cheatsheetseries.owasp.org — Cryptographic Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+- [learn.microsoft.com — overview](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-11.0)
+- [cheatsheetseries.owasp.org — Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+- [support.google.com — 10208820](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en)
+- [owasp.org — 0xa1 broken object level authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
+- [graphql.org — security](https://graphql.org/learn/security/)
+- [learn.microsoft.com — anti request forgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-11.0)
+- [learn.microsoft.com — security](https://learn.microsoft.com/en-us/aspnet/core/signalr/security?view=aspnetcore-11.0)
+- [learn.microsoft.com — authn and authz](https://learn.microsoft.com/en-us/aspnet/core/signalr/authn-and-authz?view=aspnetcore-11.0)
