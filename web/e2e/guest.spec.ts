@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
+import { preview } from 'vite'
 import guest from '../../tests/fixtures/guest.json' with { type: 'json' }
 
 const stores = ['entries', 'postings', 'tasks', 'occurrences', 'consumed', 'receipts']
@@ -140,6 +141,34 @@ test('saving only the task preserves the ambiguous purchase after reload', async
   expect(rows.consumed).toHaveLength(2)
 })
 
+test('expense alone survives dismissal of its remaining task and a language switch', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await start(page, false)
+  await page.locator('#message').fill(guest.cases[0].text)
+  await page.getByTestId('review').click()
+  await page.getByTestId('manual').click()
+  await page.locator('#amount').fill(guest.amountText)
+  await page.getByTestId('lang').click()
+  await expect(page.locator('#amount')).toHaveValue(guest.amountText)
+  await page.getByTestId('apply').press('Enter')
+  await page.getByTestId('save-expense').click()
+  await page.getByTestId('approve').click()
+  await page.getByTestId('discard').click()
+  await page.getByTestId('dismiss-task').click()
+  await expect(page.locator('#message')).toBeVisible()
+  await page.reload()
+  const rows = await records(page)
+  expect(rows.tasks).toHaveLength(0)
+  expect(rows.occurrences).toHaveLength(0)
+  expect(rows.entries).toHaveLength(1)
+  expect(rows.consumed).toHaveLength(1)
+  expect(rows.postings).toHaveLength(2)
+  for (const row of rows.postings) expect(row.irr).toBe(guest.expected.amountIrr)
+  await noOverflow(page)
+})
+
 test('blocked expense cannot consume the task or post a line', async ({ page }) => {
   await start(page, false)
   await page.getByTestId('history').click()
@@ -197,6 +226,72 @@ test('correction preserves the original day and balances all three vouchers', as
   await expect(page.getByTestId('expense-row')).toHaveCount(1)
 })
 
+for (const item of guest.cases) {
+  test(item.id + ' — reopen after full browser exit with the server stopped', async ({}) => {
+    const app = await preview({ preview: { host: '127.0.0.1', port: 4192, strictPort: true } })
+    const baseURL = 'http://127.0.0.1:4192/'
+    // Keep Chromium cache paths below the Windows path length limit.
+    const profile = 'test-results/p-' + crypto.randomUUID().slice(0, 8)
+    const launch = () =>
+      chromium.launchPersistentContext(profile, {
+        baseURL,
+        channel: process.env.HAMRAH_BROWSER || undefined,
+        timezoneId: guest.timeZone,
+      })
+    try {
+      const first = await launch()
+      try {
+        const page = await first.newPage()
+        await start(page, item.locale === 'en')
+        await first.setOffline(true)
+        await page.locator('#message').fill(item.text)
+        await page.getByTestId('review').click()
+        await page.getByTestId('large').click()
+        await page.getByTestId('save-both').click()
+        await page.getByTestId('approve').dblclick()
+        await expect.poll(async () => (await records(page)).receipts.length).toBe(1)
+      } finally {
+        await first.close()
+      }
+    } finally {
+      await app.close()
+    }
+    const second = await launch()
+    try {
+      const opened = await second.newPage()
+      await opened.clock.setFixedTime(new Date(guest.capturedAt))
+      await opened.goto('/')
+      await expect(opened.getByTestId('offline-ready')).toBeVisible()
+      const rows = await records(opened)
+      expect(rows.entries).toHaveLength(guest.expected.entries)
+      expect(rows.entries[0]).toMatchObject({
+        businessDate: guest.expected.businessDate,
+        irr: guest.expected.amountIrr,
+      })
+      expect(rows.postings).toHaveLength(2)
+      expect(rows.postings.map((row) => row.side).sort()).toEqual(['credit', 'debit'])
+      for (const row of rows.postings) expect(row.irr).toBe(guest.expected.amountIrr)
+      expect(rows.tasks).toHaveLength(1)
+      expect(rows.tasks[0]).toMatchObject({
+        title: item.taskTitle,
+        dueDate: guest.expected.dueDate,
+        dueTime: guest.expected.dueTime,
+      })
+      expect(rows.occurrences).toHaveLength(1)
+      expect(rows.occurrences[0]).toMatchObject({
+        taskId: rows.tasks[0].id,
+        slot: 'once',
+        zone: guest.timeZone,
+      })
+      expect(rows.consumed).toHaveLength(2)
+      expect(new Set(rows.consumed.map((row) => row.operationId)).size).toBe(1)
+      expect(rows.receipts).toHaveLength(1)
+    } finally {
+      await second.close()
+    }
+  })
+}
+
 test('evicting the shell preserves data and clears the offline-ready indicator', async ({ page }) => {
   await start(page, false)
   await page.locator('#message').fill(guest.cases[0].text)
@@ -214,7 +309,9 @@ test('evicting the shell preserves data and clears the offline-ready indicator',
   expect((await records(page)).tasks).toHaveLength(1)
 })
 
-test('simulated quota failure during posting rolls back both items and allows retry', async ({ page }) => {
+test('simulated quota failure during posting rolls back both items and allows retry', async ({
+  page,
+}) => {
   await start(page, false)
   await page.locator('#message').fill(guest.cases[0].text)
   await page.getByTestId('review').click()
