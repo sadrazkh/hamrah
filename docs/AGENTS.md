@@ -1,67 +1,35 @@
-# راهنمای همکاری روی دستیار شخصی
+# Technical specification index
 
-اجازهٔ شروع توسعه در تصمیم ۶۲ ثبت شد. ابتدا [گزارش پذیرش و سرور](41-server.md)، [تصمیم‌های مالک محصول](01-product.md) و سند بخش مربوط را بخوانید. برنامهٔ محلی مهمان در دو کلاینت وجود دارد. مهاجرت دسترسی و سر همگام‌سازی پیاده شده‌اند. ورود و انتقال ابری هنوز فعال نیستند. در تعارض با عبارت‌های تاریخی «پیش از پیاده‌سازی»، گزارش اجرا مرجع وضعیت فعلی است.
+Read [repository instructions](../AGENTS.md) first. Use this file to select the minimum additional context for a change. Design editions are independent of protocol and application versions. The current [server report](41-server.md), [local acceptance evidence](../reports/local/README.md) and implementation describe what actually ships.
 
-## تصمیم‌های پایه
+## Source of truth
 
-- کلاینت اندروید بومی با `Kotlin` و `Jetpack Compose` است. رابط وب، نسخهٔ نصب‌پذیر و مینی‌اپ با `React + TypeScript` مشترک است. ربات و مینی‌اپ بدون نصب اپ اندروید باید مسیر مستقلی داشته باشند. [معماری کلاینت‌ها](06-architecture.md)
-- بک‌اند با `C#` در یک برنامهٔ ماژولار و روی `PostgreSQL` طراحی می‌شود. کد هر قابلیت در یک بخش عمودی با فرمان، اعتبارسنجی، رفتار دامنه، خواندن و آزمون مرتبط بماند. خواندن و نوشتن منطقی جدا باشند. مالک هر تغییر مالی ماژول مالی است. دات‌نت ۱۱ انتخاب شده است. نسخهٔ اصلاحی بسته‌ها و جزئیات استقرار پیشنهادی‌اند. [سند بک‌اند](07-backend.md)
-- دفتر دوطرفه است. پیش از تغییر مالی جدول نمونه‌های بدهکار، بستانکار و نتیجهٔ نمایشی را بخوانید. از کسر یا افزایش مستقیم ماندهٔ مستقل از دفتر خودداری کنید. [دفتر و آزمون‌های ۴۵ تا ۵۰](09-ledger.md)
-- مهمان محلی به ثبت‌نام نیاز ندارد. همگام‌سازی اختیاری است. همگام‌سازی اختصاصی در همان برنامه انتخاب شده است. هیچ وابستگی به سرویس جدا یا سرور شخصی مشتری تثبیت نشده است. [قرارداد و آزمون‌های ۳۰ تا ۴۴](08-sync.md)
+| Concern | Read before editing | Acceptance IDs |
+|---|---|---|
+| Product and user flows | [Decision register](01-product.md), [experience](02-experience.md), [assistant](03-ai.md), [evaluation](05-evaluation.md) | 1–29 |
+| Client and server boundaries | [Client architecture](06-architecture.md), [server rationale](07-backend.md) | Device measurements in 06 |
+| Replication | [Sync protocol](08-sync.md), [physical trace](32-physical-path.json) | 30–44 |
+| Money | [Ledger](09-ledger.md), [domain](11-domain.md) | 45–64 |
+| Domain and ownership | [Dictionary](12-dictionary.md), [logical model](14-schema.json), [owner map](17-module-map.json) | 51–64 |
+| C# internals | [Options](15-backend-options.md), [implementation contract](16-backend-design.md) | 65–78 |
+| Transport | [Options](18-api-options.md), [API spec](19-api-contracts.md), [OpenAPI](20-openapi.json), [schema](21-read.graphql), [operations](22-operations.graphql), [examples](23-examples.json) | 79–94 |
+| Access | [Security options](25-security-options.md), [security requirements](26-security-design.md), [policy](27-access-policy.json) | 95–118 |
+| PostgreSQL | [Alternatives](29-physical-options.md), [physical spec](30-physical-design.md), [physical map](31-physical-map.json) | 119–134 |
+| Delivery | [First flow](34-first-flow.md), [delivery](36-delivery.md), [work items](37-work-items.json), [confirmation traces](39-confirmation-cases.json) | 135–148 |
+| Baselines | [Initial guest build](40-local.md), [server milestone](41-server.md), [roadmap](../ROADMAP.md) | Only named evidence |
 
-## قبل از تغییر رفتار
+## Updating a spec
 
-۱. تصمیم محصول، بخش مسئول، عملیات و آزمون مرجع را مشخص کنید. برای ورودی چندبخشی فقط بخش مبهم را بپرسید. انتخاب سریع، تایپ آزاد و حفظ سایر داده‌ها در وب، اندروید و تلگرام یکسان باشد. [مسیرها و آزمون‌های ۱ تا ۲۹](02-experience.md)
+1. Use [the spec template](SPEC_TEMPLATE.md) for a new feature. Preserve existing file names and identifiers. Use explicit status, dependencies, scope, non-goals, invariants, examples, acceptance criteria, rollout and open decisions. Assign new stable IDs instead of renumbering history.
+2. Keep owner decisions, implementation proposals and observations distinct. An example limit is provisional until the decision register or executable contract establishes it. If two approved requirements conflict, describe the specific conflict and ask the owner before changing behavior.
+3. A schema change requires the domain rule, logical dictionary, owner map, physical model, migration, cross-workspace checks and tests for clean and upgraded databases. Verify the ERD and physical diagrams. Seven installation-only tables have no server owner.
+4. A network change requires operation and error schemas, examples, registered reads, permission map, previous-version compatibility and offline replay cases. A new endpoint cannot be inferred from a wire example. Keep the queue on upgrade, rejected access and interrupted import.
+5. For finance, use [ledger examples](09-ledger.md) and test atomic failure and duplicate delivery on a real database. For mobile claims, attach actual device data. For cloud claims, specify who can decrypt the data and which copy the retention rule covers.
+6. Maintain Persian and English user-facing examples. The Persian HTML reader and prototypes are localized design aids. Keep their user-visible behavior aligned when requirements change. Do not replace localized payload values with English identifiers.
+7. Verify Markdown links, contracts and affected builds. Record untested conditions separately. Keep detailed checklists and ephemeral output out of product requirements.
 
-۲. در هر سه زبان نمونه‌های مبلغ، زمان، شناسه و نسخه را یکسان تفسیر کنید. دریافت دوبارهٔ همان فرمان، تأیید یک پیش‌نویس از دو کانال و احتمال تشابه دو خرید سه مسئلهٔ متفاوت‌اند. اولی رسید قبلی می‌گیرد، دومی مصرف یکتای پیش‌نویس را بررسی می‌کند و سومی نیاز به انتخاب کاربر دارد.
+## Working across modules
 
-۳. صدای محلی و متن خام پیامک را خودکار به سرویس بیرونی نفرستید. همگام‌سازی به‌خودی‌خود اجازهٔ پردازش ثالث نیست. مدل فقط پیش‌نویس پیشنهاد می‌دهد. تصویر و فایل ورودی هوشمند فاز بعدند. [مرزهای هوش مصنوعی](03-ai.md)
+A feature owns its command, validation, domain rules, reads and tests. Only its module maps or writes its tables. Keep tracked entities and `DbContext` private. Host composition may register modules. Controllers and Telegram adapters invoke the same workflows. Use one fresh scope, open connection and transaction per independent command. Verify all participants share the same transaction, then reread through an independent connection after induced failure. External calls run outside the transaction.
 
-۴. برای تصمیم‌های دارای اثر مالی، نتیجهٔ مورد انتظار، مسیر شکست، اثر آفلاین، بازگشت از خطا و تغییر قابل مشاهده در هر کانال را ثبت کنید. آزمون تداخل سرور به پستگرس واقعی نیاز دارد. تست دستگاه طبق [برنامهٔ ارزیابی](05-evaluation.md) انجام شود. بین آزمون طراحی‌شده و اجراشده تمایز بگذارید.
-
-## تحویل و هم‌خوانی توضیحات
-
-در تغییر رفتار قابل مشاهده، [معرفی پروژه](README.md)، [صفحهٔ مشتری در هر دو زبان](10-customer.html)، [طرح‌ها](04-interface.html) و بخش متناظر در [مرور سندها](00-overview.html) را تطبیق دهید. فایل‌های شماره‌دار مارک‌داون مرجع فنی‌اند. اگر نام، خروجی مالی یا محدودیت آفلاین تغییر کرد، مثال مشتری و آزمون مرجع را با هم اصلاح کنید. تا زمانی که محصول منتشر نشده، قابلیت‌های برنامه‌ریزی‌شده را فعال معرفی نکنید.
-
-## قرارداد داده در نسخهٔ ۰٫۶
-
-- ابتدا [رفتار هشت بخش و آزمون‌های ۵۱ تا ۶۴](11-domain.md) را بخوانید. برای بررسی تغییر از [نمودار](13-erd.html)، [فرهنگ داده](12-dictionary.md) و [تعریف ساختاریافته](14-schema.json) استفاده کنید. این سه خروجی باید روی نام، نوع، مرحله، کلید و ارتباط یکسان بمانند. این مدل منطقی پیشنهاد طراحی است. برای تهیهٔ مهاجرت، طراحی فیزیکی و قواعد دامنه را نیز بررسی کنید.
-- برای هر تغییر، مالک فرمان، وضعیت قبل و بعد، نسخهٔ مورد انتظار، رفتار تکرار، محدودهٔ فضا و تراکنش محلی و سرور را ثبت کنید. کلید و شاخص وابسته به ستون دارای `deferUntil` نیز تا همان مرحله عقب می‌افتد.
-- پول فقط ریال صحیح است. تومان نمایش پیش‌فرض است. ماندهٔ نامعلوم و منفی هر حساب به‌صورت پیش‌فرض هشدار و تأیید می‌خواهند. اصلاح مبلغ در روز خرید اثر دارد. تاریخچه زمان واقعی اصلاح را ثبت می‌کند. رسیدن موعد پرداخت اجازهٔ ساخت سند قطعی نیست.
-- روز تکرار مطلوب را حفظ کنید. یادداشت و ژورنال در دامنهٔ همگام‌سازی‌اند. از مجوز این کار برای پردازش با هوش مصنوعی استفاده نکنید. حق اشتراک متعلق به کاربر است. ورودی فایل و تصویر برای مرحلهٔ بعد است.
-
-## قواعد معماری بک‌اند در نسخهٔ ۰٫۷
-
-- پیش از تغییر، [طرح اجرایی و آزمون‌های ۶۵ تا ۷۸](16-backend-design.md)، [دلایل انتخاب](15-backend-options.md) و [مالکیت جدول‌ها](17-module-map.json) را بررسی کنید. مدل منطقی داده همچنان نسخهٔ ۰٫۶ است. شمارهٔ بستهٔ اسناد، نسخهٔ قرارداد شبکه را عوض نمی‌کند.
-- تصمیم‌های ۳۳ تا ۳۷ مبنا هستند. هر ماژول یک پروژه با پوشهٔ قابلیت، یک `DbContext` و مالکیت مشخص داده دارد. کنترلرهای `ASP.NET Core MVC` و ربات باید از مسیر کاربردی مشترک با تزریق مستقیم استفاده کنند. اجرای فرمان با کتابخانهٔ واسط در این طراحی انتخاب نشده است.
-- اثر ماژول دیگر را از قرارداد داخلی و هماهنگ‌کننده درخواست کنید. زمینه، موجودیت قابل‌ردیابی یا مجموعهٔ جدول را از ماژول بیرون ندهید. ارجاع به ماژول دیگر از طریق پروژه، تزریق زمینهٔ آن یا نوشتن مستقیم در اسکیمای آن ممنوع است.
-- برای هر فرمان مستقل، اتصال باز، تراکنش و محدودهٔ وابستگی مشترک بین شرکت‌کنندگان همان فرمان بسازید. تراکنش را فقط مالک بیرونی نهایی کند. هیچ تلاش دوباره‌ای از وسط عملیات شروع نشود. در آزمون شکست، داده را از یک اتصال مستقل بازخوانی کنید.
-- در تغییر ساختار داده، فرهنگ، نمودار، مدل ماشین‌خوان و نقشهٔ مالکیت را هم‌زمان بررسی کنید. یک مالک برای هر جدول سروری و هیچ مالک سروری برای جدول‌های مخصوص دستگاه وجود داشته باشد. ترتیب اعمال کلیدهای بین اسکیماها و امکان ارتقا از نسخهٔ قبلی بررسی شود.
-- در گزارش تحویل، تصمیم مرجع، ماژول‌های درگیر، آزمون اجراشده و اجرا‌نشده، اثر قطع شبکه و اثر بر قرارداد کلاینت‌ها را مشخص کنید. این بستهٔ طراحی فرمان اجرایی پروژه ندارد.
-
-## قرارداد کلاینت‌ها در نسخهٔ ۰٫۸
-
-- ابتدا [رفتار هشت بخش و سناریوهای ۷۹ تا ۹۴](19-api-contracts.md) و [مقایسهٔ گزینه‌ها](18-api-options.md) را بخوانید. تصمیم ۳۸ روش ترکیبی است. `SignalR` فقط خبر تغییر می‌دهد. عملیات گراف فقط خواندنی‌اند.
-- برای فرمان و تبادل، [قرارداد وب](20-openapi.json) و برای خواندن، [شمای گراف](21-read.graphql) و [متن عملیات](22-operations.graphql) را نگه دارید. پس از هر تغییر، [نمونه‌های معتبر و نامعتبر](23-examples.json)، شناسهٔ متن پرس‌وجوها و کلاینت‌های مصرف‌کننده را بررسی کنید.
-- شناسهٔ اجرای فرمان را با نام متد تولیدشده اشتباه نگیرید. رسید، پاسخ گراف، خبر زنده و نشانگر پایدار چهار کاربرد متفاوت دارند. عملیات مستقل نتیجهٔ مستقل دارند. گروه اتمی شکسته نشود.
-- جزئیات صدور و تمدید هویت در سند ماشین‌خوان و تصاویر همهٔ انواع داده باید تکمیل شوند. نسخهٔ اول فقط برای کلاینت رسمی با پرس‌وجوهای ثبت‌شده و حداقل شش ماه هم‌پوشانی نسخهٔ قبلی است.
-
-## هویت و حریم خصوصی در نسخهٔ ۰٫۹
-
-- پیش از کار، [مقایسهٔ نه بخش](25-security-options.md)، [قواعد و آزمون‌های ۹۵ تا ۱۱۸](26-security-design.md) و [نقشهٔ مجوزها](27-access-policy.json) را بخوانید. تصمیم‌های ۳۹ تا ۴۹ مرجع‌اند.
-- با چارچوب هویت منتخب، وضعیت نشست را در درخواست، تمدید و اتصال زنده دوباره ارزیابی کنید. روش ورود ابری جایگزین قفل محلی نیست. ورود به حساب مجوز انتقال مهمان را نمی‌دهد.
-- جزئیات مالی و برنامه فقط در گفت‌وگوی خصوصی مجاز ربات نمایش داده شوند. ژورنال به درخواست صریح نیاز دارد. صوت همراه پس از پردازش یا لغو بلافاصله حذف شود. سقف ناتمام یک ساعت از دریافت اولیه است.
-- دادهٔ آزمایشی ساختگی باشد. هیچ اعتبارنامه، دادهٔ شخصی واقعی، پشتیبان، فایل صوت، متن پیامک و اطلاعات محلی توسعه در مخزن عمومی وارد نشود. فایل‌های قراردادی و فهرست مجوزها مشخصات طراحی‌اند و جای آزمون واقعی اجرای کنترل‌های سرور را نمی‌گیرند.
-
-## مدل فیزیکی در نسخهٔ ۰٫۱۰
-
-- تصمیم‌های ۵۰ تا ۵۷، [مقایسهٔ هشت بخش](29-physical-options.md)، [آزمون‌های ۱۱۹ تا ۱۳۴](30-physical-design.md) و [نقشهٔ جدول‌ها](31-physical-map.json) را پیش از ساخت بخوانید. مدل منطقی و مالکیت پیشین مبنا هستند. تغییرات چارچوب و جداول پشتیبان در نقشهٔ فیزیکی مشخص شده‌اند.
-- برای هر تغییر نگاشت، قیود همان فضا، ترتیب ایجاد والد، فهرست انتشار، ستون مجاز تبادل و دادهٔ محلی را با هم بررسی کنید. [مسیر مرجع](32-physical-path.json) باید بدون ثبت دوبارهٔ اثر مالی قابل بازپخش باشد.
-- دادهٔ پاک‌شده از تصویر قدیمی یا بازیابی بانک برنگردد. هنگام تغییر نسل، صف محلی را دور نریزید. هدف‌های بازیابی بدون نتیجهٔ تمرین واقعی قابل اعلام به‌عنوان تعهد سرویس نیستند.
-
-## شروع کار با نسخهٔ ۰٫۱۱
-
-- [سناریوی مشترک](34-first-flow.md)، [مرز تغییر و روش تحویل](36-delivery.md)، [برگه‌های کار](37-work-items.json) و [مثال‌های تأیید](39-confirmation-cases.json) مکمل تصمیم‌های ۵۸ تا ۶۱ هستند. [مرورگر برگه‌ها](38-work.html) متن اولیهٔ هر کار را برای کپی آماده می‌کند.
-- کار با برگهٔ `D01` و نمونه‌های مشترک شروع شده است. برگه‌های `A01` و `W01` به یکدیگر وابسته نیستند. هیچ کدام از مسیرهای مهمان نباید به آماده شدن سرور وابسته باشند.
-- شمارهٔ عملیات جدید پس از تغییر تصمیم یا تأیید هشدار با تلاش دوبارهٔ یک درخواست بی‌پاسخ تفاوت دارد. مبلغ نامعلوم هرگز به‌عنوان صفر ذخیره نشود. ابهام یک پیشنهاد جلوی ثبت مستقل مورد روشن را نگیرد.
-- برای هر تغییر، شناسهٔ برگه و آزمون، محدودهٔ فایل، نتیجهٔ اجراشده و موارد باز گزارش شوند. نام فنی مخزن به معنی انتخاب مجوز، دامنهٔ کلید عبور یا مجوز انتشار کد نیست.
+Guest storage is independent of the server. No local-to-cloud identity binding without explicit preview and choice. Separate an operation retry, reuse of a consumed draft item and two similar real-world expenses. Never collapse these cases into one deduplication rule.

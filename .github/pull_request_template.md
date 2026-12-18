@@ -1,14 +1,17 @@
-## هدف تغییر
+## Scope and traceability
 
-- برگه و معیار پذیرش
-- اثر قابل مشاهده برای کاربر
-- محدودهٔ فایل‌ها و وابستگی‌ها
+- Work item, owner decision and acceptance IDs
+- User-visible outcome, affected modules and paths
+- Specification, schema or permission changes
 
-## بررسی
+## Verification
 
-- آزمون‌های اجراشده و نتیجهٔ واقعی
-- موارد اجرا‌نشده و دلیل
-- اثر روی ذخیرهٔ محلی، مهاجرت، مبلغ و ثبت تکراری
-- رفتار پس از قطع فرایند یا شبکه
-- مسیر بازگشت بدون پاک کردن داده
-- بررسی نبود اطلاعات واقعی کاربر، فایل محیط و کلیدها در تغییر
+- Executed commands and observed results
+- Offline behavior, retries, authorization and atomicity
+- Remaining gaps, including device checks
+
+## Release and rollback
+
+- Migration order, recovery procedure and compatibility
+- Documentation and fixtures updated
+- Confirm synthetic data only and no credentials, keys or generated artifacts

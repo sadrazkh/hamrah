@@ -1,22 +1,18 @@
-# نقشهٔ مسیر همراه
+# Hamrah delivery roadmap
 
-**وضعیت فعلی** نخستین مسیر متنی مهمان در اندروید و وب پیاده‌سازی شده است. [گزارش واقعی](docs/40-local.md) را برای محدودهٔ آزمون و کارهای باقی‌مانده و [مرورگر برگه‌ها](docs/38-work.html) را برای برنامهٔ اولیه ببینید. پذیرش خودکار دو زبان انجام شده و تست گوشی به تست‌کننده‌ها سپرده می‌شود. [پایهٔ سرور](docs/41-server.md) با دو ماژول ساخته شده است. اولویت ادامه، تکمیل `C01` پیش از اتصال برنامه‌ها و سپس ادامهٔ `S02` و `S03` است.
+## Current state
 
-## طراحی انجام‌شده
+The guest vertical slice works on Android and the web. Both clients use local storage. Software acceptance covers the shared bilingual scenarios. Device testing belongs to the tester handoff. The C# host has health probes, PostgreSQL migrations, Identity mappings and an internal workspace bootstrap transaction. See [verified scope](docs/41-server.md) and [local checks](reports/local/README.md).
 
-- معماری، رفتار دامنه، قراردادهای نمونه، احراز هویت و سیاست‌های حفاظت از اطلاعات مستند شده‌اند. طراحی فیزیکی در [سند پایگاه](docs/30-physical-design.md)، [نقشهٔ جدول‌ها](docs/31-physical-map.json) و [مسیر مرجع](docs/32-physical-path.json) آمده است.
-- برای آغاز هم‌زمان دو کلاینت، [حالت‌های تأیید و خطا](docs/34-first-flow.md)، [تمرین دوزبانه](docs/35-review.html)، [برگه‌ها](docs/37-work-items.json) و [مسیرهای هشدار](docs/39-confirmation-cases.json) در دسترس‌اند.
+## Delivery order
 
-## ترتیب تحویل و ادامهٔ کار
+| Milestone | Work items | Exit criteria |
+|---|---|---|
+| Shared baseline | D01, D02 | Deterministic fixtures, schema checks, then parallel client builds. CI currently checks all components. |
+| Guest clients | A01–A08, W01–W08, Q01 | Resolve an ambiguous expense independently of a task. Reopen offline and reconcile actual ledger, occurrence and consumption records. Track hardware and installed-PWA tests separately. |
+| Server foundations | S01, C01, S02, S03 | S01 is implemented. Complete authentication, import and offline mapping contracts before exposing connected features. Finish authorization, device lifecycle, receipts, cursors and snapshots. |
+| Connected workflows | S04–S07 | Finance, planning, assistant and registered reads share permission checks and a single transaction owner. Exercise conflicts and retries. |
+| Client integration and operations | A09, W09, S08, O01, Q02 | Explicit preview and opt-in, recovery across clients, crash-safe queue, restore drill and deletion safeguards. |
+| Later capabilities | P01–P03 | Benchmark speech, validate consent-based bank SMS and deliver the independent Telegram experience. Keep attachments, analytics, billing and collaboration as separately scoped changes. |
 
-۱. در برگهٔ `D01` مثال‌های مشترک را برای ارزیابی خروجی دو کلاینت آماده کنید. در همان مخزن، `A01` و `W01` را موازی و کنترل‌های ساخت `D02` را مستقل جلو ببرید.
-
-۲. کاربر مهمان یک خرید و یک کار را از متن وارد می‌کند، مبلغ را روشن می‌کند و دو مورد را به انتخاب خود جدا یا با هم ثبت می‌کند. پذیرش `Q01` به بازگشایی آفلاین، حفظ نتیجه و برابری اثر در اندروید و وب نیاز دارد.
-
-۳. قراردادهای ناقص هویت و انتقال در `C01` تکمیل شوند. ساخت سرور با هستهٔ محلی قابل هم‌زمانی است. اتصال فقط پس از پیش‌نمایش، انتخاب کاربر و تطبیق رفتار در قطع ارتباط فعال شود. آزمون دوسویه و تمرین بازیابی در `Q02` جمع‌بندی می‌شوند.
-
-۴. صوت، پیامک و مسیر کامل تلگرام در ادامهٔ محصول باقی می‌مانند. تحلیل پیشرفته، تصویر و فایل، اشتراک و مدیریت مشترک خارج از اولین مسیر اجرایی‌اند.
-
-## تصمیم‌های وابسته به انتشار
-
-نام فنی `Hamrah` است. دامنهٔ پایدار و شناسهٔ انتشار پیش از ثبت واقعی کلید عبور و کد سرور و تنظیمات بدون اعتبارنامه همراه کلاینت‌ها و آزمون‌ها با حفظ حقوق در مخزن عمومی هستند. انتشار روی سرور خصوصی بر عهدهٔ تیم بهره‌بردار است. هیچ‌یک مانع آزمون محلی با دادهٔ ساختگی نیست.
+The full [dependency graph](docs/37-work-items.json) and [delivery rules](docs/36-delivery.md) describe planned work. Check [decisions](docs/01-product.md) before treating a proposal as approved. Deployment targets the owner's Harbora installation. See [operator instructions](deploy/README.md). Real deployment, production signing, a stable passkey domain and hardware benchmarks remain separate handoffs.
