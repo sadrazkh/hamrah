@@ -31,6 +31,7 @@ import hamrah.composition.GuestModel
 import hamrah.finance.Policy
 import hamrah.storage.Home
 import hamrah.storage.SavedExpense
+import hamrah.ui.account.CloudScreen
 import java.math.BigInteger
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -115,7 +116,8 @@ fun HamrahApp(vm: GuestModel) {
                 Image(painterResource(R.drawable.mark), null, Modifier.size(40.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.app_name), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Pine)
-                    Text(stringResource(R.string.device), color = Muted, fontSize = 12.sp)
+                    Text(stringResource(if (draft == null && section == 3) R.string.cloud_account else R.string.device),
+                        color = Muted, fontSize = 12.sp)
                 }
                 OutlinedButton(onClick = vm::toggleLanguage) { Text(if (vm.persian) "English" else "فارسی") }
             }
@@ -159,12 +161,19 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         purchases.fold(BigInteger.ZERO) { total, row -> total + row.amountIrr.toBigInteger() }
     }
     Row(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
-        listOf(R.string.today, R.string.agenda, R.string.expenses).forEachIndexed { index, text ->
+        listOf(R.string.today, R.string.agenda, R.string.expenses, R.string.cloud_tab).forEachIndexed { index, text ->
             TextButton(
-                onClick = { choose(index) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp),
+                onClick = { choose(index) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp),
                 colors = ButtonDefaults.textButtonColors(containerColor = if (section == index) Mint else Color.Transparent)
-            ) { Text(stringResource(text), fontWeight = if (section == index) FontWeight.Bold else FontWeight.Normal) }
+            ) {
+                Text(stringResource(text), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    fontWeight = if (section == index) FontWeight.Bold else FontWeight.Normal)
+            }
         }
+    }
+    if (section == 3) {
+        CloudScreen(vm.account, home, fa)
+        return
     }
     LazyColumn(
         Modifier.widthIn(max = 680.dp).fillMaxWidth(), contentPadding = PaddingValues(16.dp),

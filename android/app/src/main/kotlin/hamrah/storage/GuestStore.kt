@@ -15,7 +15,7 @@ import java.util.UUID
 private val random = SecureRandom()
 
 /** UUIDv7 is an identity only. Draft versions, not wall time, arbitrate competing edits. */
-private fun newId(): String {
+internal fun newId(): String {
     val msb = (System.currentTimeMillis() shl 16) or 0x7000L or random.nextInt(4096).toLong()
     val lsb = (random.nextLong() ushr 2) or Long.MIN_VALUE
     return UUID(msb, lsb).toString()

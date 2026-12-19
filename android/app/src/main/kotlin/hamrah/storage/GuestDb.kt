@@ -96,6 +96,8 @@ interface GuestDao {
         ORDER BY l.businessDate DESC, l.id DESC
     """) suspend fun purchases(): List<SavedExpense>
     @Insert suspend fun addTask(row: Task)
+    @Query("SELECT * FROM task ORDER BY id") suspend fun tasks(): List<Task>
+    @Query("SELECT * FROM occurrence ORDER BY taskId, id") suspend fun occurrences(): List<Occurrence>
     @Insert suspend fun addOccurrence(row: Occurrence)
     @Query("UPDATE occurrence SET done = :done WHERE id = :id")
     suspend fun mark(id: String, done: Boolean)

@@ -1,0 +1,257 @@
+package hamrah.sync
+
+import android.content.Context
+import hamrah.storage.GuestDb
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.time.Instant
+import java.util.UUID
+
+private val connectionLock = Mutex()
+
+class CloudClient(
+    private val db: GuestDb,
+    private val storage: CloudStorage,
+    private val transport: CloudTransport,
+) {
+    constructor(context: Context, db: GuestDb) : this(db, SealedStorage(context.applicationContext), UrlTransport())
+
+    private suspend fun run(block: suspend CloudSession.() -> CloudState) = withContext(Dispatchers.IO) {
+        connectionLock.withLock {
+            val root = try { storage.read()?.let(::JSONObject) ?: JSONObject() }
+            catch (_: Exception) { throw CloudError("storage") }
+            try {
+                CloudSession(db, storage, transport, root).block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: CloudError) {
+                throw e
+            } catch (_: IllegalArgumentException) {
+                throw CloudError("guest.review_required")
+            } catch (_: Exception) {
+                throw CloudError("server")
+            }
+        }
+    }
+
+    suspend fun restore() = run { state() }
+
+    suspend fun requestCode(origin: String, email: String) = run {
+        val url = httpsOrigin(origin)
+        transport.request(url, "/v1/auth/email", JSONObject().put("email", email.trim()).put("purpose", "register"), null)
+        CloudState(origin = url, email = email.trim())
+    }
+
+    suspend fun register(origin: String, email: String, code: String, password: String) = run {
+        val url = httpsOrigin(origin)
+        transport.request(url, "/v1/auth/complete", JSONObject().put("email", email.trim()).put("purpose", "register")
+            .put("code", code.trim()).put("password", password), null)
+        CloudState(origin = url, email = email.trim())
+    }
+
+    suspend fun login(origin: String, email: String, password: String) = run {
+        val url = httpsOrigin(origin)
+        val issued = transport.request(url, "/v1/auth/login", JSONObject().put("email", email.trim())
+            .put("password", password).put("channel", "android"), null)
+        start(url, email.trim(), issued)
+        refreshReplica()
+        state()
+    }
+
+    suspend fun logout() = run {
+        try {
+            if (signedIn) api("auth/logout", JSONObject())
+        } catch (_: CloudError) {
+            throw CloudError("logout.offline")
+        } finally {
+            clear()
+        }
+        state()
+    }
+
+    suspend fun refresh() = run { refreshReplica(); state() }
+    suspend fun preview(includeMoney: Boolean = true, includeTasks: Boolean = true) = run {
+        prepare(includeMoney, includeTasks)
+        state()
+    }
+    suspend fun approve(actions: Map<String, String>, mode: String) = run { submit(actions, mode) }
+    suspend fun resume() = run { submit() }
+    suspend fun confirmWarning() = run { submit(confirmed = true) }
+    suspend fun cancel() = run { cancelQueue() }
+}
+
+internal fun identifier(value: String): String = UUID.fromString(value).toString().also { require(it == value) }
+
+internal class CloudSession(
+    val db: GuestDb,
+    private val storage: CloudStorage,
+    private val transport: CloudTransport,
+    val root: JSONObject,
+) {
+    val signedIn get() = root.has("session")
+    private val session get() = root.optJSONObject("session") ?: throw CloudError("access.denied")
+    private val origin get() = session.getString("origin")
+    val owner get() = session.getString("userId")
+    val workspace get() = session.getString("workspace")
+    val replica get() = root.child("replica")
+    val epoch get() = replica.getString("epoch")
+    val revision get() = replica.optLong("revision", 0)
+    private val scopeKey get() = "$origin/$owner/$workspace"
+    val aliases get() = root.child("aliases").child(scopeKey)
+    var queue: JSONObject?
+        get() = root.child("queues").optJSONObject(scopeKey)
+        set(value) {
+            root.child("queues").put(scopeKey, value)
+        }
+
+    fun save() {
+        try { storage.write(root.toString()) }
+        catch (_: Exception) { throw CloudError("storage") }
+    }
+
+    fun clear() {
+        root.remove("session")
+        root.remove("replica")
+        save()
+    }
+
+    fun start(url: String, email: String, issued: JSONObject) {
+        if (issued.getString("channel") != "android") throw CloudError("access.denied")
+        val workspaces = issued.getJSONArray("workspaceIds")
+        if (workspaces.length() != 1) throw CloudError("unsupported")
+        identifier(issued.getString("userId"))
+        issued.put("origin", url).put("email", email).put("workspace", identifier(workspaces.getString(0)))
+        root.remove("replica")
+        root.put("session", issued)
+        save()
+    }
+
+    private fun rotate() {
+        // The server rotates single-use grants. Erase the previous grant durably before sending.
+        val refresh = session.str("refreshToken") ?: throw CloudError("access.denied")
+        session.remove("refreshToken")
+        save()
+        try {
+            val result = transport.request(origin, "/v1/auth/refresh", JSONObject().put("refreshToken", refresh), null)
+            val spaces = result.getJSONArray("workspaceIds")
+            if (result.getString("userId") != owner || result.getString("channel") != "android" ||
+                result.getString("deviceId") != session.getString("deviceId") ||
+                result.getString("sessionId") != session.getString("sessionId") ||
+                (0 until spaces.length()).none { spaces.getString(it) == workspace })
+                throw CloudError("access.denied")
+            for (field in listOf("accessToken", "refreshToken", "accessExpiresAt", "expiresAt"))
+                session.put(field, result.getString(field))
+            save()
+        } catch (e: Exception) {
+            clear()
+            if (e is CloudError && e.code == "storage") throw e
+            throw CloudError("access.denied")
+        }
+    }
+
+    fun api(path: String, body: JSONObject? = null): JSONObject {
+        fun request() = transport.request(origin, "/v1/$path", body, session.getString("accessToken"))
+        val rotating = !session.has("refreshToken") || Instant.parse(session.getString("accessExpiresAt")) <= Instant.now()
+        try {
+            if (rotating) rotate()
+            return try { request() } catch (e: CloudError) {
+                if (e.code != "access.denied" || rotating) throw e
+                rotate()
+                request()
+            }
+        } catch (e: CloudError) {
+            if (e.code == "access.denied" || e.code == "access.forbidden") clear()
+            throw e
+        }
+    }
+
+    fun state(completed: Boolean = false): CloudState {
+        if (!signedIn) return CloudState()
+        if (!session.has("refreshToken") || Instant.parse(session.getString("expiresAt")) <= Instant.now()) {
+            clear()
+            return CloudState()
+        }
+        val q = queue
+        val warning = q?.optJSONObject("challenge")?.let {
+            CloudWarning(it.getString("sourceId"), it.getString("accountId"), it.getString("code"))
+        }
+        return CloudState(origin, session.getString("email"), owner, workspace, revision,
+            replica.taskRows(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
+            q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
+            revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true)
+    }
+
+    private fun validate(page: JSONObject) {
+        if (page.getString("workspaceId") != workspace || page.getInt("schemaVersion") != 1)
+            throw CloudError("unsupported")
+    }
+
+    private fun applyChanges(target: JSONObject, changes: List<JSONObject>) {
+        for (row in changes) {
+            val kind = row.getString("kind")
+            if (kind !in setOf("task", "occurrence", "entry", "posting")) continue
+            val group = target.child(kind)
+            val id = identifier(row.getString("id"))
+            when (row.getString("action")) {
+                "upsert" -> group.put(id, row.getJSONObject("value"))
+                "delete" -> group.remove(id)
+                else -> throw CloudError("unsupported")
+            }
+        }
+    }
+
+    private fun snapshot() {
+        val image = JSONObject()
+        var suffix = ""
+        while (true) {
+            val page = api("sync/snapshot?workspaceId=$workspace$suffix")
+            validate(page)
+            val epoch = identifier(page.getString("epoch"))
+            val revision = page.getString("asOfRevision").toLong()
+            if (suffix.isEmpty()) image.put("epoch", epoch).put("revision", revision)
+            else require(image.getString("epoch") == epoch && image.getLong("revision") == revision)
+            applyChanges(image, page.getJSONArray("records").objects())
+            val next = page.str("nextPageToken")
+            if (next == null) {
+                image.put("cursor", page.getString("finalCursor"))
+                break
+            }
+            suffix = "&pageToken=" + URLEncoder.encode(next, "UTF-8")
+        }
+        root.put("replica", image)
+        save()
+    }
+
+    private fun pull() {
+        do {
+            val cursor = URLEncoder.encode(replica.getString("cursor"), "UTF-8")
+            val page = api("sync/changes?workspaceId=$workspace&cursor=$cursor")
+            validate(page)
+            if (page.getString("epoch") != epoch) throw CloudError("sync.snapshot_required")
+            for (batch in page.getJSONArray("batches").objects()) {
+                val next = batch.getString("revision").toLong()
+                if (next != revision + 1) throw CloudError("sync.snapshot_required")
+                applyChanges(replica, batch.getJSONArray("changes").objects())
+                replica.put("revision", next)
+            }
+            replica.put("cursor", page.getString("nextCursor"))
+            save()
+        } while (page.getBoolean("hasMore"))
+    }
+
+    fun refreshReplica() {
+        if (!replica.has("cursor")) snapshot()
+        try { pull() } catch (e: CloudError) {
+            if (e.code != "sync.snapshot_required") throw e
+            snapshot()
+            pull()
+        }
+        api("sync/ack", JSONObject().put("workspaceId", workspace).put("epoch", epoch)
+            .put("cursor", replica.getString("cursor")))
+    }
+}

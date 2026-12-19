@@ -1,0 +1,120 @@
+package hamrah
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import hamrah.assistant.suggest
+import hamrah.confirmation.Choice
+import hamrah.confirmation.Review
+import hamrah.storage.GuestDb
+import hamrah.storage.GuestStore
+import hamrah.storage.Outcome
+import hamrah.sync.*
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.util.Base64
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+
+/** Opt-in test against the .NET loopback fixture. Uses its temporary public certificate only. */
+@RunWith(AndroidJUnit4::class)
+class LiveConnectionTest {
+    @Test fun roundTrip() {
+        val path = System.getenv("HAMRAH_FIXTURE")
+        assumeTrue(!path.isNullOrBlank())
+        val dir = File(requireNotNull(path))
+        val data = JSONObject(File(dir, "run.json").readText())
+        val origin = data.getString("url")
+        require(Regex("https://127[.]0[.]0[.]1:[0-9]+").matches(origin))
+        val runId = data.getString("run")
+        val email = "android-$runId@example.invalid"
+        val password = "Synthetic-$runId"
+        val cert = CertificateFactory.getInstance("X.509").generateCertificate(
+            Base64.getDecoder().decode(data.getString("certificate")).inputStream())
+        val trust = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
+            load(null, null)
+            setCertificateEntry("loopback", cert)
+        }
+        val managers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(trust) }
+        val tls = SSLContext.getInstance("TLS").apply { init(null, managers.trustManagers, null) }
+        val wire = UrlTransport { url ->
+            require(url.toString().startsWith("$origin/"))
+            (url.openConnection() as HttpsURLConnection).apply { sslSocketFactory = tls.socketFactory }
+        }
+        val storage = object : CloudStorage {
+            private var saved: String? = null
+            override fun read(): String? = saved
+            override fun write(data: String) { saved = data }
+        }
+        var dropped = false
+        var attempted = 0
+        val transport = CloudTransport { url, endpoint, body, bearer ->
+            if (endpoint == "/v1/guest/chunks") attempted++
+            val response = wire.request(url, endpoint, body, bearer)
+            if (endpoint == "/v1/guest/chunks" && response.optString("state") == "completed" && !dropped) {
+                dropped = true
+                throw CloudError("network")
+            }
+            response
+        }
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), GuestDb::class.java).build()
+        try {
+            runBlocking {
+                val client = CloudClient(db, storage, transport)
+                if (System.getenv("HAMRAH_VERIFY_WEB") == "1") {
+                    val shared = client.login(origin, email, password)
+                    assertEquals(2, shared.tasks.size)
+                    assertEquals(2, shared.expenses.size)
+                    assertTrue(shared.expenses.all { it.amountIrr == 2500000L })
+                    assertNull(client.logout().ownerId)
+                    return@runBlocking
+                }
+                val local = GuestStore(db)
+                local.home()
+                val now = OffsetDateTime.parse("2026-12-17T14:10:00+03:30").atZoneSameInstant(ZoneId.of("Asia/Tehran"))
+                val capture = suggest("Spent 250 on coffee. Call Sara tomorrow at 9 am.", now)
+                val draft = Review(local.open(capture), 1, capture.copy(amount = 2500000))
+                assertEquals(Outcome.SAVED, local.confirm(draft, Choice.BOTH, true))
+                client.requestCode(origin, email)
+                client.register(origin, email, File(dir, "android.code").readText(), password)
+                val login = client.login(origin, email, password)
+                assertFalse(login.hasQueue)
+                assertEquals(0, login.revision)
+                assertEquals(0, attempted)
+                assertTrue(client.preview().hasQueue)
+                assertFalse(client.cancel().hasQueue)
+                val review = client.preview()
+                assertEquals(4, review.review.size)
+                val warning = client.approve(review.review.associate { it.id to "create" }, "transfer")
+                assertEquals("balance.unknown", warning.warning?.code)
+                assertTrue(warning.expenses.isEmpty())
+                try {
+                    client.confirmWarning()
+                    fail("Fixture must drop the committed reply")
+                } catch (e: CloudError) { assertEquals("network", e.code) }
+                assertTrue(dropped)
+                val reopened = CloudClient(db, storage, transport)
+                assertTrue(reopened.restore().pending)
+                val recovered = reopened.resume()
+                assertTrue(recovered.completed)
+                assertEquals(2500000L, recovered.expenses.single().amountIrr)
+                assertEquals(1, recovered.tasks.size)
+                assertEquals(2, attempted)
+                assertNull(reopened.logout().ownerId)
+                assertEquals(1, local.home().purchases.size)
+                assertEquals(1, local.home().tasks.size)
+            }
+        } finally { db.close() }
+    }
+}

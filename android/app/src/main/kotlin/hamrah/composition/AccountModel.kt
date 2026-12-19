@@ -1,0 +1,127 @@
+package hamrah.composition
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import hamrah.R
+import hamrah.storage.GuestDb
+import hamrah.sync.CloudClient
+import hamrah.sync.CloudError
+import hamrah.sync.CloudState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Lives in GuestModel but never writes guest data or starts a transfer on login. */
+internal class AccountModel(app: Application, db: GuestDb, private val scope: CoroutineScope) {
+    private val client = CloudClient(app, db)
+    var state by mutableStateOf<CloudState?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var problem by mutableIntStateOf(0)
+        private set
+    var notice by mutableIntStateOf(0)
+        private set
+    var verification by mutableStateOf<Pair<String, String>?>(null)
+        private set
+    // Keep unsubmitted choices across tab switches and rotation without saving them into the system bundle.
+    var reviewMode by mutableStateOf<String?>(null)
+        private set
+    var overrides by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    fun chooseMode(mode: String) {
+        if (!busy) reviewMode = mode
+    }
+
+    fun chooseAction(id: String, action: String) {
+        if (!busy) overrides = overrides + (id to action)
+    }
+
+    private fun run(
+        message: Int = 0,
+        onSuccess: () -> Unit = {},
+        action: suspend CloudClient.() -> CloudState,
+    ) {
+        if (busy) return
+        busy = true
+        clearMessages()
+        scope.launch {
+            try {
+                state = withContext(Dispatchers.IO) { client.action() }
+                onSuccess()
+                notice = message
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A failed reply can follow a persisted upload or a cleared session.
+                state = try {
+                    withContext(Dispatchers.IO) { client.restore() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                problem = when ((e as? CloudError)?.code) {
+                    "network" -> R.string.cloud_network
+                    "storage" -> R.string.failed
+                    "origin" -> R.string.cloud_origin_error
+                    "empty" -> R.string.cloud_empty_selection
+                    "too_many" -> R.string.cloud_too_many
+                    "guest.review_required", "guest.missing" -> R.string.cloud_stale
+                    "guest.already_completed" -> R.string.cloud_reconcile
+                    "guest.balance_review" -> R.string.cloud_balance_error
+                    "access.denied", "access.forbidden" -> R.string.cloud_denied
+                    "access.rate_limited" -> R.string.cloud_wait
+                    "input.invalid" -> R.string.cloud_invalid
+                    "mail.unavailable" -> R.string.cloud_mail_unavailable
+                    "unsupported" -> R.string.cloud_unsupported
+                    "logout.offline" -> R.string.cloud_logout_offline
+                    else -> R.string.cloud_unavailable
+                }
+            } finally {
+                if (state?.hasQueue != true || state?.pending == true) {
+                    reviewMode = null
+                    overrides = emptyMap()
+                }
+                busy = false
+            }
+        }
+    }
+
+    fun clearMessages() {
+        notice = 0
+        problem = 0
+    }
+
+    fun open() = run { restore() }
+    fun request(origin: String, email: String) = run(R.string.cloud_sent, {
+        verification = origin to email
+    }) { requestCode(origin, email) }
+
+    fun stopRegistration() {
+        verification = null
+        clearMessages()
+    }
+
+    fun complete(code: String, password: String) {
+        val (origin, email) = verification ?: return
+        run(R.string.cloud_registered, { verification = null }) { register(origin, email, code, password) }
+    }
+
+    fun signIn(origin: String, email: String, password: String) =
+        run(onSuccess = { verification = null }) { login(origin, email, password) }
+
+    fun signOut() = run(R.string.cloud_signed_out) { logout() }
+    fun refreshCloud() = run(R.string.cloud_updated) { refresh() }
+    fun prepare(money: Boolean, tasks: Boolean) = run { preview(money, tasks) }
+    fun submit(choices: Map<String, String>, mode: String) = run { approve(choices, mode) }
+    fun continueTransfer() = run { resume() }
+    fun acceptWarning() = run { confirmWarning() }
+    fun cancelTransfer() = run(R.string.cloud_cancelled) { cancel() }
+}
