@@ -9,6 +9,19 @@ DIGEST = "a" * 64
 
 
 class Connected(unittest.TestCase):
+    def test_balance_review_is_final_and_explicit(self):
+        part = read("tests/fixtures/cloud/guest-transfer.json")["cases"]["lostResponse"]["GuestChunk"]
+        accepted = dict(part, balanceReview="synthetic-review")
+        validator("GuestChunk").validate(accepted)
+        self.assertFalse(validator("GuestChunk").is_valid(dict(accepted, final=False)))
+        problem = dict(type="about:blank", title="Review", traceId="test", status=409,
+                       code="guest.balance_review", sourceId=ID, reviewToken="synthetic-review",
+                       warning=dict(code="balance.unknown", accountId=ID, policyVersion="1", observedRevision="0"))
+        schema = validator("GuestBalanceReview")
+        schema.validate(problem)
+        for key in ("sourceId", "reviewToken", "warning"):
+            self.assertFalse(schema.is_valid({k: v for k, v in problem.items() if k != key}))
+
     def test_guest_digests_are_shared_across_platforms(self):
         def digest(value):
             canonical = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))

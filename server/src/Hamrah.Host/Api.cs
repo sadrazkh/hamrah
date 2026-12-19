@@ -35,6 +35,7 @@ public static class Api
     {
         var services = builder.Services;
         services.AddScoped<Hamrah.Workflows.RegisteredReads>();
+        services.AddSingleton<IGuestReviews, GuestReviews>();
         if (builder.Configuration["KeyRingPath"] is { Length: > 0 } path)
             services.AddDataProtection().SetApplicationName("Hamrah").PersistKeysToFileSystem(new DirectoryInfo(path));
         services.Configure<SessionLimits>(builder.Configuration.GetSection("Sessions"));

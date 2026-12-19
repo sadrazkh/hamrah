@@ -103,5 +103,68 @@ public sealed partial class DatabaseTests
         Assert.Empty((await g.Plan.Changes()).GetProperty("batches").EnumerateArray());
         Assert.Equal(0L, await Sql("SELECT count(*) FROM access.guest_link WHERE workspace_id=$1", g.Plan.Space));
         CheckTransfer(await g.Status(review), review, "staged", "3");
+        Assert.Equal(expense.EntityId, problem.GetProperty("sourceId").GetGuid());
+        Assert.Equal("balance.unknown", problem.GetProperty("warning").GetProperty("code").GetString());
+        var proof = problem.GetProperty("reviewToken").GetString();
+        var final = JsonSerializer.SerializeToElement(review.Part(3), Wire.Options).Deserialize<GuestChunk>(Wire.Options)!;
+        var accept = final with { BalanceReview = proof };
+        using var altered = await g.Http.PostAsJsonAsync("chunks", accept with
+        {
+            Items = [new(expense.EntityId, expense with { OperationId = Guid.CreateVersion7() })]
+        });
+        Assert.Equal(HttpStatusCode.Conflict, altered.StatusCode);
+        Assert.Empty(await g.Plan.Records());
+        CheckTransfer(await g.Send("chunks", accept), review, "completed", "4");
+        CheckTransfer(await g.Send("chunks", accept), review, "completed", "4");
+        Assert.Single(Kind(await g.Plan.Records(), "entry"));
+    });
+
+    [Fact]
+    public Task GuestTransferMultipleWarningsRequireSeparateConfirmation() => WithGuest(async g =>
+    {
+        var cash = Make("CreateAccount", new { name = "Wallet", kind = "cash", currency = "IRR",
+            openingAmount = "0", openingDate = "2024-01-01" });
+        var food = Make("CreateAccount", new { name = "Food", kind = "expense", currency = "IRR" });
+        Command Purchase() => Make("RecordExpense", new { accountId = cash.EntityId, categoryId = food.EntityId,
+            amount = "32000", currency = "IRR", occurredAt = When, timeZone = Zone });
+        var terms = new[] { cash, food, Purchase(), Purchase() };
+        var review = await g.Preview(Guid.CreateVersion7(), terms, ["ledger_account","category","entry","entry"],
+            ["new","new","new","new"]);
+        await g.Send("approve", review.Approval());
+        var part = new GuestChunk(review.ImportId, review.ReviewDigest, "0", true,
+            terms.Select(c => new GuestUpload(c.EntityId, c)).ToArray());
+        foreach (var expense in terms.Skip(2))
+        {
+            using var refused = await g.Http.PostAsJsonAsync("chunks", part);
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("balance.negative", problem.GetProperty("warning").GetProperty("code").GetString());
+            Assert.Equal(expense.EntityId, problem.GetProperty("sourceId").GetGuid());
+            Assert.Empty(await g.Plan.Records());
+            part = part with { BalanceReview = problem.GetProperty("reviewToken").GetString() };
+        }
+        CheckTransfer(await g.Send("chunks", part), review, "completed", "1");
+        Assert.Equal(2, Kind(await g.Plan.Records(), "entry").Length);
+    });
+
+    [Fact]
+    public Task GuestTransferBlockedPolicyIsNeverAReviewableWarning() => WithGuest(async g =>
+    {
+        var cash = Make("CreateAccount", new { name = "Wallet", kind = "cash", currency = "IRR",
+            unknownPolicy = "block" });
+        var food = Make("CreateAccount", new { name = "Food", kind = "expense", currency = "IRR" });
+        var expense = Make("RecordExpense", new { accountId = cash.EntityId, categoryId = food.EntityId,
+            amount = "32000", currency = "IRR", occurredAt = When, timeZone = Zone });
+        var terms = new[] { cash, food, expense };
+        var review = await g.Preview(Guid.CreateVersion7(), terms, ["ledger_account","category","entry"],
+            ["new","new","new"]);
+        await g.Send("approve", review.Approval());
+        var part = new GuestChunk(review.ImportId, review.ReviewDigest, "0", true,
+            terms.Select(c => new GuestUpload(c.EntityId, c)).ToArray());
+        using var refused = await g.Http.PostAsJsonAsync("chunks", part);
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(problem.TryGetProperty("reviewToken", out _));
+        Assert.Empty(await g.Plan.Records());
     });
 }

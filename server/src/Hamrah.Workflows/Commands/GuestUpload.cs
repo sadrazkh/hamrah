@@ -17,7 +17,9 @@ public sealed partial class GuestTransfer
                 !(p.Name == "reminderMinutes" && p.Value.ValueKind == JsonValueKind.Number)) ||
             System.Text.Encoding.UTF8.GetByteCount(i.Command.Payload.GetRawText()) > 8192))
             throw ApiFault.Invalid;
-        var digest = GuestDigests.Hash(part);
+        if (part.BalanceReview != null && !part.Final) throw Changed;
+        // Transport proof is excluded so a lost final response remains replayable after key rotation.
+        var digest = GuestDigests.Hash(part with { BalanceReview = null });
         if (index < review.Parts.Count)
         {
             if (review.Parts[(int)index] != digest) throw Changed;
@@ -49,6 +51,9 @@ public sealed partial class GuestTransfer
 
         // Apply in the reviewed manifest order regardless of chunk boundaries. No destination data is
         // visible outside this transaction until all domain writes, mappings and sync receipts commit.
+        var consent = part.BalanceReview == null ? null : reviews.Read(part.BalanceReview);
+        if (consent != null && (consent.PartDigest != digest || consent.Count is < 1 or > 250)) throw Changed;
+        var warnings = new List<(Guid SourceId, BalanceWarning Warning)>();
         var byId = pending.ToDictionary(u => u.SourceId);
         var available = review.Approval.Decisions.Where(d => d.Action == "link").Select(d => d.SourceId).ToHashSet();
         foreach (var item in review.Source.Items)
@@ -69,7 +74,19 @@ public sealed partial class GuestTransfer
             var effect = item.Kind == "task"
                 ? await planning.Apply(scope.WorkspaceId, cmd, ct)
                 : await finance.Import(scope, cmd, item.Kind == "category", ct);
-            if (effect.Warning != null) throw new ApiFault(409, "guest.balance_review");
+            if (effect.Warning is { } warning)
+            {
+                // A warning stages no financial write. Recompute the same ordered prefix on every attempt.
+                // Any mismatch throws before commit, rolling back all modules, including earlier flushes.
+                warnings.Add((item.SourceId, warning));
+                var prefix = GuestDigests.Hash(warnings.Select(w => new { w.SourceId, w.Warning }).ToArray());
+                if (consent == null || warnings.Count > consent.Count)
+                    throw new GuestBalanceReview(item.SourceId, warning,
+                        reviews.Seal(new(digest, warnings.Count, prefix)));
+                if (warnings.Count == consent.Count && consent.WarningsDigest != prefix) throw Changed;
+                effect = await finance.Apply(scope, cmd with { Warnings = [warning] }, true, ct);
+                if (effect.Warning != null) throw Changed;
+            }
             if (effect.Error != null || effect.Changes.Length == 0) throw Changed;
             stream.Append(scope, cmd, effect);
             scope = scope with { Revision = checked(scope.Revision + 1) };
@@ -77,6 +94,7 @@ public sealed partial class GuestTransfer
                 cmd.EntityId, item.Kind, item.Version, item.Digest));
             available.Add(item.SourceId);
         }
+        if (consent != null && consent.Count != warnings.Count) throw Changed;
         session.State = "completed";
         session.Staging = null;
     }

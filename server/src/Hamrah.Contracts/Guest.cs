@@ -10,7 +10,22 @@ public sealed record GuestDecision(Guid SourceId, string Action, Guid TargetId);
 public sealed record GuestApproval(Guid ImportId, string ReviewDigest, string SourceDigest,
     string Mode, GuestDecision[] Decisions);
 public sealed record GuestUpload(Guid SourceId, Command Command);
-public sealed record GuestChunk(Guid ImportId, string ReviewDigest, string Part, bool Final, GuestUpload[] Items);
+public sealed record GuestChunk(Guid ImportId, string ReviewDigest, string Part, bool Final, GuestUpload[] Items,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? BalanceReview = null);
+
+public sealed record GuestConsent(string PartDigest, int Count, string WarningsDigest);
+public interface IGuestReviews
+{
+    string Seal(GuestConsent proof);
+    GuestConsent Read(string token);
+}
+public sealed class GuestBalanceReview(Guid sourceId, BalanceWarning warning, string token) : Exception
+{
+    public Guid SourceId => sourceId;
+    public BalanceWarning Warning => warning;
+    public string Token => token;
+}
 public sealed record GuestCancel(Guid ImportId);
 public sealed record GuestStatus(Guid ImportId, string State, string NextPart, GuestMapping[] Mappings);
 

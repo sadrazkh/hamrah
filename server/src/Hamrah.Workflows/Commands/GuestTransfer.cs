@@ -5,7 +5,7 @@ using Hamrah.Contracts;
 namespace Hamrah.Workflows;
 
 public sealed partial class GuestTransfer(ICommandTransaction transaction, IAccounts accounts, IGuestStore store,
-    IStream stream, IPlanning planning, IFinance finance, IAssistant assistant, TimeProvider clock)
+    IStream stream, IPlanning planning, IFinance finance, IAssistant assistant, IGuestReviews reviews, TimeProvider clock)
 {
     private sealed record Review(GuestPreview Source, GuestPlan Plan, bool Empty)
     {

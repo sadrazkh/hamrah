@@ -28,7 +28,7 @@
 | `category` | `CreateAccount` | Expense or income. The category retains the reviewed ID. Finance allocates its backing account. |
 | `entry` | `RecordExpense` or `RecordIncome` | Reference the chosen account and category in this manifest. Put dependencies before their entries. |
 
-The server applies up to 250 distinct sources in manifest order. Standalone occurrences, drafts, journal and notes are blocked even with `includePrivate`. Skip them explicitly in merge or leave them local. Completed tasks, historical edits, unresolved warnings and recurrence require additional workflows. A transfer of a completed task as an open task would change its meaning. Clients must exclude it. Never fabricate an opening balance or weaken a policy to bypass a warning.
+The server applies up to 250 distinct sources in manifest order. Standalone occurrences, drafts, journal and notes are blocked even with `includePrivate`. Skip them explicitly in merge or leave them local. Completed tasks, historical edits and recurrence require additional workflows. A transfer of a completed task as an open task would change its meaning. Clients must exclude it. Never fabricate an opening balance or weaken a policy to bypass a warning.
 
 ## Failure and consistency
 
@@ -39,8 +39,14 @@ The server applies up to 250 distinct sources in manifest order. Standalone occu
 | 400 or 413 | Correct the shape or reduce request size before submission |
 | 401, 403 or 404 | Stop, keep local data and verify the account and destination |
 | 409 `guest.review_required` | Refresh destination and local source, cancel obsolete staging and preview again |
-| 409 `guest.balance_review` | No effects committed. Review account opening and policy, or skip the payment in a fresh merge. This route cannot acknowledge a balance warning. |
+| 409 `guest.balance_review` | No effects committed. Show the named source expense, wallet and warning. Wait for explicit approval or cancel. |
 | 503 or lost response | Read authoritative status and reconcile the same import |
+
+## Balance review on the final part
+
+On a warning the entire transaction rolls back. The problem contains `sourceId`, `warning` and an opaque `reviewToken`. Resolve the matching purchase, verify its wallet, and display whether the opening balance is unknown or the resulting balance is negative. Never change wallet policy or manufacture a zero opening. Only after explicit user confirmation attach the token as `balanceReview` on the same final part. Persist this approval for retry. The server rechecks membership, epoch, head, expiration and ordered warning details. An additional warning requires a new decision and replaces the token. A blocked wallet cannot be overridden. A lost response after commit requires a status read and receipt reconciliation.
+
+The host uses the configured Data Protection key ring. The token covers the final part and a digest of every warning reviewed so far. The immutable session binds the earlier parts, selected records and destination. Command IDs and payloads stay unchanged because a refused finalization creates no operation receipt. An identical completed part can recover status without presenting the old token again. A modified operation must return to review.
 
 ## Rollout and evidence
 

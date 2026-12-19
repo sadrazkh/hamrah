@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -1765,7 +1765,34 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
-            "$ref": "#/components/responses/Problem"
+            "description": "Changed review or explicit balance confirmation required. Keep guest records and pending intent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GuestBalanceReview"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "not": {
+                            "properties": {
+                              "code": {
+                                "const": "guest.balance_review"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
           },
           "413": {
             "$ref": "#/components/responses/Problem"
@@ -5215,6 +5242,12 @@
             },
             "minItems": 1,
             "maxItems": 25
+          },
+          "balanceReview": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "Only after explicit confirmation of the latest server warning on an otherwise unchanged final chunk."
           }
         },
         "required": [
@@ -5223,7 +5256,19 @@
           "part",
           "final",
           "items"
-        ]
+        ],
+        "if": {
+          "required": [
+            "balanceReview"
+          ]
+        },
+        "then": {
+          "properties": {
+            "final": {
+              "const": true
+            }
+          }
+        }
       },
       "GuestStatus": {
         "type": "object",
@@ -6515,6 +6560,40 @@
         "required": [
           "items",
           "nextAfter"
+        ]
+      },
+      "GuestBalanceReview": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Problem"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": 409
+              },
+              "code": {
+                "const": "guest.balance_review"
+              },
+              "sourceId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "warning": {
+                "$ref": "#/components/schemas/WarningAck"
+              },
+              "reviewToken": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              }
+            },
+            "required": [
+              "sourceId",
+              "warning",
+              "reviewToken"
+            ]
+          }
         ]
       }
     },
