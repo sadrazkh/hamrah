@@ -8,6 +8,10 @@ See the [weighted product progress estimate](docs/45-progress.md) for delivered 
 
 The guest vertical slice works on Android and the web. Both clients use local storage. Software acceptance covers the shared bilingual scenarios. Device testing belongs to the tester handoff. The C# host supports verified email, web and Android sessions, [recurring tasks and reminders](docs/44-planning.md), [ledger commands](docs/43-finance.md), [text draft review](docs/46-assistant.md) and receipt recovery. The server supports [registered reads](docs/47-reads.md) and [explicit guest transfer](docs/48-guest-import.md) for tasks, wallets, categories, expenses and income. [Both client planners](docs/49-client-transfer.md) prepare previews and deterministic upload parts. The [web account](docs/50-web-connected.md) and [Android account](docs/51-android-connected.md) support explicit transfer or merge of eligible guest tasks and purchases, manual and foreground refresh and [cross-client reconciliation](docs/53-live.md). While connected, either client can complete, reopen or reschedule a cloud occurrence, trash and restore tasks and operate the [personal ledger](docs/56-ledger-clients.md). The visible account pulls on reconnect and during use on [Android](docs/54-android-sync.md) and [web](docs/55-web-sync.md). The [encrypted backup](docs/57-portable-backup.md) also works offline for saved guest records. Guest changes and deletions do not propagate automatically. See [verified scope](docs/42-connected.md) and [local checks](reports/local/README.md).
 
+## Next work
+
+See the [remaining work table](docs/67-phase-planning.md) for priorities, prerequisites and difficulty. Download and open the [standalone phase planner](docs/68-phases.html) to assign phases. Owner plans stay local. See [prerelease checks](docs/66-prerelease.md) for the automated test build.
+
 ## Delivery order
 
 | Milestone | Work items | Exit criteria |

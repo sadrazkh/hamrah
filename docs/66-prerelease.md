@@ -15,6 +15,10 @@ Status · Implemented in [Hamrah checks](../.github/workflows/guest.yml). The ow
 3. Only the final isolated job can write repository contents. It does not check out or execute project code. Verify the remote tag target and all four entries of SHA256SUMS.txt before [creating the prerelease](https://cli.github.com/manual/gh_release_create) with the existing tag. Do not mark the release as latest. The five release assets are public. GitHub may also display its own source snapshots.
 4. Download the five named assets into one directory and run `sha256sum --strict -c SHA256SUMS.txt`. A digest checks download integrity. It is not a production signing identity. Rehearse upgrades with synthetic records. Keep an encrypted backup before changing installations.
 
+## First published build
+
+[Run 50538750750](https://github.com/sadrazkh/hamrah/actions/runs/50538750750) passed on `0c32db89322b241ff23a58ed8884fd460c4c21ce`. The [public alpha](https://github.com/sadrazkh/hamrah/releases/tag/v0.2.0-alpha.1) has four packages and a checksum manifest. All four asset digests reported by GitHub matched the downloaded manifest. Real hardware and VPS acceptance are separate.
+
 ## Failure and rollback
 
 On a failed check inspect its job. A transient failure can be retried before publication. If intermediate artifacts have expired, rerun the complete workflow before publication. For a failed upload inspect any draft before retrying. Never overwrite assets on an existing public version or move a published tag. Roll back to a known compatible build after resolving pending operations and checking backup compatibility. No server, schema or secret change is part of this workflow.

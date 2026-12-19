@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>همراه | میز فازبندی</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#142f32;font:15px/1.9 Tahoma,"Segoe UI",sans-serif}main{max-width:1220px;margin:auto;padding:28px 4vw 70px}header,.row,.tools,.phases,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:26px}.brand{font-weight:bold;font-size:19px}.logo{display:inline-grid;place-items:center;color:#fff;background:#12675b;border-radius:12px;width:40px;height:40px;margin-left:10px}button,.pick,select,input{font:inherit;font-size:14px;background:white;border:1px solid #c8d6d4;color:inherit;padding:6px 12px;border-radius:10px;min-height:42px}button,.pick,select{cursor:pointer}button:hover,.pick:hover{background:#e2f1e8}.primary{color:white;background:#12675b;border-color:#12675b}.primary:hover{background:#184e46}:focus-visible{outline:3px solid #b48712;outline-offset:2px}.hero{background:#123d3b;color:white;padding:22px 28px;border-radius:20px;display:grid;grid-template-columns:1fr minmax(200px,32%);gap:22px;align-items:center}.hero p{color:#d2e8e1;font-size:14px;margin:5px 0}.hero h1{font-size:24px;margin:0}.hero span{color:#7ee1ba}.meter{background:#3e615b;border-radius:20px;height:9px;overflow:hidden;margin:12px 0 6px}.meter div{height:100%;width:53%;background:#83dfbd}.bar{justify-content:space-between;font-size:14px}.phases{margin:18px 0}.phases span,.pill{background:#e2eee9;border-radius:8px;padding:2px 9px;font-size:13px;font-weight:bold}.warn,.p0{color:#913820!important;background:#ffede5!important}.p1{background:#fff2cf;color:#805516}.p2{color:#135f57}.p3{background:#edeaf8;color:#524074}.tools{margin:22px 0 12px}.tools input[type=search]{flex:1;min-width:190px}small,.hint{color:#526a6d;font-size:13px}details{margin-top:12px}summary{cursor:pointer;color:#12675b;font-weight:bold}details p{margin:5px 0}.list{background:#fff;border:1px solid #dfe8e4;border-radius:16px;overflow:hidden}.entry{display:grid;grid-template-columns:65px 1fr 96px 112px 119px 81px;gap:12px;align-items:center;padding:16px 21px;border-bottom:1px solid #e6edeb}.entry:last-child{border:0}.head{background:#e9f0ed;padding-block:10px;font-size:13px;font-weight:bold}.desc strong{display:block;font-size:16px}.desc small{display:block}.desc .decision{color:#885d1b}.entry bdi{font:bold 14px/1.6 Consolas,monospace}.entry input{width:100%;padding:5px;text-align:center}.dots{color:#12675b;font-size:12px;letter-spacing:1px}.why{display:block;font-size:12px;line-height:1.75;color:#a74122}.mini{display:none}.problem{box-shadow:inset -4px 0 #d58047}footer{margin-top:23px}.h{margin:0 0 8px}#msg{color:#116050;min-height:22px;font-size:13px}button:disabled{opacity:.55}.file{position:absolute;width:1px;height:1px;opacity:0}.pick:focus-within{outline:3px solid #b48712}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding:18px;gap:10px}.entry{grid-template-columns:repeat(4,1fr);gap:9px;padding:14px}.desc{grid-column:span 3}.entry.head{display:none}.mini{display:block;font-size:12px;color:#526a6d}.tools>*{max-width:100%}.tools select{flex:auto}.entry bdi{font-size:13px}.dots{letter-spacing:0;font-size:10px}.entry>div{min-width:0}.pill{padding:2px 5px}main{padding:16px 3vw}.hero h1{font-size:21px}}
+@media print{.tools,.row,button,.pick,#msg{display:none}main{padding:0}.entry{break-inside:avoid}.hero,.hero p,.hero span{background:none;color:black}body{background:white}}
+</style>
+<main>
+<header><div class="brand"><span class="logo">ه‍</span>همراه <small> / برنامه‌ریزی محصول</small></div>
+<div class="row"><button id="save" class="primary">ذخیرهٔ برنامه</button><label class="pick">باز کردن برنامه<input class="file" id="load" type="file" accept=".json"></label><button id="csv">خروجی اکسل (CSV)</button><button id="print">چاپ</button></div></header>
+<section class="hero"><div><h1>فازهای بعدی را بچین</h1><p>برای هر کار یک شمارهٔ فاز وارد کن. فازها از قبل تعیین نشده‌اند. برای انتقال برنامه به دستگاه دیگر، «ذخیرهٔ برنامه» را بزن.</p></div><div><div class="bar"><strong>پیشرفت برآوردی</strong><span>نسخهٔ ۰٫۲ آزمایشی</span></div><div class="meter"><div></div></div><div class="bar"><b>۵۳٪ انجام شده</b><span>۴۷ امتیاز باقی‌مانده</span></div></div></section>
+<div class="phases" id="stats" aria-live="polite"></div>
+<details><summary>راهنمای اولویت، سختی و وابستگی</summary>
+<p>اولویت صفر برای آمادگی آزمون واقعی و حفاظت از داده است. یک، تجربهٔ روزمره و کانال‌های اصلی را پوشش می‌دهد. دو برای گسترش محصول و سه برای قابلیت‌های بعدی و فروش است. اولویت‌ها پیشنهادند و ترتیب فازها را محدود نمی‌کنند.</p>
+<p>سختی از ۱ تا ۵ میزان پیچیدگی و ریسک فنی است. امتیاز سهم کار از برآورد کل پروژه است و به معنای تعداد روز نیست. برای نمایش معیار پایان و تصمیم‌های باز، توضیح زیر هر عنوان را بخوان.</p>
+<p>پیش‌نیاز مربوط به پایان کار است. کارهای یک فاز می‌توانند با رعایت ترتیب درونی کنار هم باشند. شمارهٔ کوچک‌تر یعنی فاز زودتر. هشدارها برای پیش‌نیاز بدون فاز، فاز دیرتر یا ترتیب نامعتبر زنجیره‌اند.</p>
+<p>داده‌ها فقط در این مرورگر می‌مانند. برای نگهداری مطمئن فایل برنامه را دانلود کن. خروجی جدول شامل همهٔ کارهاست و چاپ فقط نمای فیلترشده را نشان می‌دهد.</p></details>
+<div class="tools"><input type="search" id="query" placeholder="جست‌وجوی عنوان یا شناسه…" aria-label="جست‌وجو"><select id="group" aria-label="موضوع"><option value="">همهٔ موضوع‌ها</option></select><select id="prio" aria-label="اولویت"><option value="">همهٔ اولویت‌ها</option><option value="0">اولویت صفر</option><option value="1">اولویت یک</option><option value="2">اولویت دو</option><option value="3">اولویت سه</option></select><select id="show" aria-label="نمایش"><option value="">همهٔ کارها</option><option value="free">بدون پیش‌نیاز</option><option value="undecided">نیازمند تصمیم</option><option value="empty">بدون فاز</option><option value="issues">دارای هشدار</option></select><select id="sort" aria-label="مرتب‌سازی"><option value="priority">ترتیب اولویت</option><option value="phase">ترتیب فاز</option><option value="difficulty">سخت‌ترین ابتدا</option></select></div>
+<div class="bar h"><b id="count"></b><span id="msg" role="status"></span></div>
+<div class="list"><div class="entry head"><div>شناسه</div><div>کار و معیار پایان</div><div>اولویت</div><div>سختی از ۵</div><div>پیش‌نیاز</div><div>فاز من</div></div><div id="rows"></div></div>
+<footer class="hint">مبنای برآورد، نسخهٔ آزمایشی اول است. مدیریت مشترک، یادگیری رفتاری، تحلیل پیشرفته، سرمایه‌گذاری و رمزنگاری سرتاسری ابری در ۴۷ امتیاز محاسبه نشده‌اند. پیامک ورود، بازیابی دستی پشتیبانی و رمزنگاری جداگانهٔ متن‌ها نیز نیازمند بازبینی مستقل‌اند.</footer>
+</main>
+<script type="application/json" id="backlog">
+[
+{"id":"A1","priority":0,"difficulty":3,"points":1,"group":"QA","requires":[],"title":"Staging environment","titleFa":"دامنه و استقرار آزمایشی","doneFa":"دامنهٔ پایدار، پروکسی، ایمیل واقعی، ماندگاری کلیدها و به‌روزرسانی هاربورا را با دادهٔ ساختگی بسنج.","ownerFa":"دامنه و سرویس ایمیل"},
+{"id":"A2","priority":0,"difficulty":3,"points":1,"group":"QA","requires":[],"title":"Android upgrade path","titleFa":"امضای پایدار و ارتقای اندروید","doneFa":"روی نسخهٔ قبلی با همان امضا نصب کن و ماندگاری داده، صف و پشتیبان را بررسی کن.","ownerFa":"شناسهٔ نهایی برنامه و متولی کلید"},
+{"id":"A3","priority":0,"difficulty":4,"points":1,"group":"QA","requires":["A2"],"title":"Low-end Android acceptance","titleFa":"پذیرش روی ردمی نوت ۹","doneFa":"با ۵۰۰۰ تراکنش و ۵۰۰ کار، ۲۰ شروع سرد، ۵۰ فرمان آفلاین، توقف پردازش و زمان‌بندی را بسنج.","ownerFa":""},
+{"id":"A4","priority":0,"difficulty":3,"points":1,"group":"QA","requires":["A1"],"title":"Installed PWA and accessibility","titleFa":"پذیرش وب نصب‌شده و دسترس‌پذیری","doneFa":"نصب، بازشدن بدون اینترنت، کمبود فضا، ارتقا، قفل، صفحه‌خوان و چیدمان هر دو زبان را ثبت کن.","ownerFa":""},
+{"id":"R1","priority":0,"difficulty":5,"points":2,"group":"REC","requires":[],"title":"Account suspension and purge","titleFa":"تعلیق، حذف و بازگشت حساب","doneFa":"دسترسی همهٔ دستگاه‌ها را قطع کن، لغو تا ۳۰ روز و حذف نهایی را با جلوگیری از بازگشت داده پس از بازیابی بیازما.","ownerFa":""},
+{"id":"R2","priority":0,"difficulty":5,"points":2,"group":"REC","requires":["A1","R1"],"title":"PostgreSQL restore drill","titleFa":"بازیابی واقعی پستگرس","doneFa":"آرشیو پیوسته و پشتیبان رمزگذاری‌شدهٔ ۱۴ روزه را بازگردان و هدف افت دادهٔ ۱۵ دقیقه و بازیابی ۴ ساعت را اندازه بگیر.","ownerFa":""},
+{"id":"R3","priority":0,"difficulty":5,"points":2,"group":"REC","requires":["R2","A3","A4"],"title":"Cross-device recovery","titleFa":"بازیابی بین دو دستگاه و سرور","doneFa":"سرور را به زمان قبل برگردان. تغییر نسل داده، صف آفلاین، رسید گم‌شده و فایل پشتیبان را بدون دوباره‌خرج‌کردن بسنج.","ownerFa":""},
+{"id":"D1","priority":1,"difficulty":4,"points":1,"group":"PLAN","requires":[],"title":"Schedule editor and notification delivery","titleFa":"ایجاد کار تکراری و اعلان واقعی","doneFa":"ساخت و ویرایش سری شمسی، استثنای یک نوبت، آخر ماه و اعلان ۱۰ دقیقه قبل را در دو کلاینت کامل کن.","ownerFa":"محتوای اعلان روی صفحهٔ قفل"},
+{"id":"D2","priority":1,"difficulty":4,"points":2,"group":"AI","requires":[],"title":"Connected assistant review","titleFa":"دستیار متنی متصل و رفع ابهام","doneFa":"فرمان متنی ابری، ویرایش، حذف و انتخاب چندتایی را به پیش‌نویس وصل کن. کار مستقل بماند و فقط فیلد مبهم دوباره پرسیده شود.","ownerFa":"قاعدهٔ ساعت‌های مبهم"},
+{"id":"D3","priority":1,"difficulty":3,"points":1,"group":"AI","requires":["D2"],"title":"Assistant style and Today","titleFa":"تنظیم لحن و نمای امروز","doneFa":"لحن، زبان و نمایش بخش‌ها را ذخیره کن. مخفی‌کردن ابزار در نمای امروز نباید داده را پاک کند.","ownerFa":""},
+{"id":"V1","priority":1,"difficulty":4,"points":1,"group":"VOICE","requires":["A3","A4"],"title":"Speech benchmark","titleFa":"ارزیابی گفتار فارسی و انگلیسی","doneFa":"روی نمونهٔ یکسان دقت مبلغ و تاریخ، حافظه، تأخیر و هزینهٔ تشخیص محلی و ابری را مقایسه کن.","ownerFa":"بودجهٔ پردازش و اندازهٔ بسته"},
+{"id":"V2","priority":1,"difficulty":5,"points":3,"group":"VOICE","requires":["V1","D2"],"title":"Voice command integration","titleFa":"فرمان صوتی وب و اندروید","doneFa":"متن قابل ویرایش، پردازش محلی اختیاری، ارسال با اجازه و حذف فوری صوت پردازش‌شده و سقف یک ساعت برای نیمه‌کاره‌ها را بیازما.","ownerFa":"مدل و ارائه‌دهنده، نگهداری متن"},
+{"id":"S1","priority":1,"difficulty":3,"points":1,"group":"SMS","requires":["A3","A4"],"title":"Bank message parser","titleFa":"تشخیص پیامک بانکی در اندروید","doneFa":"پیامک ساختگی بانک‌های منتخب را محلی بخوان، برداشت و واریز و مانده را جدا کن و رمزها را نادیده بگیر.","ownerFa":"بانک‌های هدف و مسیر انتشار اندروید"},
+{"id":"S2","priority":1,"difficulty":5,"points":2,"group":"SMS","requires":["S1"],"title":"SMS permission and posting","titleFa":"مجوز و تأیید تراکنش پیامکی","doneFa":"مجوز قابل لغو، انتخاب حساب، تشخیص تکرار نسبت به ثبت دستی و تأیید صریح را در حالت بسته و باز بیازما.","ownerFa":""},
+{"id":"F1","priority":1,"difficulty":4,"points":1,"group":"FIN","requires":["D1"],"title":"Obligation due dates","titleFa":"سررسید و پیش‌نویس پرداخت","doneFa":"سررسید را فقط به اعلان و پیش‌نویس تبدیل کن. بدون تأیید پرداخت واقعی سند مالی ایجاد نشود.","ownerFa":""},
+{"id":"F2","priority":1,"difficulty":5,"points":2,"group":"FIN","requires":["F1"],"title":"Installments, checks and rent","titleFa":"قسط، چک، اجاره و بدهی","doneFa":"پرداخت جزئی، تعویق، تسویه، کارمزد و برگشت را با دفتر دوطرفه و مبلغ دقیق ریالی تطبیق بده.","ownerFa":""},
+{"id":"T1","priority":1,"difficulty":5,"points":2,"group":"TG","requires":["R3"],"title":"Telegram identity and linking","titleFa":"هویت مستقل و اتصال تلگرام","doneFa":"بدون نصب اپ شروع کن. اتصال و جداسازی حساب با اثبات مالکیت و توقف فوری بعد از تعلیق را بیازما.","ownerFa":"نام ربات و روش بازیابی حساب تلگرامی"},
+{"id":"T2","priority":1,"difficulty":4,"points":2,"group":"TG","requires":["T1","D2"],"title":"Private bot workflows","titleFa":"ربات متنی و مدیریت روزمره","doneFa":"فرمان، تأیید، برنامه، یادآوری و گزارش مالی در گفت‌وگوی خصوصی کار کند. ژورنال فقط با درخواست صریح خوانده شود.","ownerFa":""},
+{"id":"T3","priority":1,"difficulty":5,"points":3,"group":"TG","requires":["T1","A1"],"title":"Telegram Mini App","titleFa":"مینی‌اپ و حساب مشترک","doneFa":"اعتبارسنجی ورود، رابط کوچک دوزبانه، بازگشت از وقفه و نمایش برنامه و حساب‌ها را در تلگرام بیازما.","ownerFa":""},
+{"id":"T4","priority":2,"difficulty":4,"points":1,"group":"TG","requires":["T2","T3","V2"],"title":"Telegram voice and parity","titleFa":"صوت و تطبیق عملکرد کانال‌ها","doneFa":"صوت و اصلاح پیش‌نویس را به تلگرام وصل کن و برابری نتیجهٔ مالی و کارها را در چهار کانال بسنج.","ownerFa":""},
+{"id":"I1","priority":2,"difficulty":4,"points":1,"group":"AUTH","requires":["A1"],"title":"Passkeys and optional login","titleFa":"کلید عبور و ورود جایگزین","doneFa":"ثبت و لغو کلید عبور روی دامنهٔ پایدار را با حفظ ورود ایمیلی و بررسی ورود اختیاری گوگل بیازما.","ownerFa":"دامنهٔ نهایی و ارائه‌دهندهٔ جایگزین"},
+{"id":"I2","priority":2,"difficulty":4,"points":1,"group":"AUTH","requires":["A1"],"title":"Live invalidation and scale","titleFa":"اعلان تغییرات زنده و آزمون بار","doneFa":"سیگنال فقط خبر تغییر بدهد. قطع و وصل، بازخوانی از نشانگر، انقضای نشست و زیر بار را بسنج.","ownerFa":""},
+{"id":"P1","priority":2,"difficulty":4,"points":2,"group":"PLAN","requires":[],"title":"Notes and journal","titleFa":"یادداشت و ژورنال","doneFa":"ویرایش آفلاین، همگام‌سازی اختیاری، تعارض متن خصوصی و سطل ۳۰ روزه را بدون نشت به لاگ کامل کن.","ownerFa":""},
+{"id":"P2","priority":2,"difficulty":4,"points":2,"group":"PLAN","requires":[],"title":"Projects and goals","titleFa":"پروژه‌ها و اهداف","doneFa":"کار و پیشرفت را به هدف متصل کن و بایگانی یا مخفی‌کردن را بدون حذف سابقه بیازما.","ownerFa":""},
+{"id":"P3","priority":2,"difficulty":3,"points":1,"group":"PLAN","requires":["D1"],"title":"Habit and focus tracking","titleFa":"عادت‌ها و تمرکز","doneFa":"تکرار، روز جاافتاده، زمان‌سنج و ازسرگیری پس از قطع پردازش را آزمایش کن.","ownerFa":""},
+{"id":"P4","priority":2,"difficulty":4,"points":1,"group":"PLAN","requires":["D1","D2"],"title":"Scheduling suggestions","titleFa":"پیشنهاد برنامه‌ریزی خودکار","doneFa":"برخورد زمانی و زمان‌های قفل‌شده را تشخیص بده و جابه‌جایی را فقط بعد از تأیید اعمال کن.","ownerFa":""},
+{"id":"F3","priority":2,"difficulty":3,"points":1,"group":"FIN","requires":[],"title":"Budgets","titleFa":"بودجه و هشدار هزینه","doneFa":"سقف دسته‌ها، اصلاح خرج قدیمی و برگشت را روی ماه شمسی حساب کن و هشدار تکراری را حذف کن.","ownerFa":""},
+{"id":"F4","priority":2,"difficulty":3,"points":1,"group":"FIN","requires":[],"title":"Savings targets","titleFa":"هدف پس‌انداز","doneFa":"سهم و پیشرفت هر هدف را از گردش قطعی حساب‌ها بساز و انتقال را درآمد حساب نکن.","ownerFa":""},
+{"id":"B1","priority":2,"difficulty":2,"points":1,"group":"EXTRA","requires":[],"title":"Public website","titleFa":"سایت عمومی دوزبانه","doneFa":"معرفی، راهنمای نصب، توضیح دفتر دوطرفه، حریم خصوصی، محدودیت آفلاین و پشتیبانی را منتشر کن.","ownerFa":"نام نهایی و دامنهٔ عمومی"},
+{"id":"B2","priority":3,"difficulty":5,"points":2,"group":"EXTRA","requires":["D2","R1"],"title":"Attachment capture","titleFa":"تصویر، فایل و رسید","doneFa":"بارگذاری با اجازه، استخراج متن، بازبینی مبلغ و حذف فایل را با سقف حجم و زمان نگهداری بسنج.","ownerFa":"فرمت‌ها، سقف و سیاست نگهداری"},
+{"id":"B3","priority":3,"difficulty":5,"points":2,"group":"EXTRA","requires":["R3","T1"],"title":"Account entitlements","titleFa":"پلن فروش و دسترسی یکپارچه","doneFa":"خرید، لغو و بازگردانی دسترسی در وب، اندروید و تلگرام را مستقل از دفتر شخصی بیازما.","ownerFa":"روش درآمد و درگاه"}
+]
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const tasks=JSON.parse($('backlog').textContent)
+const label={QA:'آمادگی انتشار',REC:'ایمنی و بازیابی',PLAN:'برنامه‌ریزی',AI:'دستیار',VOICE:'صوت',SMS:'پیامک بانکی',FIN:'مالی',TG:'تلگرام',AUTH:'ورود و زیرساخت',EXTRA:'توسعه و فروش'}
+const byId=new Map(tasks.map(t=>[t.id,t]))
+const key='hamrah-plan-2026-v1', fa=n=>n.toLocaleString('fa-IR')
+const normalize=s=>s.replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/ي/g,'ی').replace(/ك/g,'ک').toLowerCase().trim()
+let plan={}
+const valid=value=>Number.isInteger(value)&&value>=1&&value<=99
+function read(raw){
+ const data=JSON.parse(raw)
+ if(data.schema!==key||!data.phases||typeof data.phases!=='object'||Array.isArray(data.phases)||Object.entries(data.phases).some(([id,v])=>!byId.has(id)||!valid(v)))throw Error('plan')
+ return data.phases
+}
+const serialize=()=>JSON.stringify({schema:key,phases:plan},null,2)
+try{const previous=localStorage.getItem(key);if(previous)plan=read(previous)}catch{$('msg').textContent='برای نگهداری برنامه از ذخیرهٔ فایل استفاده کن.'}
+function persist(){
+ try{localStorage.setItem(key,serialize());$('msg').textContent='در مرورگر ذخیره شد.'}
+ catch{$('msg').textContent='ذخیرهٔ محلی در دسترس نیست. فایل را دانلود کن.'}
+}
+for(const [id,title] of Object.entries(label))$('group').add(new Option(title,id))
+function issues(t,seen=new Set()){
+ if(!plan[t.id])return ''
+ if(seen.has(t.id))return 'چرخهٔ وابستگی'
+ const next=new Set([...seen,t.id])
+ return t.requires.map(id=>!plan[id]?id+' بدون فاز':plan[id]>plan[t.id]?id+' دیرتر است':issues(byId.get(id),next)?'زنجیرهٔ '+id+' ناقص است':'').filter(Boolean).join('، ')
+}
+function stats(){
+ const phases={}
+ for(const t of tasks)if(plan[t.id])phases[plan[t.id]]=(phases[plan[t.id]]||0)+t.points
+ const nb=tasks.filter(t=>issues(t)).length
+ $('stats').innerHTML='<b>'+fa(Object.keys(plan).length)+' از '+fa(tasks.length)+' کار فاز دارند</b>'+Object.entries(phases).map(([p,n])=>'<span>فاز '+fa(+p)+' · '+fa(n)+' امتیاز</span>').join('')+(nb?'<span class="warn">'+fa(nb)+' هشدار</span>':'')
+ for(const e of document.querySelectorAll('[data-id]')){
+   const warning=issues(byId.get(e.dataset.id))
+   e.classList.toggle('problem',!!warning)
+   e.querySelector('.why').textContent=warning
+ }
+}
+function draw(){
+ const search=normalize($('query').value), mode=$('show').value
+ const list=tasks.filter(t=>(!$('group').value||t.group===$('group').value)&&(!$('prio').value||t.priority===+$('prio').value)&&
+   (!mode||({free:!t.requires.length,undecided:t.ownerFa,empty:!plan[t.id],issues:issues(t)})[mode])&&
+   normalize([t.id,t.titleFa,t.doneFa,t.ownerFa,t.title].join(' ')).includes(search))
+ const score=t=>({priority:t.priority,phase:plan[t.id]||100,difficulty:-t.difficulty})[$('sort').value]
+ list.sort((a,b)=>score(a)-score(b))
+ $('count').textContent=fa(list.length)+' کار · '+fa(list.reduce((n,t)=>n+t.points,0))+' امتیاز'
+ $('rows').innerHTML=list.map(t=>
+  '<div class="entry" data-id="'+t.id+'"><div><bdi>'+t.id+'</bdi><br><small>'+fa(t.points)+' امتیاز</small></div>'+
+  '<div class="desc"><strong>'+t.titleFa+'</strong><small>'+t.doneFa+'</small>'+(t.ownerFa?'<small class="decision">تصمیم تو · '+t.ownerFa+'</small>':'')+'</div>'+
+  '<div><span class="mini">اولویت</span><span class="pill p'+t.priority+'">'+['صفر','یک','دو','سه'][t.priority]+'</span></div>'+
+  '<div><span class="mini">سختی</span><b>'+fa(t.difficulty)+'</b><br><span aria-hidden="true" class="dots">'+'●'.repeat(t.difficulty)+'○'.repeat(5-t.difficulty)+'</span></div>'+
+  '<div><span class="mini">پیش‌نیاز</span>'+(t.requires.map(id=>'<bdi title="'+byId.get(id).titleFa+'">'+id+'</bdi>').join('، ')||'—')+'<span class="why"></span></div>'+
+  '<div><span class="mini">فاز من</span><input id="f-'+t.id+'" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="—" aria-label="فاز '+t.titleFa+'" value="'+(plan[t.id]||'')+'"></div></div>').join('')||'<p style="text-align:center">برای این فیلتر کاری پیدا نشد.</p>'
+ stats()
+}
+$('rows').addEventListener('input',e=>{
+ const field=e.target,id=field.id.slice(2),s=normalize(field.value)
+ if(s===''){delete plan[id]}
+ else if(/^[1-9]\d?$/.test(s)){plan[id]=+s}
+ else {field.value=plan[id]||'';$('msg').textContent='شمارهٔ فاز باید بین ۱ تا ۹۹ باشد.';return}
+ persist();stats()
+})
+$('rows').addEventListener('change',()=>{if($('sort').value==='phase'||['empty','issues'].includes($('show').value))setTimeout(draw,120)})
+for(const id of ['query','group','prio','show','sort'])$(id).addEventListener('input',draw)
+function download(name,content,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('save').onclick=()=>download('hamrah-phases.json',serialize(),'application/json')
+$('load').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ try{
+   if(file.size>50000)throw Error('size')
+   const next=read(await file.text())
+   if(Object.keys(plan).length&&!confirm('فازهای فعلی با برنامهٔ فایل جایگزین شوند؟'))return
+   plan=next;persist();draw()
+ }catch{$('msg').textContent='فایل برنامه معتبر نیست. فازهای فعلی حفظ شدند.'}
+ finally{e.target.value=''}
+}
+$('print').onclick=()=>window.print()
+$('csv').onclick=()=>{
+ const table=[['شناسه','موضوع','کار','اولویت','سختی','امتیاز','پیش‌نیاز','فاز','هشدار','معیار پایان','تصمیم'],...tasks.map(t=>[t.id,label[t.group],t.titleFa,t.priority,t.difficulty,t.points,t.requires.join(' '),plan[t.id]||'',issues(t),t.doneFa,t.ownerFa])]
+ download('hamrah-backlog.csv','\ufeff'+table.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')
+}
+draw()
+</script>
+</html>
