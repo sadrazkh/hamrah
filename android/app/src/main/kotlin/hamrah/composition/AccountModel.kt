@@ -10,6 +10,7 @@ import hamrah.storage.GuestDb
 import hamrah.sync.CloudClient
 import hamrah.sync.CloudError
 import hamrah.sync.CloudState
+import hamrah.sync.QueuedEdit
 import hamrah.sync.CloudTask
 import hamrah.sync.CloudTrashItem
 import hamrah.sync.financeProblem
@@ -32,6 +33,8 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     var notice by mutableIntStateOf(0)
         private set
     var syncStatus by mutableIntStateOf(0)
+        private set
+    var deferWrites by mutableStateOf(false)
         private set
     private var actionGeneration = 0L
     var verification by mutableStateOf<Pair<String, String>?>(null)
@@ -61,10 +64,15 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         clearMessages()
         scope.launch {
             try {
+                val prior = state?.edits.orEmpty().map { it.id }.toSet()
                 state = withContext(Dispatchers.IO) { client.action() }
                 syncStatus = 0
                 onSuccess()
-                notice = if (state?.finance?.pending == true) 0 else message
+                notice = when {
+                    state?.finance?.pending == true -> 0
+                    state?.edits?.any { it.id !in prior && it.reason == null } == true -> R.string.edit_queued
+                    else -> message
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -77,7 +85,8 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                     null
                 }
                 problem = when ((e as? CloudError)?.code) {
-                    "network" -> R.string.cloud_network
+                    "edit.busy" -> R.string.edit_busy
+                    "network" -> { deferWrites = true; R.string.cloud_network }
                     "storage" -> R.string.failed
                     "origin" -> R.string.cloud_origin_error
                     "empty" -> R.string.cloud_empty_selection
@@ -113,18 +122,24 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         problem = 0
     }
 
+    fun discard(edit: QueuedEdit) = run { discardEdit(edit) }
+    fun reapply(edit: QueuedEdit) = run { reapplyEdit(edit) }
+
     fun disconnected() {
+        deferWrites = true
         syncStatus = R.string.cloud_sync_offline
     }
 
     suspend fun poll(): Boolean {
         while (busy) delay(200)
         val expected = state ?: return true
-        if (expected.ownerId == null || expected.hasQueue || expected.finance.pending) return true
+        if (expected.ownerId == null || expected.hasQueue || expected.finance.review != null) return true
         val generation = actionGeneration
         return try {
             val fresh = client.foreground(expected)
             if (generation == actionGeneration) {
+                deferWrites = false
+                if (notice == R.string.edit_queued && fresh.edits.isEmpty()) notice = 0
                 state = if (fresh.ownerId == expected.ownerId && expected.completed)
                     fresh.copy(completed = true) else fresh
                 syncStatus = 0
@@ -135,6 +150,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
             val cached = try { client.restore() } catch (_: CloudError) { null }
             if (generation == actionGeneration) {
                 state = cached
+                if (e.code == "network") deferWrites = true
                 syncStatus = when (e.code) {
                     "task.conflict" -> R.string.cloud_task_conflict
                     "task.rejected" -> R.string.cloud_task_rejected
@@ -165,25 +181,25 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     }
 
     fun signIn(origin: String, email: String, password: String) =
-        run(onSuccess = { verification = null }) { login(origin, email, password) }
+        run(onSuccess = { verification = null; deferWrites = false }) { login(origin, email, password) }
 
     fun signOut() = run(R.string.cloud_signed_out) { logout() }
-    fun refreshCloud() = run(R.string.cloud_updated) { refresh() }
+    fun refreshCloud() = run(R.string.cloud_updated, { deferWrites = false }) { refresh() }
     fun openTrash() = run { trash() }
     fun closeTrash() = run { restore() }
     fun restoreDeleted(item: CloudTrashItem) {
         if (state?.trash?.contains(item) == true)
-            run(R.string.cloud_restored) { restoreTask(item) }
+            run(R.string.cloud_restored) { restoreTask(item, deferWrites) }
     }
 
     fun trashSelected(task: CloudTask) {
         if (state?.tasks?.contains(task) == true)
-            run(R.string.cloud_trashed) { trashTask(task) }
+            run(R.string.cloud_trashed) { trashTask(task, deferWrites) }
     }
 
     fun moveSelected(task: CloudTask, day: String, time: String?) {
         if (state?.tasks?.contains(task) == true)
-            run(R.string.cloud_moved) { moveOccurrence(task, day, time) }
+            run(R.string.cloud_moved) { moveOccurrence(task, day, time, deferWrites) }
     }
     fun changeTask(task: CloudTask) {
         val current = state ?: return
@@ -191,7 +207,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
             current.review.isNotEmpty() || !task.editable || task !in current.tasks) return
         val done = !task.done
         run(if (done) R.string.cloud_task_done else R.string.cloud_task_reopened) {
-            setTaskDone(task, done)
+            setTaskDone(task, done, deferWrites)
         }
     }
 

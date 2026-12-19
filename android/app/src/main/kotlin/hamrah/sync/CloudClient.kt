@@ -75,34 +75,48 @@ class CloudClient(
     }
 
     suspend fun refresh() = run {
-        when {
-            taskIntent != null -> resolveTask()
-            financeIntent != null -> resolveFinance()
-            else -> refreshReplica()
-        }
+        synchronizeEdits()
         state()
     }
 
-    internal suspend fun foreground(expected: CloudState) = run {
+    suspend fun background(expected: CloudState, canContinue: () -> Boolean = { true }) =
+        foreground(expected.copy(trash = null), canContinue)
+
+    internal suspend fun foreground(expected: CloudState, canContinue: () -> Boolean = { true }) = run {
         val current = state()
         if (current.ownerId != null && current.ownerId == expected.ownerId &&
             current.origin == expected.origin && current.workspaceId == expected.workspaceId &&
-            !current.hasQueue && !current.finance.pending) {
-            if (taskIntent != null) resolveTask() else refreshReplica()
-            if (expected.trash != null) trashScreen() else state()
+            !current.hasQueue && current.finance.review == null && canContinue()) {
+            synchronizeEdits(canContinue)
+            if (expected.trash != null && financeIntent == null) trashScreen() else state()
         } else current
     }
-    suspend fun setTaskDone(task: CloudTask, done: Boolean) = run {
+    suspend fun discardEdit(edit: QueuedEdit) = run {
+        removeSelected(edit)
+        save()
+        state()
+    }
+
+    suspend fun reapplyEdit(edit: QueuedEdit) = run {
+        refreshReplica()
+        reapply(edit)
+        state()
+    }
+
+    suspend fun setTaskDone(task: CloudTask, done: Boolean, defer: Boolean = false) = run {
+        deferTask = defer
         changeTask(task, done)
         state()
     }
 
-    suspend fun moveOccurrence(task: CloudTask, day: String, time: String?) = run {
+    suspend fun moveOccurrence(task: CloudTask, day: String, time: String?, defer: Boolean = false) = run {
+        deferTask = defer
         move(task, day, time)
         state()
     }
 
-    suspend fun trashTask(task: CloudTask) = run {
+    suspend fun trashTask(task: CloudTask, defer: Boolean = false) = run {
+        deferTask = defer
         archive(task)
         state()
     }
@@ -113,7 +127,8 @@ class CloudClient(
         trashScreen()
     }
 
-    suspend fun restoreTask(item: CloudTrashItem) = run {
+    suspend fun restoreTask(item: CloudTrashItem, defer: Boolean = false) = run {
+        deferTask = defer
         recover(item)
         state()
     }
@@ -144,6 +159,8 @@ internal class CloudSession(
     val epoch get() = replica.getString("epoch")
     val revision get() = replica.optLong("revision", 0)
     private val scopeKey get() = "$origin/$owner/$workspace"
+    var deferTask = false
+    val outbox get() = root.child("deferredEdits").child(scopeKey)
     val aliases get() = root.child("aliases").child(scopeKey)
     var financeIntent: JSONObject?
         get() = root.child("financeIntents").optJSONObject(scopeKey)
@@ -235,7 +252,7 @@ internal class CloudSession(
             tasks(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
-            taskPending = taskIntent != null, finance = financeState())
+            taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits())
     }
 
     private fun validate(page: JSONObject) {

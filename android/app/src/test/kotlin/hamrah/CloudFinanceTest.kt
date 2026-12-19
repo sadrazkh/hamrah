@@ -35,6 +35,8 @@ class CloudFinanceTest {
     private var receipt: JSONObject? = null
     private var changes = JSONArray()
     private var drop = false
+    private var missing = false
+    private var queriedCapabilities = false
     private var block = false
     private var saved: String? = null
     private val storage = object : CloudStorage {
@@ -59,7 +61,10 @@ class CloudFinanceTest {
                 .put("expiresAt", Instant.now().plusSeconds(1200).toString())
                 .put("accessExpiresAt", Instant.now().plusSeconds(600).toString())
                 .put("accessToken", id()).put("refreshToken", id())
-            "/v1/capabilities" -> data.put("supportedCommands", JSONArray().put("RecordExpense"))
+            "/v1/capabilities" -> {
+                queriedCapabilities = true
+                data.put("supportedCommands", JSONArray().put("RecordExpense"))
+            }
             "/v1/sync/snapshot" -> page().put("asOfRevision", "8").put("finalCursor", "base")
                 .put("records", JSONArray()
                     .put(row("ledger_account", wallet, JSONObject().put("name", "Cash").put("kind", "cash")))
@@ -92,11 +97,87 @@ class CloudFinanceTest {
                 if (drop) throw CloudError("network")
                 data.put("results", JSONArray().put(result))
             }
-            "/v1/sync/receipts/" + receipt?.getString("operationId") -> requireNotNull(receipt)
+            "/v1/sync/receipts/" + receipt?.getString("operationId") ->
+                if (missing) throw CloudError("receipt.missing") else requireNotNull(receipt)
             else -> error(path)
         }
     })
     private suspend fun login() = client().login("https://example.invalid", "synthetic@example.invalid", "fixture")
+
+    @Test fun stoppingJobDuringCapabilitiesKeepsExpenseWaiting() = runBlocking {
+        val queued = client().postFinance(login(), expense(), "Food", defer = true)
+        val held = client().background(queued) { !queriedCapabilities }
+        assertTrue(queriedCapabilities)
+        assertEquals(queued.edits, held.edits)
+        assertFalse(held.finance.pending)
+        assertTrue(charges.isEmpty())
+        assertEquals(queued.edits.single().id, client().background(held).finance.review?.id)
+        assertEquals(1, charges.size)
+    }
+
+    @Test fun deferredExpenseWaitsForExplicitWarningAcceptance() = runBlocking {
+        val queued = client().postFinance(login(), expense(), "Food", defer = true)
+        val operation = queued.edits.single().id
+        assertTrue(charges.isEmpty())
+        assertEquals(queued, client().restore())
+        val warning = client().background(queued)
+        assertTrue(warning.edits.isEmpty())
+        assertNotNull(warning.finance.review)
+        assertEquals(operation, charges.single().getString("operationId"))
+        client().background(warning)
+        assertEquals(1, charges.size)
+        val charged = client().reviewFinance(warning, requireNotNull(warning.finance.review), true)
+        assertEquals(BigInteger("-3200"), charged.finance.accounts.single().net)
+        assertEquals(2, charges.size)
+    }
+
+    @Test fun lostDeferredReplyAndBlockedExpenseNeverAutoRetry() = runBlocking {
+        val queued = client().postFinance(login(), expense(), "Food", defer = true)
+        block = true
+        drop = true
+        val error = runCatching { client().background(queued) }.exceptionOrNull()
+        assertEquals("network", (error as CloudError).code)
+        assertTrue(client().restore().finance.pending)
+        val blocked = runCatching { client().background(queued) }.exceptionOrNull()
+        assertEquals("finance.blocked", (blocked as CloudError).code)
+        val reviewed = client().background(queued)
+        val edit = reviewed.edits.single()
+        assertEquals("inspect", edit.reason)
+        assertFalse(edit.canReapply)
+        assertTrue(client().discardEdit(edit).edits.isEmpty())
+        assertEquals(1, charges.size)
+    }
+
+    @Test fun missingReceiptAfterWarningKeepsInspectionOnlyAndNeverReplaysTheCharge() = runBlocking {
+        val queued = client().postFinance(login(), expense(), "Food", defer = true)
+        val warning = client().background(queued)
+        missing = true
+        drop = true
+        val error = runCatching { client().reviewFinance(warning, requireNotNull(warning.finance.review), true) }.exceptionOrNull()
+        assertEquals("network", (error as CloudError).code)
+        val intent = JSONObject(requireNotNull(saved)).getJSONObject("financeIntents")
+        val pending = intent.getJSONObject(intent.keys().next()).getJSONObject("deferred")
+        assertEquals(charges.last().getString("operationId"), pending.getJSONObject("command").getString("operationId"))
+        val unknown = runCatching { client().refresh() }.exceptionOrNull()
+        assertEquals("finance.conflict", (unknown as CloudError).code)
+        val latest = client().background(warning)
+        assertEquals(BigInteger("-3200"), latest.finance.accounts.single().net)
+        val proposal = latest.edits.single()
+        assertEquals(charges.last().getString("operationId"), proposal.id)
+        assertEquals("inspect", proposal.reason)
+        assertFalse(proposal.canReapply)
+        assertEquals(2, charges.size)
+    }
+
+    @Test fun changedWorkspaceRequiresFreshFinancialReview() = runBlocking {
+        val queued = client().postFinance(login(), expense(), "Food", defer = true)
+        changes.put(JSONObject().put("revision", "9").put("changes", JSONArray()
+            .put(row("ledger_account", wallet, JSONObject().put("name", "Renamed").put("kind", "cash")))))
+        val stale = client().background(queued).edits.single()
+        assertEquals("stale", stale.reason)
+        assertFalse(stale.canReapply)
+        assertTrue(charges.isEmpty())
+    }
 
     @Test fun warningIsExplicitAndACommittedChargeSurvivesALostReply() = runBlocking {
         val session = login()

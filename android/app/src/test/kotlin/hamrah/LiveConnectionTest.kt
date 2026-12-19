@@ -115,6 +115,17 @@ class LiveConnectionTest {
                         .put("effectiveEntryId", active.id), active), "Cancel")
                     assertEquals("2000000", cancelled.finance.accounts.single { it.id == wallet.id }.net.toString())
                     assertEquals(2, cancelled.expenses.size)
+                    val policy = requireNotNull(cancelled.finance.accounts.single { it.id == wallet.id }.policy)
+                    val updated = client.postFinance(cancelled, policy.command("warn", "block"), "Policy")
+                    assertEquals("block", updated.finance.accounts.single { it.id == wallet.id }.policy?.negative)
+                    val target = updated.tasks.first()
+                    val queued = client.setTaskDone(target, true, defer = true)
+                    assertEquals(1, queued.edits.size)
+                    assertFalse(queued.tasks.single { it.id == target.id }.done)
+                    val worker = CloudClient(db, storage, transport)
+                    val delivered = worker.background(worker.restore())
+                    assertTrue(delivered.edits.isEmpty())
+                    assertTrue(delivered.tasks.single { it.id == target.id }.done)
                     assertNull(client.logout().ownerId)
                     return@runBlocking
                 }

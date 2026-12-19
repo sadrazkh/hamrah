@@ -113,6 +113,7 @@ internal fun TrashScreen(vm: AccountModel, session: CloudState, fa: Boolean, mod
         }
         item {
             Heading(R.string.cloud_trash)
+            if (vm.deferWrites) Text(stringResource(R.string.cloud_defer_hint))
             TextButton(onClick = vm::openTrash, enabled = !vm.busy) { Text(stringResource(R.string.cloud_refresh)) }
             if (rows.isEmpty()) Text(stringResource(R.string.cloud_trash_empty), color = Muted)
         }

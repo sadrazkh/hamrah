@@ -42,7 +42,7 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
     val reviewing = session != null && (session.hasQueue || session.review.isNotEmpty() || session.pending)
     val owner = LocalLifecycleOwner.current
     val context = LocalContext.current.applicationContext
-    val active = signedIn && !reviewing && session?.finance?.pending == false
+    val active = signedIn && !reviewing && session?.finance?.review == null
     LaunchedEffect(vm, owner, session?.ownerId, session?.origin, session?.workspaceId, active) {
         if (active) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -201,7 +201,13 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         if (session.completed) item {
             Block(Mint) { Text(stringResource(R.string.cloud_complete), color = Pine) }
         }
-        if (!session.taskPending && !session.finance.pending) item { SelectSources(vm, home) }
+        if (vm.deferWrites) item { Block(Amber) { Text(stringResource(R.string.cloud_defer_hint)) } }
+        if (session.edits.isNotEmpty()) {
+            item { Heading(R.string.edit_queue) }
+            items(session.edits, key = { "edit-" + it.id }) { edit -> EditCard(vm, edit) }
+        }
+        if (!session.taskPending && !session.finance.pending && session.edits.isEmpty() && !vm.deferWrites)
+            item { SelectSources(vm, home) }
         item {
             Heading(R.string.cloud_records)
             Text(stringResource(R.string.cloud_sync_hint), color = Muted)
@@ -210,7 +216,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         }
         if (tasks && !session.finance.pending) {
             item {
-                OutlinedButton(onClick = vm::openTrash, enabled = !vm.busy && !session.taskPending) {
+                OutlinedButton(onClick = vm::openTrash, enabled = !vm.busy && !session.taskPending && !vm.deferWrites) {
                     Text(stringResource(R.string.cloud_trash))
                 }
             }
@@ -218,6 +224,8 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
             if (session.tasks.any { it.editable }) item { Text(stringResource(R.string.cloud_task_hint), color = Muted) }
             if (session.tasks.any { it.recurring }) item { Text(stringResource(R.string.cloud_series_hint), color = Muted) }
             items(session.tasks, key = { it.id }) { row ->
+                val available = !vm.busy && !session.taskPending &&
+                    (session.edits.isEmpty() || vm.deferWrites && session.edits.none { it.parent == row.taskId })
                 Block {
                     Text(row.title, fontWeight = FontWeight.SemiBold)
                     val slot = listOfNotNull(row.date.takeIf { it.isNotBlank() }?.let { formatDay(it, fa) },
@@ -229,11 +237,11 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                         val description = stringResource(R.string.cloud_task_action, action, row.title, slot)
                         OutlinedButton(
                             onClick = { vm.changeTask(row) },
-                            enabled = !vm.busy && !session.taskPending,
+                            enabled = available,
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
                         ) { Text(action) }
                     }
-                    TaskTools(vm, row, fa, !vm.busy && !session.taskPending)
+                    TaskTools(vm, row, fa, available)
                 }
             }
         } else {

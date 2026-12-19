@@ -35,7 +35,15 @@ private fun entryLabel(kind: String) = when (kind) {
 
 internal fun LazyListScope.cloudFinance(vm: AccountModel, session: CloudState, fa: Boolean) {
     val ledger = session.finance
-    val enabled = !vm.busy && !session.taskPending && !ledger.pending && !session.hasQueue
+    val enabled = !vm.busy && !session.taskPending && !ledger.pending && !session.hasQueue &&
+        (session.edits.isEmpty() || vm.deferWrites)
+    item {
+        Column {
+            if (session.edits.isNotEmpty() || ledger.pending) Text(if (fa) "ثبت‌های در انتظار در مانده و گزارش نیستند."
+                else "Pending changes are excluded from balances and reports.")
+            ReportPanel(ledger, fa)
+        }
+    }
     item {
         val review = ledger.review
         if (review != null) Block(Amber) {
@@ -66,6 +74,7 @@ internal fun LazyListScope.cloudFinance(vm: AccountModel, session: CloudState, f
             Text(stringResource(R.string.finance_entry,
                 stringResource(if (wallet.known) R.string.finance_balance else R.string.finance_movement),
                 price(wallet.net, fa)))
+            WalletSettings(vm, session, wallet, enabled, fa)
         }
     }
     item { Heading(R.string.finance_history) }
@@ -116,7 +125,7 @@ private fun FinanceDialog(vm: AccountModel, session: CloudState, fa: Boolean, en
     var unit by remember(mode) { mutableStateOf("toman") }
     var source by remember(mode) { mutableStateOf("") }
     var target by remember(mode, source) { mutableStateOf("") }
-    var review by remember(mode, session.ownerId, session.origin, session.workspaceId, session.revision, ledger.epoch) { mutableStateOf<Pair<JSONObject, String>?>(null) }
+    var review by remember(mode, vm.deferWrites, session.ownerId, session.origin, session.workspaceId, session.revision, ledger.epoch) { mutableStateOf<Pair<JSONObject, String>?>(null) }
     val from = ledger.accounts
     val to = if (transfer) from.filter { it.id != source } else ledger.categories.filter { it.kind == mode }
     val irr = financeAmount(amount, unit == "toman", wallet)
@@ -142,6 +151,7 @@ private fun FinanceDialog(vm: AccountModel, session: CloudState, fa: Boolean, en
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (review != null) {
                     Text(review!!.second)
+                    if (vm.deferWrites) Text(stringResource(R.string.cloud_defer_hint))
                     Text(stringResource(if (cancel) R.string.finance_void_hint else R.string.finance_notice))
                 } else {
                     if (edit == null) Options(actions, mode) { mode = it }
@@ -173,7 +183,7 @@ private fun FinanceDialog(vm: AccountModel, session: CloudState, fa: Boolean, en
             Button(enabled = ready && !vm.busy && !session.taskPending && !ledger.pending, onClick = {
                 val accepted = review
                 if (accepted != null) {
-                    vm.run { postFinance(session, accepted.first, accepted.second) }
+                    vm.run { postFinance(session, accepted.first, accepted.second, vm.deferWrites) }
                     close()
                 } else {
                     val payload = JSONObject()

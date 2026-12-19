@@ -1,0 +1,16 @@
+<resources>
+    <string name="cloud_defer_hint">Offline. Confirmed edits are queued for delivery on reconnect. Lists and balances show the last confirmed state.</string>
+    <string name="edit_queued">Edit saved to this device’s queue.</string>
+    <string name="edit_busy">Review the queue. Only one change per task or record can wait at a time.</string>
+    <string name="edit_queue">Pending edits</string>
+    <string name="edit_wait">Waiting to send</string>
+    <string name="edit_epoch">The server was restored. Delivery stopped.</string>
+    <string name="edit_inspect">Check the outcome. This request will not be replayed.</string>
+    <string name="edit_stale">Server data changed. Review your proposal.</string>
+    <string name="edit_server">Current server record · %1$s</string>
+    <string name="edit_reapply">Apply my proposal to the current version</string>
+    <string name="edit_discard">Remove from queue</string>
+    <string name="edit_confirm_discard">This only removes the local proposal. Existing server records stay unchanged.</string>
+    <string name="edit_restore">Restore from trash</string>
+    <string name="edit_manual">Check the current state before removing this proposal and entering a new one if needed.</string>
+</resources>

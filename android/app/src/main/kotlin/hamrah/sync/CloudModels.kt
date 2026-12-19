@@ -27,7 +27,8 @@ data class CloudState(
     val review: List<ReviewItem> = emptyList(), val hasQueue: Boolean = false, val pending: Boolean = false,
     val completed: Boolean = false, val warning: CloudWarning? = null, val excluded: Int = 0,
     val transferAllowed: Boolean = false, val taskPending: Boolean = false,
-    val finance: CloudFinanceState = CloudFinanceState(), val trash: List<CloudTrashItem>? = null
+    val finance: CloudFinanceState = CloudFinanceState(), val trash: List<CloudTrashItem>? = null,
+    val edits: List<QueuedEdit> = emptyList()
 )
 
 internal fun JSONArray.objects() = List(length()) { getJSONObject(it) }

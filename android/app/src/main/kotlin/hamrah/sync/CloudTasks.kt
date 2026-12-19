@@ -26,12 +26,24 @@ internal fun CloudSession.sendTask(type: String, id: String, version: String, pa
     val command = JSONObject().put("type", type)
         .put("operationId", operation).put("entityId", id).put("baseVersion", version)
         .put("payload", payload)
+    if (deferTask) {
+        enqueueTask(command)
+        return
+    }
+    if (outbox.length() != 0) throw CloudError("edit.busy")
+    pushTask(command)
+}
+
+internal fun CloudSession.pushTask(command: JSONObject) {
+    val operation = command.getString("operationId")
     val body = JSONObject().put("workspaceId", workspace).put("epoch", epoch)
         .put("schemaVersion", 1).put("commands", JSONArray().put(command))
 
-    // Keep only reconciliation data. A crash must never schedule a second push.
-    taskIntent = JSONObject().put("operationId", operation).put("epoch", epoch)
-        .put("entityId", id).put("baseVersion", version).put("type", type).put("payload", payload)
+    // One sealed write transitions a queued command into receipt-only reconciliation.
+    val pending = outbox.remove(operation) as? JSONObject
+        ?: if (command.str("type") in setOf("SetOccurrenceState", "MoveOccurrence")) taskEdit(command) else null
+    taskIntent = JSONObject(command.toString()).put("epoch", epoch)
+        .put("deferred", pending)
     save()
     val result = try {
         api("sync/push", body).getJSONArray("results").objects().singleOrNull()
@@ -78,6 +90,14 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
             if (matchesTask(intent, id, version)) null else "task.conflict"
         }
         else -> throw CloudError("task.pending")
+    }
+    if (error != null) {
+        val deferred = intent.optJSONObject("deferred")
+        if (deferred != null) {
+            // A missing receipt is not evidence that replay would be safe.
+            val safe = receipt?.str("status") in setOf("conflict", "rejected") && error == "task.conflict"
+            outbox.put(operation, deferred.put("reason", if (safe) "stale" else "inspect"))
+        }
     }
     taskIntent = null
     save()

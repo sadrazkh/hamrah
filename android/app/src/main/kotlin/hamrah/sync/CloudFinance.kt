@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class FinanceAccount(val id: String, val name: String, val kind: String,
-                          val net: BigInteger = BigInteger.ZERO, val known: Boolean = false)
+                          val net: BigInteger = BigInteger.ZERO, val known: Boolean = false, val policy: CloudPolicy? = null)
 data class FinanceEntry(val id: String, val root: String, val version: String, val kind: String, val date: String,
                         val title: String, val amount: BigInteger, val accounts: String)
 data class FinanceReview(val id: String, val code: String, val wallet: String, val summary: String)
@@ -18,7 +18,7 @@ data class CloudFinanceState(
     val categories: List<FinanceAccount> = emptyList(),
     val entries: List<FinanceEntry> = emptyList(),
     val pending: Boolean = false, val review: FinanceReview? = null,
-    val epoch: String = ""
+    val epoch: String = "", val lines: List<FinanceLine> = emptyList()
 )
 
 internal fun CloudSession.financeState(): CloudFinanceState {
@@ -34,7 +34,7 @@ internal fun CloudSession.financeState(): CloudFinanceState {
 
 internal fun JSONObject.ledger(): CloudFinanceState {
     val accounts = visible("ledger_account")
-    val policies = visible("balance_policy").values.associateBy { it.getString("accountId") }
+    val policies = visible("balance_policy").entries.associateBy { it.value.getString("accountId") }
     val lines = visible("posting").values
     val totals = mutableMapOf<String, BigInteger>()
     for (line in lines) {
@@ -45,8 +45,16 @@ internal fun JSONObject.ledger(): CloudFinanceState {
     }
     val wallets = accounts.mapNotNull { (id, value) ->
         val kind = value.getString("kind")
-        if (kind !in setOf("cash", "bank")) null else FinanceAccount(id, value.getString("name"), kind,
-            totals[id] ?: BigInteger.ZERO, policies[id]?.str("openingState") in setOf("zero", "posted"))
+        if (kind !in setOf("cash", "bank")) return@mapNotNull null
+        val policy = policies[id]
+        val known = policy?.value?.str("openingState") in setOf("zero", "posted")
+        val settings = policy?.let { (policyId, row) ->
+            val unknown = row.str("unknownPolicy") ?: return@let null
+            val negative = row.str("negativePolicy") ?: return@let null
+            val version = row.str("_version") ?: return@let null
+            CloudPolicy(policyId, version, unknown, negative, known, row.str("openingDate"))
+        }
+        FinanceAccount(id, value.getString("name"), kind, totals[id] ?: BigInteger.ZERO, known, settings)
     }.sortedBy { it.name }
     val categories = visible("category").mapNotNull { (id, value) ->
         val type = accounts[value.str("accountId")]?.str("accountClass") ?: return@mapNotNull null
@@ -63,7 +71,15 @@ internal fun JSONObject.ledger(): CloudFinanceState {
             legs.first().getString("amount").toBigInteger(),
             legs.take(2).asReversed().mapNotNull { accounts[it.str("accountId")]?.str("name") }.joinToString(" → "))
     }.sortedWith(compareByDescending<FinanceEntry> { it.date }.thenByDescending { it.id })
-    return CloudFinanceState(wallets, categories, history, epoch = str("epoch").orEmpty())
+    val movements = lines.mapNotNull { p ->
+        val id = p.getString("accountId")
+        val account = accounts[id] ?: return@mapNotNull null
+        val date = entries[p.getString("entryId")]?.str("businessDate") ?: return@mapNotNull null
+        val amount = p.getString("amount").toBigInteger()
+        FinanceLine(id, account.getString("name"), account.str("accountClass").orEmpty(), date,
+            if (p.getString("side") == "debit") amount else -amount)
+    }
+    return CloudFinanceState(wallets, categories, history, epoch = str("epoch").orEmpty(), lines = movements)
 }
 
 internal fun financeAmount(input: String, toman: Boolean, zero: Boolean): String? {
@@ -102,10 +118,14 @@ private fun CloudSession.financeScope(session: CloudState) {
     if (taskIntent != null) throw CloudError("task.pending")
 }
 
-internal suspend fun CloudClient.postFinance(session: CloudState, command: JSONObject, summary: String) = run {
+internal suspend fun CloudClient.postFinance(session: CloudState, command: JSONObject, summary: String, defer: Boolean = false) = run {
     financeScope(session)
     if (financeIntent != null || command.has("warnings")) throw CloudError("finance.pending")
-    sendFinance(command, summary)
+    if (defer) enqueueFinance(command, summary)
+    else {
+        if (outbox.length() != 0) throw CloudError("edit.busy")
+        sendFinance(command, summary)
+    }
     state()
 }
 
@@ -122,16 +142,30 @@ internal suspend fun CloudClient.reviewFinance(session: CloudState, review: Fina
             throw CloudError("finance.conflict")
         val command = JSONObject(intent.getString("command")).put("operationId", newId())
             .put("warnings", JSONArray().put(warning))
-        sendFinance(command, intent.getString("summary"))
+        sendFinance(command, intent.getString("summary"), intent.optJSONObject("deferred"))
     }
     state()
 }
 
-private fun CloudSession.sendFinance(command: JSONObject, summary: String) {
+internal fun CloudSession.sendFinance(
+    command: JSONObject, summary: String, reviewed: JSONObject? = null, canContinue: () -> Boolean = { true }
+) {
     val commands = api("capabilities").getJSONArray("supportedCommands")
-    if ((0 until commands.length()).none { commands.getString(it) == command.getString("type") })
+    // Leave the proposal waiting if the job lost consent while checking support.
+    if (!canContinue()) return
+    val operation = command.getString("operationId")
+    if ((0 until commands.length()).none { commands.getString(it) == command.getString("type") }) {
+        outbox.optJSONObject(operation)?.let {
+            it.put("reason", "inspect")
+            save()
+        }
         throw CloudError("unsupported")
+    }
+    // A warning approval is a new operation. Keep its original review metadata on uncertain delivery.
+    val pending = if (reviewed == null) outbox.remove(operation) as? JSONObject else
+        JSONObject(reviewed.toString()).put("command", JSONObject(command.toString()))
     financeIntent = JSONObject().put("operationId", command.getString("operationId"))
+        .put("deferred", pending)
         .put("epoch", epoch).put("command", command.toString()).put("summary", summary)
     save()
     val result = api("sync/push", JSONObject().put("workspaceId", workspace).put("epoch", epoch)
@@ -160,11 +194,19 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         intent.str("epoch") != epoch || receipt == null -> "finance.conflict"
         receipt.str("status") == "accepted" -> {
             val entity = command.getString("entityId")
-            val kind = if (command.str("type") == "CreateAccount") "ledger_account" else "entry"
+            val kind = when (command.str("type")) {
+                "CreateAccount" -> "ledger_account"
+                "SetBalancePolicy" -> "balance_policy"
+                else -> "entry"
+            }
             if (receipt.str("entityId") != entity || receipt.str("epoch") != epoch ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision ||
                 replica.optJSONObject(kind)?.has(entity) != true) throw CloudError("finance.pending")
-            null
+            if (kind == "balance_policy") {
+                val expected = (command.getString("baseVersion").toLong() + 1L).toString()
+                if (receipt.str("entityVersion") != expected ||
+                    replica.visible(kind)[entity]?.str("_version") != expected) "finance.conflict" else null
+            } else null
         }
         receipt.str("status") == "needsConfirmation" -> {
             val warning = receipt.getJSONObject("warning")
@@ -184,6 +226,9 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         receipt.str("status") == "rejected" ->
             if (receipt.str("code")?.endsWith(".blocked") == true) "finance.blocked" else "finance.rejected"
         else -> throw CloudError("finance.pending")
+    }
+    if (error != null) intent.optJSONObject("deferred")?.let {
+        outbox.put(intent.getString("operationId"), it.put("reason", "inspect"))
     }
     financeIntent = null
     save()

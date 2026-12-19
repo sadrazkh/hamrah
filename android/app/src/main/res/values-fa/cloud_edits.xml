@@ -1,0 +1,16 @@
+<resources>
+    <string name="cloud_defer_hint">آفلاین هستید. تغییرات تأییدشده برای ارسال پس از اتصال ذخیره می‌شوند. فهرست و مانده‌ها وضعیت ثبت‌شدهٔ سرور را نشان می‌دهند.</string>
+    <string name="edit_queued">تغییر در صف این دستگاه ذخیره شد.</string>
+    <string name="edit_busy">صف را بررسی کنید. برای هر کار یا سند فقط یک تغییر هم‌زمان مجاز است.</string>
+    <string name="edit_queue">تغییرات در انتظار</string>
+    <string name="edit_wait">در صف ارسال</string>
+    <string name="edit_epoch">نسخهٔ پایگاه سرور تغییر کرده است. ارسال متوقف شد.</string>
+    <string name="edit_inspect">نتیجه نیاز به بررسی دارد. این درخواست تکرار نمی‌شود.</string>
+    <string name="edit_stale">اطلاعات سرور تغییر کرده است. پیشنهاد خود را بررسی کنید.</string>
+    <string name="edit_server">اکنون در سرور · %1$s</string>
+    <string name="edit_reapply">اعمال پیشنهاد روی نسخهٔ فعلی</string>
+    <string name="edit_discard">حذف از صف</string>
+    <string name="edit_confirm_discard">فقط پیشنهاد این دستگاه حذف می‌شود. ثبت‌های سرور تغییر نمی‌کنند.</string>
+    <string name="edit_restore">بازگردانی از سطل زباله</string>
+    <string name="edit_manual">وضعیت فعلی را بررسی کنید. در صورت نیاز پس از حذف از صف، دوباره ثبت کنید.</string>
+</resources>

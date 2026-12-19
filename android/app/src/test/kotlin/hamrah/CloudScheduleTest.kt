@@ -133,6 +133,29 @@ class CloudScheduleTest {
     private suspend fun signIn() = client().login("https://example.invalid", "synthetic@example.invalid", "synthetic")
         .tasks.single()
 
+    @Test fun deferredSchedulingUsesTheOriginalVersion() = runBlocking {
+        val original = signIn()
+        val queued = client().moveOccurrence(original, "2028-03-02", null, defer = true)
+        assertEquals("2028-03-02", queued.edits.single().requestedDate)
+        assertEquals(0, pushes)
+        val moved = client().background(queued).tasks.single()
+        assertEquals("2028-03-02", moved.date)
+        assertEquals(1, pushes)
+    }
+
+    @Test fun deferredTrashAndRestoreDoNotCacheDeletedTitles() = runBlocking {
+        val original = signIn()
+        val queued = client().trashTask(original, defer = true)
+        assertEquals(0, pushes)
+        assertTrue(client().background(queued).tasks.isEmpty())
+        val deleted = requireNotNull(client().trash().trash).single { it.taskId == task }
+        val recovery = client().restoreTask(deleted, defer = true)
+        assertFalse(requireNotNull(saved).contains("Deleted example"))
+        assertEquals(1, pushes)
+        assertEquals(1, client().background(recovery).tasks.size)
+        assertEquals(2, pushes)
+    }
+
     @Test fun moveOneOccurrenceAndRecoverWithoutResending() = runBlocking {
         val original = signIn()
         assertTrue(original.recurring)

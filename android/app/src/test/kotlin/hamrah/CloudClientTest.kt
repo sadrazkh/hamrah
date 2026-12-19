@@ -298,6 +298,89 @@ class CloudClientTest {
         }
     }
 
+    @Test fun stoppingJobBeforeOrDuringPullKeepsTaskWaiting() = runBlocking {
+        withOccurrence = true
+        val queued = client().setTaskDone(signIn().tasks.single(), true, defer = true)
+        calls.clear()
+        assertEquals(queued, client().background(queued) { false })
+        assertTrue(calls.isEmpty())
+        val held = client().background(queued) { "sync/changes" !in calls }
+        assertTrue("sync/changes" in calls)
+        assertFalse("sync/push" in calls)
+        assertFalse(held.taskPending)
+        assertEquals(queued.edits, client().restore().edits)
+        assertTrue(client().background(held).tasks.single().done)
+        assertEquals(1, calls.count { it == "sync/push" })
+    }
+
+    @Test fun offlineEditPersistsWithoutNetworkAndReconcilesLostResponseOnce() = runBlocking {
+        withOccurrence = true
+        val initial = signIn()
+        calls.clear()
+        offline = true
+        val queued = client().setTaskDone(initial.tasks.single(), true, defer = true)
+        val edit = queued.edits.single()
+        assertTrue(calls.isEmpty())
+        assertFalse(queued.tasks.single().done)
+        assertEquals(true, edit.requestedDone)
+        assertEquals(queued, client().restore())
+        val duplicate = runCatching { client().setTaskDone(initial.tasks.single(), true, defer = true) }.exceptionOrNull()
+        assertEquals("edit.busy", (duplicate as CloudError).code)
+        offline = false
+        loseReply = true
+        val lost = runCatching { client().background(queued) }.exceptionOrNull()
+        assertEquals("task.pending", (lost as CloudError).code)
+        assertEquals(edit.id, reply?.getString("operationId"))
+        val committed = client().background(queued)
+        assertTrue(committed.edits.isEmpty())
+        assertTrue(committed.tasks.single().done)
+        assertFalse(committed.taskPending)
+        assertEquals(1, calls.count { it == "sync/push" })
+    }
+
+    @Test fun staleDeferredChangeRequiresNewReviewAndFreshOperation() = runBlocking {
+        withOccurrence = true
+        val before = signIn()
+        val queued = client().setTaskDone(before.tasks.single(), true, defer = true)
+        cloudVersion++
+        val conflict = client().foreground(queued).edits.single()
+        assertEquals("stale", conflict.reason)
+        assertEquals("2", conflict.current?.version)
+        assertTrue(conflict.canReapply)
+        assertFalse("sync/push" in calls)
+        // Another device edited the task while this decision was visible.
+        cloudVersion++
+        val stale = runCatching { client().reapplyEdit(conflict) }.exceptionOrNull()
+        assertEquals("task.conflict", (stale as CloudError).code)
+        assertFalse("sync/push" in calls)
+        val current = client().restore().edits.single()
+        assertEquals("3", current.current?.version)
+        val result = client().reapplyEdit(current)
+        assertNotEquals(current.id, reply?.getString("operationId"))
+        assertTrue(result.edits.isEmpty())
+        assertTrue(result.tasks.single().done)
+        assertEquals(1, calls.count { it == "sync/push" })
+    }
+
+    @Test fun restoredServerOrDifferentOwnerNeverReceivesOldEdits() = runBlocking {
+        withOccurrence = true
+        val before = signIn()
+        val original = client().setTaskDone(before.tasks.single(), true, defer = true)
+        client().logout()
+        differentOwner = true
+        assertTrue(signIn().edits.isEmpty())
+        client().background(original)
+        client().logout()
+        differentOwner = false
+        epoch = id()
+        val restored = signIn()
+        val old = client().foreground(restored).edits.single()
+        assertEquals("epoch", old.reason)
+        assertFalse(old.canReapply)
+        assertTrue(client().discardEdit(old).edits.isEmpty())
+        assertFalse("sync/push" in calls)
+    }
+
     @Test fun doneAndReopenUseDisplayedVersionAndNeverAlterGuest() = runBlocking {
         withOccurrence = true
         preview()
@@ -345,6 +428,7 @@ class CloudClientTest {
         assertFalse(current.taskPending)
         assertFalse(current.tasks.single().done)
         assertEquals("2", current.tasks.single().version)
+        assertTrue(current.edits.single().canReapply)
         assertEquals(1, calls.count { it == "sync/push" })
     }
 
@@ -358,6 +442,9 @@ class CloudClientTest {
         val missing = runCatching { client().refresh() }.exceptionOrNull()
         assertEquals("task.rejected", (missing as CloudError).code)
         assertFalse(client().restore().taskPending)
+        val proposal = client().restore().edits.single()
+        assertFalse(proposal.canReapply)
+        assertEquals("inspect", proposal.reason)
         assertFalse(client().refresh().tasks.single().done)
         assertEquals(1, calls.count { it == "sync/push" })
     }
