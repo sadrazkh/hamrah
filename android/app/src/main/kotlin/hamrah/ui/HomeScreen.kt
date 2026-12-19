@@ -180,7 +180,10 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Feedback(vm) }
-        if (section == 2) item { AccountSettings(vm, home) }
+        if (section == 2) {
+            item { AccountSettings(vm, home) }
+            item { BackupPanel(vm) }
+        }
         if (section == 0) {
             item {
                 Block(Pine) {

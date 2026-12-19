@@ -1,0 +1,167 @@
+package hamrah.backup
+
+import androidx.room.withTransaction
+import hamrah.finance.Policy
+import hamrah.finance.Voucher
+import hamrah.storage.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.util.UUID
+
+private const val zone = "Asia/Tehran"
+private val wallets = listOf("wallet", "bank")
+private fun JSONObject.text(name: String) = get(name) as String
+private fun JSONObject.optional(name: String) = if (isNull(name)) null else text(name)
+private fun JSONObject.day(name: String) = text(name).also {
+    require(it.length == 10 && LocalDate.parse(it).toString() == it)
+}
+private fun JSONObject.timestamp(name: String) = text(name).also {
+    require(it.endsWith("Z") && it.length <= 30)
+    Instant.parse(it)
+}
+private fun JSONObject.title() = text("title").also { require(it.isNotBlank() && it.length <= 4000) }
+
+internal class RestorePlan private constructor(
+    private val id: String, val savedAt: String, private val policies: List<WalletPolicy>,
+    private val tasks: List<Pair<Task, Occurrence>>, private val entries: List<Pair<Entry, Long>>
+) {
+    val taskCount get() = tasks.size
+    val purchases get() = entries.count { it.first.kind == "purchase" }
+
+    suspend fun install(db: GuestDb) = db.withTransaction {
+        val dao = db.guest()
+        require(dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
+            dao.occurrences().isEmpty() && dao.postings().isEmpty() && dao.policies().isEmpty())
+        val workspace = Workspace(1, id)
+        if (dao.workspace() == null) dao.addWorkspace(workspace) else check(dao.restoreWorkspace(workspace) == 1)
+        for (policy in policies) dao.upsertPolicy(policy)
+        for ((task, slot) in tasks) {
+            dao.addTask(task)
+            dao.addOccurrence(slot)
+        }
+        for ((entry, amount) in entries) {
+            dao.addEntry(entry)
+            val lines = Voucher.expense(entry.category, entry.wallet, amount).let {
+                if (entry.kind == "reversal") it.reversed() else it
+            }
+            for (p in listOf(lines.debit, lines.credit)) dao.addPosting(Posting(entry.id, p.side.name, p.account, p.amount))
+        }
+    }
+
+    companion object {
+        fun parse(snapshot: JSONObject): RestorePlan {
+            val ids = mutableSetOf<String>()
+            fun id(row: JSONObject) = row.text("id").also {
+                val uuid = UUID.fromString(it)
+                require(uuid.toString() == it && uuid.variant() == 2 && uuid.version() in listOf(4, 7) && ids.add(it))
+            }
+            val space = id(snapshot)
+            val accounts = snapshot.getJSONObject("accounts")
+            val policies = wallets.map { name ->
+                val policy = accounts.getJSONObject(name)
+                require(policy.has("opening") && policy.optional("opening") in listOf(null, "0"))
+                WalletPolicy(name, 1, policy.optional("opening") == "0",
+                    Policy.valueOf(policy.text("unknown").uppercase()), Policy.valueOf(policy.text("negative").uppercase()))
+            }
+            val slots = snapshot.getJSONArray("tasks")
+            val rows = snapshot.getJSONArray("entries")
+            require(slots.length() + rows.length() <= 10000)
+            val tasks = List(slots.length()) {
+                val r = slots.getJSONObject(it)
+                val due = r.text("dueTime").ifEmpty { null }
+                if (due != null) require(due.length == 5 && LocalTime.parse(due).toString() == due)
+                val task = Task(id(r), r.title(), zone)
+                task to Occurrence(newId(), task.id, "once", r.day("dueDate"), due, r.get("done") as Boolean)
+            }
+            val byId = mutableMapOf<String, JSONObject>()
+            val pairs = mutableMapOf<String, MutableSet<String>>()
+            val entries = List(rows.length()) {
+                val r = rows.getJSONObject(it)
+                val key = id(r)
+                byId[key] = r
+                val amount = r.text("irr").toLong()
+                require(amount > 0 && amount.toString() == r.text("irr"))
+                val kind = r.text("kind")
+                val previous = r.optional("previous")
+                val version = r.get("version") as Int
+                require(version in 1..10000)
+                if (kind == "purchase") require(previous == null && r.text("root") == key && version == 1)
+                else {
+                    require(kind in listOf("reversal", "replacement") && previous != null)
+                    require(pairs.getOrPut(previous) { mutableSetOf() }.add(kind))
+                }
+                val time = r.timestamp("createdAt")
+                val captured = if (r.isNull("capturedAt")) "" else r.timestamp("capturedAt")
+                require(r.text("wallet") in wallets && r.text("category") in listOf("other", "food", "transport"))
+                Entry(key, r.title(), r.day("businessDate"), captured, zone, r.text("category"), r.text("wallet"),
+                    kind, previous, time) to amount
+            }
+            for ((entry, _) in entries) if (entry.previous != null) {
+                val parent = byId.getValue(entry.previous)
+                val row = byId.getValue(entry.id)
+                require(pairs[entry.previous]?.size == 2 && parent.text("kind") != "reversal" &&
+                    parent.getInt("version") + 1 == row.getInt("version"))
+                for (field in listOf("root", "title", "businessDate", "category", "wallet"))
+                    require(parent.text(field) == row.text(field))
+                require(parent.optional("capturedAt") == row.optional("capturedAt"))
+                if (entry.kind == "reversal") require(parent.text("irr") == row.text("irr"))
+            }
+            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries)
+        }
+    }
+}
+
+internal suspend fun GuestDb.archive(): JSONObject = withTransaction {
+    val dao = guest()
+    val policies = JSONObject()
+    for (name in wallets) {
+        val policy = dao.policy(name) ?: WalletPolicy(name)
+        policies.put(name, JSONObject().put("opening", if (policy.zeroOpening) "0" else JSONObject.NULL)
+            .put("unknown", policy.unknown.name.lowercase()).put("negative", policy.negative.name.lowercase()))
+    }
+    val tasks = JSONArray()
+    val slots = dao.occurrences().groupBy { it.taskId }
+    val entries = dao.entries()
+    val titles = dao.tasks()
+    require(entries.size + titles.size <= 10000 && slots.size == titles.size)
+    for (task in titles) {
+        val slot = slots.getValue(task.id).single()
+        require(task.zone == zone && slot.slotKey == "once")
+        tasks.put(JSONObject().put("id", task.id).put("title", task.title).put("done", slot.done)
+            .put("dueDate", slot.day).put("dueTime", slot.time.orEmpty()))
+    }
+    val postings = dao.postings().groupBy { it.entryId }
+    val byId = entries.associateBy { it.id }
+    val roots = mutableMapOf<String, Pair<String, Int>>()
+    val rows = JSONArray()
+    for (entry in entries) {
+        val trail = mutableListOf<Entry>()
+        var origin = entry
+        while (origin.previous != null && origin.id !in roots) {
+            trail.add(origin)
+            require(trail.size <= entries.size)
+            origin = byId.getValue(requireNotNull(origin.previous))
+        }
+        var (root, version) = roots.getOrPut(origin.id) { origin.id to 1 }
+        for (node in trail.asReversed()) roots[node.id] = root to ++version
+        val lines = postings.getValue(entry.id)
+        val amount = lines.first().amountIrr
+        val voucher = Voucher.expense(entry.category, entry.wallet, amount).let {
+            if (entry.kind == "reversal") it.reversed() else it
+        }
+        require(entry.zone == zone && lines.size == 2 && listOf(voucher.debit, voucher.credit).all {
+            Posting(entry.id, it.side.name, it.account, it.amount) in lines
+        })
+        rows.put(JSONObject().put("id", entry.id).put("root", root).put("version", version)
+            .put("kind", entry.kind).put("previous", entry.previous).put("title", entry.title)
+            .put("businessDate", entry.businessDate).put("wallet", entry.wallet).put("category", entry.category)
+            .put("irr", amount.toString()).put("createdAt", entry.createdAt)
+            .put("capturedAt", entry.capturedAt.takeIf { it.isNotBlank() }?.let { OffsetDateTime.parse(it).toInstant().toString() }))
+    }
+    JSONObject().put("savedAt", Instant.now().toString()).put("id", requireNotNull(dao.workspace()).id)
+        .put("accounts", policies).put("tasks", tasks).put("entries", rows).also { RestorePlan.parse(it) }
+}

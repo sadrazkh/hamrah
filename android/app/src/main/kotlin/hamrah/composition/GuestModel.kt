@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 class GuestModel(app: Application) : AndroidViewModel(app) {
     private val preferences = app.getSharedPreferences("preferences", 0)
     private val db = Room.databaseBuilder(app, GuestDb::class.java, "guest.db").build()
+    internal val backupDb get() = db
     private val store = GuestStore(db)
     internal val account by lazy { AccountModel(app, db, viewModelScope) }
 

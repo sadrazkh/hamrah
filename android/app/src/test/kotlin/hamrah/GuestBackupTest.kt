@@ -1,0 +1,81 @@
+package hamrah
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import hamrah.backup.*
+import hamrah.storage.*
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+class GuestBackupTest {
+    private val secret = "رمز ساختگی آزمون ۱۲۳"
+    private fun database() = Room.inMemoryDatabaseBuilder(
+        ApplicationProvider.getApplicationContext<Context>(), GuestDb::class.java).build()
+
+    @Test fun authenticationAndRestore() {
+        runBlocking {
+            val source = database()
+            val destination = database()
+            try {
+                GuestStore(source).home()
+                val task = Task(newId(), "Call", "Asia/Tehran")
+                source.guest().addTask(task)
+                source.guest().addOccurrence(Occurrence(newId(), task.id, "once", "2027-01-15", null, true))
+                val snapshot = source.archive()
+                val file = seal(snapshot, secret)
+                assertFalse(file.contentEquals(seal(snapshot, secret)))
+                assertTrue(runCatching { unseal(file, secret + "X") }.isFailure)
+                val broken = file.clone()
+                broken[broken.lastIndex] = (broken.last().toInt() xor 1).toByte()
+                assertTrue(runCatching { unseal(broken, secret) }.isFailure)
+                val plan = RestorePlan.parse(unseal(file, secret))
+                assertEquals(1, plan.taskCount)
+                assertTrue(destination.guest().tasks().isEmpty())
+                plan.install(destination)
+                assertTrue(runCatching { plan.install(destination) }.isFailure)
+                assertTrue(GuestStore(destination).home().tasks.single().done)
+                snapshot.getJSONArray("tasks").put(snapshot.getJSONArray("tasks").getJSONObject(0))
+                assertTrue(runCatching { RestorePlan.parse(snapshot) }.isFailure)
+            } finally { source.close(); destination.close() }
+        }
+    }
+
+    @Test fun portableFile() {
+        val path = System.getenv("HAMRAH_BACKUP_TEST")
+        assumeTrue(!path.isNullOrBlank())
+        val dir = File(requireNotNull(path))
+        runBlocking {
+            val db = database()
+            try {
+                val store = GuestStore(db)
+                store.home()
+                val received = unseal(File(dir, "web.hmrb").readBytes(), secret)
+                RestorePlan.parse(received).install(db)
+                val home = store.home()
+                assertEquals(2500000L, home.purchases.single().amountIrr)
+                assertEquals("10:15", home.tasks.single().time)
+                assertEquals(Outcome.SAVED, store.correct(home.purchases.single(), 2500001,
+                    home.policy("wallet").version, true))
+                val archive = db.archive()
+                val encoded = seal(archive, secret)
+                File(dir, "android.hmrb").writeBytes(encoded)
+                assertEquals(6, db.guest().postings().size)
+                val bad = JSONObject(archive.toString())
+                val rows = bad.getJSONArray("entries")
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    if (row.getString("kind") == "reversal") row.put("irr", "321")
+                }
+                assertTrue(runCatching { RestorePlan.parse(bad) }.isFailure)
+            } finally { db.close() }
+        }
+    }
+}

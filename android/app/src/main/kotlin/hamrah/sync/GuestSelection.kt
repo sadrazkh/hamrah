@@ -66,7 +66,10 @@ internal suspend fun GuestDb.selection(
     if (queue.getBoolean("money")) {
         val entries = dao.entries().associateBy { it.id }
         val purchases = dao.purchases().filter {
-            val eligible = entries.getValue(it.id).kind == "purchase" && it.title.length <= 500
+            val entry = entries.getValue(it.id)
+            val date = OffsetDateTime.parse(entry.capturedAt.ifBlank { entry.createdAt })
+                .atZoneSameInstant(java.time.ZoneId.of(entry.zone)).toLocalDate()
+            val eligible = entry.kind == "purchase" && it.title.length <= 500 && date.toString() == entry.businessDate
             if (!eligible) excluded++
             eligible
         }.sortedBy { it.id }
@@ -88,7 +91,7 @@ internal suspend fun GuestDb.selection(
         }
         for (item in purchases) {
             val entry = entries.getValue(item.id)
-            val occurred = OffsetDateTime.parse(entry.capturedAt).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            val occurred = OffsetDateTime.parse(entry.capturedAt.ifBlank { entry.createdAt }).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
             val fields = mutableMapOf("accountId" to id("wallet:${item.wallet}"),
                 "categoryId" to id("category:${item.category}"), "amount" to item.amountIrr.toString(),
                 "currency" to "IRR", "timeZone" to entry.zone, "occurredAt" to occurred)

@@ -31,6 +31,7 @@ import {
 import { localDay, nextDay, validTask } from '../planning/calendar'
 import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
+import { BackupPanel } from './BackupPanel'
 import { AccountPanel } from './AccountPanel'
 import { CloudAccount } from './CloudAccount'
 
@@ -899,6 +900,12 @@ export function App() {
                 () => setPanel('settings'),
                 'subtle full',
               )}
+            {history && model && db.current && !panel && !editor && !selection && (
+              <BackupPanel db={db.current} t={t} space={model.space} changed={async () => {
+                channel.current?.postMessage('changed')
+                setModel(await read(db.current!))
+              }} />
+            )}
             {panel && model && !editor && !selection && (
               <AccountPanel
                 key={panel}

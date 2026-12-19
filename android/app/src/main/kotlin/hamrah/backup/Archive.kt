@@ -1,0 +1,42 @@
+package hamrah.backup
+
+import java.nio.ByteBuffer
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+import org.json.JSONObject
+
+internal const val FILE_LIMIT = 8 * 1024 * 1024
+private val header = "HMRB1".encodeToByteArray()
+
+// Keep file keys separate from Android Keystore and cloud credentials.
+private fun cipher(mode: Int, prefix: ByteArray, password: String): Cipher {
+    require(password.trim().length >= 12 && password.length <= 256 &&
+        password.encodeToByteArray(throwOnInvalidSequence = true).isNotEmpty())
+    val spec = PBEKeySpec(password.toCharArray(), prefix.copyOfRange(5, 21), 600_000, 256)
+    val bytes = try {
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    } finally { spec.clearPassword() }
+    return try {
+        Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(mode, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128, prefix, 21, 12))
+            updateAAD(prefix)
+        }
+    } finally { bytes.fill(0) }
+}
+
+internal fun seal(payload: JSONObject, password: String): ByteArray {
+    val prefix = ByteArray(33).also { SecureRandom().nextBytes(it); header.copyInto(it) }
+    val raw = payload.toString().encodeToByteArray(throwOnInvalidSequence = true)
+    require(raw.size <= FILE_LIMIT - 49)
+    return prefix + cipher(Cipher.ENCRYPT_MODE, prefix, password).doFinal(raw)
+}
+
+internal fun unseal(bytes: ByteArray, password: String): JSONObject {
+    require(bytes.size in 50..FILE_LIMIT && bytes.copyOfRange(0, 5).contentEquals(header))
+    val raw = cipher(Cipher.DECRYPT_MODE, bytes.copyOfRange(0, 33), password).doFinal(bytes, 33, bytes.size - 33)
+    return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString())
+}

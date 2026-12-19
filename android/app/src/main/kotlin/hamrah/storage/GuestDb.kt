@@ -75,6 +75,7 @@ interface GuestDao {
     @Query("SELECT * FROM wallet_policy WHERE wallet = :id") suspend fun policy(id: String): WalletPolicy?
     @Query("SELECT * FROM wallet_policy") suspend fun policies(): List<WalletPolicy>
     @Insert suspend fun addWorkspace(row: Workspace)
+    @Update suspend fun restoreWorkspace(row: Workspace): Int
     @Query("SELECT * FROM workspace WHERE singleton = 1") suspend fun workspace(): Workspace?
     @Insert suspend fun addDraft(row: DraftRow)
     @Query("SELECT * FROM draft WHERE id = :id") suspend fun draft(id: String): DraftRow?

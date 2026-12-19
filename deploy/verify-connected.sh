@@ -5,6 +5,8 @@ export POSTGRES_PASSWORD
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 db="hamrah-connected-$(openssl rand -hex 6)"
 log=$(mktemp)
+HAMRAH_BACKUP_TEST=$(mktemp -d)
+export HAMRAH_BACKUP_TEST
 fixture_pid=''
 cleanup() {
   if [[ -n "$fixture_pid" ]]; then
@@ -12,7 +14,8 @@ cleanup() {
     wait "$fixture_pid" || true
   fi
   docker rm -f "$db" >/dev/null 2>&1 || true
-  rm -f "$log"
+  rm -f "$log" "$HAMRAH_BACKUP_TEST/web.hmrb" "$HAMRAH_BACKUP_TEST/android.hmrb"
+  rmdir "$HAMRAH_BACKUP_TEST"
 }
 trap cleanup EXIT
 docker run -d --name "$db" -p 127.0.0.1::5432 -e POSTGRES_PASSWORD \
@@ -48,7 +51,9 @@ stop_host() {
 android_round_trip() {
   (
     cd android
-    ./gradlew --no-daemon :app:testDebugUnitTest --rerun --tests hamrah.LiveConnectionTest
+    local tests=(--tests hamrah.LiveConnectionTest)
+    if [[ -z "${HAMRAH_VERIFY_WEB:-}" ]]; then tests+=(--tests hamrah.GuestBackupTest); fi
+    ./gradlew --no-daemon :app:testDebugUnitTest --rerun "${tests[@]}"
     grep -q 'tests="1" skipped="0" failures="0" errors="0"' \
       app/build/test-results/testDebugUnitTest/TEST-hamrah.LiveConnectionTest.xml
   )
@@ -59,7 +64,9 @@ start_host
 stop_host
 # Separate registration runs to avoid sharing a rate limit window.
 start_host
+(cd web && node --import tsx live/backup.ts)
 android_round_trip
+(cd web && node --import tsx live/backup.ts --read)
 (cd web && node live/connected.mjs --android)
 export HAMRAH_VERIFY_WEB=1
 android_round_trip

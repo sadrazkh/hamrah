@@ -3,6 +3,7 @@ import type { Draft } from '../assistant/parse'
 import { question, type Selection, type Space } from '../confirmation/decision'
 import { assess, effective, paid, postings, type Entry } from '../finance/money'
 import type { Task } from '../planning/calendar'
+import { validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
 
 type Model = { space: Space; entries: Entry[]; tasks: Task[] }
@@ -62,6 +63,33 @@ export async function read(db: DB): Promise<Model> {
   await tx.done
   if (!space) throw Error('storage')
   return { space, entries, tasks }
+}
+
+// Recheck emptiness while holding the same transaction that installs all rows.
+export async function restoreGuest(db: DB, input: Backup, expected: Space) {
+  const snapshot = validateBackup(input)
+  const tx = db.transaction(stores, 'readwrite')
+  try {
+    const owner = tx.objectStore('space')
+    const before = await owner.get('guest')
+    if (!before || before.id !== expected.id || before.version !== expected.version ||
+      before.version !== 1 || before.draft) throw Error('backup.notEmpty')
+    for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
+    for (const row of snapshot.entries) {
+      await tx.objectStore('entries').add(row)
+      for (const posting of postings(row)) await tx.objectStore('postings').add(posting)
+    }
+    for (const task of snapshot.tasks) {
+      await tx.objectStore('tasks').add(task)
+      await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
+    }
+    await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1}, 'guest')
+    await tx.done
+  } catch (e) {
+    try { tx.abort() } catch { /* transaction already ended */ }
+    await tx.done.catch(() => {})
+    throw e
+  }
 }
 
 export type Command =
