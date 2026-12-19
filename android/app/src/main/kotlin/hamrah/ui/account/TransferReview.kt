@@ -105,7 +105,7 @@ private fun ItemSummary(item: ReviewItem, fa: Boolean) {
 }
 
 @Composable
-internal fun TransferReview(vm: AccountModel, session: CloudState, fa: Boolean, width: Modifier) {
+internal fun TransferReview(vm: AccountModel, session: CloudState, fa: Boolean, modifier: Modifier) {
     val rows = session.review
     val transferable = session.transferAllowed && rows.all { it.classification == "new" }
     val mode = if (transferable && vm.reviewMode != "merge") "transfer" else "merge"
@@ -119,7 +119,7 @@ internal fun TransferReview(vm: AccountModel, session: CloudState, fa: Boolean, 
     val missing = missingDependencies(rows, selected)
     val createCount = selected.values.count { it == "create" }
     val linkCount = selected.values.count { it == "link" }
-    LazyColumn(width, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Block(Pine) { Identity(session) } }
         if (alert != null) {
             item {

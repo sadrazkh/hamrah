@@ -116,7 +116,7 @@
     <string name="cloud_merge">Merge</string>
     <string name="cloud_transfer_hint">Copy all items below into the empty workspace. The originals stay here.</string>
     <string name="cloud_merge_hint">Review each action. Existing records stay unchanged. Local originals are kept.</string>
-    <string name="cloud_excluded">Kept on this device only · %1$d items</string>
+    <string name="cloud_excluded">Kept on this device only · %1$d</string>
     <string name="cloud_wallet">Account</string>
     <string name="cloud_category">Category</string>
     <string name="cloud_rules">Opening balance · %1$s\nUnknown balance · %2$s\nNegative balance · %3$s</string>

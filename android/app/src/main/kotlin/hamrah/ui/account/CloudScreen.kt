@@ -70,7 +70,7 @@ private fun CredentialField(value: String, onChange: (String) -> Unit, label: In
 }
 
 @Composable
-private fun SignIn(vm: AccountModel, session: CloudState, width: Modifier) {
+private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier) {
     val verification = vm.verification
     var signingUp by remember(verification) { mutableStateOf(verification != null) }
     var origin by remember { mutableStateOf(verification?.first ?: session.origin) }
@@ -84,7 +84,7 @@ private fun SignIn(vm: AccountModel, session: CloudState, width: Modifier) {
         (signingUp && verification == null || password.length in 15..128) &&
         (verification == null || code.trim().length == 43)
     val focus = LocalFocusManager.current
-    LazyColumn(width, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(16.dp)) {
         item {
             Block {
                 Heading(if (signingUp) R.string.cloud_register else R.string.cloud_sign_in)
@@ -151,9 +151,9 @@ internal fun Identity(session: CloudState) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boolean, width: Modifier) {
+private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boolean, modifier: Modifier) {
     var tasks by remember { mutableStateOf(true) }
-    LazyColumn(width, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Block(Pine) {
                 Identity(session)
