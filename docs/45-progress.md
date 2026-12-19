@@ -4,7 +4,7 @@
 
 ## Milestones and product scope
 
-The [original plan](37-work-items.json) has 35 items. Through S07, 27 have implementation or contract evidence for at least part of their scope. They cover two shared items, sixteen guest client items, Q01, C01 and S01 through S07. That count includes partial acceptance. For example, an installed PWA and a low-end Android phone still need testing. Sixteen cards describe two implementations of one guest workflow, while P03 covers both Telegram experiences.
+The [original plan](37-work-items.json) has 35 items. Through S07 and the first A09/W09 helpers, 29 have implementation or contract evidence for at least part of their scope. They cover two shared items, sixteen guest client items, Q01, C01, S01 through S07 and [two client transfer planners](49-client-transfer.md). That count includes partial acceptance. For example, an installed PWA and a low-end Android phone still need testing. Sixteen cards describe two implementations of one guest workflow, while P03 covers both Telegram experiences.
 
 The following estimate allocates 100 points by expected engineering effort and integration risk. The weights are planning judgments. Each parenthesized number is the credit for that delivered part or the budget reserved for an outstanding part. Add the delivered points to reproduce the estimate. Count a contract only in its own row and count client integration only after the user can exercise it.
 

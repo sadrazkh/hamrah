@@ -16,7 +16,7 @@ Read [repository instructions](../AGENTS.md) first. Use this file to select the 
 | Access | [Security options](25-security-options.md), [security requirements](26-security-design.md), [policy](27-access-policy.json) | 95–118 |
 | PostgreSQL | [Alternatives](29-physical-options.md), [physical spec](30-physical-design.md), [physical map](31-physical-map.json) | 119–134 |
 | Delivery | [First flow](34-first-flow.md), [delivery](36-delivery.md), [work items](37-work-items.json), [confirmation traces](39-confirmation-cases.json) | 135–148 |
-| Baselines | [Initial guest build](40-local.md), [server milestone](41-server.md), [connected delivery](42-connected.md), [ledger delivery](43-finance.md), [planning delivery](44-planning.md), [connected assistant](46-assistant.md), [registered queries](47-reads.md), [guest import](48-guest-import.md), [product progress](45-progress.md), [roadmap](../ROADMAP.md) | Only named evidence |
+| Baselines | [Initial guest build](40-local.md), [server milestone](41-server.md), [connected delivery](42-connected.md), [ledger delivery](43-finance.md), [planning delivery](44-planning.md), [connected assistant](46-assistant.md), [registered queries](47-reads.md), [guest import](48-guest-import.md), [client transfer preparation](49-client-transfer.md), [product progress](45-progress.md), [roadmap](../ROADMAP.md) | Only named evidence |
 
 ## Updating a spec
 

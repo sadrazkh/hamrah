@@ -4,7 +4,7 @@
 
 See the [weighted product progress estimate](docs/45-progress.md) for delivered scope, remaining effort and evidence limits.
 
-The guest vertical slice works on Android and the web. Both clients use local storage. Software acceptance covers the shared bilingual scenarios. Device testing belongs to the tester handoff. The C# host supports verified email, web and Android sessions, [recurring tasks and reminders](docs/44-planning.md), [ledger commands](docs/43-finance.md), [text draft review](docs/46-assistant.md) and receipt recovery. The server supports [registered reads](docs/47-reads.md) and [explicit guest transfer](docs/48-guest-import.md) for tasks, wallets, categories, expenses and income. Client connection and reconciliation remain pending. See [verified scope](docs/42-connected.md) and [local checks](reports/local/README.md).
+The guest vertical slice works on Android and the web. Both clients use local storage. Software acceptance covers the shared bilingual scenarios. Device testing belongs to the tester handoff. The C# host supports verified email, web and Android sessions, [recurring tasks and reminders](docs/44-planning.md), [ledger commands](docs/43-finance.md), [text draft review](docs/46-assistant.md) and receipt recovery. The server supports [registered reads](docs/47-reads.md) and [explicit guest transfer](docs/48-guest-import.md) for tasks, wallets, categories, expenses and income. [Both client planners](docs/49-client-transfer.md) prepare previews and deterministic upload parts. Client connection and reconciliation remain pending. See [verified scope](docs/42-connected.md) and [local checks](reports/local/README.md).
 
 ## Delivery order
 
