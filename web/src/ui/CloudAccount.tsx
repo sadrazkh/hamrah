@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Cloud, RefreshCw, X, LogOut, Circle, CircleCheck } from 'lucide-react'
+import { Cloud, RefreshCw, X, LogOut } from 'lucide-react'
+import { CloudTasks } from './CloudTasks'
 import { localDay } from '../planning/calendar'
 import { listenForeground } from '../sync/foreground'
 import {
-  Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, toggleOccurrence, upload,
+  Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, upload,
   type Session, type Access, type CloudData, type Guest, type Job, type Warning,
 } from '../sync/cloud'
 import './cloud.css'
@@ -50,7 +51,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [supported, setSupported] = useState(false)
-  const [canToggle, setCanToggle] = useState(false)
+  const [commands, setCommands] = useState<readonly string[]>([])
   const clear = () => {
     retrySession.current = false; setDelayed(false)
     setAccess(undefined); setCloud(undefined); setJob(undefined); setWarning(undefined)
@@ -63,7 +64,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       supportedSchemas: number[]; guestImport?: unknown; supportedCommands?: string[]
     }>('capabilities')
     setSupported(capabilities.supportedSchemas.includes(1) && !!capabilities.guestImport)
-    setCanToggle(capabilities.supportedSchemas.includes(1) && !!capabilities.supportedCommands?.includes('SetOccurrenceState'))
+    setCommands(capabilities.supportedSchemas.includes(1) ? capabilities.supportedCommands ?? [] : [])
     const data = await refresh(api, next)
     setDelayed(false)
     setCloud(data)
@@ -174,32 +175,6 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     .map(r => [r.value!.entryId, String(r.value!.amount)]))
   const remote = rows.filter(r => r.kind === 'task' || r.kind === 'entry' &&
     r.value?.kind === 'expense' && !reversed.has(r.id))
-  const slots = new Map<string, typeof rows>()
-  for (const row of rows) {
-    if (row.kind !== 'occurrence' || typeof row.value?.taskId !== 'string') continue
-    const id = row.value.taskId
-    if (!slots.has(id)) slots.set(id, [])
-    slots.get(id)!.push(row)
-  }
-  const changeTask = async (id: string) => {
-    if (!access || !cloud || job || !canToggle) return
-    try {
-      const { replica, confirmed } = await toggleOccurrence(api, access, cloud, guest.space.id, id)
-      setCloud(replica)
-      if (confirmed) setNotice(t('وضعیت نوبت ابری ذخیره شد.', 'Cloud occurrence updated.'))
-      else setError(t('تغییر تأیید نشد. آخرین وضعیت از سرور دریافت شد.',
-        'Change unconfirmed. Showing the latest server state.'))
-    } catch (e) {
-      if (e instanceof Problem && [401, 403].includes(e.status)) throw e
-      if (e instanceof Error && e.message === 'task.review') {
-        await restore(access)
-        return
-      }
-      setCloud(undefined)
-      setError(t('نتیجهٔ تغییر مشخص نیست. پیش از هر اقدام، فضای ابری را به‌روزرسانی کن.',
-        'Outcome unknown. Refresh the workspace before making another change.'))
-    }
-  }
   const label = t('حساب ابری', 'Cloud account')
   let reviewRows: ReturnType<typeof sources> = []
   if (job) {
@@ -291,26 +266,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         </div>
         {cloud && <>
           {remote.length === 0 && <small>{t('هنوز کار یا خرید ابری نداری.', 'No cloud tasks or expenses yet.')}</small>}
+          <CloudTasks key={access.actor.userId + '/' + access.workspaceId}
+            {...{ api, access, cloud, busy, blocked: !!job, commands, source: guest.space.id,
+              run, setCloud, setError, setNotice, t }}/>
           <div className="cloud-list">
-            {remote.map(r => <div key={r.kind + r.id} data-testid={r.kind === 'task' ? 'cloud-task' : 'cloud-expense'}
-              className={r.kind === 'task' ? 'cloud-task' : undefined}>
-              <strong dir="auto">{String(r.value?.title ?? r.value?.description ?? t('خرید', 'Expense'))}</strong>
-              {r.kind === 'task' ? slots.get(r.id)?.map(slot => {
-                const done = slot.value?.state === 'done'
-                const date = [slot.value?.plannedDate, slot.value?.plannedTime].join(' ').trim()
-                const Icon = done ? CircleCheck : Circle
-                return <button key={slot.id} type="button" className="cloud-slot" data-testid="cloud-task-toggle"
-                  aria-label={[t('انجام شد', 'Completed'), r.value?.title, date].join(' · ')} aria-pressed={done}
-                  disabled={busy || !!job || !canToggle} onClick={e => {
-                    if (e.detail <= 1) void run(() => changeTask(slot.id))
-                  }}>
-                  <Icon size={18}/>{done ? t('انجام شد', 'Done') : t('باز', 'Open')} <bdi>{date}</bdi>
-                </button>
-              }) : <small>{String(r.value?.businessDate) + ' · ' + (amounts.has(r.id) ? price(amounts.get(r.id)!) : '—')}</small>}
+            {remote.filter(r => r.kind === 'entry').map(r => <div data-testid="cloud-expense" key={r.id}>
+              <strong dir="auto">{String(r.value?.description ?? t('خرید', 'Expense'))}</strong>
+              <small>{String(r.value?.businessDate) + ' · ' + (amounts.has(r.id) ? price(amounts.get(r.id)!) : '—')}</small>
             </div>)}
           </div>
-          {job && slots.size > 0 && <small>{t('برای تغییر وضعیت کارها، انتقال را تمام یا لغو کن.',
-            'Finish or cancel the transfer before updating cloud tasks.')}</small>}
           {!supported && <small>{t('انتقال در این نسخهٔ سرور در دسترس نیست.', 'Transfer unavailable on this server version.')}</small>}
           {supported && !job && (guest.tasks.length > tasks.length || guest.entries.length > expenses.length) &&
             <small>{t('کارهای انجام‌شده، خریدهای اصلاح‌شده، عنوان‌های بلند و خریدهای قدیمی با زمان نامشخص فقط محلی می‌مانند.',
