@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Cloud, RefreshCw, X, LogOut, Circle, CircleCheck } from 'lucide-react'
 import { localDay } from '../planning/calendar'
+import { listenForeground } from '../sync/foreground'
 import {
   Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, toggleOccurrence, upload,
   type Session, type Access, type CloudData, type Guest, type Job, type Warning,
@@ -30,6 +31,10 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const api = useRef(new Api()).current
   const channel = useRef<BroadcastChannel>(undefined)
   const active = useRef(false)
+  const retrySession = useRef(false)
+  const nextPull = useRef(0)
+  const failures = useRef(0)
+  const [delayed, setDelayed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState<'login' | 'register' | 'verify'>('login')
   const [email, setEmail] = useState('')
@@ -47,10 +52,12 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [supported, setSupported] = useState(false)
   const [canToggle, setCanToggle] = useState(false)
   const clear = () => {
+    retrySession.current = false; setDelayed(false)
     setAccess(undefined); setCloud(undefined); setJob(undefined); setWarning(undefined)
     setSelected(undefined); setNotice(''); setForm('login'); setEmail('')
   }
   async function load(next: Access) {
+    retrySession.current = false
     setAccess(next); setCloud(undefined); setSupported(false); setWarning(undefined); setJob(undefined)
     const capabilities = await api.call<{
       supportedSchemas: number[]; guestImport?: unknown; supportedCommands?: string[]
@@ -58,6 +65,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     setSupported(capabilities.supportedSchemas.includes(1) && !!capabilities.guestImport)
     setCanToggle(capabilities.supportedSchemas.includes(1) && !!capabilities.supportedCommands?.includes('SetOccurrenceState'))
     const data = await refresh(api, next)
+    setDelayed(false)
     setCloud(data)
     await restore(next)
   }
@@ -67,10 +75,11 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     setSkip(new Set())
     setMerge(pending?.plan.revision !== '0' || !!pending?.plan.items.some(i => i.classification !== 'new'))
   }
-  async function run(action: () => Promise<void>, authenticated = true) {
+  async function run(action: () => Promise<void>, authenticated = true, automatic = false) {
     if (active.current) return
     active.current = true
-    setBusy(true); setError(''); setNotice('')
+    setBusy(true)
+    if (!automatic) { setError(''); setNotice('') }
     try {
       const locked = async () => {
         if (authenticated && access) await api.verify(access)
@@ -78,8 +87,18 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       }
       if (navigator.locks) await navigator.locks.request(accounts, locked)
       else await locked()
+      if (automatic) {
+        failures.current = 0
+        nextPull.current = 0
+        setDelayed(false)
+      }
     } catch (e) {
-      if (e instanceof Problem && e.status === 401) {
+      if (automatic && !(e instanceof Problem && [401, 403].includes(e.status))) {
+        setDelayed(true)
+        const delay = e instanceof Problem && e.status === 429 ? 60_000
+          : Math.min(120_000, 5_000 * 2 ** failures.current++)
+        nextPull.current = Date.now() + delay + Math.random() * 1000
+      } else if (e instanceof Problem && e.status === 401) {
         clear()
         setError(authenticated
           ? t('نشست تغییر کرده یا پایان یافته. دوباره وارد شو.', 'Session changed or expired. Sign in again.')
@@ -103,6 +122,29 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       }
     } finally { active.current = false; setBusy(false) }
   }
+  async function openSession() {
+    retrySession.current = true
+    const actor = await api.call<Session>('auth/session').catch(e => {
+      if (e instanceof Problem && e.status === 401) return null
+      throw e
+    })
+    retrySession.current = false
+    if (actor) await load({ actor, workspaceId: actor.workspaceIds[0] })
+  }
+  const foreground = useEffectEvent(() => {
+    if (active.current || job || Date.now() < nextPull.current) return
+    if (access) {
+      void run(async () => {
+        if (!cloud) await load(access)
+        else {
+          const replica = await refresh(api, access)
+          setCloud(replica)
+          if (await queued(access, guest.space.id)) await restore(access)
+        }
+      }, true, true)
+    } else if (retrySession.current && !email && form === 'login') void run(openSession, false, true)
+  })
+  useEffect(() => listenForeground(foreground), [])
   useEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -112,13 +154,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         clear(); setError(t('نشست در تب دیگری تغییر کرد. حساب را دوباره باز کن.', 'Session changed in another tab. Reopen this panel.'))
       }
     }
-    void run(async () => {
-      const actor = await api.call<Session>('auth/session').catch(e => {
-        if (e instanceof Problem && e.status === 401) return null
-        throw e
-      })
-      if (actor) await load({ actor, workspaceId: actor.workspaceIds[0] })
-    }, false)
+    void run(openSession, false, true)
     return () => { channel.current?.close(); el.close() }
   }, [])
 
@@ -189,6 +225,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     </div>
     <div className="cloud-body">
       {busy && <p role="status">{t('در حال بررسی…', 'Working…')}</p>}
+      {delayed && <p role="status" data-testid="cloud-delayed">{t('به‌روزرسانی انجام نشد. ممکن است اطلاعات قدیمی باشد.',
+        'Refresh delayed. Displayed data may be out of date.')}</p>}
       {error && <p role="alert" className="err">{error}</p>}
       {notice && <p role="status" className="notice">{notice}</p>}
       {!access ? <>
