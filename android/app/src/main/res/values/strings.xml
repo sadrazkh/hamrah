@@ -101,7 +101,6 @@
     <string name="cloud_refresh">Refresh</string>
     <string name="cloud_updated">Cloud records refreshed.</string>
     <string name="cloud_records">Cloud records</string>
-    <string name="cloud_snapshot">Last saved cloud view. Guest changes stay separate.</string>
     <string name="cloud_done">Done</string>
     <string name="cloud_open">Open</string>
     <string name="cloud_task_hint">Online changes apply only to the selected occurrence.</string>

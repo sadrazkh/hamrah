@@ -42,8 +42,9 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
     val reviewing = session != null && (session.hasQueue || session.review.isNotEmpty() || session.pending)
     val owner = LocalLifecycleOwner.current
     val context = LocalContext.current.applicationContext
-    LaunchedEffect(vm, owner, session?.ownerId, session?.origin, session?.workspaceId, reviewing) {
-        if (signedIn && !reviewing) {
+    val active = signedIn && !reviewing && session?.finance?.pending == false
+    LaunchedEffect(vm, owner, session?.ownerId, session?.origin, session?.workspaceId, active) {
+        if (active) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 runForegroundSync(context.cloudConnectivity(), vm::disconnected, vm::poll)
             }
@@ -178,7 +179,8 @@ internal fun Identity(session: CloudState) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boolean, modifier: Modifier) {
-    var tasks by remember { mutableStateOf(true) }
+    var tasks by remember { mutableStateOf(!session.finance.pending) }
+    LaunchedEffect(session.finance.pending) { if (session.finance.pending) tasks = false }
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Block(Pine) {
@@ -198,14 +200,14 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         if (session.completed) item {
             Block(Mint) { Text(stringResource(R.string.cloud_complete), color = Pine) }
         }
-        if (!session.taskPending) item { SelectSources(vm, home) }
+        if (!session.taskPending && !session.finance.pending) item { SelectSources(vm, home) }
         item {
             Heading(R.string.cloud_records)
             Text(stringResource(R.string.cloud_sync_hint), color = Muted)
-            Options(listOf("tasks" to R.string.agenda, "money" to R.string.expenses),
+            if (!session.finance.pending) Options(listOf("tasks" to R.string.agenda, "money" to R.string.finance_tab),
                 if (tasks) "tasks" else "money") { tasks = it == "tasks" }
         }
-        if (tasks) {
+        if (tasks && !session.finance.pending) {
             if (session.tasks.isEmpty()) item { Text(stringResource(R.string.no_tasks), color = Muted) }
             if (session.tasks.any { it.editable }) item { Text(stringResource(R.string.cloud_task_hint), color = Muted) }
             items(session.tasks, key = { it.id }) { row ->
@@ -227,15 +229,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                 }
             }
         } else {
-            if (session.expenses.isEmpty()) item { Text(stringResource(R.string.no_expenses), color = Muted) }
-            items(session.expenses) { row ->
-                Block {
-                    Text(if (row.title.isBlank()) stringResource(R.string.expense) else row.title,
-                        fontWeight = FontWeight.SemiBold)
-                    Text(price(row.amountIrr.toBigInteger(), fa), fontSize = 20.sp, color = Pine)
-                    if (row.date.isNotBlank()) Text(formatDay(row.date, fa), color = Muted)
-                }
-            }
+            cloudFinance(vm, session, fa)
         }
     }
 }

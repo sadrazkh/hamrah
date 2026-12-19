@@ -11,6 +11,7 @@ import hamrah.sync.CloudClient
 import hamrah.sync.CloudError
 import hamrah.sync.CloudState
 import hamrah.sync.CloudTask
+import hamrah.sync.financeProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         if (!busy) overrides = overrides + (id to action)
     }
 
-    private fun run(
+    internal fun run(
         message: Int = 0,
         onSuccess: () -> Unit = {},
         action: suspend CloudClient.() -> CloudState,
@@ -62,7 +63,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                 state = withContext(Dispatchers.IO) { client.action() }
                 syncStatus = 0
                 onSuccess()
-                notice = message
+                notice = if (state?.finance?.pending == true) 0 else message
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -92,7 +93,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                     "mail.unavailable" -> R.string.cloud_mail_unavailable
                     "unsupported" -> R.string.cloud_unsupported
                     "logout.offline" -> R.string.cloud_logout_offline
-                    else -> R.string.cloud_unavailable
+                    else -> financeProblem((e as? CloudError)?.code) ?: R.string.cloud_unavailable
                 }
             } finally {
                 if (state?.hasQueue != true || state?.pending == true) {
@@ -116,7 +117,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     suspend fun poll(): Boolean {
         while (busy) delay(200)
         val expected = state ?: return true
-        if (expected.ownerId == null || expected.hasQueue) return true
+        if (expected.ownerId == null || expected.hasQueue || expected.finance.pending) return true
         val generation = actionGeneration
         return try {
             val fresh = client.foreground(expected)
@@ -166,7 +167,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     fun refreshCloud() = run(R.string.cloud_updated) { refresh() }
     fun changeTask(task: CloudTask) {
         val current = state ?: return
-        if (busy || current.ownerId == null || current.taskPending || current.hasQueue || current.pending ||
+        if (busy || current.ownerId == null || current.taskPending || current.finance.pending || current.hasQueue || current.pending ||
             current.review.isNotEmpty() || !task.editable || task !in current.tasks) return
         val done = !task.done
         run(if (done) R.string.cloud_task_done else R.string.cloud_task_reopened) {
@@ -175,7 +176,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     }
 
     fun prepare(money: Boolean, tasks: Boolean) {
-        if (state?.taskPending == false) run { preview(money, tasks) }
+        if (state?.taskPending == false && state?.finance?.pending == false) run { preview(money, tasks) }
     }
     fun submit(choices: Map<String, String>, mode: String) = run { approve(choices, mode) }
     fun continueTransfer() = run { resume() }

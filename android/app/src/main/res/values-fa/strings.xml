@@ -101,7 +101,6 @@
     <string name="cloud_refresh">به‌روزرسانی</string>
     <string name="cloud_updated">اطلاعات ابری به‌روز شد.</string>
     <string name="cloud_records">داده‌های ابری</string>
-    <string name="cloud_snapshot">آخرین نسخهٔ ذخیره‌شده از حساب ابری. تغییرات مهمان جدا می‌ماند.</string>
     <string name="cloud_done">انجام‌شده</string>
     <string name="cloud_open">باز</string>
     <string name="cloud_task_hint">تغییر وضعیت به اینترنت نیاز دارد و فقط روی همان نوبت اثر می‌گذارد.</string>

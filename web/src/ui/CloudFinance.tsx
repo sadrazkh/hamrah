@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Problem, type Access, type Api, type CloudData } from '../sync/cloud'
+import { command, ledger, pendingFinance, postFinance, recoverFinance, rial,
+  type Entry, type MoneyCommand } from '../sync/cloud-finance'
+import './cloud-finance.css'
+
+type Props = {
+  api: Api; access: Access; cloud: CloudData; source: string; commands: readonly string[]
+  busy: boolean; blocked: boolean; run: (action: () => Promise<void>) => Promise<void>
+  setCloud: (data: CloudData) => void; setError: (message: string) => void; setNotice: (message: string) => void
+  t: (fa: string, en: string) => string; price: (value: string) => string
+}
+type Form = {
+  mode: string; entry?: Entry; kind: string; name: string; amount: string; unit: string; source: string; target: string
+}
+type Review = { draft: MoneyCommand; summary: string; epoch: string; revision: string }
+const types: Record<string, string> = {
+  expense: 'RecordExpense', income: 'RecordIncome', transfer: 'Transfer', wallet: 'CreateAccount',
+  category: 'CreateAccount', change: 'CorrectEntry', void: 'CancelEntry',
+}
+
+export function CloudFinance({ api, access, cloud, source, commands, busy, blocked, run,
+  setCloud, setNotice, setError, price, t }: Props) {
+  const { wallets, categories, entries } = useMemo(() => ledger(cloud), [cloud])
+  const [form, setForm] = useState<Form>()
+  const [review, setReview] = useState<Review>()
+  const [pending, setPending] = useState<boolean>()
+  const [unavailable, setUnavailable] = useState(false)
+  const check = () => pendingFinance(access).then(x => setPending(!!x)).catch(() => setUnavailable(true))
+  useEffect(() => { void check() }, [access.actor.userId, access.workspaceId])
+  const labels: Record<string, string> = {
+    expense: t('هزینه', 'Expense'), income: t('درآمد', 'Income'), transfer: t('انتقال بین حساب‌ها', 'Transfer'),
+    wallet: t('حساب تازه', 'New account'), category: t('دستهٔ تازه', 'New category'),
+    cash: t('نقدی', 'Cash'), bank: t('بانک', 'Bank'), opening: t('ماندهٔ اولیه', 'Opening balance'),
+    change: t('اصلاح مبلغ', 'Correct amount'), void: t('برگشت سند', 'Reverse entry'),
+  }
+  const action = form?.mode ?? ''
+  const create = action === 'wallet' || action === 'category'
+  const transfer = action === 'transfer'
+  const payment = action === 'expense' || action === 'income'
+  const targets = transfer ? wallets.filter(a => a.id !== form?.source) : categories.filter(c => c.kind === action)
+  const irr = form && rial(form.amount, form.unit === 'toman', action === 'wallet')
+  const ready = form && (!create || !!form.name.trim()) &&
+    (action === 'void' || action === 'category' || (action === 'wallet' && !form.amount.trim()) || irr) &&
+    (!(payment || transfer) || (wallets.some(a => a.id === form.source) && targets.some(a => a.id === form.target)))
+  const stale = review && (review.epoch !== cloud.epoch || review.revision !== cloud.revision)
+  const warning = review?.draft.warnings?.[0]
+  const disabled = busy || blocked || unavailable || pending !== false
+  const label = (e: Entry) => labels[e.kind] ?? t('سند مالی', 'Ledger entry')
+  const account = (id: string) => wallets.find(w => w.id === id)?.name
+  const reset = () => { setReview(undefined); setForm(undefined) }
+  function edit(mode: string, entry?: Entry) {
+    setReview(undefined)
+    setForm({ mode, entry, kind: mode === 'category' ? 'expense' : 'cash', source: '', target: '',
+      name: '', amount: '', unit: 'toman' })
+  }
+  function preview() {
+    if (!form || !ready || !commands.includes(types[action])) return
+    const fields: Record<string, string> = {}
+    if (create) {
+      fields.kind = form.kind
+      fields.name = form.name.trim()
+      if (irr && action === 'wallet') fields.openingAmount = irr
+    } else {
+      if (irr) fields.amount = irr
+      if (transfer) { fields.fromAccountId = form.source; fields.toAccountId = form.target }
+      if (payment) {
+        fields.accountId = form.source
+        fields.categoryId = form.target
+        if (form.name.trim()) fields.description = form.name.trim()
+      }
+    }
+    const draft = command(types[action], fields, form.entry)
+    const old = form.entry
+    const summary = [labels[action], create && labels[form.kind], form.name.trim(),
+      old && [label(old), old.title, old.date, old.accounts, price(old.amount)].filter(Boolean).join(' · '),
+      account(form.source), targets.find(a => a.id === form.target)?.name,
+      irr ? price(irr) : action === 'wallet' && t('مانده نامعلوم', 'Balance unknown')]
+      .filter(Boolean).join(' · ')
+    setReview({ draft, summary, revision: cloud.revision, epoch: cloud.epoch })
+  }
+  const conflict = t('اطلاعات تغییر کرده یا رسید تأیید نشد. دفتر مالی را پیش از ثبت دوباره بررسی کن.',
+    'Data changed or the receipt was not confirmed. Review the ledger before entering another record.')
+  async function submit(current?: Review) {
+    if (current && (stale || disabled || !commands.includes(current.draft.type))) return
+    try {
+      const result = current ? await postFinance(api, access, cloud, source, current.draft)
+        : await recoverFinance(api, access)
+      setCloud(result.replica)
+      if (result.review && current) {
+        setReview({ ...current, draft: result.review, revision: result.replica.revision })
+        return
+      }
+      reset()
+      if (result.result === 'saved') setNotice(t('در دفتر ابری ثبت شد.', 'Saved to the cloud ledger.'))
+      else setError(result.result === 'blocked' ? t('قوانین حساب اجازهٔ این تغییر را نمی‌دهند.', 'Account policy blocks this change.')
+        : result.result === 'rejected' ? t('ثبت پذیرفته نشد. جزئیات را بررسی کن.', 'Record declined. Check the details.') : conflict)
+    } catch (e) {
+      reset()
+      if (e instanceof Problem && [401, 403, 429].includes(e.status)) throw e
+      setError(t('نتیجه مشخص نیست. پیش از هر ثبت تازه رسید را بررسی کن.', 'Result uncertain. Check the receipt before entering a new record.'))
+    } finally { await check() }
+  }
+  const choices = ['expense', 'income', 'transfer', 'wallet', 'category'].filter(mode => commands.includes(types[mode]))
+  return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
+    <h3>{t('دفتر مالی', 'Ledger')}</h3>
+    {!!wallets.length && <div className="cloud-list">{wallets.map(w => <div key={w.id} data-testid="cloud-wallet">
+      <strong dir="auto">{w.name}</strong>
+      <span>{w.known ? price(w.net) : t('مانده نامعلوم · خالص گردش ', 'Unknown balance · Net movement ') + price(w.net)}</span>
+    </div>)}</div>}
+    {unavailable && <p role="alert">{t('ذخیرهٔ رسید در این مرورگر در دسترس نیست.', 'Receipt storage unavailable.')}</p>}
+    {pending && <div role="alert" className="cloud-stack">
+      {t('نتیجهٔ ثبت قبلی نامشخص است.', 'Previous transaction needs verification.')}
+      <button type="button" data-testid="finance-recover" disabled={busy || blocked} onClick={() => void run(() => submit())}>
+        {t('بررسی رسید', 'Check receipt')}</button>
+    </div>}
+    {!form && !!choices.length && !pending && <button className="primary" data-testid="finance-new" disabled={disabled}
+      onClick={() => edit(!wallets.length && choices.includes('wallet') ? 'wallet' : choices[0])}>
+      {t('ثبت تازه', 'New record')}</button>}
+    {form && !review && <form className="cloud-stack" onSubmit={e => { e.preventDefault(); preview() }}>
+      {form.entry ? <strong>{labels[action]} · {form.entry.title} · {form.entry.accounts} · {price(form.entry.amount)}</strong>
+        : <label>{t('نوع ثبت', 'Record type')}<select data-testid="finance-mode" value={action} onChange={e => edit(e.target.value)}>
+          {choices.map(m => <option value={m} key={m}>{labels[m]}</option>)}</select></label>}
+      {create && <label>{t('نوع', 'Type')}<select data-testid="finance-kind" value={form.kind} onChange={e => setForm({ ...form, kind: e.target.value })}>
+        {(action === 'wallet' ? ['cash', 'bank'] : ['expense', 'income']).map(k =>
+          <option value={k} key={k}>{labels[k]}</option>)}</select></label>}
+      {(payment || transfer) && <>
+        {(!wallets.length || !targets.length || (transfer && wallets.length < 2)) &&
+          <small>{transfer ? t('دو حساب متفاوت لازم است.', 'Add two different accounts first.')
+            : t('ابتدا حساب و دستهٔ متناسب بساز.', 'Add an account and a matching category first.')}</small>}
+        <label>{transfer ? t('از حساب', 'From account') : t('حساب', 'Account')}
+          <select data-testid="finance-source" value={form.source} onChange={e => setForm({ ...form, source: e.target.value, target: '' })}>
+            <option value="">—</option>{wallets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select></label>
+        <label>{transfer ? t('به حساب', 'To account') : t('دسته', 'Category')}
+          <select data-testid="finance-target" value={form.target} onChange={e => setForm({ ...form, target: e.target.value })}>
+            <option value="">—</option>{targets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select></label></>}
+      {(create || payment) && <label>{create ? t('نام', 'Name') : t('توضیح اختیاری', 'Optional description')}
+        <input data-testid="finance-name" value={form.name} dir="auto" maxLength={create ? 120 : 500}
+          onChange={e => setForm({ ...form, name: e.target.value })}/></label>}
+      {action !== 'category' && action !== 'void' && <>
+        <label>{action === 'wallet' ? t('ماندهٔ اولیه، برای نامعلوم خالی بگذار', 'Opening balance, blank if unknown')
+          : t('مبلغ', 'Amount')}
+          <input data-testid="finance-amount" value={form.amount} inputMode="numeric" dir="ltr" onChange={e => setForm({ ...form, amount: e.target.value })}/></label>
+        <label>{t('واحد', 'Unit')}<select data-testid="finance-unit" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })}>
+          <option value="toman">{t('تومان', 'Toman')}</option><option value="rial">{t('ریال', 'IRR')}</option>
+        </select></label>
+        {form.amount.trim() && !irr && <small role="alert">{t('مبلغ معتبر و صحیح وارد کن.', 'Enter a valid whole amount.')}</small>}
+      </>}
+      <button className="primary" data-testid="finance-review" disabled={disabled || !ready}>{t('بررسی', 'Review')}</button>
+      <button type="button" className="subtle" disabled={busy} onClick={reset}>{t('لغو', 'Cancel')}</button>
+    </form>}
+    {review && <div className="cloud-stack cloud-target">
+      <strong dir="auto">{review.summary}</strong>
+      <small>{action === 'void' ? t('برگشت سند در تاریخ اصلی قطعی است.', 'This permanently reverses the original entry.')
+        : t('ثبت دفتری به وقت تهران است. پرداخت بانکی انجام نمی‌شود.', 'Ledger only, Tehran time. No bank payment is made.')}</small>
+      {stale ? <p role="alert">{conflict}</p> : warning && <p role="alert">{account(warning.accountId)} · {
+        warning.code === 'balance.unknown' ? t('مانده نامعلوم است.', 'The balance is unknown.')
+          : t('مانده منفی می‌شود.', 'The balance will become negative.')}</p>}
+      <button type="button" className="primary" data-testid={warning ? 'finance-accept' : 'finance-confirm'}
+        disabled={disabled || !!stale} onClick={() => void run(() => submit(review))}>
+        {warning ? t('پذیرش هشدار و ثبت', 'Accept warning and record') : t('تأیید و ثبت', 'Confirm and record')}</button>
+      <button type="button" className="subtle" disabled={busy} onClick={reset}>{t('لغو', 'Cancel')}</button>
+    </div>}
+    <div className="cloud-list">{entries.map(e => <div className="ledger-entry" key={e.id} data-testid={'cloud-' + e.kind}>
+      <strong dir="auto">{e.title || label(e)}</strong><span>{price(e.amount)}</span>
+      <small>{[label(e), e.date, e.accounts].join(' · ')}</small>
+      {['expense', 'income', 'transfer'].includes(e.kind) && !form && <div>
+        {['change', 'void'].filter(m => commands.includes(types[m])).map(m =>
+          <button key={m} data-testid={'finance-' + m} className="subtle" disabled={disabled} onClick={() => edit(m, e)}>{labels[m]}</button>)}
+      </div>}
+    </div>)}</div>
+  </section>
+}

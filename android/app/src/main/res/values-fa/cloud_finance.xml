@@ -1,0 +1,30 @@
+<resources>
+    <string name="finance_tab">دفتر مالی</string>
+    <string name="finance_pending">نتیجهٔ ثبت مشخص نیست. پیش از ثبت بعدی، رسید را بررسی کن.</string>
+    <string name="finance_conflict">اطلاعات تغییر کرده یا رسیدی پیدا نشد. پیش از ثبت دوباره، دفتر مالی را بررسی کن.</string>
+    <string name="finance_rejected">سرور این تغییر را نپذیرفت. جزئیات را بررسی کن.</string>
+    <string name="finance_blocked">قوانین حساب اجازهٔ این تغییر را نمی‌دهند.</string>
+    <string name="finance_balance">مانده</string>
+    <string name="finance_movement">خالص گردش</string>
+    <string name="finance_income">درآمد</string>
+    <string name="finance_transfer">انتقال بین حساب‌ها</string>
+    <string name="finance_wallet">حساب تازه</string>
+    <string name="finance_category">دستهٔ تازه</string>
+    <string name="finance_new">ثبت تازه</string>
+    <string name="finance_history">اسناد جاری</string>
+    <string name="finance_opening">موجودی اولیه، اگر نامشخص است خالی بگذار</string>
+    <string name="finance_name">نام</string>
+    <string name="finance_note">توضیحات (اختیاری)</string>
+    <string name="finance_source">از حساب</string>
+    <string name="finance_target">به حساب</string>
+    <string name="finance_need">اول یک حساب و دستهٔ متناسب بساز. انتقال به دو حساب نیاز دارد.</string>
+    <string name="finance_submit">تأیید و ثبت</string>
+    <string name="finance_review">بررسی ثبت</string>
+    <string name="finance_notice">فقط در دفتر ثبت می‌شود. هیچ پرداخت بانکی انجام نمی‌شود. زمان ثبت تازه به وقت تهران است.</string>
+    <string name="finance_check">بررسی رسید</string>
+    <string name="finance_change">اصلاح مبلغ</string>
+    <string name="finance_void">برگشت سند</string>
+    <string name="finance_void_hint">این سند در تاریخ اصلی آن به‌طور قطعی برگشت می‌خورد.</string>
+    <string name="finance_other">سند مالی</string>
+    <string name="finance_entry">%1$s · %2$s</string>
+</resources>

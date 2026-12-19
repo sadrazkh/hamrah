@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Cloud, RefreshCw, X, LogOut } from 'lucide-react'
 import { CloudTasks } from './CloudTasks'
+import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
 import { listenForeground } from '../sync/foreground'
 import {
@@ -169,12 +170,6 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     })),
   ]
   const ids = local.map(r => r.id).filter(id => !selected || selected.has(id))
-  const rows = [...cloud?.rows.values() ?? []]
-  const reversed = new Set(rows.filter(r => r.kind === 'entry').map(r => r.value?.reversesId))
-  const amounts = new Map(rows.filter(r => r.kind === 'posting' && r.value?.lineNo === 1)
-    .map(r => [r.value!.entryId, String(r.value!.amount)]))
-  const remote = rows.filter(r => r.kind === 'task' || r.kind === 'entry' &&
-    r.value?.kind === 'expense' && !reversed.has(r.id))
   const label = t('حساب ابری', 'Cloud account')
   let reviewRows: ReturnType<typeof sources> = []
   if (job) {
@@ -265,16 +260,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             </select> : <small>{t('شناسهٔ فضا', 'Workspace ID')} <bdi>{access.workspaceId}</bdi></small>}
         </div>
         {cloud && <>
-          {remote.length === 0 && <small>{t('هنوز کار یا خرید ابری نداری.', 'No cloud tasks or expenses yet.')}</small>}
+          <h3>{t('کارهای ابری', 'Cloud tasks')}</h3>
+          {![...cloud.rows.values()].some(r => r.kind === 'task') &&
+            <small>{t('هنوز کار ابری نداری.', 'No cloud tasks yet.')}</small>}
           <CloudTasks key={access.actor.userId + '/' + access.workspaceId}
             {...{ api, access, cloud, busy, blocked: !!job, commands, source: guest.space.id,
               run, setCloud, setError, setNotice, t }}/>
-          <div className="cloud-list">
-            {remote.filter(r => r.kind === 'entry').map(r => <div data-testid="cloud-expense" key={r.id}>
-              <strong dir="auto">{String(r.value?.description ?? t('خرید', 'Expense'))}</strong>
-              <small>{String(r.value?.businessDate) + ' · ' + (amounts.has(r.id) ? price(amounts.get(r.id)!) : '—')}</small>
-            </div>)}
-          </div>
+          <CloudFinance key={'ledger/' + access.actor.userId + '/' + access.workspaceId}
+            {...{ api, access, cloud, busy, blocked: !!job, commands, source: guest.space.id,
+              run, setCloud, setError, setNotice, t, price }}/>
           {!supported && <small>{t('انتقال در این نسخهٔ سرور در دسترس نیست.', 'Transfer unavailable on this server version.')}</small>}
           {supported && !job && (guest.tasks.length > tasks.length || guest.entries.length > expenses.length) &&
             <small>{t('کارهای انجام‌شده، خریدهای اصلاح‌شده، عنوان‌های بلند و خریدهای قدیمی با زمان نامشخص فقط محلی می‌مانند.',

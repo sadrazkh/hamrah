@@ -1,0 +1,134 @@
+import { openDB, type DBSchema } from 'idb'
+import { uuid7 } from '../ids'
+import { localDay } from '../planning/calendar'
+import { Problem, pushOne, refresh, type Access, type Api, type CloudData, type Outcome } from './cloud'
+
+export type Entry = {
+  id: string; root: string; version: string; kind: string; amount: string
+  title: string; accounts: string; date: string
+}
+export type MoneyCommand = {
+  operationId: string; entityId: string; type: string; baseVersion: string | null
+  payload: Record<string, string>; warnings?: NonNullable<Outcome['warning']>[]
+}
+
+export function ledger(data: CloudData) {
+  const values = Array.from(data.rows.values())
+  const rows = (kind: string) => values.filter(row => row.kind === kind && row.value)
+  const account = (id: string) => data.rows.get('ledger_account/' + id)?.value
+  const lines = new Map<string, Map<number, { account: string; amount: string }>>()
+  const totals = new Map<string, bigint>()
+  for (const { value } of rows('posting')) {
+    const id = String(value!.entryId)
+    const account = String(value!.accountId)
+    const amount = String(value!.amount)
+    if (!lines.has(id)) lines.set(id, new Map())
+    lines.get(id)!.set(Number(value!.lineNo), { account, amount })
+    totals.set(account, (totals.get(account) ?? 0n) + (value!.side === 'debit' ? BigInt(amount) : -BigInt(amount)))
+  }
+  const policies = new Map(rows('balance_policy').map(r => [String(r.value!.accountId), r]))
+  const wallets = rows('ledger_account').filter(r => ['cash', 'bank'].includes(String(r.value!.kind))).map(r => ({
+    id: r.id, name: String(r.value!.name), net: String(totals.get(r.id) ?? 0n),
+    known: ['zero', 'posted'].includes(String(policies.get(r.id)?.value?.openingState)),
+  }))
+  const categories = rows('category').map(r => ({
+    id: r.id, name: String(r.value!.title), kind: String(account(String(r.value!.accountId))?.accountClass),
+  }))
+  const documents = rows('entry')
+  const reversed = new Set(documents.map(r => r.value!.reversesId))
+  const entries: Entry[] = []
+  for (const { id, value } of documents) {
+    const first = lines.get(id)?.get(1)
+    const second = lines.get(id)?.get(2)
+    if (!first || !second || reversed.has(id) || value!.reversesId) continue
+    entries.push({
+      id, root: String(value!.rootEntryId ?? id), version: String(value!.chainVersion ?? '1'),
+      kind: String(value!.kind), title: String(value!.description ?? ''),
+      amount: first.amount, date: String(value!.businessDate),
+      accounts: [second, first].map(line => account(line.account)?.name).filter(Boolean).join(' → '),
+    })
+  }
+  entries.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+  return { wallets, categories, entries }
+}
+
+export function rial(input: string, toman: boolean, zero = false) {
+  const text = input.trim().replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) & 15))
+  if (!/^[0-9]{1,19}$/.test(text)) return undefined
+  const value = BigInt(text) * (toman ? 10n : 1n)
+  return value <= 9223372036854775807n && (zero || value > 0n) ? String(value) : undefined
+}
+
+export function command(type: string, fields: Record<string, string>, entry?: Entry, now = new Date()): MoneyCommand {
+  const payload = { ...fields }
+  if (type !== 'CancelEntry') payload.currency = 'IRR'
+  if (type === 'CreateAccount' && payload.openingAmount !== undefined)
+    payload.openingDate = localDay(now, 'Asia/Tehran')
+  if (['RecordExpense', 'RecordIncome', 'Transfer'].includes(type)) {
+    payload.occurredAt = now.toISOString()
+    payload.timeZone = 'Asia/Tehran'
+  }
+  if (entry) payload.effectiveEntryId = entry.id
+  return { operationId: uuid7(), entityId: entry?.root ?? uuid7(), baseVersion: entry?.version ?? null, type, payload }
+}
+
+// Restrict durable storage to correlation metadata. No command bodies, amounts, names or warning consents.
+type Intent = { operationId: string; epoch: string; entityId: string; kind: string }
+interface Pending extends DBSchema { writes: { key: string; value: Intent } }
+const open = () => openDB<Pending>('hamrah-ledger-operations', 1, {
+  upgrade(db) { db.createObjectStore('writes') },
+})
+let store: ReturnType<typeof open> | undefined
+const db = () => store ??= open()
+const scope = (a: Access) => a.actor.userId + '/' + a.workspaceId
+export const pendingFinance = async (access: Access) => (await db()).get('writes', scope(access))
+
+export async function postFinance(api: Api, access: Access, data: CloudData, source: string, draft: MoneyCommand) {
+  const intent: Intent = { operationId: draft.operationId, entityId: draft.entityId,
+    kind: draft.type === 'CreateAccount' ? 'ledger_account' : 'entry', epoch: data.epoch }
+  // add() is an atomic per-workspace claim even across tabs.
+  await (await db()).add('writes', intent, scope(access))
+  const { replica, outcome } = await pushOne(api, access, data, source, draft)
+  return reconcile(access, intent, replica, outcome, draft)
+}
+
+export async function recoverFinance(api: Api, access: Access) {
+  const intent = await pendingFinance(access)
+  if (!intent) throw Error('finance.missing')
+  const outcome = await api.call<Outcome>('sync/receipts/' + intent.operationId + '?workspaceId=' + access.workspaceId)
+    .catch(e => {
+      if (e instanceof Problem && e.message === 'receipt.missing')
+        return { operationId: intent.operationId, status: 'conflict' }
+      throw e
+    })
+  return reconcile(access, intent, await refresh(api, access), outcome)
+}
+
+async function reconcile(access: Access, intent: Intent, replica: CloudData, outcome: Outcome, draft?: MoneyCommand) {
+  if (intent.operationId !== outcome.operationId || replica.workspaceId !== access.workspaceId)
+    throw Error('finance.pending')
+  let result: 'saved' | 'conflict' | 'blocked' | 'rejected' | 'warning' = 'conflict'
+  let review: MoneyCommand | undefined
+  if (replica.epoch === intent.epoch) {
+    const warning = outcome.warning
+    if (outcome.status === 'accepted') {
+      if (outcome.entityId !== intent.entityId || outcome.epoch !== intent.epoch ||
+          !outcome.revision || BigInt(outcome.revision) < 1n || BigInt(outcome.revision) > BigInt(replica.revision) ||
+          !replica.rows.has(intent.kind + '/' + intent.entityId)) throw Error('finance.pending')
+      result = 'saved'
+    } else if (outcome.status === 'needsConfirmation' && warning && draft &&
+        ['balance.unknown', 'balance.negative'].includes(warning.code) && warning.observedRevision === replica.revision &&
+        Array.from(replica.rows.values()).some(r => r.kind === 'balance_policy' &&
+          r.value?.accountId === warning.accountId && r.version === warning.policyVersion)) {
+      result = 'warning'
+      review = { ...draft, operationId: uuid7(), warnings: [warning] }
+    } else if (outcome.status === 'rejected' && outcome.code !== 'warning.stale') {
+      result = outcome.code?.endsWith('.blocked') ? 'blocked' : 'rejected'
+    } else if (!['conflict', 'needsConfirmation', 'rejected'].includes(outcome.status)) throw Error('finance.pending')
+  }
+  const tx = (await db()).transaction('writes', 'readwrite')
+  if ((await tx.store.get(scope(access)))?.operationId === intent.operationId)
+    await tx.store.delete(scope(access))
+  await tx.done
+  return { replica, result, review }
+}

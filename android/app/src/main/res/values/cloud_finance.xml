@@ -1,0 +1,30 @@
+<resources>
+    <string name="finance_tab">Ledger</string>
+    <string name="finance_pending">The result is uncertain. Check the receipt before entering another transaction.</string>
+    <string name="finance_conflict">The record changed or no receipt was found. Check the updated ledger before entering it again.</string>
+    <string name="finance_rejected">The server declined this change. Check the details.</string>
+    <string name="finance_blocked">Account rules block this change.</string>
+    <string name="finance_balance">Balance</string>
+    <string name="finance_movement">Net movement</string>
+    <string name="finance_income">Income</string>
+    <string name="finance_transfer">Transfer</string>
+    <string name="finance_wallet">New account</string>
+    <string name="finance_category">New category</string>
+    <string name="finance_new">New record</string>
+    <string name="finance_history">Effective entries</string>
+    <string name="finance_opening">Opening balance · blank if unknown</string>
+    <string name="finance_name">Name</string>
+    <string name="finance_note">Description (optional)</string>
+    <string name="finance_source">From account</string>
+    <string name="finance_target">To account</string>
+    <string name="finance_need">Create an account and a matching category first. Transfers need two accounts.</string>
+    <string name="finance_submit">Confirm and record</string>
+    <string name="finance_review">Review this record</string>
+    <string name="finance_notice">Records only. No money moves through a bank. New entries use Tehran time.</string>
+    <string name="finance_check">Check receipt</string>
+    <string name="finance_change">Correct amount</string>
+    <string name="finance_void">Reverse entry</string>
+    <string name="finance_void_hint">This permanently reverses the entry on its original date.</string>
+    <string name="finance_other">Entry</string>
+    <string name="finance_entry">%1$s · %2$s</string>
+</resources>

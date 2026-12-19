@@ -21,7 +21,7 @@ class CloudClient(
 ) {
     constructor(context: Context, db: GuestDb) : this(db, SealedStorage(context.applicationContext), UrlTransport())
 
-    private suspend fun run(block: suspend CloudSession.() -> CloudState) = withContext(Dispatchers.IO) {
+    internal suspend fun run(block: suspend CloudSession.() -> CloudState) = withContext(Dispatchers.IO) {
         connectionLock.withLock {
             val root = try { storage.read()?.let(::JSONObject) ?: JSONObject() }
             catch (_: Exception) { throw CloudError("storage") }
@@ -75,14 +75,19 @@ class CloudClient(
     }
 
     suspend fun refresh() = run {
-        if (taskIntent != null) resolveTask() else refreshReplica()
+        when {
+            taskIntent != null -> resolveTask()
+            financeIntent != null -> resolveFinance()
+            else -> refreshReplica()
+        }
         state()
     }
 
     internal suspend fun foreground(expected: CloudState) = run {
         val current = state()
         if (current.ownerId != null && current.ownerId == expected.ownerId &&
-            current.origin == expected.origin && current.workspaceId == expected.workspaceId && !current.hasQueue) {
+            current.origin == expected.origin && current.workspaceId == expected.workspaceId &&
+            !current.hasQueue && !current.finance.pending) {
             if (taskIntent != null) resolveTask() else refreshReplica()
             state()
         } else current
@@ -119,6 +124,9 @@ internal class CloudSession(
     val revision get() = replica.optLong("revision", 0)
     private val scopeKey get() = "$origin/$owner/$workspace"
     val aliases get() = root.child("aliases").child(scopeKey)
+    var financeIntent: JSONObject?
+        get() = root.child("financeIntents").optJSONObject(scopeKey)
+        set(value) { root.child("financeIntents").put(scopeKey, value) }
     var taskIntent: JSONObject?
         get() = root.child("taskIntents").optJSONObject(scopeKey)
         set(value) { root.child("taskIntents").put(scopeKey, value) }
@@ -205,7 +213,7 @@ internal class CloudSession(
             tasks(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
-            taskPending = taskIntent != null)
+            taskPending = taskIntent != null, finance = financeState())
     }
 
     private fun validate(page: JSONObject) {
@@ -216,13 +224,13 @@ internal class CloudSession(
     private fun applyChanges(target: JSONObject, changes: List<JSONObject>) {
         for (row in changes) {
             val kind = row.getString("kind")
-            if (kind !in setOf("task", "occurrence", "entry", "posting")) continue
+            if (kind !in setOf("task", "occurrence", "entry", "posting", "balance_policy", "ledger_account", "category")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
                 "upsert" -> {
                     val value = row.getJSONObject("value")
-                    if (kind == "occurrence") value.put("_version", row.getString("version"))
+                    value.put("_version", row.str("version"))
                     group.put(id, value)
                 }
                 "delete" -> group.remove(id)
@@ -232,7 +240,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject()
+        val image = JSONObject().put("projection", 2)
         var suffix = ""
         while (true) {
             val page = api("sync/snapshot?workspaceId=$workspace$suffix")
@@ -271,8 +279,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Replicas saved before occurrence editing discarded the envelope version.
-        if (!replica.has("cursor") || replica.visible("occurrence").values.any { !it.has("_version") }) snapshot()
+        // Earlier caches omitted ledger accounts, categories and policy versions.
+        if (!replica.has("cursor") || replica.optInt("projection") != 2) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

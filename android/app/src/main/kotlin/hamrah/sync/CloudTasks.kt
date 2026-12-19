@@ -7,6 +7,7 @@ import java.time.Instant
 
 internal fun CloudSession.changeTask(task: CloudTask, done: Boolean) {
     if (queue != null) throw CloudError("guest.review_required")
+    if (financeIntent != null) throw CloudError("finance.pending")
     if (taskIntent != null) throw CloudError("task.pending")
     if (!task.editable) throw CloudError("unsupported")
     if (task !in tasks() || task.done == done) throw CloudError("task.conflict")
