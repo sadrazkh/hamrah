@@ -43,7 +43,7 @@ Use 200 for domain results, 202 for accepted asynchronous work and 204 for succe
 
 ## Read and live surfaces
 
-Run registered read documents only. Bound complexity, field selection, page size and object access per caller. `Today` supports paged tasks and `money=false` to omit financial data. `ReviewMoney` uses a half-open date interval, distinguishes net movement from balance and preserves unknown balance. `ReviewDraft` returns item versions and relevant alternatives. `ReviewSchedule` returns calendar version, affected targets and unscheduled work.
+Send `operationName` and `variables` to [the registered read endpoint](47-reads.md) at `POST /v1/graphql`. Run registered read documents only. Bound complexity, field selection, page size and object access per caller. `Today` supports paged tasks and `money=false` to omit financial data. `ReviewMoney` uses a half-open date interval, distinguishes net movement from balance and preserves unknown balance. `ReviewDraft` returns item versions and relevant alternatives. `ReviewSchedule` returns calendar version, affected targets and unscheduled work.
 
 `/hubs/v1/changes` emits `WorkspaceChanged` with workspace ID, epoch and latest revision only. Subscribe server-side after authorization. Coalesce hints, recover independently of connection continuity and ignore events for an old principal. At cursor 81 a receipt for 84 still requires batches 82 and 83.
 

@@ -4,7 +4,7 @@
 
 ## C01 · Scope and dependencies
 
-The [access design](26-security-design.md) and [replication rules](08-sync.md) apply. Version 0.10 adds operations to v1. Existing schema-1 queues and projections retain their identities. No new GraphQL read. The guest store has a separate root, even after successful authentication. Cloud processing permits server access. Do not send guest content, journal data or pending operations on sign-in or expiry.
+The [access design](26-security-design.md) and [replication rules](08-sync.md) apply. Version 0.10 adds operations to v1. Existing schema-1 queues and projections retain their identities. S07 adds [registered reads](47-reads.md) for Today, ReviewMoney, ReviewDraft and ReviewSchedule. The guest store has a separate root, even after successful authentication. Cloud processing permits server access. Do not send guest content, journal data or pending operations on sign-in or expiry.
 
 1. POST `/v1/auth/email` with register or recover. Always return the same accepted response for valid requests when configured. Deliver a purpose-specific short-lived code to the mailbox. POST `/v1/auth/complete` with that code, email, purpose and a new password. Never send codes in URLs. Recovery revokes old sessions. Authenticate again.
 2. On web, GET `/v1/auth/csrf` before login and send the returned token as `X-CSRF-Token` with the matching cookie. POST `/v1/auth/login`. Only web receives the Secure HttpOnly host session cookie. Repeat CSRF protection on authenticated cookie writes. Android uses the body token pair, no browser cookies. Serialize refresh, replace both secrets together and sign in again on uncertain rotation. Never put secrets in caches, URLs or diagnostics.
