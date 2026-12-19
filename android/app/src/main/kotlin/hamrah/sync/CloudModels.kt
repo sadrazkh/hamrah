@@ -5,7 +5,9 @@ import org.json.JSONObject
 
 data class CloudTask(
     val id: String, val title: String, val date: String, val time: String?, val done: Boolean,
-    val version: String? = null, internal val scope: String? = null
+    val version: String? = null, internal val scope: String? = null,
+    val taskId: String = id, val taskVersion: String? = null, val calendarVersion: String = "0",
+    val timeZone: String? = null, val recurring: Boolean = false
 ) {
     val editable get() = version != null && scope != null
 }
@@ -25,7 +27,7 @@ data class CloudState(
     val review: List<ReviewItem> = emptyList(), val hasQueue: Boolean = false, val pending: Boolean = false,
     val completed: Boolean = false, val warning: CloudWarning? = null, val excluded: Int = 0,
     val transferAllowed: Boolean = false, val taskPending: Boolean = false,
-    val finance: CloudFinanceState = CloudFinanceState()
+    val finance: CloudFinanceState = CloudFinanceState(), val trash: List<CloudTrashItem>? = null
 )
 
 internal fun JSONArray.objects() = List(length()) { getJSONObject(it) }
@@ -51,6 +53,7 @@ internal fun JSONObject.visible(kind: String): Map<String, JSONObject> {
 internal fun JSONObject.taskRows(scope: String): List<CloudTask> {
     val titles = visible("task")
     val slots = visible("occurrence")
+    val calendar = visible("calendar_state").values.singleOrNull()?.getString("scheduleVersion") ?: "0"
     val scheduled = slots.values.mapTo(hashSetOf()) { it.getString("taskId") }
     val tasks = slots.mapNotNull { (id, slot) ->
         val task = titles[slot.getString("taskId")] ?: return@mapNotNull null
@@ -59,10 +62,12 @@ internal fun JSONObject.taskRows(scope: String): List<CloudTask> {
             state in setOf("open", "done") && (it.toLongOrNull() ?: 0) > 0
         }
         CloudTask(id, task.getString("title"), slot.getString("plannedDate"), slot.str("plannedTime"),
-            state == "done", version, scope)
+            state == "done", version, scope, slot.getString("taskId"), task.str("_version"), calendar,
+            slot.str("timeZone") ?: task.str("timeZone"), task.str("ruleId") != null)
     } + titles.filterKeys { it !in scheduled }.map { (id, task) ->
         CloudTask(id, task.getString("title"), task.str("dueDate").orEmpty(), task.str("dueTime"),
-            task.getString("state") == "done")
+            task.getString("state") == "done", scope = scope, taskVersion = task.str("_version"),
+            calendarVersion = calendar, timeZone = task.str("timeZone"), recurring = task.str("ruleId") != null)
     }
     return tasks.sortedWith(compareBy({ it.done }, { it.date }, { it.time }, { it.id }))
 }

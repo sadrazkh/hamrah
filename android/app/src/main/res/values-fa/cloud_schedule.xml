@@ -1,0 +1,18 @@
+<resources>
+    <string name="cloud_series_hint">با انتقال کار تکراری به سطل زباله همهٔ نوبت‌های آن حذف می‌شوند.</string>
+    <string name="cloud_schedule_blocked">یک بازهٔ زمانی مرتبط مانع این تغییر است. تقویم را بررسی کنید.</string>
+    <string name="cloud_move">تغییر زمان</string>
+    <string name="cloud_move_note">فقط همین نوبت جابه‌جا می‌شود. منطقهٔ زمانی %1$s است. برای حذف ساعت، آن را خالی بگذارید.</string>
+    <string name="cloud_to_trash">انتقال به سطل زباله</string>
+    <string name="cloud_confirm_trash">این کار ابری و یادآوری‌هایش حذف شوند؟ تا ۳۰ روز می‌توانید آن را بازگردانید. نسخهٔ مهمان تغییر نمی‌کند.</string>
+    <string name="cloud_confirm_series">کل برنامهٔ تکراری ابری همراه همهٔ نوبت‌ها و یادآوری‌ها حذف شود؟ تا ۳۰ روز می‌توانید کل برنامه را بازگردانید.</string>
+    <string name="cloud_moved">زمان نوبت ابری تغییر کرد.</string>
+    <string name="cloud_trashed">کار ابری به سطل زباله منتقل شد.</string>
+    <string name="cloud_restored">کار ابری بازگردانده شد.</string>
+    <string name="cloud_return">بازگشت به حساب</string>
+    <string name="cloud_trash">سطل زبالهٔ ابری</string>
+    <string name="cloud_trash_empty">کاری برای بازگردانی نیست.</string>
+    <string name="cloud_restore_task">بازگردانی کار</string>
+    <string name="cloud_expires">مهلت بازگردانی تا %1$s ساعت %2$s به وقت تهران</string>
+    <string name="cloud_confirm_restore">این کار ابری با نوبت‌هایش بازگردانده شود؟ یادآوری‌های گذشته لغو می‌مانند.</string>
+</resources>

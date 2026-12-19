@@ -63,7 +63,7 @@ class LiveConnectionTest {
         val transport = CloudTransport { url, endpoint, body, bearer ->
             if (endpoint == "/v1/guest/chunks") attempted++
             val response = wire.request(url, endpoint, body, bearer)
-            if (endpoint == "/v1/sync/push") {
+            if (endpoint == "/v1/sync/push" && System.getenv("HAMRAH_VERIFY_WEB") != "1") {
                 pushes++
                 throw CloudError("network")
             }
@@ -83,6 +83,38 @@ class LiveConnectionTest {
                     assertTrue("The browser reopened the completed occurrence", shared.tasks.none { it.done })
                     assertEquals(2, shared.expenses.size)
                     assertTrue(shared.expenses.all { it.amountIrr == 2500000L })
+                    val slot = shared.tasks.first()
+                    val moved = client.moveOccurrence(slot, "2031-02-20", "12:45")
+                    val shifted = moved.tasks.single { it.id == slot.id }
+                    assertEquals("12:45", shifted.time)
+                    assertEquals("2031-02-20", shifted.date)
+                    val deleted = client.trashTask(shifted)
+                    assertEquals(1, deleted.tasks.size)
+                    val trashed = requireNotNull(client.trash().trash).single()
+                    val restored = client.restoreTask(trashed)
+                    assertEquals(2, restored.tasks.size)
+                    assertEquals(2, restored.expenses.size)
+                    val cash = financeCommand("CreateAccount", JSONObject().put("name", "Pocket")
+                        .put("kind", "cash").put("openingAmount", "2000000"))
+                    val funded = client.postFinance(restored, cash, "Pocket")
+                    val wallet = funded.finance.accounts.single { it.name == "Pocket" }
+                    assertTrue(wallet.known)
+                    assertEquals("2000000", wallet.net.toString())
+                    val category = funded.finance.categories.first { it.kind == "expense" }
+                    val expense = financeCommand("RecordExpense", JSONObject().put("amount", "25000")
+                        .put("accountId", wallet.id).put("categoryId", category.id).put("description", "Bus"))
+                    val paid = client.postFinance(funded, expense, "Bus")
+                    assertEquals("1975000", paid.finance.accounts.single { it.id == wallet.id }.net.toString())
+                    assertEquals(3, paid.expenses.size)
+                    val latest = paid.finance.entries.single { it.title == "Bus" }
+                    val corrected = client.postFinance(paid, financeCommand("CorrectEntry", JSONObject()
+                        .put("effectiveEntryId", latest.id).put("amount", "35000"), latest), "Correct")
+                    assertEquals("1965000", corrected.finance.accounts.single { it.id == wallet.id }.net.toString())
+                    val active = corrected.finance.entries.single { it.title == "Bus" }
+                    val cancelled = client.postFinance(corrected, financeCommand("CancelEntry", JSONObject()
+                        .put("effectiveEntryId", active.id), active), "Cancel")
+                    assertEquals("2000000", cancelled.finance.accounts.single { it.id == wallet.id }.net.toString())
+                    assertEquals(2, cancelled.expenses.size)
                     assertNull(client.logout().ownerId)
                     return@runBlocking
                 }

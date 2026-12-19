@@ -77,6 +77,7 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
             }
             !signedIn -> SignIn(vm, session, width)
             reviewing -> TransferReview(vm, session, fa, width)
+            session.trash != null -> TrashScreen(vm, session, fa, width)
             else -> Dashboard(vm, session, home, fa, width)
         }
     }
@@ -208,8 +209,14 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                 if (tasks) "tasks" else "money") { tasks = it == "tasks" }
         }
         if (tasks && !session.finance.pending) {
+            item {
+                OutlinedButton(onClick = vm::openTrash, enabled = !vm.busy && !session.taskPending) {
+                    Text(stringResource(R.string.cloud_trash))
+                }
+            }
             if (session.tasks.isEmpty()) item { Text(stringResource(R.string.no_tasks), color = Muted) }
             if (session.tasks.any { it.editable }) item { Text(stringResource(R.string.cloud_task_hint), color = Muted) }
+            if (session.tasks.any { it.recurring }) item { Text(stringResource(R.string.cloud_series_hint), color = Muted) }
             items(session.tasks, key = { it.id }) { row ->
                 Block {
                     Text(row.title, fontWeight = FontWeight.SemiBold)
@@ -226,6 +233,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
                         ) { Text(action) }
                     }
+                    TaskTools(vm, row, fa, !vm.busy && !session.taskPending)
                 }
             }
         } else {

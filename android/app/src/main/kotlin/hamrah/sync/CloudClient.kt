@@ -89,11 +89,32 @@ class CloudClient(
             current.origin == expected.origin && current.workspaceId == expected.workspaceId &&
             !current.hasQueue && !current.finance.pending) {
             if (taskIntent != null) resolveTask() else refreshReplica()
-            state()
+            if (expected.trash != null) trashScreen() else state()
         } else current
     }
     suspend fun setTaskDone(task: CloudTask, done: Boolean) = run {
         changeTask(task, done)
+        state()
+    }
+
+    suspend fun moveOccurrence(task: CloudTask, day: String, time: String?) = run {
+        move(task, day, time)
+        state()
+    }
+
+    suspend fun trashTask(task: CloudTask) = run {
+        archive(task)
+        state()
+    }
+
+    suspend fun trash() = run {
+        checkTaskWrite()
+        refreshReplica()
+        trashScreen()
+    }
+
+    suspend fun restoreTask(item: CloudTrashItem) = run {
+        recover(item)
         state()
     }
     suspend fun preview(includeMoney: Boolean = true, includeTasks: Boolean = true) = run {
@@ -131,7 +152,8 @@ internal class CloudSession(
         get() = root.child("taskIntents").optJSONObject(scopeKey)
         set(value) { root.child("taskIntents").put(scopeKey, value) }
 
-    fun tasks() = replica.taskRows("$scopeKey/${replica.str("epoch")}")
+    val taskScope get() = "$scopeKey/${replica.str("epoch")}"
+    fun tasks() = replica.taskRows(taskScope)
     var queue: JSONObject?
         get() = root.child("queues").optJSONObject(scopeKey)
         set(value) {
@@ -224,7 +246,8 @@ internal class CloudSession(
     private fun applyChanges(target: JSONObject, changes: List<JSONObject>) {
         for (row in changes) {
             val kind = row.getString("kind")
-            if (kind !in setOf("task", "occurrence", "entry", "posting", "balance_policy", "ledger_account", "category")) continue
+            if (kind !in setOf("task", "occurrence", "calendar_state", "entry", "posting",
+                    "balance_policy", "ledger_account", "category")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
@@ -240,7 +263,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject().put("projection", 2)
+        val image = JSONObject().put("projection", 3)
         var suffix = ""
         while (true) {
             val page = api("sync/snapshot?workspaceId=$workspace$suffix")
@@ -279,8 +302,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Earlier caches omitted ledger accounts, categories and policy versions.
-        if (!replica.has("cursor") || replica.optInt("projection") != 2) snapshot()
+        // Earlier caches omitted ledger details or the calendar version required for trash.
+        if (!replica.has("cursor") || replica.optInt("projection") != 3) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

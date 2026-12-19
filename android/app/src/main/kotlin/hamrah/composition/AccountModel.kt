@@ -11,6 +11,7 @@ import hamrah.sync.CloudClient
 import hamrah.sync.CloudError
 import hamrah.sync.CloudState
 import hamrah.sync.CloudTask
+import hamrah.sync.CloudTrashItem
 import hamrah.sync.financeProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -87,6 +88,8 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                     "task.conflict" -> R.string.cloud_task_conflict
                     "task.pending" -> R.string.cloud_task_pending
                     "task.rejected" -> R.string.cloud_task_rejected
+                    "task.blocked" -> R.string.cloud_schedule_blocked
+                    "task.schedule" -> R.string.invalid_plan
                     "access.denied", "access.forbidden" -> R.string.cloud_denied
                     "access.rate_limited" -> R.string.cloud_wait
                     "input.invalid" -> R.string.cloud_invalid
@@ -135,6 +138,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                 syncStatus = when (e.code) {
                     "task.conflict" -> R.string.cloud_task_conflict
                     "task.rejected" -> R.string.cloud_task_rejected
+                    "task.blocked" -> R.string.cloud_schedule_blocked
                     "access.denied", "access.forbidden" -> R.string.cloud_denied
                     "storage" -> R.string.failed
                     else -> R.string.cloud_sync_retry
@@ -165,6 +169,22 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
 
     fun signOut() = run(R.string.cloud_signed_out) { logout() }
     fun refreshCloud() = run(R.string.cloud_updated) { refresh() }
+    fun openTrash() = run { trash() }
+    fun closeTrash() = run { restore() }
+    fun restoreDeleted(item: CloudTrashItem) {
+        if (state?.trash?.contains(item) == true)
+            run(R.string.cloud_restored) { restoreTask(item) }
+    }
+
+    fun trashSelected(task: CloudTask) {
+        if (state?.tasks?.contains(task) == true)
+            run(R.string.cloud_trashed) { trashTask(task) }
+    }
+
+    fun moveSelected(task: CloudTask, day: String, time: String?) {
+        if (state?.tasks?.contains(task) == true)
+            run(R.string.cloud_moved) { moveOccurrence(task, day, time) }
+    }
     fun changeTask(task: CloudTask) {
         val current = state ?: return
         if (busy || current.ownerId == null || current.taskPending || current.finance.pending || current.hasQueue || current.pending ||

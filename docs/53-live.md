@@ -12,6 +12,10 @@
 | Lost task replies | On Android complete one cloud occurrence and deliberately discard the server response. Restart the client, verify the saved pending marker and refresh by receipt. On web drop the reply to the reopen command and require receipt recovery. Assert one push per action and the correct final state on both clients. |
 | Same owner on both clients | Open a fresh web profile with the Android account. Observe one completed task and expense. Reopen the occurrence on the web. Merge a second pair and repeat recovery. Sign in again on Android. Observe two open tasks and two expenses of 2,500,000 IRR each. These are distinct purchases. |
 
+## Schedule and ledger extension
+
+In the first browser run, move an occurrence, trash and restore its parent, open a cash wallet and post an expense against the imported category. In the final Android run, move a single occurrence, trash and restore it, then create a 2,000,000 IRR opening. Record a 25,000 IRR expense, correct it to 35,000 IRR and reverse it. Assert balances of 1,975,000, 1,965,000 and finally 2,000,000 IRR. This checks the actual ledger projection, including the absence of duplicate effective purchases after reversal. These paths ran against the local fixture. See [the ledger client contract](56-ledger-clients.md), [Android schedule](58-android-schedule.md) and [browser schedule](59-web-schedule.md).
+
 This exercises AC-145 and AC-146 and the handoff portion of AC-147. It does not simulate a restored server, a production reverse proxy, real mail delivery, an installed PWA or hardware process death. The browser blocks service workers here. The separate offline tests use the service worker. Android runs the production client and Room under Robolectric with an in-memory credential store. It does not exercise Compose input, system biometrics or Android Keystore.
 
 ## Reproduction
