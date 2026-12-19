@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, upload,
+  Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, toggleOccurrence, upload,
   type Access, type CloudData, type Guest, type Job,
 } from '../src/sync/cloud'
 import type { Plan, Status } from '../src/sync/guest-transfer'
@@ -166,4 +166,90 @@ test('replica rejects a revision gap, persists before ACK, resets on stale curso
   await forget(access.actor)
   await refresh(api, access)
   assert.equal(snapshots, 4)
+})
+
+test('online toggle uses occurrence identity, verifies pull after lost reply and never writes guest data', async () => {
+  const { guest, access, snapshot, changes } = scenario()
+  const initial = structuredClone(guest)
+  const id = uuid()
+  const taskId = guest.tasks[0].id
+  const operations = new Set<string>()
+  const slot = (version: string, state: string) => ({
+    id, kind: 'occurrence', version, action: 'upsert', value: { taskId, state },
+  })
+  let version = 1, applied = 1, receiptReads = 0, ackCount = 0
+  const outcome = () => ({ status: 'accepted', operationId: [...operations].at(-1),
+    epoch: snapshot.epoch, entityId: id, entityVersion: String(version), revision: String(version + 3) })
+  const api = new Mock((path, body) => {
+    if (path.startsWith('sync/snapshot?')) return { ...snapshot, records: [slot('1', 'open')] }
+    if (path.startsWith('sync/changes?')) {
+      if (applied === version) return changes
+      applied = version
+      return { ...changes, batches: [{ revision: String(version + 3), operationId: outcome().operationId,
+        changes: [slot(String(version), version === 2 ? 'done' : 'open')] }] }
+    }
+    if (path === 'sync/ack') { ackCount++; return }
+    if (path === 'sync/push') {
+      const { commands } = body as { commands: [{ operationId: string; payload: { changedAt: string } }] }
+      const { operationId, payload: { changedAt } } = commands[0]
+      assert.match(operationId, /^[0-9a-f-]{14}7[0-9a-f-]{21}$/)
+      assert.ok(!operations.has(operationId))
+      assert.equal(new Date(changedAt).toISOString(), changedAt)
+      assert.deepEqual(body, { schemaVersion: 1, epoch: snapshot.epoch, workspaceId: access.workspaceId,
+        commands: [{ operationId, entityId: id, baseVersion: String(version), type: 'SetOccurrenceState',
+          payload: { state: version === 1 ? 'done' : 'open', changedAt } }] })
+      operations.add(operationId)
+      version++
+      if (version === 2) throw Error('reply lost')
+      return { results: [outcome()] }
+    }
+    assert.equal(path, 'sync/receipts/' + outcome().operationId + '?workspaceId=' + access.workspaceId)
+    receiptReads++
+    return outcome()
+  })
+  const cloud = await refresh(api, access)
+  const done = await toggleOccurrence(api, access, cloud, guest.space.id, id)
+  assert.ok(done.confirmed)
+  assert.equal(ackCount, 2)
+  const reopened = await toggleOccurrence(api, access, done.replica, guest.space.id, id)
+  assert.ok(reopened.confirmed)
+  assert.equal(reopened.replica.rows.get('occurrence/' + id)?.value?.state, 'open')
+  assert.equal(ackCount, 3)
+  assert.equal(operations.size, 2)
+  assert.equal(receiptReads, 1)
+  assert.deepEqual(guest, initial)
+})
+
+test('stale cloud toggles refresh instead of replaying, uncertain writes never report success, reviews block edits', async () => {
+  const { guest, access, snapshot, changes } = scenario()
+  const id = uuid()
+  const slot = { id, kind: 'occurrence', version: '1', action: 'upsert', value: { taskId: guest.tasks[0].id, state: 'open' } }
+  let pushes = 0, polls = 0
+  const api = new Mock((path, body) => {
+    if (path.startsWith('sync/snapshot?')) return { ...snapshot, records: [slot] }
+    if (path.startsWith('sync/changes?')) {
+      if (++polls !== 2) return changes
+      return { ...changes, batches: [{ revision: '5', changes: [{ ...slot, version: '2' }] }] }
+    }
+    if (path === 'sync/ack') return
+    if (path === 'sync/push') {
+      const { operationId } = (body as {commands: [{operationId: string}]}).commands[0]
+      if (++pushes === 1) return { results: [{ operationId, status: 'conflict' }] }
+      if (pushes === 2) return { results: [{ operationId, status: 'accepted', epoch: snapshot.epoch,
+        entityId: id, entityVersion: '3', revision: '6' }] }
+      throw Error('disconnected')
+    }
+    if (path.startsWith('sync/receipts/')) throw new Problem(404, 'receipt.missing')
+    assert.fail(path)
+  })
+  const initial = await refresh(api, access)
+  const conflict = await toggleOccurrence(api, access, initial, guest.space.id, id)
+  assert.equal(conflict.confirmed, false)
+  assert.equal(conflict.replica.rows.get('occurrence/' + id)?.version, '2')
+  const attempt = () => toggleOccurrence(api, access, conflict.replica, guest.space.id, id)
+  assert.equal((await attempt()).confirmed, false)
+  await assert.rejects(attempt(), /receipt.missing/)
+  await preview(new Mock((_, body) => plan(body)), access, conflict.replica, guest, [guest.tasks[0].id])
+  await assert.rejects(attempt(), /task.review/)
+  assert.equal(pushes, 3)
 })

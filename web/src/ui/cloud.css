@@ -32,6 +32,12 @@
 .cloud-list:empty { display: none; }
 .cloud-list > * { display: flex; padding: 8px 4px; align-items: center; gap: 12px; }
 .cloud-list > div { justify-content: space-between; }
+.cloud-list > .cloud-task { flex-wrap: wrap; gap: 6px; }
+.cloud-task .cloud-slot {
+  display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 9px;
+  font-size: 13px; border-radius: 12px; color: var(--pine); background: #f4f6f5;
+}
+.cloud-task .cloud-slot[aria-pressed=true] { color: #155e40; background: #e4f4e9; }
 .cloud-list > * + * { border-top: 1px solid var(--line); }
 .cloud-list input { width: 18px; min-height: 0; height: 18px; flex-shrink: 0; accent-color: var(--pine); }
 .cloud-list label { cursor: pointer; }

@@ -165,6 +165,46 @@ export async function forget(actor: Session) {
   await Promise.all(actor.workspaceIds.map(workspaceId => db.delete('cloud', scope({ actor, workspaceId }))))
 }
 
+type TaskOutcome = {
+  operationId: string; status: string; entityId?: string; entityVersion?: string; epoch?: string; revision?: string
+}
+
+// Online only. A lost response permits a receipt read, never another push.
+export async function toggleOccurrence(api: Api, access: Access, cloud: CloudData, source: string, id: string) {
+  const { workspaceId, actor } = access
+  const key = 'occurrence/' + id
+  const slot = cloud.rows.get(key)
+  const state = slot?.value?.state
+  if (!slot || !['open', 'done'].includes(String(state)) || !actor.workspaceIds.includes(workspaceId) ||
+    cloud.workspaceId !== workspaceId || cloud.deviceId !== actor.deviceId) throw Error('task.unavailable')
+  if (await queued(access, source)) throw Error('task.review')
+  const operationId = uuid7()
+  const payload = { state: state === 'done' ? 'open' : 'done', changedAt: new Date().toISOString() }
+  const command = { operationId, entityId: id, type: 'SetOccurrenceState', baseVersion: slot.version, payload }
+  let outcome: TaskOutcome
+  try {
+    const response = await api.call<{results: TaskOutcome[]}>('sync/push', {
+      schemaVersion: 1, workspaceId, epoch: cloud.epoch, commands: [command],
+    })
+    if (response.results.length !== 1) throw Error('task.uncertain')
+    outcome = response.results[0]
+  } catch (e) {
+    if (e instanceof Problem && e.status === 409)
+      return { replica: await refresh(api, access), confirmed: false }
+    if (e instanceof Problem && e.status < 500) throw e
+    outcome = await api.call<TaskOutcome>('sync/receipts/' + operationId + '?workspaceId=' + workspaceId)
+  }
+  if (outcome.operationId !== operationId) throw Error('task.uncertain')
+  const replica = await refresh(api, access)
+  const current = replica.rows.get(key)
+  const confirmed = outcome.status === 'accepted' && outcome.entityId === id &&
+    outcome.epoch === cloud.epoch && replica.epoch === cloud.epoch &&
+    outcome.entityVersion === String(BigInt(slot.version) + 1n) && current?.version === outcome.entityVersion &&
+    current.value?.state === payload.state && typeof outcome.revision === 'string' &&
+    BigInt(outcome.revision) > BigInt(cloud.revision) && BigInt(outcome.revision) <= BigInt(replica.revision)
+  return { replica, confirmed }
+}
+
 const zone = 'Asia/Tehran'
 const names = { wallet: 'Wallet', bank: 'Bank card', food: 'Food', transport: 'Transport', other: 'Other' }
 export function eligible(guest: Guest) {

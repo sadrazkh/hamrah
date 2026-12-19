@@ -12,7 +12,7 @@
 
 The PWA starts in the existing guest workspace and stays usable offline. Opening the account dialog checks the browser session. Signing in downloads a separate replica. Users can inspect cloud tasks and active expenses, refresh on demand, preview selected guest records, approve a transfer or merge, resume an interrupted upload and sign out. Guest copies survive all of these actions.
 
-This slice excludes background sync, general editing in the cloud replica, automatic propagation of later guest changes, password recovery, passkeys, private records, voice and Telegram. The guest timeline and cloud list remain distinct. A transfer is not a full backup.
+The online cloud list supports completing and reopening a scheduled occurrence. Each visible occurrence has its own date and toggle. Tasks without a scheduled occurrence are read-only. This slice excludes background sync, other cloud edits, automatic propagation of later guest changes, password recovery, passkeys, private records, voice and Telegram. The guest timeline and cloud list remain distinct. A transfer is not a full backup.
 
 ## Rules and state transitions
 
@@ -23,6 +23,14 @@ This slice excludes background sync, general editing in the cloud replica, autom
 5. Select at most 245 guest records, reserving room for two accounts and three categories within the 250-item limit. Offer open one-time tasks up to 240 characters and confirmed original expenses up to 500 characters. Exclude corrections, completed tasks and legacy purchases without a timestamp matching the Tehran business date. New purchases preserve the draft capture timestamp separately from confirmation. Existing records may use confirmation time when the local day matches. Never invent a purchase time. Amounts are decimal IRR strings throughout.
 6. Preserve stable account and category IDs per destination and guest space. When the local opening amount is known, pin the opening day to the earliest selected purchase on that account at its first applicable preview. Include the opening amount, date and account policies in review. Preview sends IDs, kinds, versions and digests only. An empty destination can accept a transfer. Merge allows creating new records, linking matching duplicates and skipping records. Creating a purchase requires both its account and category. Unsupported mappings stay excluded.
 7. Store reviewed operation IDs and approved decisions before posting approval. Read server status before resuming. Recheck the selection, destination, epoch, revision, review expiry and dependencies before sending each part of at most 25 creates. A `guest.balance_review` response presents the affected expense and reason. Only explicit confirmation attaches the returned proof to the final part. A lost final reply MUST trigger a status check before retransmission. Completion requires a refreshed replica and accepted receipts matching the operation, target, epoch and applied revision bound. Cancel removes the queue only after the server confirms cancellation or expiry.
+
+## Online occurrence changes
+
+The client enables a toggle when the server supports schema 1 and `SetOccurrenceState`. The dialog serializes actions, ignores double clicks and disables changes during a guest review. Under the account lock, verify the session and check the owner, workspace, device and pending job again. The checked state reflects the last pulled occurrence. The guest database MUST remain unchanged.
+
+Send one command to `POST /v1/sync/push` with schema version 1, workspace ID and epoch. Use a fresh UUIDv7 operation ID, the occurrence ID as `entityId`, its exact string version as `baseVersion` and an explicit destination state. For example, completing occurrence version `"2"` sends a payload such as `{"state":"done","changedAt":"2026-12-17T11:00:00.000Z"}`. Reopening it after confirmation targets version `"3"` with `state` set to `"open"`. The timestamp comes from the current client clock, independent of the scheduled date. A recurring parent never substitutes for the selected occurrence.
+
+On a lost reply, read the receipt by operation ID. Never resend the push automatically or enqueue it offline. Pull changes and ACK the replica before indicating success. Require an accepted outcome for the same operation, occurrence and epoch, the next entity version, an applied revision covering the receipt and matching pulled state. A conflict or epoch change triggers a refresh without replay. Report an unconfirmed change if the state has advanced or the target disappeared. An unresolved network failure or missing receipt hides the stale list until the user refreshes or reopens the account.
 
 ## Contract and examples
 
@@ -36,6 +44,8 @@ For a synthetic coffee purchase of 2,500,000 IRR and a task, preview lists a cas
 | W09-W2 | Guest records | Preview, cancel or expire | Filter unsupported records and retain local data | [Selection tests](../web/tests/cloud.test.ts) |
 | W09-W3 | Unknown balance | Confirm, lose final reply, resume | Same operations, no duplicate chunk, four receipts | [Recovery tests](../web/tests/cloud.test.ts) |
 | W09-W4 | Existing replica | Gap, failed ACK, stale cursor, logout | Reject gap, preserve cursor and rebootstrap | [Replica tests](../web/tests/cloud.test.ts) |
+| W09-W5 | Scheduled cloud task | Complete, lose the reply, reopen | Verify receipt and pull, then use the newer base version without modifying the guest | [Occurrence tests](../web/tests/cloud.test.ts) |
+| W09-W6 | Concurrent update or guest review | Attempt a stale or blocked change | Refresh after conflict, never replay, prevent writes during review | [Conflict tests](../web/tests/cloud.test.ts) |
 
 Run `npm test`, `npm run build` and `npm run test:e2e` in `web`. The build includes TypeScript checks. The simulated transport tests above do not establish production delivery, real mailbox connectivity or device performance.
 
