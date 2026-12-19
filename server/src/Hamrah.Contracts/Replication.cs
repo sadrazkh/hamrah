@@ -36,6 +36,8 @@ public interface IFinance
         "RecordPrincipal", "CorrectEntry", "CancelEntry"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
+    Task<bool> HasAccounts(Guid workspace, CancellationToken ct);
+    Task<Effect> Import(Scope scope, Command command, bool category, CancellationToken ct);
     Task<MoneyChoices> Choices(Guid workspace, CancellationToken ct);
     Task<Effect> Apply(Scope scope, Command command, bool reviewed, CancellationToken ct);
 }
@@ -58,6 +60,8 @@ public interface IPlanning
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct);
+    Task<Guid[]> Retired(Guid workspace, Guid[] sources, CancellationToken ct);
+    Task<bool> HasPlans(Guid workspace, CancellationToken ct);
     void DiscardStagedChanges();
     Task<Target?> Calendar(Guid workspace, CancellationToken ct);
     Task<TrashPage> Trash(Guid workspace, Guid? after, CancellationToken ct);

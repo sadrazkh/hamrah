@@ -7,6 +7,7 @@ public interface IAssistant
 {
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
         { "CaptureText", "ReviseDraftItem", "DismissDraftItem", "ConfirmDraftItems" });
+    Task<bool> HasCaptures(Guid workspace, CancellationToken ct);
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<Effect> Edit(Guid workspace, string channel, Command command, MoneyChoices choices, CancellationToken ct);
     Task<Selection> Select(Guid workspace, Command command, MoneyChoices choices, Target? calendar, CancellationToken ct);

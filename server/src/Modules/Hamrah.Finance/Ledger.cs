@@ -58,7 +58,25 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
         }
     }
 
-    public async Task<Effect> Apply(Scope scope, Command command, bool reviewed, CancellationToken ct)
+    public Task<bool> HasAccounts(Guid workspace, CancellationToken ct) =>
+        db.Accounts.AnyAsync(a => a.WorkspaceId == workspace, ct);
+
+    public async Task<Effect> Import(Scope scope, Command command, bool category, CancellationToken ct)
+    {
+        // A category owns a separate, server-allocated backing account. Preserve the reviewed category ID.
+        var effect = category
+            ? await Execute(scope, command with { EntityId = Guid.CreateVersion7() }, false, ct, command.EntityId)
+            : await Apply(scope, command, false, ct);
+        if (command.Type == "CreateAccount" && effect.Error == null && effect.Warning == null)
+            await db.SaveChangesAsync(ct);
+        return effect;
+    }
+
+    public Task<Effect> Apply(Scope scope, Command command, bool reviewed, CancellationToken ct) =>
+        Execute(scope, command, reviewed, ct, null);
+
+    private async Task<Effect> Execute(Scope scope, Command command, bool reviewed, CancellationToken ct,
+        Guid? categoryId)
     {
         if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
         if (command.EntityId.Version is not (4 or 7) || command.Payload.ValueKind != JsonValueKind.Object
@@ -71,7 +89,7 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
             var update = command.Type is "SetBalancePolicy" or "CorrectEntry" or "CancelEntry";
             if (update != (command.BaseVersion != null)) return Invalid;
             if (command.Type is "SetBalancePolicy" or "CreateAccount")
-                return command.Warnings != null ? Invalid : await Configure(scope.WorkspaceId, command, fields, ct);
+                return command.Warnings != null ? Invalid : await Configure(scope.WorkspaceId, command, fields, ct, categoryId);
             if (command.Type is "CorrectEntry" or "CancelEntry")
                 return await Correct(scope, command, fields, reviewed, ct);
             return await Record(scope, command, fields, reviewed, ct);

@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218204434_AccountSessions";
+    public override string LastMigrationId => "20261219024959_GuestTransfer";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -431,6 +431,96 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Contracts.GuestLink", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("SourceSpaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_space_id");
+
+                b.Property<Guid>("SourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_id");
+
+                b.Property<string>("Digest")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("digest");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<Guid>("TargetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_id");
+
+                b.Property<string>("Version")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "SourceSpaceId", "SourceId");
+
+                b.ToTable("guest_link", "access");
+            });
+
+        modelBuilder.Entity("Hamrah.Contracts.GuestSession", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<Guid>("MemberId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("member_id");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_id");
+
+                b.Property<string>("Review")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("review");
+
+                b.Property<string>("Staging")
+                    .HasColumnType("text")
+                    .HasColumnName("staging");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt")
+                    .HasFilter("state IN ('preview','approved','staged')");
+
+                b.HasIndex("OwnerId");
+
+                b.HasIndex("WorkspaceId");
+
+                b.ToTable("guest_session", "access", t =>
+                    {
+                        t.HasCheckConstraint("guest_session_state", "state IN ('preview','approved','staged','completed','cancelled','expired') AND (state = 'staged' OR staging IS NULL)");
+                    });
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
                 var id = b.Property<int>("Id")
@@ -632,6 +722,30 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId", "DeviceId")
                     .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+        modelBuilder.Entity("Hamrah.Contracts.GuestLink", b =>
+            {
+                b.HasOne("Hamrah.Access.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Contracts.GuestSession", b =>
+            {
+                b.HasOne("Hamrah.Access.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("Hamrah.Access.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

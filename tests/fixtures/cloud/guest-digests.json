@@ -1,0 +1,88 @@
+{
+  "commands": [
+    {
+      "operationId": "00000000-0000-4000-8000-000000000100",
+      "entityId": "00000000-0000-4000-8000-000000000010",
+      "type": "CreateTask",
+      "baseVersion": null,
+      "payload": {
+        "title": "تماس با سارا",
+        "dueDate": "2027-01-03",
+        "dueTime": "10:00",
+        "timeZone": "Asia/Tehran",
+        "reminderMinutes": 10
+      }
+    },
+    {
+      "operationId": "00000000-0000-4000-8000-000000000101",
+      "entityId": "00000000-0000-4000-8000-000000000011",
+      "type": "CreateAccount",
+      "baseVersion": null,
+      "payload": {
+        "name": "Wallet",
+        "kind": "cash",
+        "currency": "IRR",
+        "openingAmount": "10000000",
+        "openingDate": "2026-01-01"
+      }
+    },
+    {
+      "operationId": "00000000-0000-4000-8000-000000000102",
+      "entityId": "00000000-0000-4000-8000-000000000012",
+      "type": "CreateAccount",
+      "baseVersion": null,
+      "payload": {
+        "name": "Coffee",
+        "kind": "expense",
+        "currency": "IRR"
+      }
+    },
+    {
+      "operationId": "00000000-0000-4000-8000-000000000103",
+      "entityId": "00000000-0000-4000-8000-000000000013",
+      "type": "RecordExpense",
+      "baseVersion": null,
+      "payload": {
+        "amount": "2500000",
+        "accountId": "00000000-0000-4000-8000-000000000011",
+        "categoryId": "00000000-0000-4000-8000-000000000012",
+        "currency": "IRR",
+        "timeZone": "Asia/Tehran",
+        "occurredAt": "2026-12-17T14:10:00+03:30"
+      }
+    }
+  ],
+  "preview": {
+    "workspaceId": "00000000-0000-4000-8000-000000000001",
+    "epoch": "00000000-0000-4000-8000-000000000002",
+    "sourceSpaceId": "00000000-0000-4000-8000-000000000003",
+    "items": [
+      {
+        "sourceId": "00000000-0000-4000-8000-000000000010",
+        "kind": "task",
+        "version": "1",
+        "digest": "a6d8699cb9f83bb07ed31abda5f7674f4b6af987763491e83691d4032bdab4b6"
+      },
+      {
+        "sourceId": "00000000-0000-4000-8000-000000000011",
+        "kind": "ledger_account",
+        "version": "1",
+        "digest": "dc3af8f01e12f22cc84966db9f58917e633f59d3cb53cc0576e907ad151987d3"
+      },
+      {
+        "sourceId": "00000000-0000-4000-8000-000000000012",
+        "kind": "category",
+        "version": "1",
+        "digest": "d2421d0b7da0510304c3dd948571755d6383837241ac430d56c3f0c1094f3ad3"
+      },
+      {
+        "sourceId": "00000000-0000-4000-8000-000000000013",
+        "kind": "entry",
+        "version": "1",
+        "digest": "9620a5a79d29a40076a7d86f00b9bf7b44197002ec4e93a5029fab12a9b21dc4"
+      }
+    ],
+    "includePrivate": false,
+    "sourceDigest": "bad7676dd32dc798f01043c2257bf8ac4742cf0674894a3bf4a238ddb52c5fd5"
+  }
+}

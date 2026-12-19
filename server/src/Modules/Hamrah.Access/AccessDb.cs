@@ -13,6 +13,7 @@ public static class Registration
     {
         services.AddOptions<SessionLimits>().Validate(o => o.Valid, "Invalid session limits.").ValidateOnStart();
         services.AddScoped<IAccounts, Accounts>();
+        services.AddScoped<IGuestStore, GuestStore>();
         services.Register<AccessDb>("access");
         services.AddIdentityCore<AppUser>(o =>
         {
@@ -71,6 +72,17 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema("access");
+        var import = builder.Entity<GuestSession>();
+        import.ToTable("guest_session", t => t.HasCheckConstraint("guest_session_state",
+            "state IN ('preview','approved','staged','completed','cancelled','expired') AND (state = 'staged' OR staging IS NULL)"));
+        import.HasKey(g => g.Id);
+        import.HasIndex(g => g.ExpiresAt).HasFilter("state IN ('preview','approved','staged')");
+        import.HasOne<AppUser>().WithMany().HasForeignKey(g => g.OwnerId);
+        import.HasOne<Workspace>().WithMany().HasForeignKey(g => g.WorkspaceId);
+        var links = builder.Entity<GuestLink>();
+        links.ToTable("guest_link");
+        links.HasKey(l => new { l.WorkspaceId, l.SourceSpaceId, l.SourceId });
+        links.HasOne<Workspace>().WithMany().HasForeignKey(l => l.WorkspaceId);
         var user = builder.Entity<AppUser>();
         user.ToTable("app_user");
         user.Property(u => u.UserName).IsRequired();

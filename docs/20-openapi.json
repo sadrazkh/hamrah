@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.13.0",
-    "description": "Connected design contract. See 42-connected.md, 43-finance.md, 44-planning.md and 46-assistant.md for implemented commands."
+    "version": "0.14.0",
+    "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
   "x-live-event": {
@@ -3807,6 +3807,48 @@
           },
           "liveEnabled": {
             "type": "boolean"
+          },
+          "registeredReads": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "guestImport": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "maxItems": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 250
+              },
+              "maxPartItems": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25
+              },
+              "reviewMinutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "kinds": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "maxItems",
+              "maxPartItems",
+              "reviewMinutes",
+              "kinds"
+            ]
           }
         },
         "additionalProperties": true,
@@ -4930,7 +4972,8 @@
             "type": "string",
             "minLength": 64,
             "maxLength": 64,
-            "pattern": "^[0-9a-f]{64}$"
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of canonical UTF-8 JSON with type, baseVersion and payload. See 48-guest-import.md."
           }
         },
         "required": [
@@ -4957,7 +5000,8 @@
             "type": "string",
             "minLength": 64,
             "maxLength": 64,
-            "pattern": "^[0-9a-f]{64}$"
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of canonical sourceSpaceId, ordered items and includePrivate."
           },
           "items": {
             "type": "array",
@@ -5142,7 +5186,26 @@
                   "$ref": "#/components/schemas/Identifier"
                 },
                 "command": {
-                  "$ref": "#/components/schemas/Command"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CreateTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CreateAccount"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RecordExpense"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RecordIncome"
+                    }
+                  ],
+                  "not": {
+                    "required": [
+                      "warnings"
+                    ]
+                  },
+                  "description": "New effects only. Account creation is limited to cash, bank, income and expense. Upload selected creates after approval."
                 }
               },
               "required": [

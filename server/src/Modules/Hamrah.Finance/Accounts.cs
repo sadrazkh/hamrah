@@ -5,7 +5,8 @@ namespace Hamrah.Finance;
 
 internal sealed partial class Ledger
 {
-    private async Task<Effect> Configure(Guid workspace, Command cmd, Fields fields, CancellationToken ct)
+    private async Task<Effect> Configure(Guid workspace, Command cmd, Fields fields, CancellationToken ct,
+        Guid? categoryId = null)
     {
         var now = clock.GetUtcNow();
         var changes = new List<Change>();
@@ -34,7 +35,7 @@ internal sealed partial class Ledger
                 db.Add(created);
                 if (created.Kind == "category")
                 {
-                    var category = new Category(workspace, Guid.CreateVersion7(), created.Id, created.Name, now);
+                    var category = new Category(workspace, categoryId ?? Guid.CreateVersion7(), created.Id, created.Name, now);
                     db.Add(category);
                     changes.Add(Project(category));
                 }

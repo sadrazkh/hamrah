@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 
 from test_contracts import API, read, validator
@@ -7,6 +9,21 @@ DIGEST = "a" * 64
 
 
 class Connected(unittest.TestCase):
+    def test_guest_digests_are_shared_across_platforms(self):
+        def digest(value):
+            canonical = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+        data = read("tests/fixtures/cloud/guest-digests.json")
+        preview = data["preview"]
+        validator("GuestPreview").validate(preview)
+        for command, item in zip(data["commands"], preview["items"], strict=True):
+            validator("Command").validate(command)
+            self.assertEqual(item["sourceId"], command["entityId"])
+            self.assertEqual(item["digest"], digest({k: command[k] for k in ("type", "baseVersion", "payload")}))
+        source = {k: preview[k] for k in ("sourceSpaceId", "includePrivate", "items")}
+        self.assertEqual(preview["sourceDigest"], digest(source))
+
     def test_policy_coverage(self):
         policy = read("docs/27-access-policy.json")["rest"]
         operations = set()

@@ -32,6 +32,7 @@ public sealed partial class DatabaseTests
         builder.Services.AddFinance();
         builder.Services.AddScoped<Hamrah.Workflows.Replication>();
         builder.AddApi();
+        builder.Services.AddScoped<Hamrah.Workflows.GuestTransfer>();
         builder.Services.AddSingleton<IVerificationMail>(mail);
         var app = builder.Build();
         app.UseApi();

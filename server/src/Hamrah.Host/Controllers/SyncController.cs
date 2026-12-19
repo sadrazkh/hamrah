@@ -14,6 +14,8 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
     {
         await accounts.Check(await HttpContext.Credentials(), ct);
         return new { supportedSchemas = new[] { 1 }, maxCommands = 25, maxBodyBytes = 262144,
+            guestImport = new { maxItems = 250, maxPartItems = 25, reviewMinutes = 15,
+                kinds = new[] { "task", "ledger_account", "category", "entry" } },
             registeredReads = new[] { "Today", "ReviewMoney", "ReviewDraft", "ReviewSchedule" },
             supportedCommands = IPlanning.Supported.Concat(IFinance.Supported).Concat(IAssistant.Supported), voiceEnabled = false, liveEnabled = false };
     }

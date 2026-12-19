@@ -28,6 +28,15 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
     private static Change Project(CalendarState c) => Wire.Upsert("calendar_state", c.Id, c.ScheduleVersion,
         new { scheduleVersion = c.ScheduleVersion.ToString() });
 
+    public Task<Guid[]> Retired(Guid workspace, Guid[] sources, CancellationToken ct) =>
+        db.Set<TrashedTask>().Where(t => t.WorkspaceId == workspace && sources.Contains(t.Id))
+            .Select(t => t.Id).ToArrayAsync(ct);
+
+    public async Task<bool> HasPlans(Guid workspace, CancellationToken ct) =>
+        await db.Set<PlanTask>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
+        await db.Set<CalendarState>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
+        await db.Set<TrashedTask>().AnyAsync(t => t.WorkspaceId == workspace, ct);
+
     public void DiscardStagedChanges() => db.ChangeTracker.Clear();
 
     public async Task<Target?> Calendar(Guid workspace, CancellationToken ct)
@@ -78,7 +87,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             };
             if (result.Error != null || command.Type is "SetReminder" or "ProposeMoves" or "PurgeTask" ||
                 command.Type == "CreateTask" && !fields.Has("dueDate")) return result;
-            var calendar = await db.Set<CalendarState>().SingleOrDefaultAsync(c => c.WorkspaceId == workspace, ct);
+            var calendar = db.Set<CalendarState>().Local.SingleOrDefault(c => c.WorkspaceId == workspace)
+                ?? await db.Set<CalendarState>().SingleOrDefaultAsync(c => c.WorkspaceId == workspace, ct);
             if (calendar == null)
             {
                 calendar = new(workspace, Guid.CreateVersion7());

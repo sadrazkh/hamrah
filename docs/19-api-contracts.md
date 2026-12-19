@@ -49,7 +49,7 @@ Send `operationName` and `variables` to [the registered read endpoint](47-reads.
 
 ## Gaps
 
-Specify login, device and account removal, preview, resumable import, mapping of offline IDs, changed-interpretation review and complete error cases before implementing connected clients. Preserve old query documents and writers for the overlap window.
+Follow [session controls](42-connected.md) and [approval, resume and guest mapping rules](48-guest-import.md). Account removal remains deferred. Preserve old query documents and writers for the overlap window.
 
 ## Acceptance criteria
 

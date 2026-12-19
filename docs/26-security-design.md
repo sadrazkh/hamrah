@@ -1,6 +1,6 @@
 # Identity, authorization and data protection
 
-**Status** — Target controls. See [connected delivery](42-connected.md) for implemented email and session controls. Guest import is contract only.
+**Status** — Target controls. See [connected delivery](42-connected.md) for implemented email and session controls. [Guest transfer](48-guest-import.md) has a server implementation with explicit approval.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

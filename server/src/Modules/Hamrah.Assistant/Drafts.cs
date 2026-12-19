@@ -16,6 +16,9 @@ internal sealed partial class Drafts(AssistantDb db, TimeProvider clock) : IAssi
     private static Change Project(Consumption c) => Wire.Upsert("draft_use", c.Id, 1, new
         { c.ItemId, approvedVersion = c.ApprovedVersion.ToString(), c.OperationId, c.ResultKind, c.ResultId });
 
+    public Task<bool> HasCaptures(Guid workspace, CancellationToken ct) =>
+        db.Set<Capture>().AnyAsync(c => c.WorkspaceId == workspace, ct);
+
     public async Task<Change[]> Snapshot(Guid workspace, CancellationToken ct)
     {
         var conversations = await db.Set<Conversation>().AsNoTracking().Where(c => c.WorkspaceId == workspace)

@@ -10,7 +10,7 @@ The [access design](26-security-design.md) and [replication rules](08-sync.md) a
 2. On web, GET `/v1/auth/csrf` before login and send the returned token as `X-CSRF-Token` with the matching cookie. POST `/v1/auth/login`. Only web receives the Secure HttpOnly host session cookie. Repeat CSRF protection on authenticated cookie writes. Android uses the body token pair, no browser cookies. Serialize refresh, replace both secrets together and sign in again on uncertain rotation. Never put secrets in caches, URLs or diagnostics.
 3. Session metadata gives the owner, installation, absolute expiry and available workspaces. Revoke a device by its owner-scoped ID or log out with an empty JSON object. Preserve local queues by account. Passkeys await a stable domain. Provider, Telegram and account closure endpoints remain design only. Future closure requires fresh password proof, suspends all access immediately, and delivers a one-use cancellation code to the verified mailbox. Cancellation requires that code and password within 30 days and creates no session. Then purge per the retention policy.
 
-## Guest transition · S07 runtime dependency
+## Guest transition · [S07 server delivery and current limits](48-guest-import.md)
 
 - Default to separate. Show target identity and local counts before asking for permission to preview. Send only the selected manifest, never unselected journal metadata. Within a plan require unique source UUIDs across kinds. Bind the authenticated owner, membership, source space, target, epoch, head, scope, ordered item digests and mappings to a server review digest for 15 minutes. Hash RFC 8785 UTF-8 bytes with SHA-256, lowercase hex. Snapshot the source locally and recompute before approval and each upload.
 - Return one mapping per item. Zero target version denotes a reserved new ID. Show counts by kind and classification, possible duplicate candidates and changed interpretations. Preserve existing IDs when free. Never infer equivalence from amount, title or time. Transfer creates records in an empty destination. Merge requires an explicit create, skip or link for each item. Link reuses the reviewed target without replaying the source effect. Block unresolved conflicts, changed interpretations, private content without consent and unsupported command kinds. Re-preview after correction. Keeping separate cancels staging.
@@ -19,7 +19,7 @@ The [access design](26-security-design.md) and [replication rules](08-sync.md) a
 
 ## Verification and rollback
 
-Run `python -m unittest discover -s tools/conformance -v` and `python tools/specs/check.py`. Cover AC-098 and AC-145 through AC-147 before enabling guest transfer. Withhold unsupported routes, preserve pending work and retain previous schema readers during rollback. No guest import runtime or client connectivity is implied by a contract.
+Run `python -m unittest discover -s tools/conformance -v` and `python tools/specs/check.py`. Cover AC-098 and AC-145 through AC-147 before enabling guest transfer. Withhold unsupported routes, preserve pending work and retain previous schema readers during rollback. The supported server subset is documented in [guest transfer](48-guest-import.md). Full client connectivity remains pending.
 
 ## S02 · Implemented email and sessions
 

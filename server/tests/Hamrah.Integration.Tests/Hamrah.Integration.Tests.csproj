@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <None Include="../../../tests/fixtures/cloud/guest-digests.json" Link="guest-digests.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Hamrah.Host/Hamrah.Host.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
