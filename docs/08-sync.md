@@ -1,6 +1,6 @@
 # Custom offline synchronization
 
-**Status** — Target protocol. See [S03 delivery and test limits](42-connected.md) for implemented task commands, snapshots, receipts and cursors. Connected clients pull a separate replica and transfer reviewed guest rows on request. The [live tests](53-live.md) cover interrupted transfer and receipt recovery. Connected clients also change cloud occurrence state online and reconcile via pull. General edit propagation and background delivery remain open.
+**Status** — Target protocol. See [S03 delivery and test limits](42-connected.md) for implemented task commands, snapshots, receipts and cursors. Connected clients pull a separate replica and transfer reviewed guest rows on request. The [live tests](53-live.md) cover interrupted transfer and receipt recovery. The [Android](54-android-sync.md) and [web](55-web-sync.md) clients refresh visible cloud views and reconcile online [ledger changes](56-ledger-clients.md), schedule changes and trash operations via pull. The [backup file](57-portable-backup.md) never advances a cursor. Deferred offline cloud commands and delivery with the account closed remain open.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

@@ -10,7 +10,7 @@
 
 ## Scope
 
-Users can work entirely offline in the existing guest workspace. The account screen can register by email, sign in, refresh cloud data, explicitly transfer or merge selected records, continue an interrupted transfer and sign out. A login downloads cloud data only. Local additions require a new explicit review. This delivery does not mirror edits, deletions or completion state between the two spaces. There is no background job, automatic upload or live notification.
+Users can work entirely offline in the existing guest workspace. The account screen can register by email, sign in, refresh cloud data, explicitly transfer or merge selected records, continue an interrupted transfer and sign out. A login downloads cloud data only. Local additions require a new explicit review. This delivery does not mirror edits, deletions or completion state between the two spaces. See [foreground refresh](54-android-sync.md), [ledger commands](56-ledger-clients.md), [task changes](58-android-schedule.md) and [local recovery](57-portable-backup.md). There is no background job, automatic guest upload or live notification.
 
 ## Sessions and storage
 

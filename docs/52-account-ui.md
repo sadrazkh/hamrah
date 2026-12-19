@@ -9,9 +9,9 @@
 
 ## User outcome and scope
 
-Today, agenda and purchases continue to use local guest data, including offline. The separate Cloud tab restores saved state on entry. An authenticated user can view the last saved cloud tasks and purchases, refresh them manually and copy selected local data. The user can leave at any point to use guest features. Going back never implies approval or cancellation.
+Today, agenda and purchases continue to use local guest data, including offline. The separate Cloud tab restores saved state on entry. An authenticated user can view the last saved cloud tasks and purchases, refresh them manually or [on resume](54-android-sync.md) and copy selected local data. The user can leave at any point to use guest features. Going back never implies approval or cancellation.
 
-The user can mark a scheduled cloud occurrence done or reopen it online. Purchases and unscheduled tasks are read-only. This slice supports one workspace per Android session. Continuous upload, propagation of subsequent guest edits, arbitrary workspace switching, passkeys and background transfer are outside this UI.
+The user can mark a scheduled cloud occurrence done or reopen it online. See [ledger corrections](56-ledger-clients.md) and [schedule changes and trash](58-android-schedule.md) for additional online actions. This slice supports one workspace per Android session. Continuous upload, propagation of subsequent guest edits, arbitrary workspace switching, passkeys and background transfer are outside this UI.
 
 ## Online occurrence controls
 

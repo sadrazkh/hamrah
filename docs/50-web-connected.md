@@ -12,7 +12,7 @@
 
 The PWA starts in the existing guest workspace and stays usable offline. Opening the account dialog checks the browser session. Signing in downloads a separate replica. Users can inspect cloud tasks and active expenses, refresh on demand, preview selected guest records, approve a transfer or merge, resume an interrupted upload and sign out. Guest copies survive all of these actions.
 
-The online cloud list supports completing and reopening a scheduled occurrence. Each visible occurrence has its own date and toggle. Tasks without a scheduled occurrence are read-only. This slice excludes background sync, other cloud edits, automatic propagation of later guest changes, password recovery, passkeys, private records, voice and Telegram. The guest timeline and cloud list remain distinct. A transfer is not a full backup.
+The online cloud list supports completing and reopening a scheduled occurrence. Each visible occurrence has its own date and toggle. See [foreground refresh](55-web-sync.md), [ledger mutations](56-ledger-clients.md), [task changes](59-web-schedule.md) and [local recovery](57-portable-backup.md). This slice excludes background sync, automatic propagation of later guest changes, password recovery, passkeys, private records, voice and Telegram. The guest timeline and cloud list remain distinct. A transfer is not a full backup.
 
 ## Rules and state transitions
 
