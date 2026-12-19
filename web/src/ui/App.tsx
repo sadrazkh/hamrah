@@ -31,6 +31,7 @@ import {
 import { localDay, nextDay, validTask } from '../planning/calendar'
 import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
+import { Privacy } from './Privacy'
 import { BackupPanel } from './BackupPanel'
 import { AccountPanel } from './AccountPanel'
 import { CloudAccount } from './CloudAccount'
@@ -901,10 +902,11 @@ export function App() {
                 'subtle full',
               )}
             {history && model && db.current && !panel && !editor && !selection && (
+              <><Privacy space={model.space.id} t={t}/>
               <BackupPanel db={db.current} t={t} space={model.space} changed={async () => {
                 channel.current?.postMessage('changed')
                 setModel(await read(db.current!))
-              }} />
+              }} /></>
             )}
             {panel && model && !editor && !selection && (
               <AccountPanel

@@ -78,13 +78,16 @@ export function validateBackup(input: Backup): Backup {
   return {id: input.id, savedAt: input.savedAt, accounts, tasks, entries}
 }
 
-async function derive(secret: string, header: Uint8Array<ArrayBuffer>) {
+export async function backupKey(secret: string) {
   expect(secret.trim().length >= 12 && secret.length <= 256 && !/[\uD800-\uDFFF]/u.test(secret))
-  const material = await crypto.subtle.importKey('raw', encoder.encode(secret), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.importKey('raw', encoder.encode(secret), 'PBKDF2', false, ['deriveKey'])
+}
+async function derive(secret: string | CryptoKey, header: Uint8Array<ArrayBuffer>) {
+  const material = typeof secret === 'string' ? await backupKey(secret) : secret
   return crypto.subtle.deriveKey({name:'PBKDF2', salt:header.slice(5,21), iterations:600000, hash:'SHA-256'},
     material, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt'])
 }
-export async function seal(input: Backup, secret: string) {
+export async function seal(input: Backup, secret: string | CryptoKey) {
   const plain = encoder.encode(JSON.stringify(validateBackup(input)))
   expect(plain.length + 49 <= fileLimit)
   const header = crypto.getRandomValues(new Uint8Array(33))
