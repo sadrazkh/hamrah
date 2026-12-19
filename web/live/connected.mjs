@@ -1,0 +1,106 @@
+// Run from web/ against the local Hamrah.ClientFixture only. This never targets staging.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+
+const dir = process.env.HAMRAH_FIXTURE
+const { run, url } = JSON.parse(await readFile(join(dir, 'run.json'), 'utf8'))
+if (!/^https:\/\/127\.0\.0\.1:\d+$/.test(url) || !/^[0-9a-f]{32}$/.test(run)) throw Error('Invalid test fixture')
+const cross = process.argv.includes('--android')
+const email = (cross ? 'android-' : 'web-') + run + '@example.invalid'
+const password = 'Synthetic-' + run
+const guest = JSON.parse(await readFile('../tests/fixtures/guest.json', 'utf8'))
+const browser = await chromium.launch({ channel: process.env.HAMRAH_BROWSER || undefined })
+const context = await browser.newContext({
+  ignoreHTTPSErrors: true, serviceWorkers: 'block', timezoneId: 'Asia/Tehran',
+  viewport: { width: 360, height: 800 }
+})
+const page = await context.newPage()
+page.setDefaultTimeout(15000)
+const field = name => page.getByTestId(name)
+const click = name => field('cloud-' + name).click()
+const ready = () => expect(field('cloud-ready')).toBeVisible({ timeout: 15000 })
+const requests = []
+const errors = []
+let dropped = false
+page.on('pageerror', e => errors.push(e.name))
+await page.route('**/*', async route => {
+  const request = route.request()
+  const address = new URL(request.url())
+  if (address.origin !== url) return route.abort()
+  const path = address.pathname
+  if (path.startsWith('/v1/')) requests.push(path)
+  if (path === '/v1/guest/chunks' && request.postDataJSON().balanceReview && !dropped) {
+    // Drop a genuine committed response, then close and reopen the connection panel.
+    const response = await route.fetch()
+    if (response.status() === 200) {
+      dropped = true
+      return route.abort()
+    }
+    return route.fulfill({ response })
+  }
+  return route.continue()
+})
+page.on('response', r => {
+  if (r.url().includes('/v1/')) console.log(r.status(), new URL(r.url()).pathname.replace(/[a-f0-9-]{36}/g, '<id>'))
+})
+try {
+  await page.goto(url)
+  await page.locator('#message').fill(guest.cases[0].text)
+  await field('review').click()
+  await field('large').click()
+  await field('save-both').click()
+  await field('approve').click()
+  await expect(field('approve')).toHaveCount(0)
+  expect(requests).toEqual([])
+  await click('open')
+  if (!cross) await click('register')
+  await field('cloud-email').fill(email)
+  if (!cross) {
+    await click('send-code')
+    await field('cloud-code').waitFor()
+    await field('cloud-code').fill((await readFile(join(dir, 'web.code'), 'utf8')).trim())
+  }
+  await field('cloud-password').fill(password)
+  await click(cross ? 'login' : 'complete')
+  await ready()
+  await expect(field('cloud-preview')).toBeEnabled()
+  expect(requests.filter(path => path.startsWith('/v1/guest/'))).toEqual([])
+  const before = cross ? 1 : 0
+  await expect(field('cloud-task')).toHaveCount(before)
+  await expect(field('cloud-expense')).toHaveCount(before)
+  await click('preview')
+  await click('cancel')
+  await click('preview')
+  await click('approve')
+  await expect(field('cloud-warning-confirm')).toBeVisible({ timeout: 12000 })
+  await expect(field('cloud-expense')).toHaveCount(before)
+  await click('warning-confirm')
+  await expect.poll(() => dropped).toBe(true)
+  await page.reload()
+  await click('open')
+  await ready()
+  await click('resume')
+  await expect(field('cloud-preview')).toBeEnabled({ timeout: 15000 })
+  await click('refresh')
+  await expect(field('cloud-refresh')).toBeEnabled()
+  await expect(field('cloud-expense')).toHaveCount(before + 1)
+  await expect(field('cloud-task')).toHaveCount(before + 1)
+  expect(requests.some(p => p.startsWith('/v1/sync/receipts/'))).toBeTruthy()
+  expect(requests).toContain('/v1/sync/ack')
+  expect(requests.filter(p => p === '/v1/guest/chunks')).toHaveLength(2)
+  expect(await page.locator('dialog').evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+  await click('logout')
+  await expect(field('cloud-login')).toBeVisible()
+  await page.reload()
+  await field('history').click()
+  await expect(field('expense-row')).toHaveCount(1)
+  await expect(field('task-row')).toHaveCount(1)
+  expect(errors).toEqual([])
+  console.log(cross ? 'Android to web reconciliation passed' : 'Browser registration and recovery passed')
+} catch (error) {
+  console.error('Visible messages:', await page.locator('[role=alert]').allTextContents().catch(() => []), errors)
+  throw error
+} finally {
+  await browser.close()
+}

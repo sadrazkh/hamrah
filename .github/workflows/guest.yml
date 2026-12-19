@@ -92,10 +92,38 @@ jobs:
           global-json-file: server/global.json
       - run: bash deploy/verify-image.sh
 
+  connected:
+    runs-on: ubuntu-latest
+    needs: contracts
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: server/global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - working-directory: web
+        run: npm ci && npm run build && npx playwright install --with-deps chromium
+      - run: bash deploy/verify-connected.sh
+
   tester-apk:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_debug_apk && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    needs: [web, android, server]
+    needs: [web, android, server, connected]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

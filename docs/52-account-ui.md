@@ -42,10 +42,10 @@ The resource check compares English and Persian keys, numbered placeholders and 
 | ID | Given | When | Then | Evidence |
 |---|---|---|---|---|
 | A09 | Narrow display, English and Persian | Register, resend, sign in, refresh, go offline and sign out | Controls remain reachable with the keyboard open. Guest records survive. | Device check pending |
-| AC-131 | Cursor on either side of the retention floor | Refresh | Incremental pull or replacement snapshot keeps guest data intact. | Connected check pending |
-| AC-145 | Two purchases requiring warnings | Accept one, then leave and reopen | The second still needs confirmation. | Device check pending |
-| AC-146 | Approved transfer interrupted after commit | Restart and resume under the same account | One cloud effect, original guest rows and a reconciled queue. | Passed with Room and a recreated client. Device process death pending |
-| AC-147 | Restored server or changed epoch | Refresh and compare with a second client | Reconcile once or request review. Never silently replay an obsolete plan. | Two-client check pending |
+| `AC-131` | Cursor on either side of the retention floor | Refresh | Incremental pull or replacement snapshot keeps guest data intact. | Connected check pending |
+| `AC-145` | Two purchases requiring warnings | Accept one, then leave and reopen | The second still needs confirmation. | Device check pending |
+| `AC-146` | Approved transfer interrupted after commit | Restart and resume under the same account | One cloud effect, original guest rows and a reconciled queue. | Passed with Room and a recreated client. Device process death pending |
+| `AC-147` | Restored server or changed epoch | Refresh and compare with a second client | Reconcile once or request review. Never silently replay an obsolete plan. | Two-client check pending |
 
 ## Delivery and rollback
 
