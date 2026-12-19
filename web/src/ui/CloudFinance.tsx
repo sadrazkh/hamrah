@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Problem, type Access, type Api, type CloudData } from '../sync/cloud'
 import { command, ledger, pendingFinance, postFinance, recoverFinance, rial,
   type Entry, type MoneyCommand } from '../sync/cloud-finance'
+import { FinanceReport, FinancePolicy } from './FinanceReport'
+import { policiesFor } from '../sync/finance-report'
+import { discardPayment, savePayment, sendPayment } from '../sync/cloud-finance'
 import './cloud-finance.css'
 
 type Props = {
   api: Api; access: Access; cloud: CloudData; source: string; commands: readonly string[]
-  busy: boolean; blocked: boolean; run: (action: () => Promise<void>) => Promise<void>
+  offline?: boolean; busy: boolean; blocked: boolean; run: (action: () => Promise<void>) => Promise<void>
   setCloud: (data: CloudData) => void; setError: (message: string) => void; setNotice: (message: string) => void
   t: (fa: string, en: string) => string; price: (value: string) => string
 }
@@ -19,15 +22,30 @@ const types: Record<string, string> = {
   category: 'CreateAccount', change: 'CorrectEntry', void: 'CancelEntry',
 }
 
-export function CloudFinance({ api, access, cloud, source, commands, busy, blocked, run,
+export function CloudFinance({ api, access, cloud, source, commands, busy, offline=false, blocked, run,
   setCloud, setNotice, setError, price, t }: Props) {
   const { wallets, categories, entries } = useMemo(() => ledger(cloud), [cloud])
+  const [reportOpen, reports] = useState(false)
+  const [settings, configure] = useState<string>()
+  const policies = useMemo(() => policiesFor(cloud), [cloud])
+  const policy = settings ? policies.get(settings) : undefined
+  const [queued, queue] = useState<Review>()
   const [form, setForm] = useState<Form>()
   const [review, setReview] = useState<Review>()
   const [pending, setPending] = useState<boolean>()
   const [unavailable, setUnavailable] = useState(false)
-  const check = () => pendingFinance(access).then(x => setPending(!!x)).catch(() => setUnavailable(true))
+  const check = () => pendingFinance(access).then(x => {
+    setPending(!!x)
+    queue(x?.local && { ...x.local, epoch:x.epoch })
+  }).catch(() => setUnavailable(true))
   useEffect(() => { void check() }, [access.actor.userId, access.workspaceId])
+  useEffect(() => {
+    setReview(undefined)
+    if (offline) {
+      configure(undefined)
+      setForm(f => f && ['expense','income','transfer'].includes(f.mode) ? f : undefined)
+    }
+  }, [offline])
   const labels: Record<string, string> = {
     expense: t('هزینه', 'Expense'), income: t('درآمد', 'Income'), transfer: t('انتقال بین حساب‌ها', 'Transfer'),
     wallet: t('حساب تازه', 'New account'), category: t('دستهٔ تازه', 'New category'),
@@ -48,7 +66,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, block
   const disabled = busy || blocked || unavailable || pending !== false
   const label = (e: Entry) => labels[e.kind] ?? t('سند مالی', 'Ledger entry')
   const account = (id: string) => wallets.find(w => w.id === id)?.name
-  const reset = () => { setReview(undefined); setForm(undefined) }
+  const reset = () => { setReview(undefined); setForm(undefined); configure(undefined) }
   function edit(mode: string, entry?: Entry) {
     setReview(undefined)
     setForm({ mode, entry, kind: mode === 'category' ? 'expense' : 'cash', source: '', target: '',
@@ -82,9 +100,17 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, block
   const conflict = t('اطلاعات تغییر کرده یا رسید تأیید نشد. دفتر مالی را پیش از ثبت دوباره بررسی کن.',
     'Data changed or the receipt was not confirmed. Review the ledger before entering another record.')
   async function submit(current?: Review) {
-    if (current && (stale || disabled || !commands.includes(current.draft.type))) return
+    if (current && (stale || (disabled && current !== queued) || !commands.includes(current.draft.type))) return
     try {
-      const result = current ? await postFinance(api, access, cloud, source, current.draft)
+      if (offline) {
+        if (current && current !== queued && !warning) {
+          await savePayment(access,cloud,current.draft,current.summary)
+          reset()
+        }
+        return
+      }
+      const result = current && current === queued ? await sendPayment(api,access,cloud,source,current.draft.operationId)
+        : current ? await postFinance(api, access, cloud, source, current.draft)
         : await recoverFinance(api, access)
       setCloud(result.replica)
       if (result.review && current) {
@@ -101,20 +127,42 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, block
       setError(t('نتیجه مشخص نیست. پیش از هر ثبت تازه رسید را بررسی کن.', 'Result uncertain. Check the receipt before entering a new record.'))
     } finally { await check() }
   }
-  const choices = ['expense', 'income', 'transfer', 'wallet', 'category'].filter(mode => commands.includes(types[mode]))
+  const choices = ['expense', 'income', 'transfer', 'wallet', 'category'].filter(mode =>
+    commands.includes(types[mode]) && (!offline || !['wallet','category'].includes(mode)))
   return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
+    <button className="subtle" data-testid="finance-report" aria-expanded={reportOpen}
+      onClick={()=>reports(!reportOpen)}>{t('گزارش درآمد و هزینه','Income and expense report')}</button>
+    {reportOpen && <FinanceReport {...{cloud,t,price}}/>}
     {!!wallets.length && <div className="cloud-list">{wallets.map(w => <div key={w.id} data-testid="cloud-wallet">
       <strong dir="auto">{w.name}</strong>
       <span>{w.known ? price(w.net) : t('مانده نامعلوم · خالص گردش ', 'Unknown balance · Net movement ') + price(w.net)}</span>
+      {commands.includes('SetBalancePolicy') && !form && !review && !offline && <button className="subtle"
+        data-testid="finance-policy" disabled={disabled || !policies.has(w.id)}
+        onClick={()=>configure(w.id)}>{t('تنظیمات','Settings')}</button>}
     </div>)}</div>}
+    {settings && policy && !review && !offline && <FinancePolicy key={settings+'/'+cloud.epoch+'/'+policy.version}
+      {...{policy,disabled,t,price}} name={account(settings) ?? ''} close={reset}
+      review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
     {unavailable && <p role="alert">{t('ذخیرهٔ رسید در این مرورگر در دسترس نیست.', 'Receipt storage unavailable.')}</p>}
-    {pending && <div role="alert" className="cloud-stack">
+    {queued && <div className="cloud-stack cloud-target" data-testid="finance-outbox">
+      <strong>{t('ارسال نشده و در مانده نیست','Not sent or included in balances')}</strong>
+      <span>{queued.summary}</span>
+      {queued.revision === cloud.revision && queued.epoch === cloud.epoch ?
+        <button data-testid="finance-send" className="primary" disabled={busy || offline || blocked}
+          onClick={()=>void run(()=>submit(queued))}>{t('تأیید و ارسال','Confirm and send')}</button> :
+        <p role="alert">{t('دادهٔ ابری عوض شده است. جزئیات را بررسی و ثبت را دوباره ایجاد کن.',
+          'Cloud data changed. Review these details and recreate the entry.')}</p>}
+      <button data-testid="finance-discard" className="subtle" disabled={busy}
+        onClick={()=>void run(async()=>{ await discardPayment(access,queued.draft.operationId); await check() })}>
+        {t('حذف ثبت ارسال‌نشده','Discard unsent entry')}</button>
+    </div>}
+    {pending && !queued && <div role="alert" className="cloud-stack">
       {t('نتیجهٔ ثبت قبلی نامشخص است.', 'Previous transaction needs verification.')}
-      <button type="button" data-testid="finance-recover" disabled={busy || blocked} onClick={() => void run(() => submit())}>
+      <button type="button" data-testid="finance-recover" disabled={busy || blocked || offline} onClick={() => void run(() => submit())}>
         {t('بررسی رسید', 'Check receipt')}</button>
     </div>}
-    {!form && !!choices.length && !pending && <button className="primary" data-testid="finance-new" disabled={disabled}
+    {!form && !review && !settings && !!choices.length && !pending && <button className="primary" data-testid="finance-new" disabled={disabled}
       onClick={() => edit(!wallets.length && choices.includes('wallet') ? 'wallet' : choices[0])}>
       {t('ثبت تازه', 'New record')}</button>}
     {form && !review && <form className="cloud-stack" onSubmit={e => { e.preventDefault(); preview() }}>
@@ -155,18 +203,20 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, block
       <strong dir="auto">{review.summary}</strong>
       <small>{action === 'void' ? t('برگشت سند در تاریخ اصلی قطعی است.', 'This permanently reverses the original entry.')
         : t('ثبت دفتری به وقت تهران است. پرداخت بانکی انجام نمی‌شود.', 'Ledger only, Tehran time. No bank payment is made.')}</small>
+      {offline && <p>{t('فقط روی این دستگاه ذخیره می‌شود. برای ارسال پس از اتصال، تأیید دوباره لازم است.',
+        'Stored on this device only. Confirm again when online to send.')}</p>}
       {stale ? <p role="alert">{conflict}</p> : warning && <p role="alert">{account(warning.accountId)} · {
         warning.code === 'balance.unknown' ? t('مانده نامعلوم است.', 'The balance is unknown.')
           : t('مانده منفی می‌شود.', 'The balance will become negative.')}</p>}
       <button type="button" className="primary" data-testid={warning ? 'finance-accept' : 'finance-confirm'}
-        disabled={disabled || !!stale} onClick={() => void run(() => submit(review))}>
-        {warning ? t('پذیرش هشدار و ثبت', 'Accept warning and record') : t('تأیید و ثبت', 'Confirm and record')}</button>
+        disabled={disabled || !!stale || (offline && (!!warning || !['RecordExpense','RecordIncome','Transfer'].includes(review.draft.type)))} onClick={() => void run(() => submit(review))}>
+        {offline ? t('ذخیره برای ارسال','Save for later') : warning ? t('پذیرش هشدار و ثبت', 'Accept warning and record') : t('تأیید و ثبت', 'Confirm and record')}</button>
       <button type="button" className="subtle" disabled={busy} onClick={reset}>{t('لغو', 'Cancel')}</button>
     </div>}
     <div className="cloud-list">{entries.map(e => <div className="ledger-entry" key={e.id} data-testid={'cloud-' + e.kind}>
       <strong dir="auto">{e.title || label(e)}</strong><span>{price(e.amount)}</span>
       <small>{[label(e), e.date, e.accounts].join(' · ')}</small>
-      {['expense', 'income', 'transfer'].includes(e.kind) && !form && <div>
+      {['expense', 'income', 'transfer'].includes(e.kind) && !form && !offline && !settings && !review && <div>
         {['change', 'void'].filter(m => commands.includes(types[m])).map(m =>
           <button key={m} data-testid={'finance-' + m} className="subtle" disabled={disabled} onClick={() => edit(m, e)}>{labels[m]}</button>)}
       </div>}

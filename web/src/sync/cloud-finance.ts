@@ -1,7 +1,7 @@
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { localDay } from '../planning/calendar'
-import { Problem, pushOne, refresh, type Access, type Api, type CloudData, type Outcome } from './cloud'
+import { Problem, pushOne, queued, refresh, type Access, type Api, type CloudData, type Outcome } from './cloud'
 
 export type Entry = {
   id: string; root: string; version: string; kind: string; amount: string
@@ -72,8 +72,9 @@ export function command(type: string, fields: Record<string, string>, entry?: En
   return { operationId: uuid7(), entityId: entry?.root ?? uuid7(), baseVersion: entry?.version ?? null, type, payload }
 }
 
-// Restrict durable storage to correlation metadata. No command bodies, amounts, names or warning consents.
-type Intent = { operationId: string; epoch: string; entityId: string; kind: string }
+// A never-sent payment retains the reviewed body. Claim it atomically before dispatch and retain only correlation metadata.
+export type LocalPayment = { draft: MoneyCommand; summary: string; revision: string }
+type Intent = { operationId: string; epoch: string; entityId: string; kind: string; local?: LocalPayment; version?: string }
 interface Pending extends DBSchema { writes: { key: string; value: Intent } }
 const open = () => openDB<Pending>('hamrah-ledger-operations', 1, {
   upgrade(db) { db.createObjectStore('writes') },
@@ -83,9 +84,39 @@ const db = () => store ??= open()
 const scope = (a: Access) => a.actor.userId + '/' + a.workspaceId
 export const pendingFinance = async (access: Access) => (await db()).get('writes', scope(access))
 
+export async function savePayment(access: Access, data: CloudData, draft: MoneyCommand, summary: string) {
+  if (!access.actor.workspaceIds.includes(access.workspaceId) || access.workspaceId !== data.workspaceId ||
+    access.actor.deviceId !== data.deviceId || draft.warnings || draft.baseVersion !== null ||
+    !['RecordExpense','RecordIncome','Transfer'].includes(draft.type)) throw Error('finance.invalid')
+  await (await db()).add('writes', {operationId:draft.operationId, entityId:draft.entityId, kind:'entry',
+    epoch:data.epoch, local:{draft,summary,revision:data.revision}}, scope(access))
+}
+export async function discardPayment(access: Access, operationId: string) {
+  const tx = (await db()).transaction('writes', 'readwrite')
+  const current = await tx.store.get(scope(access))
+  if (current?.local && current.operationId === operationId) await tx.store.delete(scope(access))
+  await tx.done
+}
+export async function sendPayment(api: Api, access: Access, data: CloudData, source: string, operationId: string) {
+  if (!access.actor.workspaceIds.includes(access.workspaceId) || access.workspaceId !== data.workspaceId ||
+    access.actor.deviceId !== data.deviceId || await queued(access,source)) throw Error('finance.stale')
+  const tx = (await db()).transaction('writes','readwrite')
+  const key = scope(access)
+  const current = await tx.store.get(key)
+  if (!current?.local || current.operationId !== operationId || current.epoch !== data.epoch ||
+    current.local.revision !== data.revision || current.local.draft.operationId !== operationId ||
+    current.local.draft.warnings) throw Error('finance.stale')
+  const {local, ...intent} = current
+  await tx.store.put(intent, key)
+  await tx.done
+  const {replica,outcome} = await pushOne(api, access, data, source, local.draft)
+  return reconcile(access,intent,replica,outcome,local.draft)
+}
+
 export async function postFinance(api: Api, access: Access, data: CloudData, source: string, draft: MoneyCommand) {
   const intent: Intent = { operationId: draft.operationId, entityId: draft.entityId,
-    kind: draft.type === 'CreateAccount' ? 'ledger_account' : 'entry', epoch: data.epoch }
+    kind: draft.type === 'CreateAccount' ? 'ledger_account' : draft.type === 'SetBalancePolicy' ? 'balance_policy' : 'entry',
+    version: draft.type === 'SetBalancePolicy' && draft.baseVersion ? String(BigInt(draft.baseVersion) + 1n) : undefined, epoch: data.epoch }
   // add() is an atomic per-workspace claim even across tabs.
   await (await db()).add('writes', intent, scope(access))
   const { replica, outcome } = await pushOne(api, access, data, source, draft)
@@ -94,7 +125,7 @@ export async function postFinance(api: Api, access: Access, data: CloudData, sou
 
 export async function recoverFinance(api: Api, access: Access) {
   const intent = await pendingFinance(access)
-  if (!intent) throw Error('finance.missing')
+  if (!intent || intent.local) throw Error('finance.missing')
   const outcome = await api.call<Outcome>('sync/receipts/' + intent.operationId + '?workspaceId=' + access.workspaceId)
     .catch(e => {
       if (e instanceof Problem && e.message === 'receipt.missing')
@@ -115,7 +146,8 @@ async function reconcile(access: Access, intent: Intent, replica: CloudData, out
       if (outcome.entityId !== intent.entityId || outcome.epoch !== intent.epoch ||
           !outcome.revision || BigInt(outcome.revision) < 1n || BigInt(outcome.revision) > BigInt(replica.revision) ||
           !replica.rows.has(intent.kind + '/' + intent.entityId)) throw Error('finance.pending')
-      result = 'saved'
+      result = intent.kind !== 'balance_policy' || (intent.version && outcome.entityVersion === intent.version &&
+        replica.rows.get('balance_policy/' + intent.entityId)?.version === intent.version) ? 'saved' : 'conflict'
     } else if (outcome.status === 'needsConfirmation' && warning && draft &&
         ['balance.unknown', 'balance.negative'].includes(warning.code) && warning.observedRevision === replica.revision &&
         Array.from(replica.rows.values()).some(r => r.kind === 'balance_policy' &&

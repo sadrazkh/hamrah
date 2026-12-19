@@ -1,5 +1,8 @@
 .finance-panel { border-block: 1px solid var(--line); padding-block: 12px; }
 .finance-panel select { width: 100%; }
+.finance-panel [data-testid="cloud-wallet"] { flex-wrap: wrap; }
+.finance-panel [data-testid="cloud-wallet"] button { font-size: 13px; padding: 6px 10px; }
+.finance-panel input[type="date"] { min-width: 0; max-width: 100%; }
 .finance-panel .ledger-entry { flex-wrap: wrap; gap: 6px; }
 .finance-panel .ledger-entry small { flex: 1 0 100%; max-width: 100%; }
 .finance-panel .ledger-entry > div { display: flex; flex-wrap: wrap; gap: 8px; }
