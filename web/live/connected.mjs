@@ -23,6 +23,7 @@ const ready = () => expect(field('cloud-ready')).toBeVisible({ timeout: 15000 })
 const requests = []
 const errors = []
 let dropped = false
+let stateReplyLost = false
 page.on('pageerror', e => errors.push(e.name))
 await page.route('**/*', async route => {
   const request = route.request()
@@ -30,6 +31,14 @@ await page.route('**/*', async route => {
   if (address.origin !== url) return route.abort()
   const path = address.pathname
   if (path.startsWith('/v1/')) requests.push(path)
+  if (cross && path === '/v1/sync/push' && !stateReplyLost) {
+    const response = await route.fetch()
+    if (response.status() === 200) {
+      stateReplyLost = true
+      return route.abort()
+    }
+    return route.fulfill({ response })
+  }
   if (path === '/v1/guest/chunks' && request.postDataJSON().balanceReview && !dropped) {
     // Drop a genuine committed response, then close and reopen the connection panel.
     const response = await route.fetch()
@@ -69,6 +78,17 @@ try {
   const before = cross ? 1 : 0
   await expect(field('cloud-task')).toHaveCount(before)
   await expect(field('cloud-expense')).toHaveCount(before)
+  if (cross) {
+    // Reopen the exact occurrence completed on Android before adding the independent web pair.
+    const action = field('cloud-task-toggle')
+    await expect(action).toHaveAttribute('aria-pressed', 'true')
+    await action.click()
+    await expect(action).toHaveAttribute('aria-pressed', 'false')
+    expect(stateReplyLost).toBe(true)
+    expect(requests.some(p => p.startsWith('/v1/sync/receipts/'))).toBeTruthy()
+    await expect(field('cloud-expense')).toHaveCount(1)
+    expect(requests.filter(path => path === '/v1/sync/push')).toHaveLength(1)
+  }
   await click('preview')
   await click('cancel')
   await click('preview')

@@ -1,6 +1,6 @@
 # A09 and W09 · Connected acceptance
 
-**Status** · Passed locally on synthetic accounts with the Release host modules, ASP.NET Core MVC, real HTTPS requests and PostgreSQL 18. The [connected CI job](../.github/workflows/guest.yml) repeats the sequence on Linux. [Run 50475449895](https://github.com/sadrazkh/hamrah/actions/runs/50475449895) passed contracts, server image, web, Android and connected checks on `8001094`. The public tester artifact was disabled. See [web](50-web-connected.md), [Android](51-android-connected.md), [account UI](52-account-ui.md) and [transfer contract](48-guest-import.md).
+**Status** · Passed locally on synthetic accounts with the Release host modules, ASP.NET Core MVC, real HTTPS requests and PostgreSQL 18. The [connected CI job](../.github/workflows/guest.yml) repeats the sequence on Linux. [Run 50475449895](https://github.com/sadrazkh/hamrah/actions/runs/50475449895) passed contracts, server image, web, Android and connected checks on `8001094` before the task-state extension. The public tester artifact was disabled. See [web](50-web-connected.md), [Android](51-android-connected.md), [account UI](52-account-ui.md) and [transfer contract](48-guest-import.md).
 
 ## Scope and evidence
 
@@ -9,7 +9,8 @@
 | [Browser registration](../web/live/connected.mjs) | Start in Persian at 360 CSS pixels. Save a purchase and a task without API traffic. Request a registration code, complete registration, log in with the cookie and CSRF flow. No guest calls on sign-in. |
 | [Android registration](../android/app/src/test/kotlin/hamrah/LiveConnectionTest.kt) | Save the pair through Room. Register a separate owner. Log in using the native transport and receive an empty replica. |
 | Both uploads | Cancel a preview, request another, review and approve. A wallet without an opening balance requires explicit approval. Drop the successful final response after the server commits. Reopen, resume from status and verify receipts. Exactly two chunk attempts, one challenge and one accepted write. Keep both local rows after logout. |
-| Same owner on both clients | Open a fresh web profile with the Android account. Observe one task and expense. Merge a second pair and repeat recovery. Sign in again on Android. Observe two tasks and two expenses of 2,500,000 IRR each. These are distinct purchases. |
+| Lost task replies | On Android complete one cloud occurrence and deliberately discard the server response. Restart the client, verify the saved pending marker and refresh by receipt. On web drop the reply to the reopen command and require receipt recovery. Assert one push per action and the correct final state on both clients. |
+| Same owner on both clients | Open a fresh web profile with the Android account. Observe one completed task and expense. Reopen the occurrence on the web. Merge a second pair and repeat recovery. Sign in again on Android. Observe two open tasks and two expenses of 2,500,000 IRR each. These are distinct purchases. |
 
 This exercises AC-145 and AC-146 and the handoff portion of AC-147. It does not simulate a restored server, a production reverse proxy, real mail delivery, an installed PWA or hardware process death. The browser blocks service workers here. The separate offline tests use the service worker. Android runs the production client and Room under Robolectric with an in-memory credential store. It does not exercise Compose input, system biometrics or Android Keystore.
 

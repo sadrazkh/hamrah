@@ -59,9 +59,14 @@ class LiveConnectionTest {
         }
         var dropped = false
         var attempted = 0
+        var pushes = 0
         val transport = CloudTransport { url, endpoint, body, bearer ->
             if (endpoint == "/v1/guest/chunks") attempted++
             val response = wire.request(url, endpoint, body, bearer)
+            if (endpoint == "/v1/sync/push") {
+                pushes++
+                throw CloudError("network")
+            }
             if (endpoint == "/v1/guest/chunks" && response.optString("state") == "completed" && !dropped) {
                 dropped = true
                 throw CloudError("network")
@@ -75,6 +80,7 @@ class LiveConnectionTest {
                 if (System.getenv("HAMRAH_VERIFY_WEB") == "1") {
                     val shared = client.login(origin, email, password)
                     assertEquals(2, shared.tasks.size)
+                    assertTrue("The browser reopened the completed occurrence", shared.tasks.none { it.done })
                     assertEquals(2, shared.expenses.size)
                     assertTrue(shared.expenses.all { it.amountIrr == 2500000L })
                     assertNull(client.logout().ownerId)
@@ -111,7 +117,21 @@ class LiveConnectionTest {
                 assertEquals(2500000L, recovered.expenses.single().amountIrr)
                 assertEquals(1, recovered.tasks.size)
                 assertEquals(2, attempted)
-                assertNull(reopened.logout().ownerId)
+                val open = recovered.tasks.single()
+                assertFalse(open.done)
+                try {
+                    reopened.setTaskDone(open, true)
+                    fail("Fixture must drop the state-change reply")
+                } catch (e: CloudError) { assertEquals("task.pending", e.code) }
+                val reconciled = CloudClient(db, storage, transport)
+                assertTrue(reconciled.restore().taskPending)
+                val changed = reconciled.refresh()
+                assertFalse(changed.taskPending)
+                assertEquals(1, pushes)
+                assertTrue(changed.tasks.single().done)
+                assertTrue(changed.revision > recovered.revision)
+                assertEquals(1, changed.expenses.size)
+                assertNull(reconciled.logout().ownerId)
                 assertEquals(1, local.home().purchases.size)
                 assertEquals(1, local.home().tasks.size)
             }
