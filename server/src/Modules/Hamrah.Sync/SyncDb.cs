@@ -16,6 +16,9 @@ public static class Registration
     }
 }
 
+internal sealed record History(Guid WorkspaceId, Guid Id, Guid OperationId, string TargetKind, Guid TargetId,
+    DateTimeOffset OccurredAt);
+
 internal sealed record Head(Guid WorkspaceId, Guid Id, Guid Epoch, long Revision, long MinRevision, DateTimeOffset CreatedAt);
 
 internal sealed record Receipt(Guid WorkspaceId, Guid Id, Guid OperationId, Guid MemberId, string Digest,
@@ -83,6 +86,12 @@ internal sealed class SyncDb(DbContextOptions<SyncDb> options) : DbContext(optio
         cursor.ToTable("device_cursor", "sync");
         cursor.HasKey(c => new { c.WorkspaceId, c.Id });
         cursor.HasIndex(c => new { c.WorkspaceId, c.MemberId, c.DeviceId, c.Epoch }).IsUnique();
+        var history = builder.Entity<History>();
+        history.ToTable("action_history", "sync");
+        history.HasKey(h => new { h.WorkspaceId, h.Id });
+        history.HasIndex(h => new { h.WorkspaceId, h.OperationId, h.TargetKind, h.TargetId }).IsUnique();
+        history.HasOne<Head>().WithMany().HasForeignKey(h => h.WorkspaceId).HasPrincipalKey(h => h.WorkspaceId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.UseColumnNames();
     }
 }

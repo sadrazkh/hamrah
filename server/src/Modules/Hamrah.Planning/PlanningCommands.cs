@@ -28,6 +28,15 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
     private static Change Project(CalendarState c) => Wire.Upsert("calendar_state", c.Id, c.ScheduleVersion,
         new { scheduleVersion = c.ScheduleVersion.ToString() });
 
+    public void DiscardStagedChanges() => db.ChangeTracker.Clear();
+
+    public async Task<Target?> Calendar(Guid workspace, CancellationToken ct)
+    {
+        var current = await db.Set<CalendarState>().AsNoTracking()
+            .SingleOrDefaultAsync(c => c.WorkspaceId == workspace, ct);
+        return current == null ? null : new("calendar_state", current.Id, current.ScheduleVersion.ToString());
+    }
+
     public async Task<Change[]> Snapshot(Guid workspace, CancellationToken ct)
     {
         var tasks = await db.Set<PlanTask>().AsNoTracking().Where(t => t.WorkspaceId == workspace)

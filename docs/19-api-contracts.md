@@ -34,7 +34,7 @@ Use exact decimal strings for counters and positive IRR up to `92233720368547758
 | `RecordExpense`, `RecordIncome`, `RecordPrincipal`, `Transfer`, `CorrectEntry`, `CancelEntry` | Check account policy, distinct transfer accounts, effective predecessor and atomic ledger balance. |
 | [Planning commands](44-planning.md) | Preserve civil date, rule anchor, original slot and zone. Target a versioned occurrence or rule. |
 | `ConfirmSettlement`, `ApplyProposal` | Recheck remaining principal or calendar version and protected blocks. |
-| `CaptureText`, `ReviseDraftItem` | Capture once. Amend the allowed field on the named version only. |
+| `CaptureText`, `ReviseDraftItem` | [Capture once](46-assistant.md). Amend the allowed field on the named version only. |
 | `ConfirmDraftItems`, `DismissDraftItem` | Validate capture and target versions, reject repeated or unrelated IDs and consume only selected items. Dismissal cannot undo a posting. |
 
 Successful `accepted` and `alreadyApplied` results carry epoch, revision, entity ID and version. Duplicate results identify the original operation. Other outcomes require a code and cannot claim a committed revision. For `needsConfirmation` bind warning code, account, policy version and observed revision. Recheck after any change. For `conflict` provide safe current targets. Correct `rejected` input and honor `retryLater` delays. A transport retry of an unanswered request is not a new approval.

@@ -52,7 +52,10 @@ internal sealed partial class ChangeStream
         if (page == null)
         {
             await db.Set<Ticket>().Where(t => t.ExpiresAt <= now).ExecuteDeleteAsync(ct);
-            image = [.. await planning.Snapshot(scope.WorkspaceId, ct),
+            var history = await db.Set<History>().AsNoTracking().Where(h => h.WorkspaceId == scope.WorkspaceId)
+                .OrderBy(h => h.Id).ToArrayAsync(ct);
+            image = [.. history.Select(Project), .. await assistant.Snapshot(scope.WorkspaceId, ct),
+                .. await planning.Snapshot(scope.WorkspaceId, ct),
                 .. await finance.Snapshot(scope.WorkspaceId, ct)];
             if (image.Length > size)
                 db.Add(new Ticket(scope.WorkspaceId, id, scope.MemberId, scope.Epoch, revision,

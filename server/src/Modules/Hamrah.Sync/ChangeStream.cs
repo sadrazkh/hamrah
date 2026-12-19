@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Hamrah.Sync;
 
 internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataProtectionProvider protection,
-    IPlanning planning, IFinance finance) : IStream
+    IPlanning planning, IFinance finance, IAssistant assistant) : IStream
 {
     private Head head = null!;
 
@@ -54,7 +54,7 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         {
             command.OperationId, command.Type, command.EntityId, command.BaseVersion,
             Payload = command.Payload.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
-                .Select(p => new { p.Name, Value = command.Type is "ProposeMoves" or "ApplyProposal"
+                .Select(p => new { p.Name, Value = command.Type is "ProposeMoves" or "ApplyProposal" or "ConfirmDraftItems"
                     ? Canonical(p.Value) : p.Value })
         });
         if (command.Warnings == null) return Convert.ToHexString(SHA256.HashData(bytes));
@@ -84,6 +84,26 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         var digest = ReviewDigest(scope, command, warning);
         return db.Set<Receipt>().AnyAsync(r => r.WorkspaceId == scope.WorkspaceId &&
             r.MemberId == scope.MemberId && r.ReviewDigest == digest, ct);
+    }
+
+    private static Change Project(History h) => Wire.Upsert("action_history", h.Id, 1, new
+        { h.OperationId, h.TargetKind, h.TargetId, effect = "create", h.OccurredAt });
+
+    public Change[] Track(Guid workspace, ApprovedItem[] items) => items.Select(item =>
+    {
+        var row = new History(workspace, Guid.CreateVersion7(), item.Action.OperationId,
+            item.Action.Type == "CreateTask" ? "task" : "entry", item.Action.EntityId, clock.GetUtcNow());
+        db.Add(row);
+        return Project(row);
+    }).ToArray();
+
+    public Outcome Duplicate(Scope scope, Command command, Outcome original)
+    {
+        var duplicate = original with { OperationId = command.OperationId, Status = "alreadyApplied",
+            OriginalOperationId = original.OperationId };
+        db.Add(new Receipt(scope.WorkspaceId, Guid.CreateVersion7(), command.OperationId, scope.MemberId,
+            Digest(command), JsonSerializer.Serialize(duplicate, Wire.Options), clock.GetUtcNow()));
+        return duplicate;
     }
 
     public async Task Redact(Scope scope, Change[] changes, CancellationToken ct)

@@ -6,6 +6,7 @@ using Hamrah.Contracts;
 using Hamrah.Host;
 using Hamrah.Persistence;
 using Hamrah.Finance;
+using Hamrah.Assistant;
 using Hamrah.Planning;
 using Hamrah.Sync;
 using Microsoft.AspNetCore.Builder;
@@ -27,6 +28,7 @@ public sealed partial class DatabaseTests
         builder.Services.AddAccess();
         builder.Services.AddSync();
         builder.Services.AddPlanning();
+        builder.Services.AddAssistant();
         builder.Services.AddFinance();
         builder.Services.AddScoped<Hamrah.Workflows.Replication>();
         builder.AddApi();

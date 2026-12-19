@@ -3,7 +3,7 @@ using Hamrah.Contracts;
 namespace Hamrah.Workflows;
 
 public sealed class Replication(ICommandTransaction transaction, IAccounts accounts, IStream stream, IPlanning planning,
-    IFinance finance)
+    IFinance finance, IAssistant assistant)
 {
     private async Task<T> Execute<T>(Credential credential, Guid workspace, Func<Scope, Task<T>> action,
         CancellationToken ct)
@@ -24,15 +24,58 @@ public sealed class Replication(ICommandTransaction transaction, IAccounts accou
         {
             if (epoch != scope.Epoch) throw new ApiFault(409, "sync.epoch_changed");
             if (await stream.Lookup(scope, command.OperationId, command, ct) is { } original) return original;
-            var reviewed = command.Warnings is [BalanceWarning] && IFinance.Supported.Contains(command.Type)
+            var reviewed = command.Warnings is [BalanceWarning] &&
+                (IFinance.Supported.Contains(command.Type) || command.Type == "ConfirmDraftItems")
                 && await stream.Reviewed(scope, command, ct);
+            if (IAssistant.Supported.Contains(command.Type))
+                return await Draft(scope, credential.Channel, command, reviewed, ct);
             var effect = IFinance.Supported.Contains(command.Type)
                 ? await finance.Apply(scope, command, reviewed, ct)
                 : command.Warnings != null ? new Effect([], "command.invalid")
                 : await planning.Apply(workspace, command, ct);
-            if (effect.Changes.Any(c => c.Action == "delete")) await stream.Redact(scope, effect.Changes, ct);
+            if (effect.Changes.Any(c => c.Action == "delete"))
+            {
+                var erased = await assistant.EraseTaskSource(workspace, command.EntityId, ct);
+                effect = effect with { Changes = [.. effect.Changes, .. erased] };
+                await stream.Redact(scope, effect.Changes, ct);
+            }
             return stream.Append(scope, command, effect);
         }, ct);
+
+    private async Task<Outcome> Draft(Scope scope, string channel, Command cmd, bool reviewed, CancellationToken ct)
+    {
+        var workspace = scope.WorkspaceId;
+        var choices = await finance.Choices(workspace, ct);
+        if (cmd.Type != "ConfirmDraftItems")
+            return stream.Append(scope, cmd, await assistant.Edit(workspace, channel, cmd, choices, ct));
+        var selection = await assistant.Select(workspace, cmd, choices, await planning.Calendar(workspace, ct), ct);
+        if (selection.Failure != null) return stream.Append(scope, cmd, selection.Failure);
+        if (selection.Previous is Guid previous)
+        {
+            var receipt = await stream.Lookup(scope, previous, cmd with { OperationId = previous }, ct);
+            if (receipt == null || receipt.Status != "accepted" || receipt.Epoch != scope.Epoch)
+                return stream.Append(scope, cmd, new([], "draft.reconcile"));
+            return stream.Duplicate(scope, cmd, receipt);
+        }
+
+        // Stage planning first. No participant flushes planning until Finance accepts the entire selection.
+        var changes = new List<Change>();
+        foreach (var item in selection.Items.OrderBy(i => i.Action.Type == "RecordExpense"))
+        {
+            var effect = item.Action.Type == "CreateTask"
+                ? await planning.Apply(workspace, item.Action, ct)
+                : await finance.Apply(scope, item.Action, reviewed, ct);
+            if (effect.Warning != null || effect.Error != null)
+            {
+                planning.DiscardStagedChanges();
+                return stream.Append(scope, cmd, effect);
+            }
+            changes.AddRange(effect.Changes);
+        }
+        changes.AddRange(await assistant.Consume(workspace, selection.Items, ct));
+        changes.AddRange(stream.Track(workspace, selection.Items));
+        return stream.Append(scope, cmd, new([.. changes], EntityVersion: "1"));
+    }
 
     public Task<TrashPage> Trash(Credential credential, Guid workspace, Guid? after, CancellationToken ct)
         => Execute(credential, workspace, _ => planning.Trash(workspace, after, ct), ct);

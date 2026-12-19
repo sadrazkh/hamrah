@@ -3,6 +3,7 @@
   <Project Path="src/Hamrah.Persistence/Hamrah.Persistence.csproj" />
   <Project Path="src/Modules/Hamrah.Access/Hamrah.Access.csproj" />
   <Project Path="src/Modules/Hamrah.Finance/Hamrah.Finance.csproj" />
+  <Project Path="src/Modules/Hamrah.Assistant/Hamrah.Assistant.csproj" />
   <Project Path="src/Modules/Hamrah.Planning/Hamrah.Planning.csproj" />
   <Project Path="src/Modules/Hamrah.Sync/Hamrah.Sync.csproj" />
   <Project Path="src/Hamrah.Workflows/Hamrah.Workflows.csproj" />

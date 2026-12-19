@@ -106,6 +106,17 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
     private static Change Project(Policy p) => Wire.Upsert("balance_policy", p.Id, p.Version, new
         { p.AccountId, p.OpeningState, p.OpeningDate, p.OpeningEntryId, p.UnknownPolicy, p.NegativePolicy });
 
+    public async Task<MoneyChoices> Choices(Guid workspace, CancellationToken ct)
+    {
+        var accounts = await db.Accounts.Where(a => a.WorkspaceId == workspace && (a.Kind == "bank" || a.Kind == "cash"))
+            .Select(a => a.Id).ToArrayAsync(ct);
+        var categories = await (from c in db.Categories
+            join a in db.Accounts on new { c.WorkspaceId, Id = c.AccountId } equals new { a.WorkspaceId, a.Id }
+            where c.WorkspaceId == workspace && a.Class == "expense"
+            select new { c.Id, c.AccountId }).ToDictionaryAsync(c => c.Id, c => c.AccountId, ct);
+        return new(accounts, categories);
+    }
+
     public async Task<Change[]> Snapshot(Guid workspace, CancellationToken ct)
     {
         var accounts = await db.Accounts.AsNoTracking().Where(a => a.WorkspaceId == workspace).OrderBy(a => a.Id).ToListAsync(ct);

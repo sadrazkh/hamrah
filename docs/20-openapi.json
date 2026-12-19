@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.12.0",
-    "description": "Connected design contract. See 42-connected.md, 43-finance.md and 44-planning.md for implemented commands."
+    "version": "0.13.0",
+    "description": "Connected design contract. See 42-connected.md, 43-finance.md, 44-planning.md and 46-assistant.md for implemented commands."
   },
   "x-access": "per-operation",
   "x-live-event": {
@@ -2744,8 +2744,14 @@
             "properties": {
               "field": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 100
+                "enum": [
+                  "amount",
+                  "accountId",
+                  "categoryId",
+                  "title",
+                  "dueDate",
+                  "dueTime"
+                ]
               },
               "value": {
                 "type": "string",
@@ -2793,7 +2799,8 @@
             ]
           },
           "baseVersion": {
-            "$ref": "#/components/schemas/Counter"
+            "type": "string",
+            "const": "1"
           },
           "payload": {
             "type": "object",
@@ -2804,7 +2811,8 @@
                   "$ref": "#/components/schemas/DraftTarget"
                 },
                 "minItems": 1,
-                "maxItems": 20
+                "maxItems": 20,
+                "uniqueItems": true
               },
               "targets": {
                 "type": "array",
@@ -2812,7 +2820,8 @@
                   "$ref": "#/components/schemas/Target"
                 },
                 "minItems": 0,
-                "maxItems": 100
+                "maxItems": 100,
+                "uniqueItems": true
               }
             },
             "additionalProperties": false,
@@ -2827,7 +2836,7 @@
               "$ref": "#/components/schemas/WarningAck"
             },
             "minItems": 1,
-            "maxItems": 10
+            "maxItems": 1
           }
         },
         "additionalProperties": false,
@@ -4309,7 +4318,12 @@
           },
           "state": {
             "type": "string",
-            "minLength": 1
+            "enum": [
+              "incomplete",
+              "ready",
+              "used",
+              "dismissed"
+            ]
           },
           "missing": {
             "type": "array",
@@ -4396,7 +4410,8 @@
                   "properties": {
                     "title": {
                       "type": "string",
-                      "minLength": 1
+                      "minLength": 1,
+                      "maxLength": 240
                     },
                     "dueDate": {
                       "type": "string",
@@ -4412,6 +4427,43 @@
                     }
                   },
                   "required": []
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "ready",
+                    "used"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "missing": {
+                  "maxItems": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "incomplete"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "missing": {
+                  "minItems": 1
                 }
               }
             }
@@ -4433,7 +4485,10 @@
           },
           "resultKind": {
             "type": "string",
-            "minLength": 1
+            "enum": [
+              "entry",
+              "task"
+            ]
           },
           "resultId": {
             "$ref": "#/components/schemas/Identifier"

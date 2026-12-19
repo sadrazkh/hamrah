@@ -16,7 +16,7 @@ partial class SyncDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218213449_Tombstones";
+    public override string LastMigrationId => "20261218214100_ActionHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -144,6 +144,41 @@ partial class SyncDbModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("revisions_valid", "min_revision >= 0 AND revision >= min_revision");
                     });
+            });
+
+        modelBuilder.Entity("Hamrah.Sync.History", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<Guid>("OperationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("operation_id");
+
+                b.Property<Guid>("TargetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_id");
+
+                b.Property<string>("TargetKind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("target_kind");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "OperationId", "TargetKind", "TargetId")
+                    .IsUnique();
+
+                b.ToTable("action_history", "sync");
             });
 
         modelBuilder.Entity("Hamrah.Sync.Payload", b =>
@@ -291,6 +326,16 @@ partial class SyncDbModelSnapshot : ModelSnapshot
                 b.HasOne("Hamrah.Sync.Receipt", null)
                     .WithOne()
                     .HasForeignKey("Hamrah.Sync.Batch", "WorkspaceId", "ReceiptId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Sync.History", b =>
+            {
+                b.HasOne("Hamrah.Sync.Head", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
+                    .HasPrincipalKey("WorkspaceId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
