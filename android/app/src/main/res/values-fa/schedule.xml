@@ -1,0 +1,6 @@
+<resources>
+    <string name="backup_daily">روزانه</string>
+    <string name="backup_weekly">هفتگی</string>
+    <string name="schedule_lock_behavior">وقتی قفل برنامه فعال است، کارهای زمان‌بندی‌شده در پس‌زمینه متوقف می‌شوند. پس از باز کردن قفل همراه، پشتیبان‌گیری سررسیدشده در برنامه انجام می‌شود. برای همگام‌سازی وارد بخش حساب ابری شوید.</string>
+    <string name="schedule_other_account">همگام‌سازی پس‌زمینه برای حسابی تنظیم شده که اکنون فعال نیست. برای فعال‌سازی روی حساب دیگر، ابتدا آن را متوقف کنید.</string>
+</resources>

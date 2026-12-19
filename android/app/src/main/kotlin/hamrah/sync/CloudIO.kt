@@ -24,9 +24,15 @@ interface CloudStorage {
     fun write(data: String)
 }
 
-internal class SealedStorage(context: Context) : CloudStorage {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "cloud-v1.bin"))
-    private val alias = "hamrah.cloud.v1"
+internal class SealedStorage(
+    context: Context, filename: String = "cloud-v1.bin", private val alias: String = "hamrah.cloud.v1"
+) : CloudStorage {
+    private val file = AtomicFile(File(context.noBackupFilesDir, filename))
+
+    internal fun clear() {
+        file.delete()
+        KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(alias) }
+    }
 
     private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

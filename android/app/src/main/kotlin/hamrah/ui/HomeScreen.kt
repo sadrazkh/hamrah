@@ -183,6 +183,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         if (section == 2) {
             item { AccountSettings(vm, home) }
             item { BackupPanel(vm) }
+            item { ProtectionPanel(vm) }
         }
         if (section == 0) {
             item {

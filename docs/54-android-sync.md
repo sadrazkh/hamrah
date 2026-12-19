@@ -10,7 +10,7 @@
 
 ## User outcome and scope
 
-Opening the signed-in cloud screen, resuming it or recovering a validated default network initiates a pull. While that screen remains resumed, Android checks for changes about once a minute. Users can also refresh manually. The guest workspace remains local and usable without a connection. Leaving the screen or pausing the app stops scheduling and releases the connectivity callback. An already started network operation may finish under the connection mutex. There is no background service or push notification.
+Opening the signed-in cloud screen, resuming it or recovering a validated default network initiates a pull. While that screen remains resumed, Android checks for changes about once a minute. Users can also refresh manually. The guest workspace remains local and usable without a connection. Leaving the screen or pausing the app stops scheduling and releases the connectivity callback. An already started network operation may finish under the connection mutex. [Optional scheduled delivery](65-android-protection.md) runs independently. It shares the [durable queue](60-android-queue.md) and does not use push notifications.
 
 ## Rules and state transitions
 

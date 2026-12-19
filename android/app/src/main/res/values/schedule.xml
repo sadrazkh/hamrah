@@ -1,0 +1,6 @@
+<resources>
+    <string name="backup_daily">Daily</string>
+    <string name="backup_weekly">Weekly</string>
+    <string name="schedule_lock_behavior">App lock pauses all scheduled background jobs. After unlocking Hamrah, due backups run while the app is open. Open the cloud account tab to sync.</string>
+    <string name="schedule_other_account">Background sync is configured for an account that is not active. Stop it before enabling sync for a different account.</string>
+</resources>
