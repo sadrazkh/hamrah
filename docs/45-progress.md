@@ -1,10 +1,10 @@
-# Product progress at S07
+# Product progress after the first connected handoff
 
-**Roughly 41% delivered and 59% outstanding** against the [product vision](01-product.md). The S06 baseline at `dfa7ba5` earned 38 points. The four registered reads and server-side guest transfer add three points with unchanged weights. Reassess after connected workflows and after real-device acceptance. No delivery date follows from this estimate.
+**Roughly 48% delivered and 52% outstanding** against the [product vision](01-product.md). The S07 baseline at `3debead` earned 41 points. The first client workflows and handoff add seven points with unchanged weights. Reassess after general edit propagation and real-device acceptance. No delivery date follows from this estimate.
 
 ## Milestones and product scope
 
-The [original plan](37-work-items.json) has 35 items. Through S07 and the first A09/W09 helpers, 29 have implementation or contract evidence for at least part of their scope. They cover two shared items, sixteen guest client items, Q01, C01, S01 through S07 and [two client transfer planners](49-client-transfer.md). That count includes partial acceptance. For example, an installed PWA and a low-end Android phone still need testing. Sixteen cards describe two implementations of one guest workflow, while P03 covers both Telegram experiences.
+The [original plan](37-work-items.json) has 35 items. Through S07 and the first A09/W09 workflows, 29 have implementation or contract evidence for at least part of their scope. They cover two shared items, sixteen guest client items, Q01, C01, S01 through S07 and [two connected clients](53-live.md). That count includes partial acceptance. For example, an installed PWA and a low-end Android phone still need testing. Sixteen cards describe two implementations of one guest workflow, while P03 covers both Telegram experiences.
 
 The following estimate allocates 100 points by expected engineering effort and integration risk. The weights are planning judgments. Each parenthesized number is the credit for that delivered part or the budget reserved for an outstanding part. Add the delivered points to reproduce the estimate. Count a contract only in its own row and count client integration only after the user can exercise it.
 
@@ -16,11 +16,11 @@ The following estimate allocates 100 points by expected engineering effort and i
 | S04 and finance depth | 6 / 12 | [Ledger](43-finance.md), balance controls and corrections (4), transfers and principal movements (2) | Installments, checks and rent (3), budgets, savings and reports (3) |
 | S05 and planning depth | 5 / 12 | [Civil schedules and reminder records](44-planning.md) (2), block review and locking (2), [task restoration](../server/tests/Hamrah.Integration.Tests/TrashTests.cs) (1) | Projects, goals, habits and focus (3), notes and journal (2), automatic scheduling and device alerts (2) |
 | S06 and assistant | 3 / 6 | [Connected text review and atomic consumption](46-assistant.md) (3). Local rules counted with guest clients | Broader commands and style settings (3) |
-| S07, A09, W09 | 3 / 12 | [Registered reads](47-reads.md) (1), [opt-in import and merge](48-guest-import.md) with atomic finalization and lost-response recovery (2) | Cross-client reconciliation and interrupted handoff (1), connected Android (4), connected web and PWA (4) |
+| S07, A09, W09 | 10 / 12 | [Registered reads](47-reads.md) (1), [opt-in import and merge](48-guest-import.md) with atomic finalization and lost-response recovery (2), [interrupted handoff](53-live.md) (1), sessions, replica and reviewed upload in [Android](51-android-connected.md) (3) and [web](50-web-connected.md) (3) | Propagation of subsequent changes on Android (1) and web (1) |
 | S08, O01, Q02 and recovery | 0 / 8 | Deployment inputs counted with host | Closure and recovery safeguards (2), encrypted local backup and lock (2), restore drill (2), cross-device recovery acceptance (2) |
 | P01–P03 | 0 / 15 | Design only | Speech (4), consent-based bank SMS (3), bot (4), Mini App (4) |
 | Additional product surfaces | 0 / 5 | Design only | Public site (1), image and file support (2), commercial entitlements (2) |
-| **Total** | **41 / 100** | | **59 remaining** |
+| **Total** | **48 / 100** | | **52 remaining** |
 
 This estimate excludes deferred research, behavioral learning, collaboration and end-to-end encrypted cloud spaces. Reweight explicitly if those enter delivery scope.
 
@@ -28,4 +28,6 @@ This estimate excludes deferred research, behavioral learning, collaboration and
 
 The [local acceptance report](../reports/local/README.md) records synthetic results for both languages. The S05 local Release run passed 3 architecture and 34 integration cases. The planning suite exercised the real PostgreSQL transaction path, including a mixed batch where task erasure preserved financial lines. At S06 the local Release suite passed 3 architecture and 78 integration-project cases. A follow-up run passed the additional post-flush rollback case and repeated the HTTP test, bringing the distinct .NET total to 82. All 19 contract tests passed. The S06 tests cover both languages, unresolved amounts, separate and grouped approvals, stale warnings, changed retries and deletion of the source task while retaining ledger lines. Server tests do not establish client connectivity. Reminder records still need a delivery channel.
 
-The S07 Release run passed 3 architecture and 101 integration-project cases against the local PostgreSQL 18 installation. All 20 conformance cases passed. The S07 workflow covers a restricted import set. Wallet and category dependencies precede entries. Missing balance approval stops finalization. Client integration earns credit only when a user can exercise it. Before real data, exercise opt-in import, interrupted writes and recovery across both clients. Verify SMTP and HTTPS in staging, prove restoration from backups and complete the Redmi Note 9 and standalone PWA checks. The [Harbora handoff](../deploy/README.md) leaves deployment to the operator.
+The S07 Release run passed 3 architecture and 101 integration-project cases against the local PostgreSQL 18 installation. All 20 conformance cases passed. The S07 workflow covers a restricted import set. Wallet and category dependencies precede entries. Missing balance approval stops finalization.
+
+The A09/W09 Release run passed 3 architecture and 103 integration cases and 21 conformance checks. The clients passed 23 regular Android tests, 21 web unit tests and 10 browser cases. Separate [live acceptance](53-live.md) verified explicit warning review, loss of a committed response, recovery and cross-client merge. The browser and Robolectric used synthetic accounts and a local HTTPS host. No real device or mailbox was involved. Verify SMTP and HTTPS in staging, prove restoration from backups and complete the Redmi Note 9 and standalone PWA checks. The [Harbora handoff](../deploy/README.md) leaves deployment to the operator.

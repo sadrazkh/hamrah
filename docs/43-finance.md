@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Finance module, [command transaction](../server/src/Hamrah.Persistence/Database.cs) and PostgreSQL 18 |
 | Dependencies | [S03](42-connected.md), [ledger examples](09-ledger.md), [physical map](31-physical-map.json), D-028 and D-031 |
-| Status | Connected ledger and S03 integration implemented. Guest clients remain independent. |
+| Status | Connected ledger and S03 integration implemented. Guest ledgers remain independent. Eligible purchases can be [imported explicitly](48-guest-import.md). |
 
 ## Storage and invariants
 

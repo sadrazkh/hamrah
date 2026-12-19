@@ -1,6 +1,6 @@
 # A09 and W09 · Preparing guest transfers
 
-**Status** · Internal client logic only. [Android](../android/app/src/main/kotlin/hamrah/sync/GuestTransfer.kt) and [web](../web/src/sync/guest-transfer.ts) share a [manifest fixture](../tests/fixtures/cloud/guest-digests.json) with [S07](48-guest-import.md). This code does not start a network request. Guest screens and local storage remain isolated.
+**Status** · Shared rules called by both connected clients. [Android](../android/app/src/main/kotlin/hamrah/sync/GuestTransfer.kt) and [web](../web/src/sync/guest-transfer.ts) share a [manifest fixture](../tests/fixtures/cloud/guest-digests.json) with [S07](48-guest-import.md). This code does not start a network request. Guest screens and local storage remain isolated.
 
 ## Boundaries for callers
 
@@ -14,4 +14,4 @@
 
 [Android tests](../android/app/src/test/kotlin/hamrah/GuestTransferTest.kt) and [web tests](../web/tests/guest-transfer.test.ts) exercise the same canonical digests, dependency checks, retries and identity changes. The fixture includes one Persian task, a wallet, a category and an expense. It has no user data.
 
-Still pending are the local-row adapter, login screens, HTTPS transport, persistent queue, preview and decision UI, receipt reconciliation and interrupted multi-device acceptance. Do not advertise guest transfer in a client until those paths are verified. Keep the local-only path available on rollback.
+The [web account](50-web-connected.md) and [Android account](51-android-connected.md) provide the adapters, sessions, HTTPS transport, persisted approvals and receipt reconciliation. [Live acceptance](53-live.md) covers a lost reply and a same-account merge. Test actual process death, multiple physical devices and a server restore before production. Keep the local-only path available on rollback.

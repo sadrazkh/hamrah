@@ -1,6 +1,6 @@
 # Custom offline synchronization
 
-**Status** — Target protocol. See [S03 delivery and test limits](42-connected.md) for implemented task commands, snapshots, receipts and cursors. Current guest clients do not exchange data.
+**Status** — Target protocol. See [S03 delivery and test limits](42-connected.md) for implemented task commands, snapshots, receipts and cursors. Connected clients pull a separate replica and transfer reviewed guest rows on request. The [live tests](53-live.md) cover interrupted transfer and receipt recovery. General edit propagation and background delivery remain open.
 
 [Spec index](AGENTS.md) · [Decision register](01-product.md) · [Delivery evidence](41-server.md)
 

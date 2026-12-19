@@ -1,6 +1,6 @@
 # A09 and W09 · Connected acceptance
 
-**Status** · Passed locally on synthetic accounts with the Release host modules, ASP.NET Core MVC, real HTTPS requests and PostgreSQL 18. The [connected CI job](../.github/workflows/guest.yml) repeats the sequence on Linux. See [web](50-web-connected.md), [Android](51-android-connected.md), [account UI](52-account-ui.md) and [transfer contract](48-guest-import.md).
+**Status** · Passed locally on synthetic accounts with the Release host modules, ASP.NET Core MVC, real HTTPS requests and PostgreSQL 18. The [connected CI job](../.github/workflows/guest.yml) repeats the sequence on Linux. [Run 50475449895](https://github.com/sadrazkh/hamrah/actions/runs/50475449895) passed contracts, server image, web, Android and connected checks on `8001094`. The public tester artifact was disabled. See [web](50-web-connected.md), [Android](51-android-connected.md), [account UI](52-account-ui.md) and [transfer contract](48-guest-import.md).
 
 ## Scope and evidence
 

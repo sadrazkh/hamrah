@@ -54,4 +54,4 @@ This flow validates user-supplied proposals. Automatic time allocation from avai
 
 Run the existing release migration command. Planning migrations `CivilSchedules` and `OccurrencePreferences` add scoped rules, calendar, reminders and nullable overrides. Keep old task IDs and receipts. As with other additions to schema 1, stop before a batch containing unknown kinds and preserve local queues. Grant the web role read and write access to new Planning tables and update access on Sync payloads. For rollback, stop connected writes, preserve migrations and data and avoid older snapshot readers for workspaces with new records. Never downgrade the stream while deletion markers exist. Review the separate [ledger grant rules](43-finance.md).
 
-The connected slice does not yet include projects, habits, notes, focus tracking, client notification delivery or automated scheduling. Public clients are still offline guest builds.
+The connected slice does not yet include projects, habits, notes, focus tracking, client notification delivery or automated scheduling. Clients can [import open one-time tasks](49-client-transfer.md) and review a separate cloud list.

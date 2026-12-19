@@ -19,7 +19,7 @@ The [access design](26-security-design.md) and [replication rules](08-sync.md) a
 
 ## Verification and rollback
 
-Run `python -m unittest discover -s tools/conformance -v` and `python tools/specs/check.py`. Cover AC-098 and AC-145 through AC-147 before enabling guest transfer. Withhold unsupported routes, preserve pending work and retain previous schema readers during rollback. The supported server subset is documented in [guest transfer](48-guest-import.md). Full client connectivity remains pending.
+Run `python -m unittest discover -s tools/conformance -v` and `python tools/specs/check.py`. Cover AC-098 and AC-145 through AC-147 before enabling guest transfer. Withhold unsupported routes, preserve pending work and retain previous schema readers during rollback. The supported server subset is documented in [guest transfer](48-guest-import.md). [Web](50-web-connected.md) and [Android](51-android-connected.md) use the version 0.15.0 balance review flow, with account entry, manual refresh, explicit transfer and merge. See the [cross-client run](53-live.md). Guest edits and deletions still stay local. Keep production rollout gated on operator and device acceptance.
 
 ## S02 · Implemented email and sessions
 

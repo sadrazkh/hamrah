@@ -16,7 +16,7 @@
 | `android/` | Kotlin, Compose, Room | From this directory run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug`. Use `.\gradlew.bat` on Windows. |
 | `web/` | React, TypeScript, IndexedDB, PWA | From this directory run `npm ci`, `npm test`, `npm run build`, `npx playwright install chromium`, `npm run test:e2e`. |
 | `server/` | .NET 11 modular monolith | From this directory run `dotnet restore --locked-mode` then `dotnet test Hamrah.slnx --no-restore` with a disposable PostgreSQL 18 database named `hamrah_test` in `HAMRAH_TEST_DATABASE`. |
-| `deploy/` | Harbora handoff and Linux CI smoke checks | From the root run `bash deploy/verify-image.sh` on an isolated Docker host. This starts disposable containers. |
+| `deploy/` | Harbora handoff and Linux CI smoke checks including [cross-client acceptance](docs/53-live.md) | From the root run `bash deploy/verify-image.sh` on an isolated Docker host. This starts disposable containers. |
 
 ## Guardrails
 
