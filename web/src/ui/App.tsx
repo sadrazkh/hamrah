@@ -32,6 +32,7 @@ import { localDay, nextDay, validTask } from '../planning/calendar'
 import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { AccountPanel } from './AccountPanel'
+import { CloudAccount } from './CloudAccount'
 
 type Model = Awaited<ReturnType<typeof read>>
 type DB = Awaited<ReturnType<typeof connect>>
@@ -290,6 +291,9 @@ export function App() {
                 ? t('آمادهٔ آفلاین', 'Offline ready')
                 : t('مهمان محلی', 'Local guest')}
             </span>
+            {model && !fatal && (
+              <CloudAccount guest={model} fresh={() => read(db.current!)} t={t} price={price} />
+            )}
             <button data-testid="lang" onClick={() => setEnglish(!en)}>
               <Languages size={17} />
               {t('English', 'فارسی')}
@@ -782,8 +786,8 @@ export function App() {
             <div className="privacy">
               <ShieldCheck size={19} />
               {t(
-                'فقط در این مرورگر ذخیره می‌شود. پاک کردن داده‌های سایت، اطلاعاتت را حذف می‌کند.',
-                'Saved only in this browser. Clearing site data deletes your records.',
+                'اطلاعات مهمان تا تأیید انتقال فقط در این مرورگر می‌ماند. پاک کردن داده‌های سایت، نسخهٔ محلی را حذف می‌کند.',
+                'Guest records stay in this browser until you approve a transfer. Clearing site data deletes local copies.',
               )}
             </div>
           </div>

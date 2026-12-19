@@ -118,7 +118,7 @@ export async function execute(
       if (selection !== 'task') {
         const p = draft.purchase!
         await tx.objectStore('consumed').add({ itemId: p.id, operationId })
-        await insert({ ...p, irr: p.irr!, root: p.id, version: 1, kind: 'purchase', createdAt })
+        await insert({ ...p, irr: p.irr!, root: p.id, version: 1, kind: 'purchase', createdAt, capturedAt: draft.capturedAt })
         delete draft.purchase
       }
       if (selection !== 'purchase') {

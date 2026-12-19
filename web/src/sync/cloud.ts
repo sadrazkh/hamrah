@@ -1,0 +1,307 @@
+import { openDB, type DBSchema } from 'idb'
+import { uuid7 } from '../ids'
+import { effective, type Category, type Wallet } from '../finance/money'
+import { localDay } from '../planning/calendar'
+import { read } from '../storage/local'
+import {
+  approveTransfer, nextChunk, prepareTransfer,
+  type Context, type Plan, type Source, type Status,
+} from './guest-transfer'
+
+export type Session = { userId: string; workspaceIds: string[]; deviceId: string; sessionId: string }
+export type Guest = Awaited<ReturnType<typeof read>>
+export type Access = { actor: Session; workspaceId: string }
+type Change = {
+  id: string; kind: string; version: string; action: 'upsert' | 'delete'
+  value?: Record<string, unknown>
+}
+type Snapshot = {
+  workspaceId: string; schemaVersion: number; epoch: string; asOfRevision: string
+  records: Change[]; nextPageToken?: string; finalCursor?: string
+}
+type Delta = {
+  workspaceId: string; schemaVersion: number; epoch: string; nextCursor: string; hasMore: boolean
+  batches: Array<{ revision: string; operationId: string; changes: Change[] }>
+}
+export type CloudData = {
+  deviceId: string; workspaceId: string; epoch: string; revision: string; cursor: string
+  rows: Map<string, Change>
+}
+type WalletMap = Record<Wallet | Category, string> & { openings?: Partial<Record<Wallet, string>> }
+type Selection = { ids: string[]; keys: WalletMap; operations: Record<string, string> }
+type Approved = Awaited<ReturnType<typeof approveTransfer>>
+export type Job = {
+  selection: Selection; plan: Plan; prepared: Approved['prepared']; approved?: Approved
+  balanceReview?: string
+}
+export type Warning = { warning: { accountId: string; code: string }; sourceId: string; reviewToken: string }
+interface Cache extends DBSchema {
+  cloud: { key: string; value: CloudData }
+  jobs: { key: string; value: Job }
+  keys: { key: string; value: WalletMap }
+}
+
+let cache: ReturnType<typeof openCache> | undefined
+const openCache = () => openDB<Cache>('hamrah-connected', 1, {
+  upgrade(db) {
+    db.createObjectStore('cloud')
+    db.createObjectStore('jobs')
+    db.createObjectStore('keys')
+  },
+})
+const connection = () => cache ??= openCache()
+const scope = ({ actor, workspaceId }: Access) => actor.userId + '/' + workspaceId
+const jobKey = (access: Access, source: string) => scope(access) + '/' + source
+export const queued = async (access: Access, source: string) =>
+  (await connection()).get('jobs', jobKey(access, source))
+
+export class Problem extends Error {
+  constructor(public status: number, code: string, public details?: Warning) { super(code) }
+}
+
+// Never store an application cookie or antiforgery token in IndexedDB or a URL.
+export class Api {
+  private csrf?: string
+  async call<T>(path: string, body?: unknown): Promise<T> {
+    const post = body !== undefined
+    if (post && !this.csrf) this.csrf = (await this.call<{token: string}>('auth/csrf')).token
+    const response = await fetch('/v1/' + path, {
+      method: post ? 'POST' : 'GET', mode: 'same-origin', credentials: 'same-origin',
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(30000),
+      ...(post && {
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrf! },
+        body: JSON.stringify(body),
+      }),
+    })
+    if (!response.ok) {
+      const problem = await response.json().catch(() => ({}))
+      if (response.status === 403) this.csrf = undefined
+      throw new Problem(response.status, problem?.code ?? 'cloud.error', problem)
+    }
+    if (response.status === 204 || response.status === 202) return undefined as T
+    return response.json()
+  }
+  async verify(access: Access) {
+    const current = await this.call<Session>('auth/session')
+    if (current.userId !== access.actor.userId || current.sessionId !== access.actor.sessionId ||
+      !current.workspaceIds.includes(access.workspaceId)) throw new Problem(401, 'session.changed')
+  }
+}
+
+function ensure(ok: unknown): asserts ok {
+  if (!ok) throw Error('guest.review_required')
+}
+
+function apply(rows: Map<string, Change>, changes: Change[]) {
+  for (const change of changes) {
+    const key = change.kind + '/' + change.id
+    if (change.action === 'delete') rows.delete(key)
+    else {
+      ensure(change.action === 'upsert' && change.value)
+      rows.set(key, change)
+    }
+  }
+}
+
+async function snapshot(api: Api, access: Access): Promise<CloudData> {
+  const { workspaceId, actor } = access
+  const rows = new Map<string, Change>()
+  let token: string | undefined
+  let anchor: Snapshot | undefined
+  const seen = new Set<string>()
+  for (;;) {
+    const params = new URLSearchParams({ workspaceId })
+    if (token) params.set('pageToken', token)
+    const page = await api.call<Snapshot>('sync/snapshot?' + params)
+    anchor ??= page
+    ensure(page.schemaVersion === 1 && page.workspaceId === workspaceId &&
+      page.epoch === anchor.epoch && page.asOfRevision === anchor.asOfRevision)
+    apply(rows, page.records)
+    if (page.finalCursor) return {
+      rows, workspaceId, epoch: page.epoch, revision: page.asOfRevision,
+      cursor: page.finalCursor, deviceId: actor.deviceId,
+    }
+    token = page.nextPageToken
+    ensure(token && !seen.has(token))
+    seen.add(token)
+  }
+}
+
+export async function refresh(api: Api, access: Access): Promise<CloudData> {
+  const db = await connection()
+  const key = scope(access)
+  const { workspaceId, actor } = access
+  const cached = await db.get('cloud', key)
+  let data = cached?.deviceId === actor.deviceId ? cached : undefined
+  for (let attempt = 0; ; attempt++) {
+    try {
+      data ??= await snapshot(api, access)
+      for (;;) {
+        const params = new URLSearchParams({ workspaceId, cursor: data.cursor })
+        const delta = await api.call<Delta>('sync/changes?' + params)
+        ensure(delta.schemaVersion === 1 && delta.workspaceId === workspaceId && delta.epoch === data.epoch)
+        for (const batch of delta.batches) {
+          ensure(BigInt(batch.revision) === BigInt(data.revision) + 1n && batch.changes.length)
+          apply(data.rows, batch.changes)
+          data.revision = batch.revision
+        }
+        ensure(delta.nextCursor && (!delta.hasMore || delta.batches.length))
+        data.cursor = delta.nextCursor
+        // A single IndexedDB commit stores the replica and its matching cursor before ACK.
+        await db.put('cloud', data, key)
+        await api.call('sync/ack', { workspaceId, epoch: data.epoch, cursor: data.cursor })
+        if (!delta.hasMore) return data
+      }
+    } catch (e) {
+      if (attempt || !(e instanceof Problem) || !['sync.snapshot_required', 'sync.epoch_changed'].includes(e.message))
+        throw e
+      data = undefined
+    }
+  }
+}
+
+export async function forget(actor: Session) {
+  const db = await connection()
+  await Promise.all(actor.workspaceIds.map(workspaceId => db.delete('cloud', scope({ actor, workspaceId }))))
+}
+
+const zone = 'Asia/Tehran'
+const names = { wallet: 'Wallet', bank: 'Bank card', food: 'Food', transport: 'Transport', other: 'Other' }
+export function eligible(guest: Guest) {
+  const tasks = guest.tasks.filter(t => !t.done && t.title.length <= 240)
+  const expenses = effective(guest.entries).filter(e => e.kind === 'purchase' && e.title.length <= 500 &&
+    localDay(new Date(e.capturedAt ?? e.createdAt), zone) === e.businessDate)
+  return { tasks, expenses }
+}
+
+export function sources(guest: Guest, selection: Selection): Source[] {
+  const { ids, keys, operations } = selection
+  const base = (entityId: string) => ({ entityId, operationId: operations[entityId], baseVersion: null })
+  const { tasks, expenses } = eligible(guest)
+  const items = expenses.filter(e => ids.includes(e.root)).reverse()
+  const rows: Source[] = []
+  for (const w of new Set(items.map(e => e.wallet))) {
+    const a = guest.space.accounts[w]
+    const openingDate = keys.openings?.[w]
+    ensure(a.opening === null || openingDate)
+    rows.push({ version: '1', command: { ...base(keys[w]), type: 'CreateAccount', payload: {
+      name: names[w], currency: 'IRR', kind: w === 'wallet' ? 'cash' : 'bank',
+      negativePolicy: a.negative, unknownPolicy: a.unknown,
+      ...(a.opening !== null && { openingAmount: a.opening, openingDate }),
+    } } })
+  }
+  for (const category of new Set(items.map(e => e.category))) {
+    rows.push({ version: '1', command: { ...base(keys[category]), type: 'CreateAccount',
+      payload: { name: names[category], kind: 'expense', currency: 'IRR' } } })
+  }
+  for (const e of items) {
+    const occurredAt = e.capturedAt ?? e.createdAt
+    rows.push({ version: String(e.version), command: { ...base(e.root), type: 'RecordExpense', payload: {
+      amount: e.irr, occurredAt, timeZone: zone, description: e.title,
+      currency: 'IRR', accountId: keys[e.wallet], categoryId: keys[e.category],
+    } } })
+  }
+  for (const task of tasks.filter(t => ids.includes(t.id))) {
+    rows.push({ version: '1', command: { ...base(task.id), type: 'CreateTask', payload: {
+      title: task.title, dueDate: task.dueDate, timeZone: zone,
+      ...(task.dueTime && { dueTime: task.dueTime }),
+    } } })
+  }
+  ensure(rows.filter(r => r.command.type !== 'CreateAccount').length === ids.length)
+  return rows
+}
+
+function context(access: Access, cloud: CloudData, guest: Guest): Context {
+  ensure(access.actor.workspaceIds.includes(access.workspaceId) && access.workspaceId === cloud.workspaceId &&
+    access.actor.deviceId === cloud.deviceId)
+  return { ownerId: access.actor.userId, workspaceId: access.workspaceId, epoch: cloud.epoch,
+    revision: cloud.revision, sourceSpaceId: guest.space.id }
+}
+
+export async function preview(api: Api, access: Access, cloud: CloudData, guest: Guest, ids: string[]) {
+  const db = await connection()
+  const key = jobKey(access, guest.space.id)
+  ensure(ids.length > 0 && ids.length <= 245 && new Set(ids).size === ids.length && !await db.get('jobs', key))
+  const { expenses } = eligible(guest)
+  const tx = db.transaction('keys', 'readwrite')
+  let keys = await tx.store.get(key)
+  if (!keys) {
+    keys = { wallet: uuid7(), bank: uuid7(), food: uuid7(), transport: uuid7(), other: uuid7() }
+  }
+  keys.openings ??= {}
+  for (const w of ['wallet', 'bank'] as const) {
+    if (guest.space.accounts[w].opening === null) continue
+    const dates = expenses.filter(e => e.wallet === w && ids.includes(e.root)).map(e => e.businessDate)
+    if (dates.length) keys.openings[w] ??= dates.sort()[0]
+  }
+  await tx.store.put(keys, key)
+  await tx.done
+  const dependencies = [keys.wallet, keys.bank, keys.food, keys.transport, keys.other]
+  const selection = {
+    ids, keys, operations: Object.fromEntries([...ids, ...dependencies].map(id => [id, uuid7()])),
+  }
+  const prepared = await prepareTransfer(context(access, cloud, guest), sources(guest, selection))
+  const plan = await api.call<Plan>('guest/preview', prepared.preview)
+  const job = { selection, prepared, plan }
+  await db.add('jobs', job, key)
+  return job
+}
+
+export async function cancel(api: Api, access: Access, source: string, job: Job) {
+  const db = await connection()
+  const key = jobKey(access, source)
+  ensure((await db.get('jobs', key))?.plan.importId === job.plan.importId)
+  const status = await api.call<Status>('guest/cancel', { importId: job.plan.importId })
+  ensure(status.importId === job.plan.importId && ['cancelled', 'expired'].includes(status.state))
+  await db.delete('jobs', key)
+}
+
+export async function upload(api: Api, access: Access, cloud: CloudData, job: Job,
+  fresh: () => Promise<Guest>, decisions?: Map<string, 'create' | 'skip' | 'link'>,
+  mode: 'transfer' | 'merge' = 'merge', reviewToken?: string) {
+  const db = await connection()
+  const key = jobKey(access, job.prepared.preview.sourceSpaceId)
+  const current = await db.get('jobs', key)
+  ensure(current && current.plan.importId === job.plan.importId)
+  const guest = await fresh()
+  const ctx = context(access, cloud, guest)
+  ensure(ctx.epoch === current.prepared.preview.epoch && ctx.sourceSpaceId === current.prepared.preview.sourceSpaceId)
+  if (!current.approved) {
+    ensure(decisions)
+    current.approved = await approveTransfer(current.prepared, current.plan, mode, decisions, ctx,
+      sources(guest, current.selection))
+    await db.put('jobs', current, key)
+  }
+  const approved = current.approved
+  let status = await api.call<Status>('guest/' + current.plan.importId)
+  if (status.state === 'preview') {
+    await approveTransfer(current.prepared, current.plan, approved.approval.mode,
+      new Map(approved.approval.decisions.map(d => [d.sourceId, d.action])), ctx, sources(guest, current.selection))
+    status = await api.call<Status>('guest/approve', approved.approval)
+  }
+  if (reviewToken) {
+    current.balanceReview = reviewToken
+    await db.put('jobs', current, key)
+  }
+  for (let count = 0; status.state !== 'completed'; count++) {
+    ensure(count < 10)
+    const live = await fresh()
+    const part = await nextChunk(approved, status, context(access, cloud, live), sources(live, current.selection))
+    ensure(part)
+    if (part.final && current.balanceReview) Object.assign(part, { balanceReview: current.balanceReview })
+    status = await api.call<Status>('guest/chunks', part)
+  }
+  ensure(status.importId === current.plan.importId)
+  const replica = await refresh(api, access)
+  ensure(replica.epoch === current.prepared.preview.epoch)
+  for (const d of approved.approval.decisions) {
+    if (d.action !== 'create') continue
+    const id = current.selection.operations[d.sourceId]
+    const receipt = await api.call<{ status: string; operationId: string; entityId: string; epoch: string; revision: string }>(
+      'sync/receipts/' + id + '?workspaceId=' + access.workspaceId)
+    ensure(receipt.status === 'accepted' && receipt.operationId === id && receipt.entityId === d.targetId &&
+      receipt.epoch === replica.epoch && BigInt(receipt.revision) <= BigInt(replica.revision))
+  }
+  await db.delete('jobs', key)
+  return replica
+}

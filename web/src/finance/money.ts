@@ -48,6 +48,7 @@ export type Entry = Purchase & {
   kind: 'purchase' | 'reversal' | 'replacement'
   previous?: string
   createdAt: string
+  capturedAt?: string
 }
 export function postings(entry: Entry) {
   const parsed = money(entry.irr, 'rial')
