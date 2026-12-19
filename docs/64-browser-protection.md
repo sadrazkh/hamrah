@@ -12,4 +12,4 @@
 
 ## Acceptance and rollback
 
-[Unit tests](../web/tests/gate.test.ts) exercise enrollment, wrong password, throttling and portable file keys. [Chrome tests](../web/e2e/privacy.spec.ts) verify restart, disable proof and a real sandboxed browser directory substituted for the native picker. The desktop file dialog and wake interval require device checks. To roll back, first disable the schedule and lock in the compatible UI. Preserve guest data. Older clients do not enforce this UI lock.
+[Unit tests](../web/tests/gate.test.ts) exercise enrollment, wrong password, throttling and portable file keys. [Chrome tests](../web/e2e/privacy.spec.ts) verify restart, disable proof and a real sandboxed browser directory substituted for the native picker. The [worker test](../web/e2e/worker.spec.ts) dispatches a synthetic periodic event to the installed worker, verifies file creation, checks suspension while locked and observes the next due export after unlock. The desktop file dialog and wake interval require device checks. To roll back, first disable the schedule and lock in the compatible UI. Preserve guest data. Older clients do not enforce this UI lock.
