@@ -71,6 +71,7 @@ export async function dueBackup(inApp = false): Promise<void> {
     : !(await appLockEnabled())
   if (!await allowed()) return
   async function perform() {
+    if (!await allowed()) return
     const config = await schedule()
     if (!config || Date.now() - config.last < config.interval) return
     try {
@@ -88,6 +89,7 @@ export async function dueBackup(inApp = false): Promise<void> {
       const writer = await file.createWritable()
       try {
         await writer.write(data)
+        if (!await allowed() || (await schedule())?.token !== config.token) throw Error('paused')
         await writer.close()
       } catch (error) {
         await writer.abort().catch(() => {})

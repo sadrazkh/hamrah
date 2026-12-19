@@ -1,3 +1,4 @@
+import { build } from 'vite'
 import { Resvg } from '@resvg/resvg-js'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -21,7 +22,14 @@ const files = readdirSync('dist', { recursive: true, withFileTypes: true })
   .map((f) => f.parentPath.replaceAll('\\', '/').slice('dist'.length) + '/' + f.name)
   .sort()
 const digest = createHash('sha256')
-const worker = readFileSync('scripts/sw.js', 'utf8')
+const [{ output }] = await build({
+  configFile: false, publicDir: false,
+  build: {
+    write: false, target: 'es2022',
+    lib: { entry: 'src/sync/worker.ts', name: 'HamrahWorker', formats: ['iife'] },
+  },
+})
+const worker = readFileSync('scripts/sw.js', 'utf8') + '\n;\n' + output[0].code
 digest.update(worker)
 for (const path of files) digest.update(path).update(readFileSync('dist' + path))
 writeFileSync(

@@ -1,5 +1,14 @@
 import { test, expect } from '@playwright/test'
 
+test('without a lock a pagehide event preserves in-progress input', async ({page}) => {
+  await page.goto('/')
+  const field = page.locator('#message')
+  await field.fill('Still composing a reminder')
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted:true })))
+  await page.getByTestId('history').waitFor()
+  await expect(field).toHaveValue('Still composing a reminder')
+})
+
 test('browser lock survives restart and cannot be disabled with a wrong password', async ({page}) => {
   const f = (name:string) => page.getByTestId(name)
   const password = 'Synthetic-demo-123'

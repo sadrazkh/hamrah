@@ -21,6 +21,7 @@ export function ScreenGate({children}:{children:ReactNode}) {
   useEffect(() => {
     let stopped = false
     let hidden = 0
+    let protectedScreen = true
     let timer: number | undefined
     let check = 0
     const reload = async () => {
@@ -29,17 +30,21 @@ export function ScreenGate({children}:{children:ReactNode}) {
       set('loading'); type(''); error(false)
       try {
         const enabled = await appLockEnabled()
-        if (!stopped && id === check) set(enabled ? 'locked' : 'open')
+        if (!stopped && id === check) {
+          protectedScreen = enabled
+          set(enabled ? 'locked' : 'open')
+        }
       } catch { if (!stopped && id === check) set('failed') }
     }
     const change = () => { void reload() }
+    const relock = () => { if (protectedScreen) change() }
     const visibility = () => {
       window.clearTimeout(timer)
       if (document.hidden) {
         hidden = Date.now()
-        timer = window.setTimeout(change, 60000)
+        timer = window.setTimeout(relock, 60000)
       } else {
-        if (hidden && Date.now() - hidden >= 60000) change()
+        if (hidden && Date.now() - hidden >= 60000) relock()
         hidden = 0
       }
     }
@@ -49,13 +54,13 @@ export function ScreenGate({children}:{children:ReactNode}) {
     if (channel) channel.onmessage = change
     document.addEventListener('visibilitychange',visibility)
     window.addEventListener('gate-changed',change)
-    window.addEventListener('pagehide',change)
+    window.addEventListener('pagehide',relock)
     return () => {
       stopped = true
       channel?.close()
       window.clearTimeout(timer)
       window.removeEventListener('gate-changed',change)
-      window.removeEventListener('pagehide',change)
+      window.removeEventListener('pagehide',relock)
       document.removeEventListener('visibilitychange',visibility)
     }
   },[])
