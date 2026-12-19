@@ -3,6 +3,7 @@ name: Hamrah checks
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*-alpha.*', 'v*.*.*-beta.*', 'v*.*.*-rc.*']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -33,6 +34,9 @@ jobs:
           cache-dependency-path: tools/conformance/requirements.txt
       - run: python -m pip install -r tools/conformance/requirements.txt
       - run: python tools/specs/check.py
+      - run: python -m unittest discover -s deploy -p 'test_package.py'
+      - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        run: python deploy/package.py "$GITHUB_REF_NAME" --check
       - run: python -m unittest discover -s tools/conformance -v
 
   web:
@@ -56,6 +60,14 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        uses: actions/upload-artifact@v4
+        with:
+          name: checked-web
+          path: web/dist/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
 
   android:
     runs-on: ubuntu-latest
@@ -78,6 +90,20 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
       - run: git diff --exit-code -- app/schemas
+      - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -F "versionName='${GITHUB_REF_NAME#v}'" >/dev/null
+      - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        uses: actions/upload-artifact@v4
+        with:
+          name: checked-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
 
   server:
     runs-on: ubuntu-latest
@@ -119,6 +145,68 @@ jobs:
       - working-directory: web
         run: npm ci && npm run build && npx playwright install --with-deps chromium
       - run: bash deploy/verify-connected.sh
+
+  package:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: [contracts, web, android, server, connected]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-web
+          path: inputs/web
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-android
+          path: inputs/android
+      - run: python3 deploy/package.py "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hamrah-${{ github.ref_name }}
+          path: delivery/
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+
+  prerelease:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hamrah-${{ github.ref_name }}
+          path: delivery
+      - name: Publish the verified tag as a public test build
+        working-directory: delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          files=("hamrah-android-$tag-debug.apk" "hamrah-web-$tag.zip" "hamrah-harbora-$tag.zip" "hamrah-source-$tag.zip")
+          sha256sum --strict --check SHA256SUMS.txt
+          sha256sum "${files[@]}" | LC_ALL=C sort -k2 | cmp - SHA256SUMS.txt
+          cat > ../notes.md <<EOF
+          نسخهٔ آزمایشی همراه برای تست با داده‌های ساختگی است.
+
+          - اندروید با امضای آزمایشی ساخته شده است. پیش از تغییر نصب از داده‌ها پشتیبان بگیرید. امضای نسخه‌های آزمایشی ممکن است متفاوت باشد.
+          - بستهٔ وب آمادهٔ میزبانی است. بستهٔ هاربورا ورودی ساخت سرور و وب است و استقرار با مالک سرور است.
+          - فایل سورس شامل مستندات فنی است. برای بررسی سلامت چهار فایل از SHA256SUMS.txt استفاده کنید.
+
+          [راهنمای نصب و آزمون](https://github.com/$GH_REPO/blob/$tag/deploy/README.md) · [گزارش ساخت](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
+          EOF
+          gh release create "$tag" --verify-tag --prerelease --latest=false \
+            --title "Hamrah $tag" --notes-file ../notes.md "${files[@]}" SHA256SUMS.txt
 
   tester-apk:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_debug_apk && github.ref == 'refs/heads/main'
