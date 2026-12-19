@@ -56,7 +56,7 @@ public sealed class AccessController(IAccounts accounts, IAntiforgery antiforger
         return Session(await accounts.Rotate(input.RefreshToken, ct));
     }
 
-    [HttpGet("session")]
+    [HttpGet("session"), EnableRateLimiting("sessionChecks")]
     public async Task<Actor> Current(CancellationToken ct) => await accounts.Check(await HttpContext.Credentials(), ct);
 
     [HttpGet("devices")]

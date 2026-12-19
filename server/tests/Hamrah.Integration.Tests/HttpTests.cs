@@ -45,6 +45,21 @@ public sealed partial class DatabaseTests
         response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
 
     [Fact]
+    public async Task SessionChecksHaveAnIndependentBoundedBudget()
+    {
+        await using var app = await StartHost();
+        using var http = new HttpClient(new HttpClientHandler { UseCookies = false })
+            { BaseAddress = new Uri(app.Urls.Single() + "/v1/auth/") };
+        http.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        // Web checks the current session before acting on shared browser storage.
+        // Reading it must not exhaust the account budget needed to sign in or out.
+        for (var i = 0; i < 20; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("session")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await http.GetAsync("session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("csrf")).StatusCode);
+    }
+
+    [Fact]
     public async Task BrowserTransportRequiresTlsAndAntiforgery()
     {
         await using var app = await StartHost();

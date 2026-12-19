@@ -53,6 +53,10 @@ public static class Api
             o.AddPolicy("accounts", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+            // The browser validates its session before every connected action.
+            o.AddPolicy("sessionChecks", context => RateLimitPartition.GetFixedWindowLimiter(
+                "session:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
             o.OnRejected = (context, _) => throw new ApiFault(429, "access.rate_limited");
         });
         services.AddControllers().AddApplicationPart(typeof(Api).Assembly).AddJsonOptions(o =>
