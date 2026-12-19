@@ -42,11 +42,13 @@ docker run -d --network host -e DATABASE_DSN -e PORT=18081 --name "$app" "$image
 url=http://127.0.0.1:18081
 curl --retry 12 --retry-connrefused --retry-delay 1 -fsS "$url/health/live"
 curl -fsS "$url/health/ready"
-curl -fsS "$url/" | grep -q 'Hamrah'
-curl -fsS "$url/app.webmanifest" | grep -q 'standalone'
-curl -fsS "$url/sw.js" | grep -q 'hamrah-shell'
+# Consume each response to EOF. With pipefail, grep -q can close a large worker
+# early and make a successful HTTP transfer fail with curl exit 23.
+curl -fsS "$url/" | grep -F 'Hamrah' >/dev/null
+curl -fsS "$url/app.webmanifest" | grep -F 'standalone' >/dev/null
+curl -fsS "$url/sw.js" | grep -F 'hamrah-shell' >/dev/null
 phase=outage
 docker stop "$db" >/dev/null
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/health/ready")" = 503
 curl -fsS "$url/health/live"
-curl -fsS "$url/" | grep -q 'Hamrah'
+curl -fsS "$url/" | grep -F 'Hamrah' >/dev/null
