@@ -14,6 +14,7 @@ import hamrah.sync.CloudTask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -28,6 +29,9 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         private set
     var notice by mutableIntStateOf(0)
         private set
+    var syncStatus by mutableIntStateOf(0)
+        private set
+    private var actionGeneration = 0L
     var verification by mutableStateOf<Pair<String, String>?>(null)
         private set
     // Keep unsubmitted choices across tab switches and rotation without saving them into the system bundle.
@@ -50,11 +54,13 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         action: suspend CloudClient.() -> CloudState,
     ) {
         if (busy) return
+        actionGeneration++
         busy = true
         clearMessages()
         scope.launch {
             try {
                 state = withContext(Dispatchers.IO) { client.action() }
+                syncStatus = 0
                 onSuccess()
                 notice = message
             } catch (e: CancellationException) {
@@ -101,6 +107,41 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     fun clearMessages() {
         notice = 0
         problem = 0
+    }
+
+    fun disconnected() {
+        syncStatus = R.string.cloud_sync_offline
+    }
+
+    suspend fun poll(): Boolean {
+        while (busy) delay(200)
+        val expected = state ?: return true
+        if (expected.ownerId == null || expected.hasQueue) return true
+        val generation = actionGeneration
+        return try {
+            val fresh = client.foreground(expected)
+            if (generation == actionGeneration) {
+                state = if (fresh.ownerId == expected.ownerId && expected.completed)
+                    fresh.copy(completed = true) else fresh
+                syncStatus = 0
+                if (problem == R.string.cloud_network || problem == R.string.cloud_task_pending) problem = 0
+            }
+            true
+        } catch (e: CloudError) {
+            val cached = try { client.restore() } catch (_: CloudError) { null }
+            if (generation == actionGeneration) {
+                state = cached
+                syncStatus = when (e.code) {
+                    "task.conflict" -> R.string.cloud_task_conflict
+                    "task.rejected" -> R.string.cloud_task_rejected
+                    "access.denied", "access.forbidden" -> R.string.cloud_denied
+                    "storage" -> R.string.failed
+                    else -> R.string.cloud_sync_retry
+                }
+                if (syncStatus != R.string.cloud_sync_retry) problem = syncStatus
+            }
+            false
+        }
     }
 
     fun open() = run { restore() }

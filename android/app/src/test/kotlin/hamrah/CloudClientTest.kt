@@ -361,4 +361,27 @@ class CloudClientTest {
         assertFalse(client().refresh().tasks.single().done)
         assertEquals(1, calls.count { it == "sync/push" })
     }
+
+    @Test fun foregroundPullFollowsIdentityAndNeverUploadsOrResumesGuestPlans() = runBlocking {
+        val beforeLogin = client().restore()
+        client().foreground(beforeLogin)
+        assertTrue(calls.isEmpty())
+        val first = signIn()
+        calls.clear()
+        client().foreground(first)
+        assertEquals(listOf("sync/changes", "sync/ack"), calls)
+        client().logout()
+        differentOwner = true
+        signIn()
+        calls.clear()
+        client().foreground(first)
+        assertTrue(calls.isEmpty())
+        client().logout()
+        differentOwner = false
+        preview()
+        val reviewing = client().restore()
+        calls.clear()
+        assertTrue(client().foreground(reviewing).hasQueue)
+        assertTrue(calls.isEmpty())
+    }
 }

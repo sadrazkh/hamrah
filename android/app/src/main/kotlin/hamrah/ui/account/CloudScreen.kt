@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -22,10 +23,15 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import hamrah.R
 import hamrah.composition.AccountModel
 import hamrah.storage.Home
 import hamrah.sync.CloudState
+import hamrah.sync.cloudConnectivity
+import hamrah.sync.runForegroundSync
 import hamrah.ui.*
 
 @Composable
@@ -34,16 +40,26 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
     val session = vm.state
     val signedIn = session?.ownerId != null
     val reviewing = session != null && (session.hasQueue || session.review.isNotEmpty() || session.pending)
+    val owner = LocalLifecycleOwner.current
+    val context = LocalContext.current.applicationContext
+    LaunchedEffect(vm, owner, session?.ownerId, session?.origin, session?.workspaceId, reviewing) {
+        if (signedIn && !reviewing) {
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                runForegroundSync(context.cloudConnectivity(), vm::disconnected, vm::poll)
+            }
+        }
+    }
     val warning = session?.warning
     if (vm.busy) LinearProgressIndicator(Modifier.widthIn(max = 680.dp).fillMaxWidth())
     val taskPending = session?.taskPending == true
-    val feedback = if (taskPending) R.string.cloud_task_pending else vm.problem.takeIf { it != 0 } ?: vm.notice
+    val feedback = if (taskPending) R.string.cloud_task_pending else vm.problem.takeIf { it != 0 }
+        ?: vm.syncStatus.takeIf { it != 0 && signedIn && !reviewing } ?: vm.notice
     val showRefresh = signedIn && !reviewing && (taskPending || feedback == R.string.cloud_task_conflict ||
         feedback == R.string.cloud_task_rejected || feedback == R.string.cloud_task_pending)
     if (feedback != 0) {
         Surface(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-            color = if (vm.problem != 0 || taskPending) Amber else Mint, shape = Radius) {
+            color = if (vm.problem != 0 || taskPending || vm.syncStatus != 0) Amber else Mint, shape = Radius) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Text(stringResource(feedback), color = Ink)
                 if (showRefresh) TextButton(onClick = vm::refreshCloud, enabled = !vm.busy) {
@@ -185,7 +201,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         if (!session.taskPending) item { SelectSources(vm, home) }
         item {
             Heading(R.string.cloud_records)
-            Text(stringResource(R.string.cloud_snapshot), color = Muted)
+            Text(stringResource(R.string.cloud_sync_hint), color = Muted)
             Options(listOf("tasks" to R.string.agenda, "money" to R.string.expenses),
                 if (tasks) "tasks" else "money") { tasks = it == "tasks" }
         }

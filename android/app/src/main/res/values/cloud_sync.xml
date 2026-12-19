@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_sync_hint">Cloud records refresh while this screen is open. Guest records stay on this device until you approve a transfer.</string>
+    <string name="cloud_sync_offline">Offline. Showing the saved copy until the network returns.</string>
+    <string name="cloud_sync_retry">The cloud could not be reached. Showing saved records and retrying shortly.</string>
+</resources>

@@ -78,6 +78,15 @@ class CloudClient(
         if (taskIntent != null) resolveTask() else refreshReplica()
         state()
     }
+
+    internal suspend fun foreground(expected: CloudState) = run {
+        val current = state()
+        if (current.ownerId != null && current.ownerId == expected.ownerId &&
+            current.origin == expected.origin && current.workspaceId == expected.workspaceId && !current.hasQueue) {
+            if (taskIntent != null) resolveTask() else refreshReplica()
+            state()
+        } else current
+    }
     suspend fun setTaskDone(task: CloudTask, done: Boolean) = run {
         changeTask(task, done)
         state()
