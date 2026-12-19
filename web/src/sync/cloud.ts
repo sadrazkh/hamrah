@@ -8,7 +8,7 @@ import {
   type Context, type Plan, type Source, type Status,
 } from './guest-transfer'
 
-export type Session = { userId: string; workspaceIds: string[]; deviceId: string; sessionId: string }
+export type Session = { expiresAt?: string; userId: string; workspaceIds: string[]; deviceId: string; sessionId: string }
 export type Guest = Awaited<ReturnType<typeof read>>
 export type Access = { actor: Session; workspaceId: string }
 type Change = {
@@ -83,7 +83,7 @@ export class Api {
   }
   async verify(access: Access) {
     const current = await this.call<Session>('auth/session')
-    if (current.userId !== access.actor.userId || current.sessionId !== access.actor.sessionId ||
+    if (current.userId !== access.actor.userId || current.sessionId !== access.actor.sessionId || current.deviceId !== access.actor.deviceId ||
       !current.workspaceIds.includes(access.workspaceId)) throw new Problem(401, 'session.changed')
   }
 }
@@ -158,6 +158,11 @@ export async function refresh(api: Api, access: Access): Promise<CloudData> {
       data = undefined
     }
   }
+}
+
+export async function cachedReplica(access: Access) {
+  const saved = await (await connection()).get('cloud', scope(access))
+  if (saved?.deviceId === access.actor.deviceId && saved.workspaceId === access.workspaceId) return saved
 }
 
 export async function forget(actor: Session) {

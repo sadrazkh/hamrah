@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Circle, CircleCheck, CalendarClock, Trash2 } from 'lucide-react'
+import type { Pending } from '../sync/outbox'
 import { Problem, toggleOccurrence, type Access, type Api, type CloudData } from '../sync/cloud'
 import { calendarVersion, editTask, listTrash, type TaskEdit, type TrashPage } from '../sync/cloud-tasks'
 
 type Props = {
+  offline: boolean; outbox: Pending[]; stage: (target: TaskEdit | string) => void
   api: Api; cloud: CloudData; access: Access; busy: boolean; blocked: boolean; source: string
   run: (action: () => Promise<void>) => Promise<void>; commands: readonly string[]
   setCloud: (cloud?: CloudData) => void; setError: (message: string) => void; setNotice: (message: string) => void
   t: (fa: string, en: string) => string
 }
 
-export function CloudTasks({ api, cloud, access, busy, blocked, source, run, commands,
+export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, blocked, source, run, commands,
   setCloud, setError, setNotice, t }: Props) {
   const [edit, setEdit] = useState<TaskEdit>()
   const [trash, setTrash] = useState<TrashPage & { epoch: string; revision: string }>()
@@ -29,7 +31,15 @@ export function CloudTasks({ api, cloud, access, busy, blocked, source, run, com
     const result = await listTrash(api, access, after)
     setTrash({ ...result, epoch: cloud.epoch, revision: cloud.revision })
   })
-  const submit = (target: TaskEdit | string) => void run(async () => {
+  const submit = (target: TaskEdit | string) => {
+    if (offline) {
+      stage(target)
+      setEdit(undefined)
+      return
+    }
+    void send(target)
+  }
+  const send = (target: TaskEdit | string) => run(async () => {
     if (blocked || busy) return
     try {
       const result = typeof target === 'string'
@@ -67,9 +77,10 @@ export function CloudTasks({ api, cloud, access, busy, blocked, source, run, com
     <div className="cloud-list">
       {tasks.map(task => {
         const title = String(task.value?.title)
+        const pending = outbox.some(item => item.parent === task.id)
         return <div key={task.id} className="cloud-task" data-testid="cloud-task">
           <strong dir="auto">{title}</strong>
-          {commands.includes('TrashTask') && <button className="icon" disabled={locked || !!edit}
+          {commands.includes('TrashTask') && <button className="icon" disabled={locked || pending || !!edit}
             aria-label={t('حذف کار', 'Trash task') + ' ' + title} data-testid="cloud-task-trash"
             onClick={() => setEdit({ type: 'TrashTask', epoch: cloud.epoch, id: task.id, title,
               baseVersion: task.version, calendarVersion: calendarVersion(cloud) })}><Trash2 size={16}/></button>}
@@ -82,11 +93,11 @@ export function CloudTasks({ api, cloud, access, busy, blocked, source, run, com
             return <div className="row" key={slot.id}>
               <button type="button" className="cloud-slot" data-testid="cloud-task-toggle"
                 aria-label={[t('انجام شد', 'Completed'), title, when].join(' · ')} aria-pressed={done}
-                disabled={locked || !!edit || !commands.includes('SetOccurrenceState')}
+                disabled={locked || pending || !!edit || !commands.includes('SetOccurrenceState')}
                 onClick={e => { if (e.detail <= 1) submit(slot.id) }}>
                 <Icon size={18}/>{done ? t('انجام شد', 'Done') : t('باز', 'Open')} <bdi>{when}</bdi>
               </button>
-              {!done && commands.includes('MoveOccurrence') && <button className="icon" disabled={locked || !!edit}
+              {!done && commands.includes('MoveOccurrence') && <button className="icon" disabled={locked || pending || !!edit}
                 aria-label={[t('تغییر زمان', 'Reschedule'), title, when].join(' · ')} data-testid="cloud-task-move"
                 onClick={() => setEdit({ type: 'MoveOccurrence', epoch: cloud.epoch, id: slot.id,
                   baseVersion: slot.version, title, date, time, zone: String(slot.value?.timeZone ?? 'Asia/Tehran') })}>
@@ -99,7 +110,7 @@ export function CloudTasks({ api, cloud, access, busy, blocked, source, run, com
     </div>
     {blocked && <small>{t('برای تغییر وضعیت کارها، انتقال را تمام یا لغو کن.',
       'Finish or cancel the transfer before updating cloud tasks.')}</small>}
-    {commands.includes('RestoreTask') && !edit && <>
+    {!offline && commands.includes('RestoreTask') && !edit && <>
       <button className="subtle" disabled={busy} data-testid="cloud-trash-open" aria-expanded={!!page}
         onClick={() => page ? setTrash(undefined) : readTrash()}>
         {page ? t('بستن سطل زباله', 'Close trash') : t('سطل زبالهٔ کارها', 'Task trash')}
@@ -136,7 +147,7 @@ export function CloudTasks({ api, cloud, access, busy, blocked, source, run, com
         ? t('کار و همهٔ نوبت‌هایش به سطل زباله منتقل شوند؟ تا ۳۰ روز امکان بازیابی داری.',
           'Move the task and all its occurrences to trash? You can restore it within 30 days.')
         : t('این کار و نوبت‌هایش بازیابی شوند؟', 'Restore this task and its occurrences?')}</small>}
-      <button className="primary" data-testid="cloud-edit-confirm" disabled={locked}>{t('تأیید تغییر', 'Confirm change')}</button>
+      <button className="primary" data-testid="cloud-edit-confirm" disabled={locked || (offline && edit.type === 'RestoreTask')}>{t('تأیید تغییر', 'Confirm change')}</button>
       <button type="button" className="subtle" data-testid="cloud-edit-cancel" disabled={busy}
         onClick={() => setEdit(undefined)}>{t('لغو', 'Cancel')}</button>
     </form>}

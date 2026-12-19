@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Cloud, RefreshCw, X, LogOut } from 'lucide-react'
+import { configureSync, disablePeriodic, wakeOnReconnect } from '../sync/background'
+import { CloudOutbox } from './CloudOutbox'
+import { discard, drain, enqueue, grant, offlineView, pending, permission, reapply, renew, revoke, type Pending } from '../sync/outbox'
 import { CloudTasks } from './CloudTasks'
 import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
@@ -53,10 +56,41 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [notice, setNotice] = useState('')
   const [supported, setSupported] = useState(false)
   const [commands, setCommands] = useState<readonly string[]>([])
+  const [outbox, setOutbox] = useState<Pending[]>([])
+  const [background, setBackground] = useState(false)
+  const [expires, setExpires] = useState(0)
+  const [disconnected, disconnect] = useState(!navigator.onLine)
+  const offline = disconnected && !!expires
   const clear = () => {
+    setBackground(false); setExpires(0); setCommands([]); setOutbox([])
+    disconnect(!navigator.onLine)
     retrySession.current = false; setDelayed(false)
     setAccess(undefined); setCloud(undefined); setJob(undefined); setWarning(undefined)
     setSelected(undefined); setNotice(''); setForm('login'); setEmail('')
+  }
+  const closeExpired = useEffectEvent(() => {
+    if (expires && Date.now() >= expires) {
+      if (disconnected) clear()
+      setExpires(0)
+    }
+  })
+  useEffect(() => {
+    const lose = () => disconnect(true)
+    window.addEventListener('offline', lose)
+    const timer = expires ? window.setTimeout(closeExpired, Math.max(0,expires - Date.now())) : undefined
+    return () => { window.removeEventListener('offline', lose); window.clearTimeout(timer) }
+  }, [expires])
+  async function sync(next: Access, enabled: readonly string[]) {
+    const source = guest.space.id
+    const data = await refresh(api,next)
+    const saved = await renew(next,source,enabled)
+    disconnect(false)
+    setCloud(data)
+    setExpires(saved?.until ?? 0)
+    setBackground(!!saved?.background)
+    try {
+      setCloud(await drain(api,next,source,data,enabled))
+    } finally { setOutbox(await pending(next)) }
   }
   async function load(next: Access) {
     retrySession.current = false
@@ -65,10 +99,10 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       supportedSchemas: number[]; guestImport?: unknown; supportedCommands?: string[]
     }>('capabilities')
     setSupported(capabilities.supportedSchemas.includes(1) && !!capabilities.guestImport)
-    setCommands(capabilities.supportedSchemas.includes(1) ? capabilities.supportedCommands ?? [] : [])
-    const data = await refresh(api, next)
+    const enabled = capabilities.supportedSchemas.includes(1) ? capabilities.supportedCommands ?? [] : []
+    setCommands(enabled)
+    await sync(next,enabled)
     setDelayed(false)
-    setCloud(data)
     await restore(next)
   }
   async function restore(next: Access) {
@@ -95,6 +129,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         setDelayed(false)
       }
     } catch (e) {
+      if (e instanceof Problem && [401,403].includes(e.status)) await revoke().catch(() => {})
+      if (e instanceof TypeError || e instanceof DOMException && e.name === 'TimeoutError') disconnect(true)
       if (automatic && !(e instanceof Problem && [401, 403].includes(e.status))) {
         setDelayed(true)
         const delay = e instanceof Problem && e.status === 429 ? 60_000
@@ -126,21 +162,41 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   }
   async function openSession() {
     retrySession.current = true
-    const actor = await api.call<Session>('auth/session').catch(e => {
-      if (e instanceof Problem && e.status === 401) return null
-      throw e
-    })
+    let actor: Session
+    try {
+      actor = await api.call<Session>('auth/session')
+    } catch (e) {
+      if (e instanceof Problem && e.status === 401) {
+        retrySession.current = false
+        await revoke()
+        return
+      }
+      if (!(e instanceof TypeError || e instanceof DOMException && e.name === 'TimeoutError')) throw e
+      const cached = await offlineView(guest.space.id)
+      if (!cached) throw e
+      setAccess(cached.access); setCommands(cached.commands); setExpires(cached.until); setCloud(cached.cloud)
+      setBackground(!!cached.background)
+      setOutbox(await pending(cached.access))
+      await restore(cached.access)
+      disconnect(true)
+      return
+    }
     retrySession.current = false
-    if (actor) await load({ actor, workspaceId: actor.workspaceIds[0] })
+    const saved = await permission()
+    const workspaceId = saved && actor.workspaceIds.includes(saved.access.workspaceId) &&
+      actor.userId === saved.access.actor.userId && actor.sessionId === saved.access.actor.sessionId ?
+      saved.access.workspaceId : actor.workspaceIds[0]
+    const next = { actor, workspaceId }
+    if (!await permission(next)) await revoke()
+    await load(next)
   }
   const foreground = useEffectEvent(() => {
-    if (active.current || job || Date.now() < nextPull.current) return
+    if (active.current || (job && !disconnected) || Date.now() < nextPull.current) return
     if (access) {
       void run(async () => {
-        if (!cloud) await load(access)
+        if (!cloud || disconnected) await load(access)
         else {
-          const replica = await refresh(api, access)
-          setCloud(replica)
+          await sync(access,commands)
           if (await queued(access, guest.space.id)) await restore(access)
         }
       }, true, true)
@@ -218,6 +274,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               setForm('login')
             }
             const actor = await api.call<Session>('auth/login', { email: address, password, channel: 'web' })
+            await revoke()
             channel.current?.postMessage('login')
             await load({ actor, workspaceId: actor.workspaceIds[0] })
           }, false)
@@ -254,26 +311,89 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
           </div>
           <small>{t('کاربر', 'Owner')} <bdi>{email || access.actor.userId}</bdi></small>
           {access.actor.workspaceIds.length > 1 ?
-            <select aria-label={t('فضا', 'Workspace')} disabled={busy} value={access.workspaceId}
-              onChange={e => { const workspaceId = e.target.value; void run(() => load({ ...access, workspaceId })) }}>
+            <select aria-label={t('فضا', 'Workspace')} disabled={busy || disconnected} value={access.workspaceId}
+              onChange={e => { const workspaceId = e.target.value; void run(async () => {
+                await revoke()
+                await disablePeriodic()
+                setExpires(0); setBackground(false)
+                channel.current?.postMessage('revoke')
+                await load({ ...access, workspaceId })
+              }) }}>
               {access.actor.workspaceIds.map(id => <option key={id}>{id}</option>)}
             </select> : <small>{t('شناسهٔ فضا', 'Workspace ID')} <bdi>{access.workspaceId}</bdi></small>}
         </div>
         {cloud && <>
+          <label className="row"><input type="checkbox" data-testid="cloud-offline-enable"
+            checked={!!expires} disabled={busy || (disconnected && !expires)}
+            onChange={event => {
+              const enabled = event.target.checked
+              void run(async () => {
+                if (enabled) {
+                  setExpires(await grant(access,guest.space.id,commands))
+                  setBackground(false)
+                }
+                else {
+                  await revoke()
+                  await disablePeriodic()
+                  setBackground(false)
+                  setExpires(0)
+                  if (disconnected) clear()
+                  channel.current?.postMessage('revoke')
+                }
+              }, enabled)
+            }}/>{t('دسترسی آفلاین در این مرورگر', 'Allow offline access on this browser')}</label>
+          <small>{t('تا ۳۰ دقیقه پس از دریافت، افراد این پروفایل می‌توانند اطلاعات ذخیره‌شده را ببینند. تغییر کارها پس از اتصال ارسال می‌شود.',
+            'This profile can view the saved copy for up to 30 minutes after refresh. Offline task changes send on reconnect.')}</small>
+          {!!expires && <>
+            <label className="row"><input type="checkbox" data-testid="cloud-background"
+              checked={background} disabled={busy || (disconnected && !background)}
+              onChange={event => {
+                const enabled = event.target.checked
+                void run(async () => {
+                  const granted = await configureSync(access,guest.space.id,enabled)
+                  setBackground(granted)
+                  if (enabled && !granted) setNotice(t('مجوز مرورگر، پشتیبانی برنامه یا تنظیم قفل اجازه نمی‌دهد. همگام‌سازی در برنامه ادامه دارد.',
+                    'Browser access, support or app lock prevents background sync. Foreground sync remains available.'))
+                }, enabled)
+              }}/>{t('همگام‌سازی پس‌زمینه در صورت پشتیبانی مرورگر','Allow background sync when supported')}</label>
+            <small>{t('در بازهٔ دسترسی آفلاین، حتی با بسته بودن برنامه، تغییرات را دریافت و ویرایش کارها را ارسال می‌کند. با فعال شدن قفل برنامه متوقف می‌شود.',
+              'While offline access is valid, the browser may pull changes and send task edits with the app closed. App lock pauses this.')}</small>
+          </>}
+          {offline && <p role="status" data-testid="cloud-offline">{t('آفلاین · دادهٔ ذخیره‌شده', 'Offline · saved copy')}</p>}
+          <CloudOutbox cloud={cloud} items={outbox} busy={busy || !!job} offline={disconnected} t={t}
+            decide={(item,keep) => void run(async () => {
+              try {
+                if (keep) {
+                  await reapply(access,cloud,guest.space.id,item)
+                  await sync(access,commands)
+                } else await discard(access,item)
+              } finally { setOutbox(await pending(access)) }
+            }, keep)}/>
           <h3>{t('کارهای ابری', 'Cloud tasks')}</h3>
           {![...cloud.rows.values()].some(r => r.kind === 'task') &&
             <small>{t('هنوز کار ابری نداری.', 'No cloud tasks yet.')}</small>}
           <CloudTasks key={access.actor.userId + '/' + access.workspaceId}
-            {...{ api, access, cloud, busy, blocked: !!job, commands, source: guest.space.id,
+            offline={offline} outbox={outbox} stage={target => void run(async () => {
+              try {
+                await enqueue(access,cloud,guest.space.id,target)
+                await wakeOnReconnect(access,guest.space.id).catch(() => {})
+              } finally { setOutbox(await pending(access)) }
+            },false)}
+            {...{ api, access, cloud, busy, blocked: !!job || (disconnected && !offline), commands, source: guest.space.id,
               run, setCloud, setError, setNotice, t }}/>
           <CloudFinance key={'ledger/' + access.actor.userId + '/' + access.workspaceId}
-            {...{ api, access, cloud, busy, blocked: !!job, commands, source: guest.space.id,
-              run, setCloud, setError, setNotice, t, price }}/>
+            offline={offline}
+            run={action => run(async () => {
+              if (offline && !(await permission(access))) throw Error('offline.expired')
+              await action()
+            },!offline)}
+            {...{ api, access, cloud, busy, blocked: !!job || (disconnected && !offline), commands, source: guest.space.id,
+              setCloud, setError, setNotice, t, price }}/>
           {!supported && <small>{t('انتقال در این نسخهٔ سرور در دسترس نیست.', 'Transfer unavailable on this server version.')}</small>}
           {supported && !job && (guest.tasks.length > tasks.length || guest.entries.length > expenses.length) &&
             <small>{t('کارهای انجام‌شده، خریدهای اصلاح‌شده، عنوان‌های بلند و خریدهای قدیمی با زمان نامشخص فقط محلی می‌مانند.',
               'Completed tasks, corrected expenses, long titles and older expenses without a matching timestamp stay local.')}</small>}
-          {supported && !job && local.length > 0 && <>
+          {supported && !job && !disconnected && !outbox.length && local.length > 0 && <>
             <h3>{t('انتخاب از این مرورگر', 'Choose from this browser')}</h3>
             <small>{t('کارهای باز و خریدهای تأییدشده قابل انتقال‌اند. حساب و دستهٔ خریدها هم بررسی می‌شوند. پیش‌نمایش فقط شناسه‌ها و اثر انگشت داده‌ها را می‌فرستد.',
               'Choose open tasks and confirmed expenses, including their accounts and categories. Preview sends IDs and fingerprints without content.')}</small>
@@ -345,7 +465,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             })}>{t('لغو انتقال', 'Cancel transfer')}</button>
           </>}
         </>}
-        <button className="subtle" disabled={busy} data-testid="cloud-logout" onClick={() => void run(async () => {
+        {disconnected && <small id="cloud-logout-offline">{expires
+          ? t('برای خروج از حساب به اینترنت وصل شو. برای قطع دسترسی ذخیره‌شده و همگام‌سازی پس‌زمینه همین حالا «دسترسی آفلاین در این مرورگر» را خاموش کن.',
+            'Reconnect to sign out. To stop cached access and background sync now, turn off “Allow offline access on this browser”.')
+          : t('برای خروج از حساب به اینترنت وصل شو.', 'Reconnect to sign out.')}</small>}
+        <button className="subtle" disabled={busy || disconnected} data-testid="cloud-logout"
+          aria-describedby={disconnected ? 'cloud-logout-offline' : undefined} onClick={() => void run(async () => {
+          await revoke()
+          await disablePeriodic()
+          setExpires(0)
           await api.call('auth/logout', {})
           channel.current?.postMessage('logout')
           clear()
