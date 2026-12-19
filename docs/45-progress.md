@@ -1,6 +1,6 @@
-# Product progress after online edits and portable recovery
+# Product progress after offline editing and scheduled recovery
 
-**Roughly 50% delivered and 50% outstanding** against the [product vision](01-product.md). The first connected handoff at `3d4e857` earned 48 points. This milestone adds one for foreground synchronization and versioned client edits and one for encrypted manual recovery. Reassess after general edit propagation and real-device acceptance. No delivery date follows from this estimate.
+**Roughly 53% delivered and 47% outstanding** against the [product vision](01-product.md). The previous handoff at `8b0f0ea` earned 50 points. This milestone adds one for scoped queues and conflict review, one for reports and one for scheduled exports and screen locks. Background delivery shares the queue budget. Reassess after general edit propagation and real-device acceptance. No delivery date follows from this estimate.
 
 ## Milestones and product scope
 
@@ -13,18 +13,20 @@ The following estimate allocates 100 points by expected engineering effort and i
 | D01–D02 | 4 / 4 | [Shared fixtures](../tests/fixtures/guest.json) (2), [CI workflow](../.github/workflows/guest.yml) (2) | Maintain with each change |
 | A01–A08, W01–W08, Q01 | 10 / 14 | Bilingual local purchase and task review, correction, persistence and reopen in [Android](../android/app/src/test/kotlin/hamrah/GuestAcceptanceTest.kt) (5) and [web](../web/e2e/guest.spec.ts) (5) | Device performance and process death (2), installed PWA, accessibility and storage stress (2) |
 | S01–S03, C01 | 10 / 12 | Modular host (2), connected contracts (1), email and sessions (3), [server replication](42-connected.md) (4) | Passkeys and additional sign-in methods (1), live invalidation and scale checks (1) |
-| S04 and finance depth | 6 / 12 | [Ledger](43-finance.md), balance controls and corrections (4), transfers and principal movements (2) | Installments, checks and rent (3), budgets, savings and reports (3) |
+| S04 and finance depth | 7 / 12 | [Ledger](43-finance.md), balance controls and corrections (4), transfers and principal movements (2), [reports and account policies](63-reports.md) (1) | Installments, checks and rent (3), budgets and savings (2) |
 | S05 and planning depth | 5 / 12 | [Civil schedules and reminder records](44-planning.md) (2), block review and locking (2), [task restoration](../server/tests/Hamrah.Integration.Tests/TrashTests.cs) (1) | Projects, goals, habits and focus (3), notes and journal (2), automatic scheduling and device alerts (2) |
 | S06 and assistant | 3 / 6 | [Connected text review and atomic consumption](46-assistant.md) (3). Local rules counted with guest clients | Broader commands and style settings (3) |
-| S07, A09, W09 | 11 / 12 | [Registered reads](47-reads.md) (1), [opt-in import and merge](48-guest-import.md) with atomic finalization and lost-response recovery (2), [interrupted handoff](53-live.md) (1), sessions, replica and reviewed upload in [Android](51-android-connected.md) (3) and [web](50-web-connected.md) (3), online schedule and [ledger](56-ledger-clients.md) edits with foreground pulls on Android (0.5) and web (0.5) | Offline cloud editing and conflict resolution on Android (0.5) and web (0.5) |
-| S08, O01, Q02 and recovery | 1 / 8 | [Portable encrypted guest backup](57-portable-backup.md) (1) | Closure and recovery safeguards (2), scheduled backup and device lock (1), restore drill (2), cross-device recovery acceptance (2) |
+| S07, A09, W09 | 12 / 12 | [Registered reads](47-reads.md) (1), [opt-in import and merge](48-guest-import.md) with atomic finalization and lost-response recovery (2), [interrupted handoff](53-live.md) (1), sessions, replica and reviewed upload in [Android](51-android-connected.md) (3) and [web](50-web-connected.md) (3), online schedule and [ledger](56-ledger-clients.md) edits with foreground pulls on Android (0.5) and web (0.5), offline editing and conflict review on [Android](60-android-queue.md) (0.5) and [web](61-web-queue.md) (0.5) | Device checks counted under Q01. Maintain compatibility as new commands arrive. |
+| S08, O01, Q02 and recovery | 2 / 8 | [Portable encrypted guest backup](57-portable-backup.md) (1), scheduled exports and locks on [Android](65-android-protection.md) and [web](64-browser-protection.md) (1) | Closure and recovery safeguards (2), restore drill (2), cross-device recovery acceptance (2) |
 | P01–P03 | 0 / 15 | Design only | Speech (4), consent-based bank SMS (3), bot (4), Mini App (4) |
 | Additional product surfaces | 0 / 5 | Design only | Public site (1), image and file support (2), commercial entitlements (2) |
-| **Total** | **50 / 100** | | **50 remaining** |
+| **Total** | **53 / 100** | | **47 remaining** |
 
 This estimate excludes deferred research, behavioral learning, collaboration and end-to-end encrypted cloud spaces. Reweight explicitly if those enter delivery scope.
 
 ## Evidence and release risks
+
+The offline milestone passed 59 Android tests with portable exchange enabled, 56 web unit tests, 15 browser tests and 21 conformance checks. The opt-in [cross-client run](53-live.md) passed separately with loopback HTTPS and PostgreSQL 18. A simulated wake-up tested the installed service worker. OS scheduling, folder providers and biometric prompts still require hardware acceptance. Web stores one reviewed offline payment per workspace for explicit sending. Android queues multiple reviewed edits. Cloud recovery, alert delivery and shared workspaces are outside this milestone.
 
 The foreground and recovery milestone passed 39 local Android tests with the exchange fixture enabled, 36 web unit tests, 11 browser cases and 21 contract checks. The separate [live sequence](53-live.md) tested schedule changes and ledger writes in addition to the earlier interruption cases. The offline exchange used a synthetic Persian password and preserved a one-rial correction. No installed-device result is implied.
 
