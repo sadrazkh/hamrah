@@ -51,6 +51,14 @@ class CloudClientTest {
     private var mappings = JSONArray()
     private val receipts = mutableMapOf<String, String>()
     private val warningToken = id()
+    private var withOccurrence = false
+    private var cloudVersion = 1
+    private var cloudState = "open"
+    private var conflict = false
+    private var reply: JSONObject? = null
+    private fun occurrence() = JSONObject().put("kind", "occurrence").put("id", slot)
+        .put("version", cloudVersion.toString()).put("action", "upsert")
+        .put("value", JSONObject().put("taskId", task).put("plannedDate", "2027-01-02").put("state", cloudState))
     private val storage = object : CloudStorage {
         override fun read(): String? = saved
         override fun write(data: String) { saved = data }
@@ -75,20 +83,58 @@ class CloudClientTest {
                     .put("accessExpiresAt", Instant.now().plusSeconds(if (expire) -1 else 600).toString())
                     .put("accessToken", id()).put("refreshToken", id())
             }
-            "sync/snapshot" -> page().put("asOfRevision", "0").put("records", JSONArray()).put("finalCursor", "initial")
+            "sync/snapshot" -> {
+                val records = JSONArray()
+                if (withOccurrence) {
+                    records.put(JSONObject().put("kind", "task").put("id", task).put("action", "upsert")
+                        .put("value", JSONObject().put("title", "Cloud copy").put("state", cloudState)))
+                    records.put(occurrence())
+                }
+                page().put("asOfRevision", (cloudVersion - 1).toString()).put("records", records)
+                    .put("finalCursor", "cursor-$cloudVersion")
+            }
+            "sync/push" -> {
+                val input = requireNotNull(body)
+                assertEquals(space, input.getString("workspaceId"))
+                assertEquals(epoch, input.getString("epoch"))
+                assertEquals(1, input.getInt("schemaVersion"))
+                val cmd = input.getJSONArray("commands").getJSONObject(0)
+                assertEquals("SetOccurrenceState", cmd.getString("type"))
+                assertEquals(slot, cmd.getString("entityId"))
+                assertEquals(cloudVersion.toString(), cmd.getString("baseVersion"))
+                val op = cmd.getString("operationId")
+                assertTrue(JSONObject(saved!!).getJSONObject("taskIntents").toString().contains(op))
+                val payload = cmd.getJSONObject("payload")
+                Instant.parse(payload.getString("changedAt"))
+                cloudVersion++
+                val outcome = JSONObject().put("operationId", op)
+                if (conflict) outcome.put("status", "conflict")
+                else {
+                    cloudState = payload.getString("state")
+                    outcome.put("status", "accepted").put("epoch", epoch).put("entityId", slot)
+                        .put("entityVersion", cloudVersion.toString()).put("revision", (cloudVersion - 1).toString())
+                }
+                reply = outcome
+                if (loseReply) throw CloudError("network")
+                response.put("results", JSONArray().put(outcome))
+            }
             "sync/changes" -> {
                 if (snapshotRequired) {
                     snapshotRequired = false
                     throw CloudError("sync.snapshot_required")
                 }
                 val batches = JSONArray()
-                if (committed && "cursor=initial" in path) {
+                if (withOccurrence && !path.endsWith("cursor=cursor-$cloudVersion")) {
+                    batches.put(JSONObject().put("revision", (cloudVersion - 1).toString())
+                        .put("changes", JSONArray().put(occurrence())))
+                }
+                if (committed && "cursor=cursor-1" in path) {
                     val change = JSONObject().put("kind", "task").put("id", task).put("action", "upsert")
                         .put("value", JSONObject().put("title", "Cloud copy").put("state", "open"))
                     batches.put(JSONObject().put("revision", "1").put("changes", JSONArray().put(change)))
                 }
                 page().put("batches", batches).put("hasMore", false)
-                    .put("nextCursor", if (committed) "new-cursor" else "initial")
+                    .put("nextCursor", if (committed) "new-cursor" else "cursor-$cloudVersion")
             }
             "sync/ack" -> {
                 assertEquals(JSONObject(saved!!).getJSONObject("replica").getString("cursor"), body!!.getString("cursor"))
@@ -143,6 +189,11 @@ class CloudClientTest {
             else -> {
                 check(route.startsWith("sync/receipts/"))
                 val operation = route.substringAfterLast('/')
+                if (withOccurrence) {
+                    val receipt = reply ?: throw CloudError("receipt.missing")
+                    assertEquals(operation, receipt.getString("operationId"))
+                    return@CloudTransport receipt
+                }
                 response.put("status", "accepted").put("operationId", operation)
                     .put("entityId", receipts.getValue(operation)).put("epoch", epoch).put("revision", "1")
             }
@@ -245,5 +296,69 @@ class CloudClientTest {
             "https://example.invalid?x", "https://example.invalid#x").forEach { origin ->
             assertThrows(CloudError::class.java) { httpsOrigin(origin) }
         }
+    }
+
+    @Test fun doneAndReopenUseDisplayedVersionAndNeverAlterGuest() = runBlocking {
+        withOccurrence = true
+        preview()
+        val initial = client().restore().tasks.single()
+        assertTrue(initial.editable)
+        val locked = runCatching { client().setTaskDone(initial, true) }.exceptionOrNull()
+        assertEquals("guest.review_required", (locked as CloudError).code)
+        assertFalse("sync/push" in calls)
+        client().cancel()
+        val done = client().setTaskDone(initial, true).tasks.single()
+        assertTrue(done.done)
+        assertEquals("2", done.version)
+        assertFalse(store.home().tasks.single().done)
+        val stale = runCatching { client().setTaskDone(initial, true) }.exceptionOrNull()
+        assertEquals("task.conflict", (stale as CloudError).code)
+        assertFalse(client().setTaskDone(done, false).tasks.single().done)
+        assertEquals(2, calls.count { it == "sync/push" })
+    }
+
+    @Test fun lostTaskReplyRecoversByReceiptAndPullOnly() = runBlocking {
+        withOccurrence = true
+        val initial = signIn().tasks.single()
+        loseReply = true
+        val error = runCatching { client().setTaskDone(initial, true) }.exceptionOrNull()
+        assertEquals("task.pending", (error as CloudError).code)
+        val pending = client().restore()
+        assertTrue(pending.taskPending)
+        assertFalse(pending.tasks.single().done)
+        val blocked = runCatching { client().setTaskDone(initial, true) }.exceptionOrNull()
+        assertEquals("task.pending", (blocked as CloudError).code)
+        val recovered = client().refresh()
+        assertFalse(recovered.taskPending)
+        assertTrue(recovered.tasks.single().done)
+        assertEquals(1, calls.count { it == "sync/push" })
+        assertEquals(1, calls.count { it.startsWith("sync/receipts/") })
+    }
+
+    @Test fun rejectedStaleOccurrencePullsNewVersionWithoutRetry() = runBlocking {
+        withOccurrence = true
+        conflict = true
+        val initial = signIn().tasks.single()
+        val error = runCatching { client().setTaskDone(initial, true) }.exceptionOrNull()
+        assertEquals("task.conflict", (error as CloudError).code)
+        val current = client().restore()
+        assertFalse(current.taskPending)
+        assertFalse(current.tasks.single().done)
+        assertEquals("2", current.tasks.single().version)
+        assertEquals(1, calls.count { it == "sync/push" })
+    }
+
+    @Test fun missingReceiptAfterOfflinePushNeverCreatesAnAutomaticRetry() = runBlocking {
+        withOccurrence = true
+        val initial = signIn().tasks.single()
+        offline = true
+        val uncertain = runCatching { client().setTaskDone(initial, true) }.exceptionOrNull()
+        assertEquals("task.pending", (uncertain as CloudError).code)
+        offline = false
+        val missing = runCatching { client().refresh() }.exceptionOrNull()
+        assertEquals("task.rejected", (missing as CloudError).code)
+        assertFalse(client().restore().taskPending)
+        assertFalse(client().refresh().tasks.single().done)
+        assertEquals(1, calls.count { it == "sync/push" })
     }
 }

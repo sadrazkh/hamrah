@@ -16,6 +16,7 @@ private fun JSONObject.status(plan: GuestPlan): GuestStatus {
 }
 
 internal suspend fun CloudSession.prepare(money: Boolean, tasks: Boolean) {
+    if (taskIntent != null) throw CloudError("task.pending")
     require(queue == null)
     if (!money && !tasks) throw CloudError("empty")
     refreshReplica()

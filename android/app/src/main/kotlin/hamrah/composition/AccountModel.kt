@@ -10,6 +10,7 @@ import hamrah.storage.GuestDb
 import hamrah.sync.CloudClient
 import hamrah.sync.CloudError
 import hamrah.sync.CloudState
+import hamrah.sync.CloudTask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,9 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                     "guest.review_required", "guest.missing" -> R.string.cloud_stale
                     "guest.already_completed" -> R.string.cloud_reconcile
                     "guest.balance_review" -> R.string.cloud_balance_error
+                    "task.conflict" -> R.string.cloud_task_conflict
+                    "task.pending" -> R.string.cloud_task_pending
+                    "task.rejected" -> R.string.cloud_task_rejected
                     "access.denied", "access.forbidden" -> R.string.cloud_denied
                     "access.rate_limited" -> R.string.cloud_wait
                     "input.invalid" -> R.string.cloud_invalid
@@ -119,7 +123,19 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
 
     fun signOut() = run(R.string.cloud_signed_out) { logout() }
     fun refreshCloud() = run(R.string.cloud_updated) { refresh() }
-    fun prepare(money: Boolean, tasks: Boolean) = run { preview(money, tasks) }
+    fun changeTask(task: CloudTask) {
+        val current = state ?: return
+        if (busy || current.ownerId == null || current.taskPending || current.hasQueue || current.pending ||
+            current.review.isNotEmpty() || !task.editable || task !in current.tasks) return
+        val done = !task.done
+        run(if (done) R.string.cloud_task_done else R.string.cloud_task_reopened) {
+            setTaskDone(task, done)
+        }
+    }
+
+    fun prepare(money: Boolean, tasks: Boolean) {
+        if (state?.taskPending == false) run { preview(money, tasks) }
+    }
     fun submit(choices: Map<String, String>, mode: String) = run { approve(choices, mode) }
     fun continueTransfer() = run { resume() }
     fun acceptWarning() = run { confirmWarning() }

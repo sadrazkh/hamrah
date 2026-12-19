@@ -104,6 +104,15 @@
     <string name="cloud_snapshot">آخرین نسخهٔ ذخیره‌شده از حساب ابری. تغییرات مهمان جدا می‌ماند.</string>
     <string name="cloud_done">انجام‌شده</string>
     <string name="cloud_open">باز</string>
+    <string name="cloud_task_hint">تغییر وضعیت به اینترنت نیاز دارد و فقط روی همان نوبت اثر می‌گذارد.</string>
+    <string name="cloud_task_finish">انجام شد</string>
+    <string name="cloud_task_reopen">بازگشایی</string>
+    <string name="cloud_task_action">%1$s · %2$s · %3$s</string>
+    <string name="cloud_task_done">این نوبت در حساب ابری انجام‌شده ثبت شد.</string>
+    <string name="cloud_task_reopened">این نوبت در حساب ابری دوباره باز شد.</string>
+    <string name="cloud_task_conflict">این نوبت تغییر کرده یا حذف شده است. برای بررسی آخرین وضعیت، اطلاعات را به‌روز کن.</string>
+    <string name="cloud_task_pending">نتیجهٔ تغییر وضعیت کار مشخص نیست. پیش از تغییر بعدی، به اینترنت وصل شو و اطلاعات را به‌روز کن.</string>
+    <string name="cloud_task_rejected">ثبت تغییر تأیید نشد. پیش از تلاش دوباره، اطلاعات را به‌روز کن و کار را بررسی کن.</string>
     <string name="cloud_import">انتقال از این دستگاه</string>
     <string name="cloud_select">انتخاب داده‌های مهمان</string>
     <string name="cloud_scope">پیش‌نویس‌ها، کارهای انجام‌شده و خریدهای اصلاح‌شده روی گوشی می‌مانند.</string>

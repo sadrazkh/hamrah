@@ -104,6 +104,15 @@
     <string name="cloud_snapshot">Last saved cloud view. Guest changes stay separate.</string>
     <string name="cloud_done">Done</string>
     <string name="cloud_open">Open</string>
+    <string name="cloud_task_hint">Online changes apply only to the selected occurrence.</string>
+    <string name="cloud_task_finish">Mark done</string>
+    <string name="cloud_task_reopen">Reopen</string>
+    <string name="cloud_task_action">%1$s · %2$s · %3$s</string>
+    <string name="cloud_task_done">Marked this occurrence done in the cloud.</string>
+    <string name="cloud_task_reopened">Reopened this occurrence in the cloud.</string>
+    <string name="cloud_task_conflict">This occurrence changed or was removed. Refresh and check its latest status.</string>
+    <string name="cloud_task_pending">The result is uncertain. Refresh online to check the task before making other changes.</string>
+    <string name="cloud_task_rejected">The change was not confirmed. Refresh and review the task before trying again.</string>
     <string name="cloud_import">Copy from this device</string>
     <string name="cloud_select">Choose guest data</string>
     <string name="cloud_scope">Drafts, completed tasks and corrected purchases stay local.</string>

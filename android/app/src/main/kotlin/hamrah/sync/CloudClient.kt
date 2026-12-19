@@ -74,7 +74,14 @@ class CloudClient(
         state()
     }
 
-    suspend fun refresh() = run { refreshReplica(); state() }
+    suspend fun refresh() = run {
+        if (taskIntent != null) resolveTask() else refreshReplica()
+        state()
+    }
+    suspend fun setTaskDone(task: CloudTask, done: Boolean) = run {
+        changeTask(task, done)
+        state()
+    }
     suspend fun preview(includeMoney: Boolean = true, includeTasks: Boolean = true) = run {
         prepare(includeMoney, includeTasks)
         state()
@@ -103,6 +110,11 @@ internal class CloudSession(
     val revision get() = replica.optLong("revision", 0)
     private val scopeKey get() = "$origin/$owner/$workspace"
     val aliases get() = root.child("aliases").child(scopeKey)
+    var taskIntent: JSONObject?
+        get() = root.child("taskIntents").optJSONObject(scopeKey)
+        set(value) { root.child("taskIntents").put(scopeKey, value) }
+
+    fun tasks() = replica.taskRows("$scopeKey/${replica.str("epoch")}")
     var queue: JSONObject?
         get() = root.child("queues").optJSONObject(scopeKey)
         set(value) {
@@ -181,9 +193,10 @@ internal class CloudSession(
             CloudWarning(it.getString("sourceId"), it.getString("accountId"), it.getString("code"))
         }
         return CloudState(origin, session.getString("email"), owner, workspace, revision,
-            replica.taskRows(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
+            tasks(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
-            revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true)
+            revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
+            taskPending = taskIntent != null)
     }
 
     private fun validate(page: JSONObject) {
@@ -198,7 +211,11 @@ internal class CloudSession(
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
-                "upsert" -> group.put(id, row.getJSONObject("value"))
+                "upsert" -> {
+                    val value = row.getJSONObject("value")
+                    if (kind == "occurrence") value.put("_version", row.getString("version"))
+                    group.put(id, value)
+                }
                 "delete" -> group.remove(id)
                 else -> throw CloudError("unsupported")
             }
@@ -245,7 +262,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        if (!replica.has("cursor")) snapshot()
+        // Replicas saved before occurrence editing discarded the envelope version.
+        if (!replica.has("cursor") || replica.visible("occurrence").values.any { !it.has("_version") }) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

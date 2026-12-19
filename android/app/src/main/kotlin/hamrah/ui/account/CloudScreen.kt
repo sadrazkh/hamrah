@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -35,11 +36,20 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
     val reviewing = session != null && (session.hasQueue || session.review.isNotEmpty() || session.pending)
     val warning = session?.warning
     if (vm.busy) LinearProgressIndicator(Modifier.widthIn(max = 680.dp).fillMaxWidth())
-    val feedback = vm.problem.takeIf { it != 0 } ?: vm.notice
+    val taskPending = session?.taskPending == true
+    val feedback = if (taskPending) R.string.cloud_task_pending else vm.problem.takeIf { it != 0 } ?: vm.notice
+    val showRefresh = signedIn && !reviewing && (taskPending || feedback == R.string.cloud_task_conflict ||
+        feedback == R.string.cloud_task_rejected || feedback == R.string.cloud_task_pending)
     if (feedback != 0) {
         Surface(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite }, color = if (vm.problem != 0) Amber else Mint, shape = Radius) {
-            Text(stringResource(feedback), Modifier.padding(12.dp), color = Ink)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+            color = if (vm.problem != 0 || taskPending) Amber else Mint, shape = Radius) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(stringResource(feedback), color = Ink)
+                if (showRefresh) TextButton(onClick = vm::refreshCloud, enabled = !vm.busy) {
+                    Text(stringResource(R.string.cloud_refresh))
+                }
+            }
         }
     }
     key(session?.ownerId, reviewing, warning) {
@@ -172,7 +182,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         if (session.completed) item {
             Block(Mint) { Text(stringResource(R.string.cloud_complete), color = Pine) }
         }
-        item { SelectSources(vm, home) }
+        if (!session.taskPending) item { SelectSources(vm, home) }
         item {
             Heading(R.string.cloud_records)
             Text(stringResource(R.string.cloud_snapshot), color = Muted)
@@ -181,12 +191,23 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         }
         if (tasks) {
             if (session.tasks.isEmpty()) item { Text(stringResource(R.string.no_tasks), color = Muted) }
-            items(session.tasks) { row ->
+            if (session.tasks.any { it.editable }) item { Text(stringResource(R.string.cloud_task_hint), color = Muted) }
+            items(session.tasks, key = { it.id }) { row ->
                 Block {
                     Text(row.title, fontWeight = FontWeight.SemiBold)
-                    Text(listOfNotNull(row.date.takeIf { it.isNotBlank() }?.let { formatDay(it, fa) },
-                        row.time, stringResource(if (row.done) R.string.cloud_done else R.string.cloud_open))
-                        .joinToString(" · "), color = Muted)
+                    val slot = listOfNotNull(row.date.takeIf { it.isNotBlank() }?.let { formatDay(it, fa) },
+                        row.time).joinToString(" · ")
+                    val status = stringResource(if (row.done) R.string.cloud_done else R.string.cloud_open)
+                    Text(listOf(slot, status).filter { it.isNotBlank() }.joinToString(" · "), color = Muted)
+                    if (row.editable) {
+                        val action = stringResource(if (row.done) R.string.cloud_task_reopen else R.string.cloud_task_finish)
+                        val description = stringResource(R.string.cloud_task_action, action, row.title, slot)
+                        OutlinedButton(
+                            onClick = { vm.changeTask(row) },
+                            enabled = !vm.busy && !session.taskPending,
+                            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
+                        ) { Text(action) }
+                    }
                 }
             }
         } else {

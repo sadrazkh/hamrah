@@ -3,7 +3,12 @@ package hamrah.sync
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class CloudTask(val id: String, val title: String, val date: String, val time: String?, val done: Boolean)
+data class CloudTask(
+    val id: String, val title: String, val date: String, val time: String?, val done: Boolean,
+    val version: String? = null, internal val scope: String? = null
+) {
+    val editable get() = version != null && scope != null
+}
 data class CloudExpense(val id: String, val title: String, val date: String, val amountIrr: Long)
 data class CloudWarning(val sourceId: String, val accountId: String, val code: String)
 
@@ -19,7 +24,7 @@ data class CloudState(
     val revision: Long = 0, val tasks: List<CloudTask> = emptyList(), val expenses: List<CloudExpense> = emptyList(),
     val review: List<ReviewItem> = emptyList(), val hasQueue: Boolean = false, val pending: Boolean = false,
     val completed: Boolean = false, val warning: CloudWarning? = null, val excluded: Int = 0,
-    val transferAllowed: Boolean = false
+    val transferAllowed: Boolean = false, val taskPending: Boolean = false
 )
 
 internal fun JSONArray.objects() = List(length()) { getJSONObject(it) }
@@ -42,14 +47,18 @@ internal fun JSONObject.visible(kind: String): Map<String, JSONObject> {
     return group.keys().asSequence().associateWith { group.getJSONObject(it) }
 }
 
-internal fun JSONObject.taskRows(): List<CloudTask> {
+internal fun JSONObject.taskRows(scope: String): List<CloudTask> {
     val titles = visible("task")
     val slots = visible("occurrence")
     val scheduled = slots.values.mapTo(hashSetOf()) { it.getString("taskId") }
     val tasks = slots.mapNotNull { (id, slot) ->
         val task = titles[slot.getString("taskId")] ?: return@mapNotNull null
+        val state = slot.getString("state")
+        val version = slot.str("_version")?.takeIf {
+            state in setOf("open", "done") && (it.toLongOrNull() ?: 0) > 0
+        }
         CloudTask(id, task.getString("title"), slot.getString("plannedDate"), slot.str("plannedTime"),
-            slot.getString("state") == "done")
+            state == "done", version, scope)
     } + titles.filterKeys { it !in scheduled }.map { (id, task) ->
         CloudTask(id, task.getString("title"), task.str("dueDate").orEmpty(), task.str("dueTime"),
             task.getString("state") == "done")

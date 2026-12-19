@@ -11,7 +11,13 @@
 
 Today, agenda and purchases continue to use local guest data, including offline. The separate Cloud tab restores saved state on entry. An authenticated user can view the last saved cloud tasks and purchases, refresh them manually and copy selected local data. The user can leave at any point to use guest features. Going back never implies approval or cancellation.
 
-The cloud view is read-only. This slice supports one workspace per Android session. Continuous upload, propagation of subsequent guest edits, arbitrary workspace switching, passkeys and background transfer are outside this UI.
+The user can mark a scheduled cloud occurrence done or reopen it online. Purchases and unscheduled tasks are read-only. This slice supports one workspace per Android session. Continuous upload, propagation of subsequent guest edits, arbitrary workspace switching, passkeys and background transfer are outside this UI.
+
+## Online occurrence controls
+
+- Follow [planning semantics](44-planning.md). Show **Mark done** or **Reopen** only when the occurrence has a supported state, a version and a session scope. The accessible button name includes the title and scheduled slot. The action affects one occurrence. It MUST NOT update another occurrence, the series or a guest task.
+- Reject taps during an active request, any guest review or upload, or an unresolved task operation. Check that the selected row still belongs to the displayed state. Pass the original row and explicit target state to `CloudClient.setTaskDone`. Show the returned cloud state after success. No optimistic toggle or offline edit queue is available.
+- A conflict or rejection shows a localized message with **Refresh**. A pending operation keeps a visible warning across restarts. Disable further status changes and hide transfer selection until the client reconciles it through **Refresh**. The user can still sign out and use guest features.
 
 ## Rules and state transitions
 
@@ -34,6 +40,8 @@ Use the existing [OpenAPI contract](20-openapi.json) and [queue implementation](
 | Another client changes the destination or a local edit invalidates the plan | Show the stale review message. Cancel and request another preview. |
 | Final chunk returns HTTP 409 with `guest.balance_review` | Show the matching expense and wallet. Require a deliberate acceptance before sending the review token. |
 | The final reply is lost | Resume by checking server status. A completed transfer reconciles the original receipts without posting new purchases. |
+| Another client completes the displayed occurrence first | Show a conflict and let the user refresh. Do not toggle the newer state back. |
+| A completion reply is lost | Keep the pending warning while the outcome is uncertain. Refresh checks the operation and latest cloud state. |
 
 ## Acceptance and evidence
 
@@ -42,6 +50,7 @@ The resource check compares English and Persian keys, numbered placeholders and 
 | ID | Given | When | Then | Evidence |
 |---|---|---|---|---|
 | A09 | Narrow display, English and Persian | Register, resend, sign in, refresh, go offline and sign out | Controls remain reachable with the keyboard open. Guest records survive. | Device check pending |
+| A09 | Two recurring slots and a local copy | Activate Mark done twice quickly, refresh, then reopen | One mutation per deliberate action, labelled by title and slot. The sibling and guest copy remain unchanged. | Device check pending |
 | `AC-131` | Cursor on either side of the retention floor | Refresh | Incremental pull or replacement snapshot keeps guest data intact. | Connected check pending |
 | `AC-145` | Two purchases requiring warnings | Accept one, then leave and reopen | The second still needs confirmation. | Device check pending |
 | `AC-146` | Approved transfer interrupted after commit | Restart and resume under the same account | One cloud effect, original guest rows and a reconciled queue. | Passed with Room and a recreated client. Device process death pending |
