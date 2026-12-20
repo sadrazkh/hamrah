@@ -1469,7 +1469,8 @@
           "active-session",
           "account-active",
           "recent-proof",
-          "revoke-all"
+          "revoke-all",
+          "saved-undo-code"
         ],
         "responses": {
           "202": {
@@ -1515,7 +1516,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Experimental. Requires explicit server opt-in. Suspends access for recovery and revokes sessions. No purge is performed."
       }
     },
     "/v1/auth/cancel-closure": {
@@ -1524,7 +1526,8 @@
         "security": [],
         "x-access-checks": [
           "one-use",
-          "closure-window"
+          "closure-window",
+          "password"
         ],
         "responses": {
           "204": {
@@ -1570,7 +1573,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Reactivate within 30 days using the original password and saved single-use code. No session is created."
       }
     },
     "/v1/guest/preview": {
@@ -5006,11 +5010,20 @@
           },
           "confirm": {
             "const": true
+          },
+          "code": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true,
+            "description": "Client-generated recovery code. Save before requesting suspension. Encode 32 random bytes as unpadded base64url."
           }
         },
         "required": [
           "password",
-          "confirm"
+          "confirm",
+          "code"
         ]
       },
       "CancelClosure": {
@@ -5034,13 +5047,29 @@
             "type": "string",
             "minLength": 43,
             "maxLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}$"
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true,
+            "description": "Client-generated recovery code. Save before requesting suspension. Encode 32 random bytes as unpadded base64url."
+          },
+          "username": {
+            "$ref": "#/components/schemas/Username"
           }
         },
         "required": [
-          "email",
           "password",
           "code"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "username"
+            ]
+          },
+          {
+            "required": [
+              "email"
+            ]
+          }
         ]
       },
       "GuestItem": {

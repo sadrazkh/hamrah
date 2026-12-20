@@ -13,6 +13,7 @@ public static class Registration
     {
         services.AddOptions<SessionLimits>().Validate(o => o.Valid, "Invalid session limits.").ValidateOnStart();
         services.AddScoped<IAccounts, Accounts>();
+        services.AddScoped<IAccountSuspension, Accounts>();
         services.AddScoped<IGuestStore, GuestStore>();
         services.Register<AccessDb>("access");
         services.AddIdentityCore<AppUser>(o =>
