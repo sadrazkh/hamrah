@@ -22,7 +22,7 @@ data class ReviewItem(
 )
 
 data class CloudState(
-    val origin: String = "", val email: String = "", val ownerId: String? = null, val workspaceId: String? = null,
+    val origin: String = "", val handle: String = "", val ownerId: String? = null, val workspaceId: String? = null,
     val revision: Long = 0, val tasks: List<CloudTask> = emptyList(), val expenses: List<CloudExpense> = emptyList(),
     val review: List<ReviewItem> = emptyList(), val hasQueue: Boolean = false, val pending: Boolean = false,
     val completed: Boolean = false, val warning: CloudWarning? = null, val excluded: Int = 0,

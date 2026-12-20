@@ -31,6 +31,7 @@ import hamrah.composition.AccountModel
 import hamrah.storage.Home
 import hamrah.sync.CloudState
 import hamrah.sync.cloudConnectivity
+import hamrah.sync.validUsername
 import hamrah.sync.runForegroundSync
 import hamrah.ui.*
 
@@ -86,7 +87,7 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
 @Composable
 private fun CredentialField(value: String, onChange: (String) -> Unit, label: Int, keyboard: KeyboardType,
                             enabled: Boolean, limit: Int, help: Int? = null) {
-    val secret = keyboard == KeyboardType.Password || label == R.string.cloud_code
+    val secret = keyboard == KeyboardType.Password
     OutlinedTextField(
         value = value, onValueChange = { if (it.length <= limit) onChange(it) }, label = { Text(stringResource(label)) },
         modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = enabled,
@@ -99,18 +100,15 @@ private fun CredentialField(value: String, onChange: (String) -> Unit, label: In
 
 @Composable
 private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier) {
-    val verification = vm.verification
-    var signingUp by remember(verification) { mutableStateOf(verification != null) }
-    var origin by remember { mutableStateOf(verification?.first ?: session.origin) }
-    var email by remember { mutableStateOf(verification?.second ?: session.email) }
-    // Never save credentials to saved instance state. Clear both when changing mode or destination.
-    var password by remember(signingUp, email, origin, verification) { mutableStateOf("") }
-    var code by remember(verification) { mutableStateOf("") }
+    var signingUp by remember { mutableStateOf(false) }
+    var origin by remember { mutableStateOf(session.origin) }
+    var handle by remember { mutableStateOf(session.handle) }
+    // Never save credentials to saved instance state. Clear the password on mode or destination changes.
+    var password by remember(signingUp, handle, origin) { mutableStateOf("") }
     val address = origin.trim()
-    val destination = email.trim()
-    val valid = address.startsWith("https://", ignoreCase = true) && destination.contains('@') &&
-        (signingUp && verification == null || password.length in 15..128) &&
-        (verification == null || code.trim().length == 43)
+    val destination = handle.trim()
+    val valid = address.startsWith("https://", ignoreCase = true) && password.length in 15..128 &&
+        (validUsername(destination) || (!signingUp && '@' in destination))
     val focus = LocalFocusManager.current
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(16.dp)) {
         item {
@@ -118,47 +116,26 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier) {
                 Heading(if (signingUp) R.string.cloud_register else R.string.cloud_sign_in)
                 Text(stringResource(R.string.cloud_optional), color = Muted)
                 CredentialField(origin, { origin = it }, R.string.cloud_origin, KeyboardType.Uri,
-                    !vm.busy && verification == null, 300, R.string.cloud_origin_hint)
-                CredentialField(email, { email = it }, R.string.cloud_email, KeyboardType.Email,
-                    !vm.busy && verification == null, 254)
-                if (verification != null) {
-                    CredentialField(code, { code = it.trim() }, R.string.cloud_code, KeyboardType.Ascii, !vm.busy, 128,
-                        R.string.cloud_code_hint)
-                }
-                if (!signingUp || verification != null) {
-                    CredentialField(password, { password = it }, R.string.cloud_password,
-                        KeyboardType.Password, !vm.busy, 128, R.string.cloud_password_hint)
-                }
+                    !vm.busy, 300, R.string.cloud_origin_hint)
+                CredentialField(handle, { handle = it },
+                    if (signingUp) R.string.cloud_username else R.string.cloud_handle,
+                    if (signingUp) KeyboardType.Ascii else KeyboardType.Email,
+                    !vm.busy, 254, if (signingUp) R.string.cloud_username_hint else null)
+                CredentialField(password, { password = it }, R.string.cloud_password,
+                    KeyboardType.Password, !vm.busy, 128, R.string.cloud_password_hint)
+                if (signingUp) Text(stringResource(R.string.cloud_no_recovery), color = Muted)
                 Button(
                     onClick = {
                         focus.clearFocus()
-                        when {
-                            verification != null -> vm.complete(code.trim(), password)
-                            signingUp -> vm.request(address, destination)
-                            else -> vm.signIn(address, destination, password)
-                        }
+                        vm.signIn(address, destination, password, signingUp)
                         password = ""
-                        code = ""
                     },
                     enabled = !vm.busy && valid, modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(when {
-                        verification != null -> R.string.cloud_finish
-                        signingUp -> R.string.cloud_request
-                        else -> R.string.cloud_sign_in
-                    }))
-                }
-                if (verification != null) {
-                    TextButton(onClick = {
-                        focus.clearFocus()
-                        code = ""
-                        vm.request(address, destination)
-                    }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.cloud_resend))
-                    }
+                    Text(stringResource(if (signingUp) R.string.cloud_register else R.string.cloud_sign_in))
                 }
                 TextButton(onClick = {
-                    vm.stopRegistration()
+                    vm.clearMessages()
                     signingUp = !signingUp
                 }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(if (signingUp) R.string.cloud_existing else R.string.cloud_register))
@@ -170,7 +147,7 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier) {
 
 @Composable
 internal fun Identity(session: CloudState) {
-    Text(session.email.ifBlank { session.ownerId.orEmpty() }, fontWeight = FontWeight.Bold,
+    Text(session.handle.ifBlank { session.ownerId.orEmpty() }, fontWeight = FontWeight.Bold,
         style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 17.sp), color = Color.White)
     Text(session.origin, color = Sun, style = TextStyle(textDirection = TextDirection.Ltr, fontSize = 14.sp))
     Text(stringResource(R.string.cloud_workspace, session.workspaceId.orEmpty().takeLast(8), session.revision),

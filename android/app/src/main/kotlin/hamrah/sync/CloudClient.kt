@@ -12,6 +12,9 @@ import java.net.URLEncoder
 import java.time.Instant
 import java.util.UUID
 
+private val usernamePattern = Regex("[A-Za-z0-9_]{3,32}")
+internal fun validUsername(value: String) = usernamePattern.matches(value)
+
 private val connectionLock = Mutex()
 
 class CloudClient(
@@ -41,24 +44,16 @@ class CloudClient(
 
     suspend fun restore() = run { state() }
 
-    suspend fun requestCode(origin: String, email: String) = run {
+    suspend fun login(origin: String, handle: String, password: String, create: Boolean = false) = run {
         val url = httpsOrigin(origin)
-        transport.request(url, "/v1/auth/email", JSONObject().put("email", email.trim()).put("purpose", "register"), null)
-        CloudState(origin = url, email = email.trim())
-    }
-
-    suspend fun register(origin: String, email: String, code: String, password: String) = run {
-        val url = httpsOrigin(origin)
-        transport.request(url, "/v1/auth/complete", JSONObject().put("email", email.trim()).put("purpose", "register")
-            .put("code", code.trim()).put("password", password), null)
-        CloudState(origin = url, email = email.trim())
-    }
-
-    suspend fun login(origin: String, email: String, password: String) = run {
-        val url = httpsOrigin(origin)
-        val issued = transport.request(url, "/v1/auth/login", JSONObject().put("email", email.trim())
-            .put("password", password).put("channel", "android"), null)
-        start(url, email.trim(), issued)
+        val name = handle.trim()
+        val legacy = !create && '@' in name
+        if (!legacy && !validUsername(name)) throw CloudError("input.invalid")
+        val key = if (legacy) "email" else "username"
+        fun credentials() = JSONObject().put(key, name).put("password", password)
+        if (create) transport.request(url, "/v1/auth/register", credentials(), null)
+        val issued = transport.request(url, "/v1/auth/login", credentials().put("channel", "android"), null)
+        start(url, name, issued)
         refreshReplica()
         state()
     }
@@ -188,12 +183,13 @@ internal class CloudSession(
         save()
     }
 
-    fun start(url: String, email: String, issued: JSONObject) {
+    fun start(url: String, handle: String, issued: JSONObject) {
         if (issued.getString("channel") != "android") throw CloudError("access.denied")
         val workspaces = issued.getJSONArray("workspaceIds")
         if (workspaces.length() != 1) throw CloudError("unsupported")
         identifier(issued.getString("userId"))
-        issued.put("origin", url).put("email", email).put("workspace", identifier(workspaces.getString(0)))
+        // Keep the existing sealed display key readable across upgrades and downgrades.
+        issued.put("origin", url).put("email", handle).put("workspace", identifier(workspaces.getString(0)))
         root.remove("replica")
         root.put("session", issued)
         save()

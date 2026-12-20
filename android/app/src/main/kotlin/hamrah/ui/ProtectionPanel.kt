@@ -81,7 +81,7 @@ internal fun ProtectionPanel(vm: GuestModel) {
             "Allow the active account to refresh and send confirmed queued changes while closed. Android chooses when."))
         val active = account?.takeIf { it.ownerId != null }
         if (configured != null || active != null) {
-            if (active != null) Text(active.email)
+            if (active != null) Text(active.handle)
             if (configured != null && configured != active?.identity())
                 Text(stringResource(hamrah.R.string.schedule_other_account))
             OutlinedButton(enabled = !busy, onClick = { run {

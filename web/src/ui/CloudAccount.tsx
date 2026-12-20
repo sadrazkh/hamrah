@@ -41,8 +41,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const failures = useRef(0)
   const [delayed, setDelayed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState<'login' | 'register' | 'verify'>('login')
-  const [email, setEmail] = useState('')
+  const [form, setForm] = useState<'login' | 'register'>('login')
+  const [identifier, setIdentifier] = useState('')
   const [access, setAccess] = useState<Access>()
   const [cloud, setCloud] = useState<CloudData>()
   const [job, setJob] = useState<Job>()
@@ -66,7 +66,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     disconnect(!navigator.onLine)
     retrySession.current = false; setDelayed(false)
     setAccess(undefined); setCloud(undefined); setJob(undefined); setWarning(undefined)
-    setSelected(undefined); setNotice(''); setForm('login'); setEmail('')
+    setSelected(undefined); setNotice(''); setForm('login'); setIdentifier('')
   }
   const closeExpired = useEffectEvent(() => {
     if (expires && Date.now() >= expires) {
@@ -140,10 +140,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         clear()
         setError(authenticated
           ? t('نشست تغییر کرده یا پایان یافته. دوباره وارد شو.', 'Session changed or expired. Sign in again.')
-          : t('ایمیل، رمز یا کد تأیید درست نیست.', 'Check the email, password or verification code.'))
+          : t('نام کاربری یا رمز عبور درست نیست.', 'Check your username or email and password.'))
       } else {
         if (job && access) setJob(await queued(access, guest.space.id).catch(() => job))
-        if (e instanceof Problem && e.message === 'guest.balance_review' && e.details?.reviewToken) {
+        if (e instanceof Problem && e.message === 'username.unavailable') {
+          setError(t('این نام کاربری در دسترس نیست. نام دیگری انتخاب کن یا وارد شو.',
+            'That username is unavailable. Try another or sign in.'))
+        } else if (e instanceof Problem && !authenticated && e.message === 'input.invalid') {
+          setError(t('نام کاربری و طول رمز عبور را بررسی کن.', 'Check your username and password length.'))
+        } else if (e instanceof Problem && e.message === 'guest.balance_review' && e.details?.reviewToken) {
           setWarning(e.details)
         } else if (e instanceof Problem && e.status === 403) {
           clear(); setError(t('دسترسی تغییر کرده است. حساب را دوباره بررسی کن.', 'Access changed. Check the account again.'))
@@ -200,7 +205,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
           if (await queued(access, guest.space.id)) await restore(access)
         }
       }, true, true)
-    } else if (retrySession.current && !email && form === 'login') void run(openSession, false, true)
+    } else if (retrySession.current && !identifier && form === 'login') void run(openSession, false, true)
   })
   useEffect(() => listenForeground(foreground), [])
   useEffect(() => {
@@ -261,40 +266,43 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         <form className="cloud-stack" key={form} onSubmit={event => {
           event.preventDefault()
           const fields = new FormData(event.currentTarget)
-          const address = email.trim()
+          const name = identifier.trim()
           const password = String(fields.get('password'))
+          const legacy = form === 'login' && name.includes('@')
+          if (!legacy && !/^[A-Za-z0-9_]{3,32}$/.test(name)) {
+            setError(t('نام کاربری باید ۳ تا ۳۲ نویسه و شامل حروف انگلیسی، عدد یا زیرخط باشد.',
+              'Use 3–32 English letters, digits or underscores for your username.'))
+            return
+          }
           void run(async () => {
             if (form === 'register') {
-              await api.call('auth/email', { email: address, purpose: 'register' })
-              setForm('verify')
-              return
-            }
-            if (form === 'verify') {
-              await api.call('auth/complete', { email: address, password, code: String(fields.get('code')).trim(), purpose: 'register' })
+              await api.call('auth/register', { username: name, password })
               setForm('login')
             }
-            const actor = await api.call<Session>('auth/login', { email: address, password, channel: 'web' })
+            const identity = legacy ? { email: name } : { username: name }
+            const actor = await api.call<Session>('auth/login', { ...identity, password, channel: 'web' })
             await revoke()
             channel.current?.postMessage('login')
             await load({ actor, workspaceId: actor.workspaceIds[0] })
           }, false)
         }}>
-          <label>{t('ایمیل', 'Email')}
-            <input data-testid="cloud-email" dir="ltr" type="email" autoComplete="username" required
-              readOnly={form === 'verify'} value={email} onChange={e => setEmail(e.target.value)}/>
+          <label>{form === 'register' ? t('نام کاربری', 'Username') : t('نام کاربری یا ایمیل قبلی', 'Username or existing email')}
+            <input data-testid="cloud-username" dir="ltr" type="text" name="username" autoComplete="username"
+              autoCapitalize="none" spellCheck={false} required readOnly={busy}
+              value={identifier} onChange={e => setIdentifier(e.target.value)}/>
           </label>
-          {form === 'verify' && <label>{t('کد تأیید ایمیل', 'Email verification code')}
-            <input dir="ltr" data-testid="cloud-code" required name="code" autoComplete="one-time-code"/>
-          </label>}
-          {form !== 'register' && <label>{t('رمز عبور', 'Password')}
+          {form === 'register' && <small>{t('۳ تا ۳۲ نویسه از حروف انگلیسی، عدد و زیرخط. بزرگی و کوچکی حروف تفاوتی ندارد.',
+            'Use 3–32 English letters, digits or underscores. Usernames are case-insensitive.')}</small>}
+          <label>{t('رمز عبور', 'Password')}
             <input dir="ltr" type="password" data-testid="cloud-password" minLength={15} maxLength={128}
-              autoComplete={form === 'verify' ? 'new-password' : 'current-password'} required name="password"/>
-            <small>{t('حداقل ۱۵ نویسه', 'At least 15 characters')}</small>
-          </label>}
+              autoComplete={form === 'register' ? 'new-password' : 'current-password'} readOnly={busy} required name="password"/>
+            <small>{t('۱۵ تا ۱۲۸ نویسه', '15–128 characters')}</small>
+          </label>
+          {form === 'register' && <small>{t('رمز را در جای امنی نگه دار. بازیابی رمز برای حساب بدون ایمیل فعلاً ممکن نیست.',
+            'Save your password securely. Password recovery is unavailable for username-only accounts.')}</small>}
           <button type="submit" className="primary" disabled={busy}
-            data-testid={form === 'login' ? 'cloud-login' : form === 'register' ? 'cloud-send-code' : 'cloud-complete'}>
-            {form === 'login' ? t('ورود', 'Sign in') : form === 'register' ? t('ارسال کد تأیید', 'Send verification code')
-              : t('تأیید و ورود', 'Verify and sign in')}
+            data-testid={form === 'login' ? 'cloud-login' : 'cloud-complete'}>
+            {form === 'login' ? t('ورود', 'Sign in') : t('ساخت حساب و ورود', 'Create account and sign in')}
           </button>
           <button disabled={busy} type="button" data-testid="cloud-register" className="subtle"
             onClick={() => switchForm(form === 'login' ? 'register' : 'login')}>
@@ -309,7 +317,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               <RefreshCw size={15}/>{t('به‌روزرسانی', 'Refresh')}
             </button>
           </div>
-          <small>{t('کاربر', 'Owner')} <bdi>{email || access.actor.userId}</bdi></small>
+          <small>{t('کاربر', 'Owner')} <bdi>{identifier || access.actor.userId}</bdi></small>
           {access.actor.workspaceIds.length > 1 ?
             <select aria-label={t('فضا', 'Workspace')} disabled={busy || disconnected} value={access.workspaceId}
               onChange={e => { const workspaceId = e.target.value; void run(async () => {

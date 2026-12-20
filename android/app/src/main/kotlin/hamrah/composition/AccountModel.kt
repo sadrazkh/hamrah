@@ -37,8 +37,6 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     var deferWrites by mutableStateOf(false)
         private set
     private var actionGeneration = 0L
-    var verification by mutableStateOf<Pair<String, String>?>(null)
-        private set
     // Keep unsubmitted choices across tab switches and rotation without saving them into the system bundle.
     var reviewMode by mutableStateOf<String?>(null)
         private set
@@ -102,7 +100,7 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
                     "access.denied", "access.forbidden" -> R.string.cloud_denied
                     "access.rate_limited" -> R.string.cloud_wait
                     "input.invalid" -> R.string.cloud_invalid
-                    "mail.unavailable" -> R.string.cloud_mail_unavailable
+                    "username.unavailable" -> R.string.cloud_name_taken
                     "unsupported" -> R.string.cloud_unsupported
                     "logout.offline" -> R.string.cloud_logout_offline
                     else -> financeProblem((e as? CloudError)?.code) ?: R.string.cloud_unavailable
@@ -166,22 +164,9 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
     }
 
     fun open() = run { restore() }
-    fun request(origin: String, email: String) = run(R.string.cloud_sent, {
-        verification = origin to email
-    }) { requestCode(origin, email) }
 
-    fun stopRegistration() {
-        verification = null
-        clearMessages()
-    }
-
-    fun complete(code: String, password: String) {
-        val (origin, email) = verification ?: return
-        run(R.string.cloud_registered, { verification = null }) { register(origin, email, code, password) }
-    }
-
-    fun signIn(origin: String, email: String, password: String) =
-        run(onSuccess = { verification = null; deferWrites = false }) { login(origin, email, password) }
+    fun signIn(origin: String, handle: String, password: String, create: Boolean) =
+        run(onSuccess = { deferWrites = false }) { login(origin, handle, password, create) }
 
     fun signOut() = run(R.string.cloud_signed_out) { logout() }
     fun refreshCloud() = run(R.string.cloud_updated, { deferWrites = false }) { refresh() }

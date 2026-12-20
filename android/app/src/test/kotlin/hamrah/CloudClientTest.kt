@@ -40,6 +40,7 @@ class CloudClientTest {
     private val slot = id()
     private val plan = id()
     private val calls = mutableListOf<String>()
+    private val authBodies = mutableListOf<JSONObject>()
     private var saved: String? = null
     private var offline = false
     private var committed = false
@@ -67,6 +68,7 @@ class CloudClientTest {
     private fun client() = CloudClient(db, storage, CloudTransport { _, path, body, _ ->
         val route = path.removePrefix("/v1/").substringBefore('?')
         calls.add(route)
+        if (route == "auth/register" || route == "auth/login") authBodies += requireNotNull(body)
         if (offline) throw CloudError("network")
         val response = JSONObject()
         fun page() = response.put("workspaceId", space).put("epoch", epoch).put("schemaVersion", 1)
@@ -74,6 +76,7 @@ class CloudClientTest {
             .put("nextPart", if (committed) "1" else "0")
             .put("state", if (committed) "completed" else if (approved) "approved" else "preview")
         when (route) {
+            "auth/register" -> response
             "auth/login", "auth/refresh" -> {
                 if (route == "auth/refresh") assertFalse(JSONObject(saved!!).getJSONObject("session").has("refreshToken"))
                 response.put("userId", if (differentOwner) id() else owner)
@@ -213,6 +216,37 @@ class CloudClientTest {
     }
 
     @After fun close() = db.close()
+
+    @Test fun usernameSignupUsesNoEmailCodeAndPersistsOnlyTheHandle() = runBlocking {
+        val password = id()
+        val state = client().login("https://example.invalid", " Test_User9 ", password, create = true)
+        assertEquals(listOf("auth/register", "auth/login"), calls.take(2))
+        assertEquals(2, authBodies.size)
+        authBodies.forEach {
+            assertEquals("Test_User9", it.getString("username"))
+            assertEquals(password, it.getString("password"))
+            assertFalse(it.has("email") || it.has("code"))
+        }
+        assertEquals(2, authBodies.first().length())
+        assertEquals("android", authBodies.last().getString("channel"))
+        assertEquals(owner, state.ownerId)
+        assertEquals("Test_User9", client().restore().handle)
+        assertFalse(requireNotNull(saved).contains(password))
+        assertFalse(calls.any { it.startsWith("guest/") || it == "auth/email" })
+    }
+
+    @Test fun invalidRegistrationMakesNoCallsAndLegacyEmailStillSignsIn() = runBlocking {
+        for (invalid in listOf("ab", "bad-name", "a".repeat(33), "person@example.invalid")) {
+            val failure = runCatching {
+                client().login("https://example.invalid", invalid, id(), create = true)
+            }.exceptionOrNull()
+            assertEquals("input.invalid", (failure as CloudError).code)
+        }
+        assertTrue(calls.isEmpty())
+        signIn()
+        assertFalse(authBodies.single().has("username"))
+        assertEquals("person@example.invalid", authBodies.single().getString("email"))
+    }
 
     @Test fun lostFinalResponseReconcilesAcrossRestart() = runBlocking {
         preview()

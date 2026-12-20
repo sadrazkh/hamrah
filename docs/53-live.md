@@ -6,8 +6,8 @@
 
 | Scenario | Required observation |
 |---|---|
-| [Browser registration](../web/live/connected.mjs) | Start in Persian at 360 CSS pixels. Save a purchase and a task without API traffic. Request a registration code, complete registration, log in with the cookie and CSRF flow. No guest calls on sign-in. |
-| [Android registration](../android/app/src/test/kotlin/hamrah/LiveConnectionTest.kt) | Save the pair through Room. Register a separate owner. Log in using the native transport and receive an empty replica. |
+| [Browser registration](../web/live/connected.mjs) | Start in Persian at 360 CSS pixels. Save a purchase and a task without API traffic. Register a username without requesting a code, log in with the cookie and CSRF flow. No guest calls on sign-in. |
+| [Android registration](../android/app/src/test/kotlin/hamrah/LiveConnectionTest.kt) | Save the pair through Room. Register a separate username without mail. Log in using the native transport and receive an empty replica. |
 | Both uploads | Cancel a preview, request another, review and approve. A wallet without an opening balance requires explicit approval. Drop the successful final response after the server commits. Reopen, resume from status and verify receipts. Exactly two chunk attempts, one challenge and one accepted write. Keep both local rows after logout. |
 | Offline payment | In the browser create a wallet, go offline, approve a Bus expense for local storage, reconnect and refresh. No expense is posted until the user chooses send. Require exactly one push and one matching entry. Open the report, change the wallet negative policy to block, then reopen the settings to read the stored value. |
 | Offline task | With the Android account enable browser offline access, disconnect the browser, queue a reopen and verify zero pushes until network returns. On Android after merge change the wallet policy, explicitly queue a task completion, reconstruct the client and execute background delivery against the same server. Verify one confirmed state and an empty queue. The test invokes the delivery path directly. |

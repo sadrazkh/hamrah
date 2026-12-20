@@ -38,7 +38,7 @@ class LiveConnectionTest {
         val origin = data.getString("url")
         require(Regex("https://127[.]0[.]0[.]1:[0-9]+").matches(origin))
         val runId = data.getString("run")
-        val email = "android-$runId@example.invalid"
+        val username = "android_${runId.take(20)}"
         val password = "Synthetic-$runId"
         val cert = CertificateFactory.getInstance("X.509").generateCertificate(
             Base64.getDecoder().decode(data.getString("certificate")).inputStream())
@@ -78,7 +78,7 @@ class LiveConnectionTest {
             runBlocking {
                 val client = CloudClient(db, storage, transport)
                 if (System.getenv("HAMRAH_VERIFY_WEB") == "1") {
-                    val shared = client.login(origin, email, password)
+                    val shared = client.login(origin, username, password)
                     assertEquals(2, shared.tasks.size)
                     assertTrue("The browser reopened the completed occurrence", shared.tasks.none { it.done })
                     assertEquals(2, shared.expenses.size)
@@ -135,9 +135,7 @@ class LiveConnectionTest {
                 val capture = suggest("Spent 250 on coffee. Call Sara tomorrow at 9 am.", now)
                 val draft = Review(local.open(capture), 1, capture.copy(amount = 2500000))
                 assertEquals(Outcome.SAVED, local.confirm(draft, Choice.BOTH, true))
-                client.requestCode(origin, email)
-                client.register(origin, email, File(dir, "android.code").readText(), password)
-                val login = client.login(origin, email, password)
+                val login = client.login(origin, username, password, create = true)
                 assertFalse(login.hasQueue)
                 assertEquals(0, login.revision)
                 assertEquals(0, attempted)

@@ -7,7 +7,7 @@ const dir = process.env.HAMRAH_FIXTURE
 const { run, url } = JSON.parse(await readFile(join(dir, 'run.json'), 'utf8'))
 if (!/^https:\/\/127\.0\.0\.1:\d+$/.test(url) || !/^[0-9a-f]{32}$/.test(run)) throw Error('Invalid test fixture')
 const cross = process.argv.includes('--android')
-const email = (cross ? 'android-' : 'web-') + run + '@example.invalid'
+const username = (cross ? 'android_' : 'web_') + run.slice(0,20)
 const password = 'Synthetic-' + run
 const guest = JSON.parse(await readFile('../tests/fixtures/guest.json', 'utf8'))
 const browser = await chromium.launch({ channel: process.env.HAMRAH_BROWSER || undefined })
@@ -64,15 +64,13 @@ try {
   expect(requests).toEqual([])
   await click('open')
   if (!cross) await click('register')
-  await field('cloud-email').fill(email)
-  if (!cross) {
-    await click('send-code')
-    await field('cloud-code').waitFor()
-    await field('cloud-code').fill((await readFile(join(dir, 'web.code'), 'utf8')).trim())
-  }
+  await field('cloud-username').fill(username)
   await field('cloud-password').fill(password)
   await click(cross ? 'login' : 'complete')
   await ready()
+  expect(requests.filter(path => path === '/v1/auth/register')).toHaveLength(cross ? 0 : 1)
+  expect(requests).not.toContain('/v1/auth/email')
+  expect(requests).not.toContain('/v1/auth/complete')
   await expect(field('cloud-preview')).toBeEnabled()
   expect(requests.filter(path => path.startsWith('/v1/guest/'))).toEqual([])
   const before = cross ? 1 : 0
