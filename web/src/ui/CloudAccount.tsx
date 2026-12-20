@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { TelegramLink } from './TelegramLink'
 import { Cloud, RefreshCw, X, LogOut } from 'lucide-react'
 import { configureSync, disablePeriodic, wakeOnReconnect } from '../sync/background'
 import { CloudOutbox } from './CloudOutbox'
@@ -479,6 +480,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             })}>{t('لغو انتقال', 'Cancel transfer')}</button>
           </>}
         </>}
+        {!disconnected && <TelegramLink key={access.actor.sessionId} access={access} api={api} t={t}/>}
         {disconnected && <small id="cloud-logout-offline">{expires
           ? t('برای خروج از حساب به اینترنت وصل شو. برای قطع دسترسی ذخیره‌شده و همگام‌سازی پس‌زمینه همین حالا «دسترسی آفلاین در این مرورگر» را خاموش کن.',
             'Reconnect to sign out. To stop cached access and background sync now, turn off “Allow offline access on this browser”.')

@@ -1,0 +1,81 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Hamrah.Contracts;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Hamrah.Host.Controllers;
+
+[ApiController, Route("v1/telegram")]
+public sealed class TelegramController(ITelegram links, IConfiguration config) : ControllerBase
+{
+    private string? Bot => config["Telegram:Username"];
+    private string? Secret => config["Telegram:WebhookSecret"];
+    private bool Enabled => config.GetValue<bool>("Telegram:Enabled") &&
+        Bot is { Length: >= 5 and <= 32 } name && name.EndsWith("bot", StringComparison.OrdinalIgnoreCase) &&
+        name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') &&
+        Secret is { Length: >= 32 and <= 256 } key && key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
+    [HttpGet("link"), EnableRateLimiting("accounts")]
+    public async Task<object> Status(CancellationToken ct)
+    {
+        var state = await links.Status(await HttpContext.Credentials(), ct);
+        return new { state.Subject, state.Linked, enabled = Enabled };
+    }
+
+    [HttpPost("start"), EnableRateLimiting("accounts")]
+    public async Task<object> Start(CancellationToken ct)
+    {
+        if (!Enabled) throw new ApiFault(409, "telegram.unavailable");
+        var nonce = await links.Start(await HttpContext.Credentials(), ct);
+        return new { bot = Bot, nonce };
+    }
+
+    [HttpPost("confirm"), EnableRateLimiting("accounts")]
+    public async Task<IActionResult> Confirm(TelegramProof input, CancellationToken ct)
+    {
+        if (!Enabled) throw new ApiFault(409, "telegram.unavailable");
+        await links.Confirm(await HttpContext.Credentials(), input, ct);
+        return NoContent();
+    }
+
+    [HttpPost("disconnect"), EnableRateLimiting("accounts")]
+    public async Task<IActionResult> Disconnect(TelegramDisconnect input, CancellationToken ct)
+    {
+        await links.Disconnect(await HttpContext.Credentials(), input, ct);
+        return NoContent();
+    }
+
+    [HttpPost("webhook"), RequestSizeLimit(32768)]
+    public async Task<IActionResult> Webhook([FromBody] JsonElement update, CancellationToken ct)
+    {
+        if (!Enabled || !Request.Headers.TryGetValue("X-Telegram-Bot-Api-Secret-Token", out var header) ||
+            header.Count != 1 || !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(header.ToString()), Encoding.UTF8.GetBytes(Secret!))) return ForbidWebhook();
+
+        static JsonElement Get(JsonElement source, string key) =>
+            source.ValueKind == JsonValueKind.Object && source.TryGetProperty(key, out var item) ? item : default;
+        static long Id(JsonElement source) => Get(source, "id") is { ValueKind: JsonValueKind.Number } item &&
+            item.TryGetInt64(out var id) ? id : 0;
+        var msg = Get(update, "message");
+        var sender = Get(msg, "from");
+        var chat = Get(msg, "chat");
+        var subject = Id(sender);
+        if (subject <= 0 || Id(chat) != subject || Get(chat, "type").ToString() != "private" ||
+            Get(sender, "is_bot").ValueKind != JsonValueKind.False ||
+            Get(msg, "forward_origin").ValueKind != JsonValueKind.Undefined ||
+            Get(msg, "text").ValueKind != JsonValueKind.String) return NoContent();
+        var text = Get(msg, "text").GetString()!;
+        if (text == "/start") return Reply("برای اتصال، از حساب همراه شروع کنید. Start linking from your Hamrah account.");
+        if (!text.StartsWith("/start ", StringComparison.Ordinal)) return NoContent();
+        var code = await links.Claim(text[7..], subject, ct);
+        return code == null ? NoContent() :
+            Reply($"کد اتصال همراه را فقط در حساب خودتان وارد کنید. هرگز این کد را نفرستید.\nOnly enter this in your own Hamrah account. Never share it.\nID {subject}\n{code}");
+
+        IActionResult Reply(string message) => Ok(new
+            { method = "sendMessage", chat_id = subject, text = message, protect_content = true });
+    }
+
+    private static IActionResult ForbidWebhook() => new StatusCodeResult(403);
+}

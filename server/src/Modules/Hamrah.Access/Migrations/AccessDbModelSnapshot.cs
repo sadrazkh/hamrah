@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219024959_GuestTransfer";
+    public override string LastMigrationId => "20261220104835_TelegramPairing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -366,6 +366,58 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.ToTable("auth_session", "access", t =>
                     {
                         t.HasCheckConstraint("valid_session", "expires_at > created_at AND octet_length(stamp_digest) = 32");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Access.TelegramPair", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("AnswerDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("answer_digest");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("LinkedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("linked_at");
+
+                b.Property<Guid?>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("StartDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("start_digest");
+
+                b.Property<long?>("Subject")
+                    .HasColumnType("bigint")
+                    .HasColumnName("subject");
+
+                b.HasKey("UserId");
+
+                b.HasIndex("ExpiresAt")
+                    .HasFilter("linked_at IS NULL");
+
+                b.HasIndex("StartDigest")
+                    .IsUnique();
+
+                b.HasIndex("Subject")
+                    .IsUnique()
+                    .HasFilter("linked_at IS NOT NULL");
+
+                b.ToTable("telegram_pair", "access", t =>
+                    {
+                        t.HasCheckConstraint("telegram_state", "linked_at IS NULL OR (subject IS NOT NULL AND session_id IS NULL AND start_digest IS NULL AND answer_digest IS NULL)");
                     });
             });
 
@@ -722,6 +774,15 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId", "DeviceId")
                     .HasPrincipalKey("UserId", "Id")
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+        modelBuilder.Entity("Hamrah.Access.TelegramPair", b =>
+            {
+                b.HasOne("Hamrah.Access.AppUser", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Access.TelegramPair", "UserId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hamrah.Contracts.GuestLink", b =>

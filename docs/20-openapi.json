@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.18.0",
+    "version": "0.19.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -2357,6 +2357,282 @@
                   "format",
                   "audio"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/link": {
+      "get": {
+        "operationId": "telegramStatus",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner"
+        ],
+        "responses": {
+          "200": {
+            "description": "telegramStatus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "subject": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "linked"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/telegram/start": {
+      "post": {
+        "operationId": "telegramStart",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner"
+        ],
+        "responses": {
+          "200": {
+            "description": "telegramStart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "nonce": {
+                      "type": "string",
+                      "minLength": 43,
+                      "maxLength": 43
+                    },
+                    "bot": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nonce",
+                    "bot"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/telegram/confirm": {
+      "post": {
+        "operationId": "telegramConfirm",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner",
+          "password",
+          "private-chat-proof",
+          "unoccupied"
+        ],
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "204": {
+            "description": "No content"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{8}$"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "code",
+                  "subject",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/disconnect": {
+      "post": {
+        "operationId": "telegramDisconnect",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner",
+          "password"
+        ],
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "204": {
+            "description": "No content"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "subject",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/webhook": {
+      "post": {
+        "operationId": "telegramWebhook",
+        "security": [
+          {
+            "TelegramWebhook": []
+          }
+        ],
+        "x-access-checks": [
+          "webhook-secret",
+          "private-sender"
+        ],
+        "responses": {
+          "200": {
+            "description": "telegramWebhook",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "method": {
+                      "const": "sendMessage"
+                    },
+                    "chat_id": {
+                      "type": "integer"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "protect_content": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "chat_id",
+                    "text",
+                    "protect_content"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "204": {
+            "description": "No content"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
               }
             }
           }
@@ -7324,6 +7600,11 @@
         "in": "header",
         "name": "X-CSRF-Token",
         "description": "Validate alongside the cookie for mutating requests."
+      },
+      "TelegramWebhook": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Telegram-Bot-Api-Secret-Token"
       }
     }
   }

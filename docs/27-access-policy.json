@@ -330,6 +330,59 @@
         "external-consent"
       ],
       "cookieAntiforgery": true
+    },
+    "telegramStatus": {
+      "method": "GET",
+      "path": "/v1/telegram/link",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramStart": {
+      "method": "POST",
+      "path": "/v1/telegram/start",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner"
+      ],
+      "cookieAntiforgery": true
+    },
+    "telegramConfirm": {
+      "method": "POST",
+      "path": "/v1/telegram/confirm",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner",
+        "password",
+        "private-chat-proof",
+        "unoccupied"
+      ],
+      "cookieAntiforgery": true
+    },
+    "telegramDisconnect": {
+      "method": "POST",
+      "path": "/v1/telegram/disconnect",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner",
+        "password"
+      ],
+      "cookieAntiforgery": true
+    },
+    "telegramWebhook": {
+      "method": "POST",
+      "path": "/v1/telegram/webhook",
+      "checks": [
+        "webhook-secret",
+        "private-sender"
+      ],
+      "cookieAntiforgery": false
     }
   },
   "graph": {

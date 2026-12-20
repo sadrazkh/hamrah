@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import { Api, type Access } from '../sync/cloud'
+
+type State = { enabled: boolean; linked: boolean; subject?: string | null }
+type Props = { api: Api; access: Access; t: (fa: string, en: string) => string }
+export function TelegramLink({api,access,t}: Props) {
+  const [state,set] = useState<State>()
+  const [link,setLink] = useState('')
+  const [busy,wait] = useState(false)
+  const [message,tell] = useState('')
+  const [password,secret] = useState('')
+  const [code,answer] = useState('')
+  async function act(action: 'status'|'start'|'confirm'|'disconnect') {
+    wait(true)
+    tell('')
+    secret('')
+    answer('')
+    try {
+      await api.verify(access)
+      if (action === 'start') {
+        setLink('')
+        const {bot,nonce} = await api.call<{bot:string;nonce:string}>('telegram/start',{})
+        if (!/^[a-z0-9_]{5,32}$/i.test(bot) || !/^[a-zA-Z0-9_-]{43}$/.test(nonce)) throw Error()
+        setLink('https://t.me/'+bot+'?start='+nonce)
+        set({enabled:true,linked:false})
+        return
+      }
+      if (action !== 'status') {
+        await api.call('telegram/'+action,{subject:state?.subject,password,...(action==='confirm'?{code}:{})})
+        setLink('')
+      }
+      const result = await api.call<State>('telegram/link')
+      set(result)
+      if (result.subject || !result.enabled) setLink('')
+      if (action==='disconnect') tell(t('اتصال قطع شد.','Disconnected.'))
+    } catch {
+      tell(t('درخواست انجام نشد. وضعیت اتصال را دوباره بررسی کنید.','Request failed. Check link status again.'))
+    } finally { wait(false) }
+  }
+  return <details onToggle={e=>{if(!e.currentTarget.open){secret('');answer('');setLink('');set(undefined)}}}>
+    <summary>{t('اتصال تلگرام','Telegram link')}</summary>
+    <fieldset disabled={busy} className="cloud-stack">
+      <button type="button" onClick={()=>act('status')}>{t('بررسی وضعیت اتصال','Check link status')}</button>
+      {state && !state.enabled && <small>{t('اتصال جدید غیرفعال است.','New links are disabled.')}</small>}
+      {state?.enabled && !state.linked && <button type="button" onClick={()=>act('start')}>
+        {t('ساخت پیوند پنج‌دقیقه‌ای جدید','Create a new five-minute link')}</button>}
+      {link && <>
+        <a href={link} target="_blank" rel="noreferrer noopener">{t('باز کردن ربات خصوصی','Open the private bot')}</a>
+        <small>{t('ربات را شروع کنید و بعد وضعیت را بررسی کنید. لینک و کد را به کسی ندهید.',
+          'Start the bot, then check status. Never share the link or code.')}</small>
+      </>}
+      {state?.subject && (state.enabled || state.linked) && <>
+        <strong>{state.linked?t('تلگرام متصل است','Telegram linked'):t('شناسه را با پیام ربات مقایسه کنید','Match the ID in the bot reply')} · <bdi>{state.subject}</bdi></strong>
+        {!state.linked && <label>{t('کد ربات','Bot code')}
+          <input value={code} inputMode="numeric" maxLength={8} autoComplete="off" onChange={e=>answer(e.target.value)}/></label>}
+        <label>{t('رمز حساب همراه','Hamrah password')}
+          <input type="password" autoComplete="current-password" value={password} onChange={e=>secret(e.target.value)}/></label>
+        <button type="button" disabled={!password || (!state.linked && !/^[0-9]{8}$/.test(code))}
+          onClick={()=>act(state.linked?'disconnect':'confirm')}>{state.linked?t('قطع اتصال','Disconnect'):t('تأیید اتصال','Confirm link')}</button>
+      </>}
+      <small role="status">{message}</small>
+    </fieldset>
+  </details>
+}

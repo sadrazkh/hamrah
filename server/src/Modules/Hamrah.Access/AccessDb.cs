@@ -13,6 +13,7 @@ public static class Registration
     {
         services.AddOptions<SessionLimits>().Validate(o => o.Valid, "Invalid session limits.").ValidateOnStart();
         services.AddScoped<IAccounts, Accounts>();
+        services.AddScoped<ITelegram, Accounts>();
         services.AddScoped<IAccountSuspension, Accounts>();
         services.AddScoped<IGuestStore, GuestStore>();
         services.Register<AccessDb>("access");
@@ -63,6 +64,18 @@ internal sealed record Challenge(Guid Id, string Purpose, string BindingDigest, 
     public DateTimeOffset? UsedAt { get; set; }
 }
 
+internal sealed class TelegramPair
+{
+    public Guid UserId { get; set; }
+    public Guid? SessionId { get; set; }
+    public string? StartDigest { get; set; }
+    public string? AnswerDigest { get; set; }
+    public long? Subject { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? LinkedAt { get; set; }
+    public int Attempts { get; set; }
+}
+
 internal sealed class AccessDb(DbContextOptions<AccessDb> options)
     : IdentityUserContext<AppUser, Guid>(options), IParticipant
 {
@@ -73,6 +86,14 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema("access");
+        var pair = builder.Entity<TelegramPair>();
+        pair.ToTable("telegram_pair", t => t.HasCheckConstraint("telegram_state",
+            "linked_at IS NULL OR (subject IS NOT NULL AND session_id IS NULL AND start_digest IS NULL AND answer_digest IS NULL)"));
+        pair.HasKey(p => p.UserId);
+        pair.HasOne<AppUser>().WithOne().HasForeignKey<TelegramPair>(p => p.UserId);
+        pair.HasIndex(p => p.StartDigest).IsUnique();
+        pair.HasIndex(p => p.Subject).HasFilter("linked_at IS NOT NULL").IsUnique();
+        pair.HasIndex(p => p.ExpiresAt).HasFilter("linked_at IS NULL");
         var import = builder.Entity<GuestSession>();
         import.ToTable("guest_session", t => t.HasCheckConstraint("guest_session_state",
             "state IN ('preview','approved','staged','completed','cancelled','expired') AND (state = 'staged' OR staging IS NULL)"));
