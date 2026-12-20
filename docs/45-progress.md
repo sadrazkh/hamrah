@@ -1,6 +1,6 @@
 # Current product progress
 
-**Approximately 59% delivered and 41% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
+**Approximately 62% delivered and 38% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
 
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
@@ -9,9 +9,11 @@
 | D3 | 0.5 | [Local style and summaries](78-assistant.md) support both languages. More personalized responses and a unified cloud Today view remain. |
 | F1 | 0.75 | In-app [payment review](81-payment-review.md) and [cloud slot replication](86-cloud-dues.md). Background delivery remains. |
 | F2 | 1.25 | Fixed outgoing checks, rent and installments work locally and in connected spaces. Guest schedule transfer, portable backup, flexible settlements and cloud series cancellation remain. |
-| V2 | 0.5 | [Android dictation](84-voice.md) on compatible devices. The speech benchmark, hardware validation and other surfaces remain. |
-| S1 | 0.5 | [Pasted debit text](85-sms.md) parser and manual review. More message formats and false positive testing remain. |
-| D2 | 1 | [Optional model classification](83-model.md) is available on web.  Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. Broader intents, batch editing and deletion commands remain. |
+| V2 | 1.5 | [Android dictation](84-voice.md) and [hosted transcription](90-online-voice.md) for connected web and Android. The speech benchmark, hardware validation and other surfaces remain. |
+| T1 | 0.75 | [Telegram account pairing](92-telegram.md) via web and a synthetic private webhook. Live bot setup, Telegram-only onboarding and Mini App authentication remain. |
+| S2 | 0.75 | [Separate receiver build](91-bank-receiver.md). Device grants, delivery and distribution validation remain. |
+| S1 | 0.75 | [Pasted debit text](85-sms.md) parser and manual review. More message formats and false positive testing remain. |
+| D2 | 1.25 | [Mixed model suggestions](89-structured.md) are available on web with opt-in. Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. Broader intents, batch editing and deletion commands remain. |
 | R1 | 0 | [Reversible suspension](70-suspension.md) is server-only and disabled by default. Keep the original estimate until client recovery and safe erasure are verified. |
 
 [Username access](69-username.md) simplifies enrollment and does not increase feature credit. The [connected sequence](53-live.md) exercises the changes on synthetic records. No real device, external mail or production deployment is implied.

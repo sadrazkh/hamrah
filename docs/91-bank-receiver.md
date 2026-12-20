@@ -17,4 +17,6 @@ D-011. Synthetic validation only. The ordinary Android app continues to support 
 
 ## Validation and rollback
 
+The android-sms CI job checks the receiver test report and the SMS permission in a separate build. The standard job rejects that permission. The optional APK is never uploaded by these jobs.
+
 Run BankMessageTest in both builds and ReceiverTest in the experimental package. Verify sender mismatch, denial, disabled intake, replay after dismissal, OTP, old timestamp and valid debit. Device checks still required for real grant availability, protected broadcasts, multipart delivery, background process limits, lock screen and revocation. Use only synthetic notices. Disable and clear in the panel, revoke the permission and retain the standard app for rollback. Guest data is separate between packages.

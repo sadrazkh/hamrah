@@ -17,6 +17,7 @@ HARBORA = (
     "docs/42-connected.md", "docs/43-finance.md", "docs/44-planning.md", "docs/46-assistant.md",
     "docs/47-reads.md", "docs/48-guest-import.md", "docs/50-web-connected.md", "docs/51-android-connected.md", "docs/53-live.md",
     "docs/56-ledger-clients.md", "docs/57-portable-backup.md", "docs/58-android-schedule.md",
+    "docs/89-structured.md", "docs/90-online-voice.md", "docs/91-bank-receiver.md", "docs/92-telegram.md",
     "docs/83-model.md", "docs/86-cloud-dues.md", "docs/87-web-cloud-dues.md", "docs/88-android-cloud-dues.md",
     "docs/59-web-schedule.md", "docs/64-browser-protection.md", "docs/65-android-protection.md",
 )
