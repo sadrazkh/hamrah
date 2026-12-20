@@ -15,7 +15,7 @@ import java.util.UUID
 private val usernamePattern = Regex("[A-Za-z0-9_]{3,32}")
 internal fun validUsername(value: String) = usernamePattern.matches(value)
 
-private val connectionLock = Mutex()
+internal val connectionLock = Mutex()
 
 class CloudClient(
     private val db: GuestDb,
@@ -248,7 +248,7 @@ internal class CloudSession(
             tasks(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
-            taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits())
+            taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows())
     }
 
     private fun validate(page: JSONObject) {
@@ -259,8 +259,8 @@ internal class CloudSession(
     private fun applyChanges(target: JSONObject, changes: List<JSONObject>) {
         for (row in changes) {
             val kind = row.getString("kind")
-            if (kind !in setOf("task", "occurrence", "calendar_state", "entry", "posting",
-                    "balance_policy", "ledger_account", "category")) continue
+            if (kind !in setOf("task", "occurrence", "reminder", "calendar_state", "entry", "posting",
+                    "balance_policy", "ledger_account", "category", "capture", "draft_item")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
@@ -276,7 +276,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject().put("projection", 3)
+        val image = JSONObject().put("projection", 4)
         var suffix = ""
         while (true) {
             val page = api("sync/snapshot?workspaceId=$workspace$suffix")
@@ -315,8 +315,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Earlier caches omitted ledger details or the calendar version required for trash.
-        if (!replica.has("cursor") || replica.optInt("projection") != 3) snapshot()
+        // Earlier replicas lack assistant captures or draft items. Keep pending intents outside the image.
+        if (!replica.has("cursor") || replica.optInt("projection") != 4) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

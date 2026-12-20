@@ -1,6 +1,6 @@
 # Android connected task entry and reminders
 
-Status · D1 connected client. Depends on the [planning commands](44-planning.md), [Android schedule](58-android-schedule.md) and [offline queue](60-android-queue.md). This increment stores reminder preferences. Android notification delivery remains separate.
+Status · D1 connected client. Depends on the [planning commands](44-planning.md), [Android schedule](58-android-schedule.md) and [offline queue](60-android-queue.md). This increment stores reminder preferences. See [opt-in device alerts](76-device-reminders.md) for delivery.
 
 ## Creating and reviewing a schedule
 
@@ -15,3 +15,15 @@ Status · D1 connected client. Depends on the [planning commands](44-planning.md
 ## Verification and rollback
 
 [Tests](../android/app/src/test/kotlin/hamrah/PlanInputTest.kt) cover defaults, invalid intervals and times, date-only omission and per-occurrence precedence. The loopback check should create a two-slot series and change one reminder. Hardware delivery is outside this check. Drain pending receipts before reverting the client because earlier clients cannot interpret creation receipts.
+
+## D2 · Connected text assistant
+
+The [account panel](../android/app/src/main/kotlin/hamrah/ui/account/CloudAssistant.kt) submits a separate, optional text input to the Hamrah server, capped at 4,000 UTF-16 code units. The [connected assistant contract](46-assistant.md) handles parsing in Persian or English with a Tehran civil date. External processing is off. Raw capture text is omitted from the receipt marker. Derived proposals can contain private text and live in the sealed replica. There is no automatic forwarding of guest messages.
+
+1. Capture creates suggestions. Show title and schedule for a task, amount in whole IRR, local capture time, wallet and category when available for an expense. Resolve missing fields without spending money. A unit selector converts toman or rial input to an exact positive IRR choice. The existing financial form can create a missing account or category.
+2. Revise individual fields or explicitly dismiss a proposal. Review and approve one ready proposal while leaving a sibling unresolved. A second option on the final card selects both ready proposals from one capture. A dialog displays the complete selected set before approval.
+3. [Command construction](../android/app/src/main/kotlin/hamrah/sync/CloudDrafts.kt) checks account, origin, epoch, revision and item content. Bind the current calendar when present, or the exact source ledger, category and backing ledger for expenses. Do not select unrelated entities. A stale selection needs fresh review.
+4. Capture, revision and dismissal use sealed task receipt recovery. Confirmation uses the financial receipt path for atomic groups, including task-only approvals. A balance warning opens financial review and requires a separate approval. Check consumed item versions after sync. Losing a response triggers receipt inspection and a pull. Never resubmit the same charge on a timer.
+5. Local projection 4 adds capture and draft item records and refreshes the previous image from a new snapshot on connection. Existing receipts and proposals outside the image remain in place. No cloud schema or Room migration is required. Resolve pending operations before downgrade.
+
+[CloudDraftTest](../android/app/src/test/kotlin/hamrah/CloudDraftTest.kt) checks selected IDs, exact target versions, wrong capture, stale items and partial consumption. For live verification use a synthetic account, create a mixed task and unresolved expense, approve the task alone and verify the expense remains unposted. Speech, free-form command execution outside the supported grammar and bulk changes to existing records remain separate work.

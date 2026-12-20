@@ -43,7 +43,9 @@ internal fun CloudSession.pushTask(command: JSONObject) {
     val pending = outbox.remove(operation) as? JSONObject
         ?: if (command.str("type") in setOf("SetOccurrenceState", "MoveOccurrence")) taskEdit(command) else null
     taskIntent = JSONObject(command.toString()).put("epoch", epoch)
-        .put("deferred", pending)
+        .put("deferred", pending).apply {
+            if (command.str("type") == "CaptureText") remove("payload")
+        }
     save()
     val result = try {
         api("sync/push", body).getJSONArray("results").objects().singleOrNull()
@@ -80,10 +82,11 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         receipt.str("status") == "conflict" || receipt.str("code") in
             setOf("target.missing", "calendar.changed", "trash.expired", "occurrence.completed") -> "task.conflict"
         receipt.str("code") in setOf("task.active_blocks", "block.deadline") -> "task.blocked"
+        receipt.str("code") in setOf("draft.rephrase", "draft.invalid") -> "input.invalid"
         receipt.str("status") == "rejected" -> "task.rejected"
         receipt.str("status") == "accepted" -> {
             val id = intent.getString("entityId")
-            val version = if (intent.str("type") in setOf("CreateTask", "CreateRecurringTask")) "1"
+            val version = if (intent.str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText")) "1"
                 else (intent.getString("baseVersion").toLong() + 1).toString()
             if (receipt.str("epoch") != epoch || receipt.str("entityId") != id ||
                 receipt.str("entityVersion") != version ||
@@ -110,6 +113,8 @@ private fun CloudSession.matchesTask(intent: JSONObject, id: String, version: St
     val task = replica.optJSONObject("task")?.optJSONObject(id)
     val slot = replica.optJSONObject("occurrence")?.optJSONObject(id)
     return when (intent.optString("type", "SetOccurrenceState")) {
+        "CaptureText" -> replica.visible("capture")[id]?.str("_version") == version
+        "ReviseDraftItem", "DismissDraftItem" -> replica.visible("draft_item")[id]?.str("_version") == version
         "CreateTask", "CreateRecurringTask" -> task?.str("_version") == version &&
             task.str("title") == payload.str("title") && task.str("dueDate") == payload.str("dueDate") &&
             task.str("dueTime") == payload.str("dueTime") &&

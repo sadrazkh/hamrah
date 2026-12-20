@@ -14,8 +14,8 @@ import hamrah.sync.*
 private fun ReminderInput(value: String, fa: Boolean, change: (String) -> Unit) {
     OutlinedTextField(value, change, singleLine = true,
         label = { Text(if (fa) "یادآوری، دقیقه قبل" else "Reminder, minutes before") })
-    Text(if (fa) "از ۰ تا ۱۰۰۸۰ دقیقه یا -۱ برای خاموش. فقط در حساب ذخیره می‌شود و اعلان گوشی ندارد."
-        else "0–10080 minutes or -1 for off. Stored in the account only. No device alarm.")
+    Text(if (fa) "از ۰ تا ۱۰۰۸۰ دقیقه یا -۱ برای خاموش. اعلان گوشی را از تنظیمات حریم خصوصی فعال کنید."
+        else "0–10080 minutes or -1 for off. Enable device alerts in privacy settings.")
 }
 
 @Composable

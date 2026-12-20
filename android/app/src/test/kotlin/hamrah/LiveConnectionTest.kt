@@ -134,6 +134,12 @@ class LiveConnectionTest {
                     val changedReminder = worker.setReminder(slots.first(), 0)
                     assertEquals(0, changedReminder.tasks.single { it.id == slots.first().id }.reminderMinutes)
                     assertEquals(10, changedReminder.tasks.single { it.id == slots.last().id }.reminderMinutes)
+                    val captured = worker.captureText(changedReminder, "Spent 250 on coffee. Call Sara tomorrow at 9 am.", false)
+                    val call = captured.drafts.single { it.intent == "CreateTask" }
+                    val confirmed = worker.confirmDraft(captured, call)
+                    assertEquals(changedReminder.tasks.size + 1, confirmed.tasks.size)
+                    assertEquals(changedReminder.expenses.size, confirmed.expenses.size)
+                    assertTrue(confirmed.drafts.any { it.intent == "RecordExpense" })
                     assertNull(client.logout().ownerId)
                     return@runBlocking
                 }

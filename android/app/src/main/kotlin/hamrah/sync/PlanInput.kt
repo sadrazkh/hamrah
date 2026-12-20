@@ -42,7 +42,7 @@ internal fun CloudSession.requireScope(expected: CloudState) {
         throw CloudError("task.conflict")
 }
 
-private fun CloudSession.requirePlanCommand(type: String) {
+internal fun CloudSession.requirePlanCommand(type: String) {
     val supported = api("capabilities").getJSONArray("supportedCommands")
     if ((0 until supported.length()).none { supported.getString(it) == type }) throw CloudError("unsupported")
 }

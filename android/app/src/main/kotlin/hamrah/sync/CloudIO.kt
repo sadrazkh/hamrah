@@ -1,6 +1,8 @@
 package hamrah.sync
 
 import android.content.Context
+import hamrah.protection.control
+import hamrah.protection.scheduleAlerts
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -27,6 +29,7 @@ interface CloudStorage {
 internal class SealedStorage(
     context: Context, filename: String = "cloud-v1.bin", private val alias: String = "hamrah.cloud.v1"
 ) : CloudStorage {
+    private val alerts = if (filename == "cloud-v1.bin") context.applicationContext else null
     private val file = AtomicFile(File(context.noBackupFilesDir, filename))
 
     internal fun clear() {
@@ -72,6 +75,9 @@ internal class SealedStorage(
             stream.write(encrypted)
             stream.fd.sync()
             file.finishWrite(stream)
+            alerts?.let { app ->
+                if (app.control.contains("alerts")) runCatching { app.scheduleAlerts(JSONObject(data)) }
+            }
         } catch (e: Exception) {
             file.failWrite(stream)
             throw e

@@ -196,6 +196,7 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         receipt.str("status") == "accepted" -> {
             val entity = command.getString("entityId")
             val kind = when (command.str("type")) {
+                "ConfirmDraftItems" -> "capture"
                 "CreateAccount" -> "ledger_account"
                 "SetBalancePolicy" -> "balance_policy"
                 else -> "entry"
@@ -203,7 +204,15 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
             if (receipt.str("entityId") != entity || receipt.str("epoch") != epoch ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision ||
                 replica.optJSONObject(kind)?.has(entity) != true) throw CloudError("finance.pending")
-            if (kind == "balance_policy") {
+            if (kind == "capture") {
+                val rows = replica.visible("draft_item")
+                val selected = command.getJSONObject("payload").getJSONArray("items").objects()
+                if (selected.any { item ->
+                    val row = rows[item.getString("itemId")]
+                    row?.str("captureId") != entity || row.str("state") != "used" ||
+                        row.str("_version")?.toLongOrNull() != item.getLong("version") + 1
+                }) "finance.conflict" else null
+            } else if (kind == "balance_policy") {
                 val expected = (command.getString("baseVersion").toLong() + 1L).toString()
                 if (receipt.str("entityVersion") != expected ||
                     replica.visible(kind)[entity]?.str("_version") != expected) "finance.conflict" else null

@@ -17,6 +17,7 @@ import hamrah.sync.CloudClient
 import hamrah.sync.CloudState
 import kotlinx.coroutines.*
 import java.text.DateFormat
+import androidx.core.content.edit
 
 @Composable
 internal fun ProtectionPanel(vm: GuestModel) {
@@ -50,6 +51,20 @@ internal fun ProtectionPanel(vm: GuestModel) {
                 busy = false
             }
         }
+    }
+    var alertOwner by remember { mutableStateOf(context.control.getString("alerts",null)) }
+    fun setAlerts(enable: Boolean) {
+        val owner = if (enable) account?.identity() ?: return else null
+        if (enable && !context.mayAlert()) { failed = true; return }
+        context.control.edit {
+            if (owner == null) remove("alerts") else putString("alerts", owner)
+            putLong("lastAlert", System.currentTimeMillis())
+        }
+        alertOwner = owner
+        run { context.reloadAlerts() }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) setAlerts(true) else failed = true
     }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null && secret.isNotEmpty()) {
@@ -90,6 +105,17 @@ internal fun ProtectionPanel(vm: GuestModel) {
                 else t("فعال‌سازی برای این حساب","Enable for this account")) }
         } else Text(t("برای همگام‌سازی ابتدا وارد حساب شوید.","Sign in before enabling cloud sync."))
         HorizontalDivider()
+        if (active != null || alertOwner != null) {
+            Text(t("اعلان کارهای ابری بدون نمایش عنوان. زمان دریافت به سیستم و آخرین همگام‌سازی بستگی دارد.",
+                "Cloud reminders hide titles. Timing depends on Android and the last sync."))
+            OutlinedButton(enabled = !busy, onClick = {
+                if (alertOwner != null) setAlerts(false)
+                else if (android.os.Build.VERSION.SDK_INT >= 33)
+                    permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                else setAlerts(true)
+            }) { Text(if (alertOwner != null) t("توقف اعلان‌ها","Stop alerts") else t("فعال‌سازی اعلان‌ها","Enable alerts")) }
+            HorizontalDivider()
+        }
         Text(t("پشتیبان خودکار مهمان","Automatic guest backups"), style = MaterialTheme.typography.titleMedium)
         if (period != 0L) {
             Text(if (period == DAY) t("روزانه","Daily") else t("هفتگی","Weekly"))
