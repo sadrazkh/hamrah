@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
-import { taskCommand, intentKey, planRequest, type Schedule, type PlanCommand } from '../sync/planning'
+import { taskCommand, intentKey, planRequest, series, extendSeries, type Schedule, type PlanCommand } from '../sync/planning'
 import { CloudAssistant } from './CloudAssistant'
 
 type Props = {
@@ -58,10 +58,56 @@ export function CloudPlanning(props:Props) {
     {commands.includes('CreateTask') && <button className="subtle" disabled={disabled} data-testid="plan-new"
       onClick={()=>create(!creating)}>{creating?t('بستن فرم','Close editor'):t('کار جدید','New task')}</button>}
     {creating && <TaskEditor {...{t,disabled,commands}} send={request} close={()=>create(false)}/>}
+    {!creating && commands.includes('ExtendRecurrence') && <SeriesEditor {...{cloud,t,disabled}} send={request}/>}
     {!creating && commands.includes('SetReminder') && <ReminderEditor {...{cloud,t,disabled}} send={request}/>}
   </section>
 }
 type Editor = Pick<Props,'t'> & {send:Send; disabled:boolean}
+
+function SeriesEditor({cloud,t,disabled,send}:Editor & Pick<Props,'cloud'>){
+  const rules=series(cloud)
+  const [target,pick]=useState('')
+  const [until,setEnd]=useState('')
+  const [review,show]=useState<PlanCommand>()
+  const [invalid,flag]=useState(false)
+  if(!rules.length)return null
+  const selected=rules.find(r=>r.key===target)
+  function choose(key:string){ pick(key); setEnd(''); show(undefined); flag(false) }
+  return <details>
+    <summary data-testid="plan-extend">{t('تمدید کار تکراری','Extend recurring task')}</summary>
+    <form className="cloud-stack" onSubmit={event=>{
+      event.preventDefault()
+      if(disabled||review||!selected)return
+      try{show(extendSeries(cloud,target,until));flag(false)}catch{flag(true)}
+    }}>
+      <label>{t('کار و تاریخ پایان فعلی','Task and current end')}
+        <select required disabled={disabled||!!(review&&selected)} data-testid="plan-series"
+          value={selected?target:''} onChange={e=>choose(e.target.value)}>
+          <option value="" disabled>{t('انتخاب کار','Select task')}</option>
+          {rules.map(r=><option key={r.key} value={r.key}>{r.title} · {r.end}</option>)}
+        </select>
+      </label>
+      {target&&!selected&&<small role="alert">{t('برنامه تغییر کرده است. دوباره انتخاب کن.','Schedule changed. Select again.')}</small>}
+      {selected&&<>
+        <label>{t('پایان جدید میلادی، با احتساب همان روز','New Gregorian end, inclusive')}
+          <input required type="date" disabled={disabled||!!review} data-testid="plan-extend-end"
+            min={selected.end} max="2200-12-31" value={until} onChange={e=>setEnd(e.target.value)}/>
+        </label>
+        <small>{t('حداکثر ۳۶۶ نوبت جدید. نوبت‌های قبلی تغییر نمی‌کنند.',
+          'Up to 366 new occurrences. Existing occurrences stay unchanged.')}</small>
+        {invalid&&<small role="alert">{t('تاریخ دیرتری انتخاب کن.','Choose a later date.')}</small>}
+        {!review?<button className="primary" data-testid="plan-extend-review" disabled={disabled}>
+          {t('بررسی تمدید','Review extension')}</button>:<>
+          <strong><bdi>{selected.title}</bdi> · <bdi>{selected.end} → {until}</bdi></strong>
+          <button type="button" className="primary" data-testid="plan-extend-confirm" disabled={disabled}
+            onClick={()=>send(review,()=>choose(''))}>{t('تأیید تمدید','Confirm extension')}</button>
+          <button type="button" data-testid="plan-extend-edit" disabled={disabled}
+            onClick={()=>show(undefined)}>{t('ویرایش','Edit')}</button>
+        </>}
+      </>}
+    </form>
+  </details>
+}
 const initial:Schedule={title:'',date:'',time:'',frequency:'once',interval:1,until:'',calendar:'persian',monthPolicy:'clamp',reminder:10}
 
 function TaskEditor({t,disabled,commands,send,close}: Editor & Pick<Props,'commands'> & {close:()=>void}){

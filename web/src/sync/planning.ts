@@ -21,6 +21,25 @@ export function taskCommand(s:Schedule):PlanCommand {
       ...(recurring && {frequency:s.frequency,interval:s.interval,calendar:s.calendar,endsOn:s.until,monthPolicy:s.monthPolicy})}}
 }
 
+export function series(cloud:CloudData) {
+  return [...cloud.rows.values()].flatMap(task=>{
+    if(task.kind!=='task'||task.value?.state!=='open'||typeof task.value.ruleId!=='string'||
+      typeof task.value.title!=='string') return []
+    const rule=cloud.rows.get('recurrence/'+task.value.ruleId)
+    if(!rule || typeof rule.value?.endsOn!=='string'||!validDay(rule.value.endsOn)) return []
+    const {id,version}=rule, end=rule.value.endsOn
+    const key=[cloud.epoch,task.id,task.version,id,version,end].join('/')
+    return [{key,id,version,end,title:task.value.title}]
+  })
+}
+
+export function extendSeries(cloud:CloudData,key:string,until:string):PlanCommand {
+  const rule=series(cloud).find(r=>r.key===key)
+  if(!rule||!validDay(until)||until<=rule.end) throw Error('series.invalid')
+  return {operationId:uuid7(),entityId:rule.id,type:'ExtendRecurrence',
+    baseVersion:rule.version,payload:{endsOn:until}}
+}
+
 type Intent = {epoch:string;revision:string;operationId:string;entityId:string}
 export function intentKey(a:Access){
   return 'hamrah-plan-v1:'+JSON.stringify([a.actor.userId,a.workspaceId])
