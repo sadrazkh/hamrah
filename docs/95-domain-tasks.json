@@ -105,7 +105,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v.",
     "rollback": "Leave background delivery off and retain in-app review.",
     "gate": "",
-    "baseline": "Local and replicated open slots support review without background alerts."
+    "baseline": "Local and replicated open slots support review without background alerts.",
+    "evidence": "docs/86-cloud-dues.md and nine executable synthetic cases verify Tehran rollover, catch-up, eligibility, coalescing and read-only review. All conformance passed. Delivery belongs to F1.2 and F1.3."
   },
   {
     "id": "F1.2",
