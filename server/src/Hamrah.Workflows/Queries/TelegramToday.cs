@@ -28,8 +28,7 @@ public sealed partial class RegisteredReads
         var tasks = dates.Where(x => x.Kind == "occurrence").Select(Value)
             .Where(x => Field(x, "plannedDate") == date && Field(x, "state") == "open")
             .OrderBy(x => Field(x, "plannedTime") ?? "99:99", StringComparer.Ordinal).ToArray();
-        var due = money.Where(x => x.Kind == "due_slot").Select(Value)
-            .Where(x => Field(x, "dueDay") == date && Field(x, "state") == "open").ToArray();
+        var due = OpenDues(money, date).Select(Value).ToArray();
         var spent = new Ledger(money, day, day.AddDays(1)).NetExpense;
         string Amount(string value) => (decimal.Parse(value, Culture) / 10m).ToString("#,0.#", Culture)
             + (en ? " toman" : " تومان");

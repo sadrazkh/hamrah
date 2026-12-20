@@ -148,7 +148,21 @@ public sealed partial class DatabaseTests
         var today = await Query(http, "Today", new { ws = book.Space, day = "2026-12-18",
             zone = Zone, money = true }, "today");
         Assert.Equal(amount, today.GetProperty("expenses").GetString());
-        Assert.Equal(JsonValueKind.Null, today.GetProperty("duePayments").ValueKind);
+        Assert.Empty(today.GetProperty("duePayments").EnumerateArray());
+        var plan = Make("ScheduleDues", new { kind = "rent", title = "Rent", first = "2026-12-18",
+            count = "2", missing = "last", amount = "15001", currency = "IRR" });
+        Assert.Equal("accepted", (await book.Push(plan)).Status);
+        async Task<JsonElement> Today() => await Query(http, "Today", new { ws = book.Space,
+            day = "2026-12-18", zone = Zone, money = true }, "today");
+        var scheduled = await Today();
+        var due = Assert.Single(scheduled.GetProperty("duePayments").EnumerateArray());
+        Assert.Equal(plan.EntityId, due.GetProperty("installmentId").GetGuid());
+        Assert.Equal("1", due.GetProperty("version").GetString());
+        Assert.Equal("2026-12-18", due.GetProperty("dueOn").GetString());
+        Assert.Equal("15001", due.GetProperty("outstanding").GetString());
+        Assert.Equal(amount, scheduled.GetProperty("expenses").GetString());
+        Assert.Equal("accepted", (await book.Push(Make("CancelDue", new {}, plan.EntityId, "1"))).Status);
+        Assert.Empty((await Today()).GetProperty("duePayments").EnumerateArray());
         var effectiveEntryId = entry.GetProperty("effectiveEntryId").GetGuid();
         Assert.NotEqual(purchase.EntityId, effectiveEntryId);
         var cancel = Make("CancelEntry", new { effectiveEntryId }, purchase.EntityId, "2");

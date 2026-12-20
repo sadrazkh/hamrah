@@ -64,6 +64,10 @@ public sealed partial class RegisteredReads(ICommandTransaction transaction, IAc
             throw ApiFault.Invalid;
     }
 
+    private static IEnumerable<Change> OpenDues(Change[] rows, string date) =>
+        rows.Where(x => x.Kind == "due_slot" && Field(Value(x), "dueDay") == date &&
+            Field(Value(x), "state") == "open").OrderBy(x => x.Id);
+
     public async Task<object> Execute(Credential credential, RegisteredQuery request, Func<string, string> encode,
         Func<string, string> decode, CancellationToken ct)
     {
@@ -97,8 +101,12 @@ public sealed partial class RegisteredReads(ICommandTransaction transaction, IAc
                     if (!showMoney) result = new { today = new { snapshot, tasks } };
                     else
                     {
-                        var ledger = new Ledger(await finance.Snapshot(workspace, token), day, day.AddDays(1));
-                        result = new { today = new { snapshot, tasks, expenses = ledger.NetExpense, duePayments = (object?)null } };
+                        var moneyRows = await finance.Snapshot(workspace, token);
+                        var ledger = new Ledger(moneyRows, day, day.AddDays(1));
+                        var duePayments = OpenDues(moneyRows, day.ToString("yyyy-MM-dd", Culture))
+                            .Select(x => new { installmentId = x.Id, x.Version, dueOn = day,
+                                outstanding = Field(Value(x), "amount") }).ToArray();
+                        result = new { today = new { snapshot, tasks, expenses = ledger.NetExpense, duePayments } };
                     }
                     break;
                 case "ReviewMoney":
