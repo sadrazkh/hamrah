@@ -48,9 +48,27 @@ internal suspend fun CloudClient.changeDraft(
         JSONObject().put("field", field).put("mode", "choice").put("value", value.trim()))
 }
 
+internal fun List<CloudDraft>.canApproveTogether(editing: Boolean): Boolean =
+    !editing && size == 2 && first().capture.isNotBlank() && first().capture == last().capture &&
+        first().id != last().id && all { it.ready && it.missing.isEmpty() } &&
+        map { it.intent }.toSet() == setOf("CreateTask", "RecordExpense")
+
+internal fun JSONObject.matchesDraftWarning(command: JSONObject, account: String?): Boolean {
+    if (account == null) return false
+    val selected = command.getJSONObject("payload").getJSONArray("items").objects()
+    val rows = draftRows().associateBy { it.id }
+    val current = selected.map { selection ->
+        rows[selection.str("itemId")]?.takeIf {
+            it.capture == command.str("entityId") && it.version == selection.str("version") &&
+                it.ready && it.missing.isEmpty()
+        } ?: return false
+    }
+    if (current.size != 1 && !current.canApproveTogether(false)) return false
+    return current.singleOrNull { it.intent == "RecordExpense" }?.data?.get("accountId") == account
+}
+
 internal fun JSONObject.draftApproval(selected: List<CloudDraft>): JSONObject {
-    if (selected.isEmpty() || selected.map { it.capture }.distinct().size != 1 ||
-        selected.distinctBy { it.intent }.size != selected.size) throw CloudError("input.invalid")
+    if (selected.size != 1 && !selected.canApproveTogether(false)) throw CloudError("input.invalid")
     val rows = draftRows()
     val targets = JSONArray()
     val items = JSONArray()
@@ -60,7 +78,7 @@ internal fun JSONObject.draftApproval(selected: List<CloudDraft>): JSONObject {
         targets.put(JSONObject().put("kind", kind).put("id", id).put("version", version))
     }
     for (item in selected) {
-        if (!item.ready || item !in rows) throw CloudError("task.conflict")
+        if (!item.ready || item.missing.isNotEmpty() || item !in rows) throw CloudError("task.conflict")
         items.put(JSONObject().put("itemId", item.id).put("version", item.version))
         when (item.intent) {
             "CreateTask" -> visible("calendar_state").keys.forEach { target("calendar_state", it) }

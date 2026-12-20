@@ -221,7 +221,8 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         receipt.str("status") == "needsConfirmation" -> {
             val warning = receipt.getJSONObject("warning")
             val account = warning.str("accountId")
-            if (warning.str("code") in setOf("balance.negative", "balance.unknown") &&
+            if ((command.str("type") != "ConfirmDraftItems" || replica.matchesDraftWarning(command, account)) &&
+                warning.str("code") in setOf("balance.negative", "balance.unknown") &&
                 warning.str("observedRevision") == revision.toString() &&
                 replica.visible("balance_policy").values.any {
                     it.str("accountId") == account && it.str("_version") == warning.str("policyVersion")

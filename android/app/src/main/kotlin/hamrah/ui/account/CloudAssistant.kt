@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import hamrah.composition.AccountModel
 import hamrah.sync.*
 import hamrah.ui.*
@@ -30,16 +31,28 @@ internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState,
             }) { Text(if (fa) "ارسال برای پیش‌نمایش" else "Send for preview") }
         }
     }
-    val siblings = session.drafts.groupBy { it.capture }
-    items(session.drafts, key = { "draft-" + it.id }) { row ->
-        val pair = siblings.getValue(row.capture)
-        key(row.version) { DraftCard(vm, session, fa, row, pair, enabled) }
+    val groups = session.drafts.groupBy { it.capture }.values.toList()
+    items(groups, key = { "draft-" + it.first().capture }) { pair ->
+        key(session.workspaceId, session.origin, pair) {
+            val editors = remember { mutableStateMapOf<String, Boolean>() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { row ->
+                    key(row.id) {
+                        DraftCard(vm, session, fa, row, pair, enabled,
+                            pair.canApproveTogether(editors.isNotEmpty()) && row == pair.last()) { open ->
+                            if (open) editors[row.id] = true else editors.remove(row.id)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: CloudDraft,
-                      siblings: List<CloudDraft>, enabled: Boolean) {
+                      siblings: List<CloudDraft>, enabled: Boolean,
+                      allowPair: Boolean, editing: (Boolean) -> Unit) {
     fun t(p: String, e: String) = if (fa) p else e
     val task = row.intent == "CreateTask"
     val fields = if (task) listOf("title" to t("عنوان", "Title"), "dueDate" to t("تاریخ میلادی", "Date"),
@@ -53,7 +66,10 @@ private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: C
         if (row.missing.isNotEmpty()) Text(t("تکمیل کن", "Complete") + " · " +
             fields.filter { it.first in row.missing }.joinToString("، ") { it.second })
         if (enabled) {
-            Select(fields, field.orEmpty()) { field = if (field == it) null else it }
+            Select(fields, field.orEmpty()) {
+                field = if (field == it) null else it
+                editing(field != null)
+            }
             val key = field
             if (key != null) {
                 val money = key == "amount"
@@ -78,12 +94,12 @@ private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: C
                 Button(enabled = !replacement.isNullOrBlank() && replacement != row.data[key], onClick = {
                     vm.run { changeDraft(session, row, key, requireNotNull(replacement)) }
                 }) { Text(t("اصلاح پیش‌نویس", "Update suggestion")) }
-                TextButton(onClick = { field = null }) { Text(t("بستن ویرایش", "Close editor")) }
+                TextButton(onClick = { field = null; editing(false) }) { Text(t("بستن ویرایش", "Close editor")) }
             } else if (row.ready) {
                 Button(onClick = { confirmation = "single" }) {
                     Text(t("بررسی همین مورد", "Review this item"))
                 }
-                if (siblings.size == 2 && siblings.all { it.ready } && row == siblings.last())
+                if (allowPair)
                     OutlinedButton(onClick = { confirmation = "both" }) {
                         Text(t("بررسی هر دو", "Review both"))
                     }
@@ -99,7 +115,7 @@ private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: C
         title = { Text(if (dismiss) t("رد پیشنهاد؟", "Dismiss suggestion?") else t("ثبت شود؟", "Confirm selection?")) },
         text = { Text(selected.joinToString("\n") { it.description(session.finance) }) },
         confirmButton = {
-            Button(enabled = enabled, onClick = {
+            Button(enabled = enabled && (confirmation != "both" || allowPair), onClick = {
                 confirmation = ""
                 vm.run {
                     if (dismiss) changeDraft(session, row)

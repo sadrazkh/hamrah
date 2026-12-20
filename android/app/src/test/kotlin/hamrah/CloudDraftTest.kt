@@ -23,6 +23,28 @@ class CloudDraftTest {
         .put("category", JSONObject().put("food", JSONObject().put("_version", "1").put("accountId", "backing")))
         .put("calendar_state", JSONObject().put("schedule", JSONObject().put("_version", "3")))
 
+    @Test fun onlyComplementaryReadyUneditedItemsCanBePaired() {
+        val pair = replica.draftRows()
+        assertTrue(pair.canApproveTogether(false))
+        assertFalse(pair.canApproveTogether(true))
+        assertFalse((pair + pair.first()).canApproveTogether(false))
+        task.put("intent", "RecordExpense")
+        assertFalse(replica.draftRows().canApproveTogether(false))
+        task.put("intent", "CreateTask").put("missing", JSONArray().put("title"))
+        assertFalse(replica.draftRows().canApproveTogether(false))
+        assertTrue(runCatching { replica.draftApproval(replica.draftRows()) }.isFailure)
+    }
+
+    @Test fun warningMustBelongToReviewedPaymentAndCurrentPair() {
+        val pair = replica.draftRows()
+        val joint = replica.draftApproval(pair)
+        assertTrue(replica.matchesDraftWarning(joint, "cash"))
+        assertFalse(replica.matchesDraftWarning(joint, "backing"))
+        assertFalse(replica.matchesDraftWarning(replica.draftApproval(pair.takeLast(1)), "cash"))
+        task.put("_version", "3")
+        assertFalse(replica.matchesDraftWarning(joint, "cash"))
+    }
+
     @Test fun exactTargetsAndSelection() {
         val items = replica.draftRows()
         val payload = replica.draftApproval(items).getJSONObject("payload")
