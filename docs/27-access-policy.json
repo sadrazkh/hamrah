@@ -5,6 +5,25 @@
   "previousVersionOverlapMonths": 6,
   "identity": "ASP.NET Core Identity",
   "rest": {
+    "getTextProvider": {
+      "method": "GET",
+      "path": "/v1/assistant/suggest",
+      "checks": [
+        "active-session",
+        "account-active"
+      ],
+      "cookieAntiforgery": false
+    },
+    "suggestText": {
+      "method": "POST",
+      "path": "/v1/assistant/suggest",
+      "checks": [
+        "active-session",
+        "account-active",
+        "external-consent"
+      ],
+      "cookieAntiforgery": true
+    },
     "getCapabilities": {
       "method": "GET",
       "path": "/v1/capabilities",

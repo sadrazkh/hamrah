@@ -11,6 +11,15 @@ public static class Registration
     {
         services.Register<AssistantDb>("assistant");
         services.AddScoped<IAssistant, Drafts>();
+        services.AddHttpClient<TextModel>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(8);
+            c.MaxResponseContentBufferSize = 32768;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false
+        }).RemoveAllLoggers();
     }
 }
 
