@@ -199,6 +199,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                 Block {
                     AssistantStyle(fa, remaining = tasks.count { !it.done },
                         overdue = home.tasks.count { !it.done && it.day < today.toString() })
+                    VoiceInput(fa, vm.message, !vm.busy) { vm.message = it }
                     OutlinedTextField(
                         value = vm.message, onValueChange = { if (it.length <= 2000) vm.message = it },
                         modifier = Modifier.fillMaxWidth(), enabled = !vm.busy, minLines = 2, maxLines = 5,
