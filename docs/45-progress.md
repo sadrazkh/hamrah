@@ -1,15 +1,17 @@
 # Current product progress
 
-**Approximately 57% delivered and 43% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
+**Approximately 59% delivered and 41% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
 
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
 | F3 | 1 | Recurring category limits in [Android](71-android-budget.md) and [web](72-web-budget.md) show usage and threshold warnings. Limits are local. Cross-device budget synchronization would be additional scope. |
 | D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Both clients can extend a series. Device verification and other series-wide edits remain. |
 | D3 | 0.5 | [Local style and summaries](78-assistant.md) support both languages. More personalized responses and a unified cloud Today view remain. |
-| F1 | 0.5 | In-app due reminders and [payment review](81-payment-review.md) work locally. Background delivery and cross-device reconciliation remain. |
-| F2 | 0.75 | Fixed outgoing checks, rent and installments work locally. More flexible settlements, backup and schedule sync remain. |
-| D2 | 0.75 | Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. Broader intents, batch editing and deletion commands remain. |
+| F1 | 0.75 | In-app [payment review](81-payment-review.md) and [cloud slot replication](86-cloud-dues.md). Background delivery remains. |
+| F2 | 1.25 | Fixed outgoing checks, rent and installments work locally and in connected spaces. Guest schedule transfer, portable backup, flexible settlements and cloud series cancellation remain. |
+| V2 | 0.5 | [Android dictation](84-voice.md) on compatible devices. The speech benchmark, hardware validation and other surfaces remain. |
+| S1 | 0.5 | [Pasted debit text](85-sms.md) parser and manual review. More message formats and false positive testing remain. |
+| D2 | 1 | [Optional model classification](83-model.md) is available on web.  Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. Broader intents, batch editing and deletion commands remain. |
 | R1 | 0 | [Reversible suspension](70-suspension.md) is server-only and disabled by default. Keep the original estimate until client recovery and safe erasure are verified. |
 
 [Username access](69-username.md) simplifies enrollment and does not increase feature credit. The [connected sequence](53-live.md) exercises the changes on synthetic records. No real device, external mail or production deployment is implied.
