@@ -4,7 +4,8 @@ import hamrah.bank.BankNotice
 import hamrah.bank.classifyBankNotice
 import hamrah.bank.debitAmount
 import hamrah.bank.paymentDraft
-import hamrah.bank.possibleDuplicate
+import hamrah.bank.equalDebitMatches
+import hamrah.bank.EqualDebitMatches
 import hamrah.storage.Home
 import hamrah.storage.SavedExpense
 import hamrah.confirmation.Review
@@ -117,8 +118,10 @@ class BankMessageTest {
         assertEquals("bank", draft.wallet)
         assertTrue(draft.expenseOpen && !draft.taskOpen)
         val home = Home(emptyList(), listOf(SavedExpense("1","Lunch","2026-12-18","wallet","food",amount)), emptyList(), emptyList())
-        assertTrue(possibleDuplicate(home, amount))
-        assertFalse(possibleDuplicate(home, amount + 1))
-        assertTrue(possibleDuplicate(home.copy(purchases = emptyList(), drafts = listOf(Review("a",1,draft))),amount))
+        assertEquals(EqualDebitMatches(1, 0), equalDebitMatches(home, amount))
+        assertFalse(equalDebitMatches(home, amount + 1).found)
+        val withDraft = home.copy(drafts = listOf(Review("a", 1, draft)))
+        assertEquals(EqualDebitMatches(1, 1), equalDebitMatches(withDraft, amount))
+        assertEquals(EqualDebitMatches(0, 1), equalDebitMatches(withDraft.copy(purchases = emptyList()), amount))
     }
 }

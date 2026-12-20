@@ -88,9 +88,9 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun proposeDebit(amount: Long, reviewed: Home, day: String) {
+    fun proposeDebit(amount: Long, reviewed: Home, day: String, claim: () -> Boolean = { true }) {
         val now = ZonedDateTime.now(ZoneId.of("Asia/Tehran"))
-        if (home !== reviewed || day != now.toLocalDate().toString() || editor != null) {
+        if (busy || home !== reviewed || day != now.toLocalDate().toString() || editor != null || !claim()) {
             notice = R.string.outdated
             return
         }

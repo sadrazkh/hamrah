@@ -541,7 +541,8 @@
     "verify": "From android run ./gradlew -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug and repeat without -PbankSms in a separate build directory.",
     "rollback": "Disable and clear receiver suggestions without touching posted ledger entries.",
     "gate": "",
-    "baseline": "One exact sender can populate a guest-only queue. Timestamp and amount markers can collide."
+    "baseline": "One exact sender can populate a guest-only queue. Timestamp and amount markers can collide.",
+    "evidence": "docs/91-bank-receiver.md documents synthetic replay, dismissal, interruption, date, permission and clearing checks. Both Android builds, unit suites and lint passed. The review shows fixed guest Bank, whole amount and unit, day and equal-draft and purchase counts. Device grants and real receiver delivery remain S2.2."
   },
   {
     "id": "S2.2",

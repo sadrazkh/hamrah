@@ -5,8 +5,10 @@ import android.content.Context
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import hamrah.bank.BANK_PURCHASE_ACCOUNT
 import hamrah.bank.debitAmount
-import hamrah.bank.possibleDuplicate
+import hamrah.bank.equalDebitMatches
 import hamrah.composition.GuestModel
 import hamrah.storage.Home
 
@@ -36,7 +38,10 @@ internal fun BankMessage(vm: GuestModel, home: Home, day: String, fa: Boolean) {
     Block {
         val value = amount
         if (value == null) {
-            SmsPanel(fa, day, !vm.busy) { amount = it }
+            if (SmsPanel(vm, home, day, fa)) {
+                TextButton(onClick = { close() }) { Text(t("بستن بررسی", "Close review")) }
+                return@Block
+            }
             Text(t("پیام برداشت را کپی کنید. فقط با زدن دکمه، متن کپی‌شده روی دستگاه بررسی می‌شود. همراه متن را ذخیره نمی‌کند. پس از بررسی، کلیپ‌بورد را پاک کنید.",
                 "Copy one debit message. Tapping below checks the clipboard locally. Hamrah does not save the message. Clear your clipboard afterwards."))
             Button(onClick = {
@@ -46,20 +51,45 @@ internal fun BankMessage(vm: GuestModel, home: Home, day: String, fa: Boolean) {
             if (failed) Text(t("برداشت مشخصی پیدا نشد. هزینه را دستی وارد کنید.",
                 "No clear debit found. Enter the expense manually."))
         } else {
-            Text(price(value.toBigInteger(), fa))
-            Text(t("فقط برای خرید واقعی امروز، $day به وقت تهران. انتقال یا دریافت وجه را هزینه ثبت نکنید.",
-                "Only for a real purchase today, $day in Tehran. Exclude transfers and incoming payments."))
-            val duplicate = possibleDuplicate(home, value)
-            if (duplicate) {
-                Text(t("هزینه یا پیش‌نویس هم‌مبلغ پیدا شد. ممکن است تکراری باشد.",
-                    "A purchase or draft has the same amount. It might be a duplicate."))
-                TextButton(onClick = { close() }) { Text(t("همان خرید است", "Same purchase")) }
-            }
-            Button(onClick = { close(); vm.proposeDebit(value, home, day) }, enabled = !vm.busy) {
-                Text(if (duplicate) t("پیش‌نویس خرید جداگانه", "Draft a separate purchase")
-                    else t("ساخت پیش‌نویس هزینه", "Draft an expense"))
+            DebitReview(value, day, home, fa, !vm.busy, dismiss = { close() }) {
+                close()
+                vm.proposeDebit(value, home, day)
             }
         }
         TextButton(onClick = { close() }) { Text(t("انصراف", "Cancel")) }
+    }
+}
+
+@Composable
+internal fun DebitReview(
+    amount: Long,
+    day: String,
+    home: Home,
+    fa: Boolean,
+    enabled: Boolean,
+    dismiss: () -> Unit,
+    accept: () -> Unit,
+) {
+    fun t(a: String, b: String) = if (fa) a else b
+    val account = stringResource(walletName(BANK_PURCHASE_ACCOUNT))
+    Text(t("حساب هزینه: $account", "Expense account: $account"))
+    Text(t("مبلغ: ", "Amount: ") + price(amount.toBigInteger(), fa))
+    Text(t("تاریخ خرید به وقت تهران: ", "Purchase date in Tehran: ") + formatDay(day, fa))
+    Text(t("این پیشنهاد فقط برای خرید واقعی از حساب بالاست. مدرک پرداخت نیست.",
+        "Review this only for a real purchase from the account shown. This is not proof of payment."))
+    val matches = equalDebitMatches(home, amount)
+    var distinct by remember(amount, day, home) { mutableStateOf(false) }
+    if (matches.found) {
+        Text(t("ثبت‌های هم‌مبلغ: ${matches.purchases} هزینه و ${matches.drafts} پیش‌نویس. حساب و تاریخ را مقایسه کنید.",
+            "Equal amounts: ${matches.purchases} purchases and ${matches.drafts} drafts. Compare account and date."))
+        TextButton(onClick = dismiss, enabled = enabled) { Text(t("همان خرید است", "Same purchase")) }
+        FilterChip(selected = distinct, onClick = { distinct = !distinct }, enabled = enabled,
+            label = { Text(t("تأیید می‌کنم خرید جداگانه است", "I confirm this is a separate purchase")) })
+    }
+    Button(onClick = accept, enabled = enabled && (!matches.found || distinct)) {
+        Text(t("ساخت پیش‌نویس هزینه", "Draft an expense"))
+    }
+    TextButton(onClick = dismiss, enabled = enabled) {
+        Text(t("حساب اشتباه است · رد پیشنهاد", "Wrong account · dismiss suggestion"))
     }
 }

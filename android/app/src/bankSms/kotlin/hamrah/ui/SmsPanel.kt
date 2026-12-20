@@ -12,10 +12,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import hamrah.bank.*
-import java.time.LocalDate
+import hamrah.composition.GuestModel
+import hamrah.storage.Home
+import java.time.Instant
 
 @Composable
-internal fun SmsPanel(fa: Boolean, day: String, enabled: Boolean, review: (Long) -> Unit) {
+internal fun SmsPanel(vm: GuestModel, home: Home, day: String, fa: Boolean): Boolean {
     fun t(a: String, b: String) = if (fa) a else b
     val context = LocalContext.current
     val prefs = remember(context) { context.smsPrefs() }
@@ -24,7 +26,9 @@ internal fun SmsPanel(fa: Boolean, day: String, enabled: Boolean, review: (Long)
     var sender by remember { mutableStateOf(prefs.getString("sender", null)) }
     var address by remember { mutableStateOf("") }
     var rows by remember(day) { mutableStateOf(pending(prefs, day)) }
+    var selected by remember(home, day) { mutableStateOf<Pair<String, Long>?>(null) }
     fun clearQueue() {
+        selected = null
         prefs.edit { clear() }
         sender = null
         rows = emptyList()
@@ -49,6 +53,29 @@ internal fun SmsPanel(fa: Boolean, day: String, enabled: Boolean, review: (Long)
             owner.lifecycle.removeObserver(observer)
         }
     }
+    val active = selected?.takeIf { granted && sender != null && it in rows }
+    if (active != null) {
+        val (key, amount) = active
+        fun finish(): Boolean {
+            val permitted = context.canReceive()
+            if (!permitted) clearQueue()
+            return finishDebitReview(prefs, key, amount, day, permitted)
+        }
+        key(key) {
+            DebitReview(amount, day, home, fa, !vm.busy,
+                dismiss = { finish(); selected = null },
+                accept = {
+                    vm.proposeDebit(amount, home, day, claim = ::finish)
+                    selected = null
+                },
+            )
+        }
+        TextButton(onClick = { selected = null }) { Text(t("بازگشت به صف", "Back to suggestions")) }
+        TextButton(onClick = { clearQueue() }) {
+            Text(t("توقف و پاک کردن پیشنهادها", "Stop and clear suggestions"))
+        }
+        return true
+    }
     Text(t("دریافت خودکار پیامک‌های جدید", "Collect new bank messages"))
     if (granted && sender != null) {
         Text(t("فرستنده: $sender · هویت فرستنده تضمین نمی‌شود.", "Sender: $sender · identity is not verified."))
@@ -58,14 +85,14 @@ internal fun SmsPanel(fa: Boolean, day: String, enabled: Boolean, review: (Long)
         if (rows.isEmpty()) Text(t("پیشنهادی برای امروز نیست.", "No suggestions today."))
         for ((key, amount) in rows) {
             Text(price(amount.toBigInteger(), fa) + " · " +
-                java.time.Instant.ofEpochMilli(key.split('/')[1].toLong()).atZone(bankZone).toLocalTime().withNano(0))
-            TextButton(enabled = enabled, onClick = {
-                if (context.canReceive() && day == LocalDate.now(bankZone).toString() && prefs.getLong(key, 0) == amount) {
-                    prefs.edit { putLong(key, 0) }
-                    review(amount)
-                }
-            }) { Text(t("بررسی و حذف از صف", "Review and remove from queue")) }
-            TextButton(onClick = { prefs.edit { putLong(key, 0) } }) { Text(t("رد پیشنهاد", "Dismiss")) }
+                Instant.ofEpochMilli(key.split('/')[1].toLong()).atZone(bankZone).toLocalTime().withNano(0))
+            TextButton(enabled = !vm.busy, onClick = {
+                if (context.canReceive()) selected = key to amount else clearQueue()
+            }) { Text(t("بررسی پیشنهاد", "Review suggestion")) }
+            TextButton(onClick = {
+                if (context.canReceive()) finishDebitReview(prefs, key, amount, day, true)
+                else clearQueue()
+            }) { Text(t("رد پیشنهاد", "Dismiss")) }
         }
     } else {
         Text(t("با اجازهٔ دریافت پیامک، برنامه به همهٔ پیامک‌های تازه دسترسی دارد. فقط برای فرستندهٔ انتخابی، مبلغ برداشت و زمان پیام را روی گوشی نگه می‌داریم. متن ذخیره یا ارسال نمی‌شود. فعال‌سازی پس از اجازه جداست.",
@@ -81,4 +108,5 @@ internal fun SmsPanel(fa: Boolean, day: String, enabled: Boolean, review: (Long)
         }
     }
     HorizontalDivider()
+    return false
 }

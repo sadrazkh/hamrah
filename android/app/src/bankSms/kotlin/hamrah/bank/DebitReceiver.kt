@@ -40,6 +40,22 @@ internal fun pending(prefs: SharedPreferences, day: String): List<Pair<String, L
         if (key.startsWith("$day/") && value is Long && value > 0) key to value else null
     }.sortedBy { it.first }
 
+// Called on the main thread only. Leaving the review without an action keeps the item pending.
+internal fun finishDebitReview(
+    prefs: SharedPreferences,
+    key: String,
+    amount: Long,
+    day: String,
+    permission: Boolean,
+    now: Long = System.currentTimeMillis(),
+): Boolean {
+    if (!permission || prefs.getString("sender", null) == null ||
+        day != Instant.ofEpochMilli(now).atZone(bankZone).toLocalDate().toString() ||
+        !key.startsWith("$day/") || amount <= 0 || prefs.getLong(key, 0) != amount) return false
+    prefs.edit { putLong(key, 0) }
+    return true
+}
+
 class DebitReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION || !context.canReceive()) return

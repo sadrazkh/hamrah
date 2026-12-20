@@ -82,9 +82,16 @@ private fun readIrr(match: MatchResult?, allowZero: Boolean = false): Long? {
 /** Only an unambiguous debit can enter the existing purchase review. */
 internal fun debitAmount(text: String): Long? = (classifyBankNotice(text) as? BankNotice.Debit)?.irr
 
-internal fun possibleDuplicate(home: Home, amount: Long) =
-    home.purchases.any { it.amountIrr == amount } ||
-        home.drafts.any { it.capture.expenseOpen && it.capture.amount == amount }
+internal const val BANK_PURCHASE_ACCOUNT = "bank"
+
+internal data class EqualDebitMatches(val purchases: Int, val drafts: Int) {
+    val found get() = purchases > 0 || drafts > 0
+}
+
+internal fun equalDebitMatches(home: Home, amount: Long) = EqualDebitMatches(
+    purchases = home.purchases.count { it.amountIrr == amount },
+    drafts = home.drafts.count { it.capture.expenseOpen && it.capture.amount == amount },
+)
 
 internal fun paymentDraft(amount: Long, now: ZonedDateTime, fa: Boolean): Capture {
     require(amount > 0)
@@ -93,6 +100,6 @@ internal fun paymentDraft(amount: Long, now: ZonedDateTime, fa: Boolean): Captur
     return Capture(
         text = title, capturedAt = now.toOffsetDateTime().toString(), zone = now.zone.id,
         businessDate = day, expenseOpen = true, expenseTitle = title, suggestedNumber = "",
-        amount = amount, wallet = "bank", taskOpen = false, taskTitle = "", dueDate = day, dueTime = ""
+        amount = amount, wallet = BANK_PURCHASE_ACCOUNT, taskOpen = false, taskTitle = "", dueDate = day, dueTime = ""
     )
 }
