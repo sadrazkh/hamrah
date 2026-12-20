@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.16.0",
+    "version": "0.17.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -3174,6 +3174,15 @@
           },
           {
             "$ref": "#/components/schemas/PurgeTask"
+          },
+          {
+            "$ref": "#/components/schemas/ScheduleDues"
+          },
+          {
+            "$ref": "#/components/schemas/CancelDue"
+          },
+          {
+            "$ref": "#/components/schemas/SettleDue"
           }
         ],
         "discriminator": {
@@ -3205,7 +3214,10 @@
             "ProposeMoves": "#/components/schemas/ProposeMoves",
             "TrashTask": "#/components/schemas/TrashTask",
             "RestoreTask": "#/components/schemas/RestoreTask",
-            "PurgeTask": "#/components/schemas/PurgeTask"
+            "PurgeTask": "#/components/schemas/PurgeTask",
+            "ScheduleDues": "#/components/schemas/ScheduleDues",
+            "CancelDue": "#/components/schemas/CancelDue",
+            "SettleDue": "#/components/schemas/SettleDue"
           }
         }
       },
@@ -3808,6 +3820,25 @@
               "properties": {
                 "value": {
                   "$ref": "#/components/schemas/ReplicaMove"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "due_slot"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/ReplicaDueSlot"
                 }
               }
             }
@@ -6838,6 +6869,287 @@
         "required": [
           "username",
           "password"
+        ]
+      },
+      "ScheduleDues": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ScheduleDues"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "rent",
+                  "check",
+                  "installment"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "first": {
+                "type": "string",
+                "format": "date"
+              },
+              "count": {
+                "type": "string",
+                "pattern": "^([1-9]|[1-9][0-9]|1[01][0-9]|120)$"
+              },
+              "missing": {
+                "type": "string",
+                "enum": [
+                  "skip",
+                  "last"
+                ]
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "title",
+              "first",
+              "count",
+              "missing",
+              "amount",
+              "currency"
+            ],
+            "if": {
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "check"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "count": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CancelDue": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CancelDue"
+            ]
+          },
+          "baseVersion": {
+            "type": "string",
+            "enum": [
+              "1"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "required": []
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "SettleDue": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SettleDue"
+            ]
+          },
+          "baseVersion": {
+            "type": "string",
+            "enum": [
+              "1"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "categoryId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              }
+            },
+            "required": [
+              "accountId",
+              "categoryId",
+              "occurredAt",
+              "timeZone",
+              "amount",
+              "currency"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ReplicaDueSlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rent",
+              "check",
+              "installment"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "dueDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "cancelled"
+            ]
+          },
+          "amount": {
+            "$ref": "#/components/schemas/AmountIrr"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "IRR"
+            ]
+          },
+          "paymentId": {
+            "$ref": "#/components/schemas/Identifier"
+          }
+        },
+        "required": [
+          "planId",
+          "kind",
+          "title",
+          "dueDay",
+          "number",
+          "total",
+          "state",
+          "amount",
+          "currency"
         ]
       }
     },

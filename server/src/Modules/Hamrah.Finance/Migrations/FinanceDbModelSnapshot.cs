@@ -16,7 +16,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218211419_InitialLedger";
+    public override string LastMigrationId => "20261220102034_PaymentSlots";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -103,6 +103,71 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("category", "finance");
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.DueSlot", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long>("AmountIrr")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount_irr");
+
+                b.Property<DateOnly>("DueDay")
+                    .HasColumnType("date")
+                    .HasColumnName("due_day");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<Guid?>("PaymentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("payment_id");
+
+                b.Property<Guid>("PlanId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("plan_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("title");
+
+                b.Property<int>("Total")
+                    .HasColumnType("integer")
+                    .HasColumnName("total");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "DueDay");
+
+                b.HasIndex("WorkspaceId", "PaymentId")
+                    .IsUnique();
+
+                b.HasIndex("WorkspaceId", "PlanId", "Number")
+                    .IsUnique();
+
+                b.ToTable("due_slot", "finance", t =>
+                    {
+                        t.HasCheckConstraint("due_valid", "kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)\nAND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120\nAND length(title) BETWEEN 1 AND 100 AND version IN (1,2)\nAND (payment_id IS NULL OR version = 2)");
+                    });
             });
 
         modelBuilder.Entity("Hamrah.Finance.Entry", b =>
@@ -307,6 +372,14 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                     .HasForeignKey("Hamrah.Finance.Category", "WorkspaceId", "AccountId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.DueSlot", b =>
+            {
+                b.HasOne("Hamrah.Finance.Entry", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Finance.DueSlot", "WorkspaceId", "PaymentId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("Hamrah.Finance.Entry", b =>

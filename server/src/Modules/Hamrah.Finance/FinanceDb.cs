@@ -14,6 +14,13 @@ public static class Registration
     }
 }
 
+internal sealed record DueSlot(Guid WorkspaceId, Guid Id, Guid PlanId, string Kind, string Title,
+    long AmountIrr, DateOnly DueDay, int Number, int Total)
+{
+    public long Version { get; set; } = 1;
+    public Guid? PaymentId { get; set; }
+}
+
 internal sealed record Account(Guid WorkspaceId, Guid Id, string Name, string Class, string Kind,
     string Currency, DateTimeOffset CreatedAt);
 internal sealed record Category(Guid WorkspaceId, Guid Id, Guid AccountId, string Title, DateTimeOffset CreatedAt);
@@ -36,6 +43,7 @@ internal sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext
 {
     public DbContext Context => this;
     public int Order => 16;
+    public DbSet<DueSlot> Dues => Set<DueSlot>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Policy> Policies => Set<Policy>();
     public DbSet<Category> Categories => Set<Category>();
@@ -45,6 +53,18 @@ internal sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema("finance");
+        var due = builder.Entity<DueSlot>();
+        due.ToTable("due_slot", t => t.HasCheckConstraint("due_valid", """
+            kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)
+            AND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120
+            AND length(title) BETWEEN 1 AND 100 AND version IN (1,2)
+            AND (payment_id IS NULL OR version = 2)
+            """));
+        due.HasKey(x => new { x.WorkspaceId, x.Id });
+        due.HasIndex(x => new { x.WorkspaceId, x.PlanId, x.Number }).IsUnique();
+        due.HasIndex(x => new { x.WorkspaceId, x.DueDay });
+        due.Property(x => x.Version).IsConcurrencyToken();
+        due.HasOne<Entry>().WithOne().HasForeignKey<DueSlot>(x => new { x.WorkspaceId, x.PaymentId });
         var account = builder.Entity<Account>();
         account.ToTable("ledger_account", t => t.HasCheckConstraint("account_type", """
             currency = 'IRR' AND length(name) BETWEEN 1 AND 120 AND

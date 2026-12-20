@@ -86,8 +86,10 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
         try
         {
             var fields = new Fields(command.Payload);
-            var update = command.Type is "SetBalancePolicy" or "CorrectEntry" or "CancelEntry";
+            var update = command.Type is "SetBalancePolicy" or "CorrectEntry" or "CancelEntry" or "SettleDue" or "CancelDue";
             if (update != (command.BaseVersion != null)) return Invalid;
+            if (command.Type is "ScheduleDues" or "SettleDue" or "CancelDue")
+                return await Dues(scope, command, fields, reviewed, ct);
             if (command.Type is "SetBalancePolicy" or "CreateAccount")
                 return command.Warnings != null ? Invalid : await Configure(scope.WorkspaceId, command, fields, ct, categoryId);
             if (command.Type is "CorrectEntry" or "CancelEntry")
@@ -144,7 +146,9 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
             .OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct);
         var lines = await db.Postings.AsNoTracking().Where(p => p.WorkspaceId == workspace)
             .OrderBy(p => p.EntryId).ThenBy(p => p.LineNo).ToListAsync(ct);
-        return [.. accounts.Select(Project), .. categories.Select(Project), .. policies.Select(Project),
+        var dues = await db.Dues.AsNoTracking().Where(d => d.WorkspaceId == workspace)
+            .OrderBy(d => d.DueDay).ThenBy(d => d.Id).ToListAsync(ct);
+        return [.. dues.Select(Project), .. accounts.Select(Project), .. categories.Select(Project), .. policies.Select(Project),
             .. entries.Select(Project), .. lines.Select(Project)];
     }
 }
