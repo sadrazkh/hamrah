@@ -171,7 +171,8 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Revert UI changes while retaining IndexedDB and queued edits.",
     "gate": "",
-    "baseline": "Browser tests cover simulated wake-ups. Installed PWA acceptance remains open."
+    "baseline": "Browser tests cover simulated wake-ups. Installed PWA acceptance remains open.",
+    "evidence": "docs/64-browser-protection.md and web/e2e/accessibility.spec.ts. Production build, 87 web units and 24 Chrome E2E cases passed. Final focused run passed 3 cases. Installed PWA, actual zoom and manual assistive technology remain A4.2."
   },
   {
     "id": "A4.2",

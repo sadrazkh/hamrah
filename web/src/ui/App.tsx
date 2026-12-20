@@ -75,6 +75,7 @@ export function App() {
   const db = useRef<DB>(undefined)
   const channel = useRef<BroadcastChannel>(undefined)
   const pending = useRef(false)
+  const focusAfterUpdate = useRef<string>(undefined)
   const lang = en ? 'en' : 'fa'
   const t = (fa: string, english: string) => (en ? english : fa)
   const n = (value: bigint | number) => value.toLocaleString(lang)
@@ -108,6 +109,13 @@ export function App() {
         ? t('رفت‌وآمد', 'Transport')
         : t('سایر', 'Other')
   const warning = selection && model ? question(model.space, model.entries, selection) : null
+
+  useEffect(() => {
+    const target = focusAfterUpdate.current
+    if (!target) return
+    focusAfterUpdate.current = undefined
+    document.getElementById(target)?.focus()
+  }, [model, editor, selection])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -176,7 +184,12 @@ export function App() {
     try {
       await execute(db.current, model.space, cmd)
       channel.current?.postMessage('changed')
-      setModel(await read(db.current))
+      const next = await read(db.current)
+      if (cmd.kind === 'draft' || cmd.kind === 'confirm') {
+        focusAfterUpdate.current = !next.space.draft ? 'message'
+          : editor === 'amount' ? 'review-amount-button' : 'review-heading'
+      }
+      setModel(next)
       setEditor(null)
       setPanel(undefined)
       setSelection(undefined)
@@ -216,6 +229,7 @@ export function App() {
   function openEditor(kind: typeof editor) {
     setError('')
     setSelection(undefined)
+    if (editor === 'amount' && kind === null) focusAfterUpdate.current = 'review-amount-button'
     setEditor(kind)
     setEditDraft(draft)
     if (kind === 'amount') {
@@ -227,14 +241,18 @@ export function App() {
   function confirm(mode: Selection, approve = false) {
     if (!model) return
     const issue = question(model.space, model.entries, mode)
-    if (issue && !approve) return setSelection(mode)
+    if (issue && !approve) {
+      focusAfterUpdate.current = 'balance-heading'
+      return setSelection(mode)
+    }
     void run(
       { kind: 'confirm', operationId: uuid7(), selection: mode, approve },
       mode === 'task' ? 'task' : mode === 'purchase' ? 'expense' : 'both',
     )
   }
   const action = (id: string, label: string, onClick: () => void, style = 'subtle') => (
-    <button className={style} type="button" disabled={busy} data-testid={id} onClick={onClick}>
+    <button className={style} type="button" disabled={busy} data-testid={id}
+      id={id === 'manual' ? 'review-amount-button' : undefined} onClick={onClick}>
       {label}
     </button>
   )
@@ -404,7 +422,7 @@ export function App() {
             ) : (
               <section className="review panel">
                 <div className="row">
-                  <h2>
+                  <h2 id="review-heading" tabIndex={-1}>
                     <Sparkles size={20} />
                     {t('بررسی پیشنهادها', 'Review suggestions')}
                   </h2>
@@ -720,7 +738,7 @@ export function App() {
                     data-code={warning.code}
                     data-policy={warning.policy}
                   >
-                    <h3>
+                    <h3 id="balance-heading" tabIndex={-1}>
                       {warning.code === 'balance.unknown'
                         ? t('ماندهٔ حساب مشخص نیست', 'Balance unknown')
                         : t('مانده منفی می‌شود', 'Balance would be negative')}

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-1 done · 25 external · 1 optional · 27 ready · 29 waiting
+2 done · 25 external · 1 optional · 26 ready · 29 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Ready means implementation can start within the brief. External indicates a deci
 | A2.2 | Sol | external | A2.1 | [Verify in-place migrations and document the incompatible-alpha path](docs/93-access-tasks.json) |
 | A3.1 | Sol | ready | — | [Prepare the low-memory seed and reproducible measurement sheet](docs/93-access-tasks.json) |
 | A3.2 | Sol | external | A2.2, A3.1 | [Measure release responsiveness and background survival](docs/93-access-tasks.json) |
-| A4.1 | Sol | ready | — | [Cover bilingual keyboard, screen reader and offline shell regressions](docs/93-access-tasks.json) |
+| A4.1 | Sol | done | — | [Cover bilingual keyboard, screen reader and offline shell regressions](docs/93-access-tasks.json) |
 | A4.2 | Sol | external | A1.2, A4.1 | [Record installed PWA upgrade and accessibility results](docs/93-access-tasks.json) |
 | R1.1 | Astra 6.3 | ready | — | [Specify closure proof, revocation journal and erasure ownership](docs/93-access-tasks.json) |
 | R1.2 | Sol | waiting | R1.1 | [Build guarded closure and cancellation screens in both clients](docs/93-access-tasks.json) |

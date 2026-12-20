@@ -24,18 +24,24 @@ type Props = {
 
 export function CloudAccount(props: Props) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
   const label = props.t('حساب ابری', 'Cloud account')
   return <>
-    <button className="cloud-open" data-testid="cloud-open" aria-label={label} onClick={() => setOpen(true)}>
+    <button ref={trigger} className="cloud-open" data-testid="cloud-open" aria-label={label} onClick={() => setOpen(true)}>
       <Cloud size={18}/><span>{label}</span>
     </button>
-    {open && createPortal(<AccountDialog {...props} close={() => setOpen(false)} />, document.body)}
+    {open && createPortal(<AccountDialog {...props} close={close} />, document.body)}
   </>
 }
 
 const accounts = 'hamrah-account'
 function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const api = useRef(new Api()).current
   const channel = useRef<BroadcastChannel>(undefined)
   const active = useRef(false)
@@ -214,6 +220,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   useEffect(() => {
     const el = dialog.current!
     el.showModal()
+    heading.current?.focus()
     if ('BroadcastChannel' in window) {
       const bus = channel.current = new BroadcastChannel(accounts)
       bus.onmessage = () => {
@@ -251,11 +258,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const switchForm = (next: typeof form) => {
     setForm(next); setError(''); setNotice('')
   }
-  return <dialog className="cloud-panel" ref={dialog} onCancel={e => { e.preventDefault(); if (!busy) close() }}
+  function dismiss() {
+    dialog.current?.close()
+    close()
+  }
+  return <dialog className="cloud-panel" ref={dialog} onCancel={e => { e.preventDefault(); if (!busy) dismiss() }}
     aria-label={label}>
     <div className="row">
-      <h2><Cloud size={21}/>{label}</h2>
-      <button className="icon" aria-label={t('بستن', 'Close')} onClick={close} disabled={busy}><X size={20}/></button>
+      <h2 ref={heading} tabIndex={-1}><Cloud size={21}/>{label}</h2>
+      <button className="icon" aria-label={t('بستن', 'Close')} onClick={dismiss} disabled={busy}><X size={20}/></button>
     </div>
     <div className="cloud-body">
       {busy && <p role="status">{t('در حال بررسی…', 'Working…')}</p>}

@@ -13,3 +13,9 @@
 ## Acceptance and rollback
 
 [Unit tests](../web/tests/gate.test.ts) exercise enrollment, wrong password, throttling and portable file keys. [Chrome tests](../web/e2e/privacy.spec.ts) verify restart, disable proof and a real sandboxed browser directory substituted for the native picker. The [worker test](../web/e2e/worker.spec.ts) dispatches a synthetic periodic event to the installed worker, verifies file creation, checks suspension while locked and observes the next due export after unlock. The desktop file dialog and wake interval require device checks. To roll back, first disable the schedule and lock in the compatible UI. Preserve guest data. Older clients do not enforce this UI lock.
+
+## Browser accessibility and offline regression
+
+[A4.1 browser checks](../web/e2e/accessibility.spec.ts) exercise Persian RTL and English LTR using role and name queries. The guest review and balance warning place focus on their headings. The amount editor focuses the named input and restores focus to its trigger on cancel or save. Saving the final suggestion returns focus to the composer. The account dialog focuses its heading, supports keyboard navigation and restores focus to the opener on close. The numeric input stays LTR and the localized recorded amount uses bidirectional isolation.
+
+The browser checks use a 320 CSS pixel viewport to exercise the reflow width corresponding to 400 percent zoom on a 1280 pixel layout. Checks cover control clipping, service-worker reload, one recorded expense and task after approval, and immediate removal of private records from an already open second tab after lock enrollment. Unlocking the second tab restores its UI without unlocking the first tab. Installed PWA acceptance, manual assistive technology and actual zoom checks remain in A4.2.
