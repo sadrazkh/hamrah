@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.15.0",
+    "version": "0.16.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -1086,7 +1086,7 @@
         ],
         "x-access-checks": [
           "rate-limit",
-          "verified-email",
+          "username-or-verified-email",
           "web-antiforgery"
         ],
         "responses": {
@@ -2054,6 +2054,63 @@
           "object-access",
           "trash-owner"
         ]
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "operationId": "registerUsername",
+        "security": [],
+        "x-access-checks": [
+          "rate-limit",
+          "username-unique"
+        ],
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "204": {
+            "description": "Account created. Sign in separately."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsernameRegistration"
+              }
+            }
+          }
+        },
+        "description": "Web login requires X-CSRF-Token and matching antiforgery cookie. Android login rejects ambient web credentials.",
+        "summary": "Create an isolated account without mail or session issuance"
       }
     }
   },
@@ -4689,12 +4746,26 @@
               "web",
               "android"
             ]
+          },
+          "username": {
+            "$ref": "#/components/schemas/Username"
           }
         },
         "required": [
-          "email",
           "password",
           "channel"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "username"
+            ]
+          },
+          {
+            "required": [
+              "email"
+            ]
+          }
         ]
       },
       "Refresh": {
@@ -6594,6 +6665,33 @@
               "reviewToken"
             ]
           }
+        ]
+      },
+      "Username": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 32,
+        "pattern": "^[A-Za-z0-9_]+(?![\\s\\S])",
+        "description": "Case-insensitive ASCII username."
+      },
+      "UsernameRegistration": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          }
+        },
+        "required": [
+          "username",
+          "password"
         ]
       }
     },

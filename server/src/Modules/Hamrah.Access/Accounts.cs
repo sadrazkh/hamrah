@@ -19,6 +19,38 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
     private static byte[] Hash(string text) => SHA256.HashData(Encoding.UTF8.GetBytes(text));
     private static string Digest(string text) => Convert.ToHexString(Hash(text));
 
+    private static bool ValidUsername(string? name) =>
+        name is { Length: >= 3 and <= 32 } && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+
+    // Legacy email principals have a generated GUID as their Identity user name.
+    // Never let an unconfirmed email principal opt into the username-only route.
+    private static bool UsernameOnly(AppUser user) =>
+        user.Email == null && user.NormalizedEmail == null && !user.EmailConfirmed && ValidUsername(user.UserName);
+
+    public Task Register(UsernameRegistration input, CancellationToken ct)
+    {
+        if (!ValidUsername(input.Username) || input.Password is not { Length: >= 15 and <= 128 })
+            throw ApiFault.Invalid;
+        var normalized = users.NormalizeName(input.Username)!;
+        return transaction.Execute(async token =>
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({normalized}, 0))", token);
+            if (await db.Users.AnyAsync(u => u.NormalizedUserName == normalized, token))
+                throw new ApiFault(409, "username.unavailable");
+            await CreateOwner(new AppUser { Id = Guid.CreateVersion7(), UserName = input.Username, CreatedAt = Now },
+                input.Password, token);
+        }, ct);
+    }
+
+    private async Task CreateOwner(AppUser user, string password, CancellationToken ct)
+    {
+        if (!(await users.CreateAsync(user, password)).Succeeded) throw ApiFault.Invalid;
+        var space = new NewWorkspace(Guid.CreateVersion7(), user.Id, "Personal", "fa-IR", user.CreatedAt);
+        await access.AddPersonalSpace(space, ct);
+        sync.Start(space, Guid.CreateVersion7());
+    }
+
     private string Normalize(string email, string purpose)
     {
         if (purpose is not ("register" or "recover") || email is not { Length: >= 3 and <= 254 }
@@ -69,10 +101,7 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
                 var id = Guid.CreateVersion7();
                 user = new AppUser { Id = id, UserName = id.ToString(), Email = input.Email,
                     EmailConfirmed = true, CreatedAt = now };
-                if (!(await users.CreateAsync(user, input.Password)).Succeeded) throw ApiFault.Invalid;
-                var space = new NewWorkspace(Guid.CreateVersion7(), id, "Personal", "fa-IR", now);
-                await access.AddPersonalSpace(space, token);
-                sync.Start(space, Guid.CreateVersion7());
+                await CreateOwner(user, input.Password, token);
                 return;
             }
 
@@ -95,15 +124,21 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
 
     public async Task<Issued> Login(SignIn input, CancellationToken ct)
     {
-        var normalized = Normalize(input.Email, "register");
+        var byName = input.Username != null;
+        if (byName == (input.Email != null) || (byName && !ValidUsername(input.Username))) throw ApiFault.Invalid;
+        var normalized = byName ? users.NormalizeName(input.Username)! : Normalize(input.Email!, "register");
         if (input.Channel is not ("web" or "android") || input.Password is not { Length: >= 15 and <= 128 })
             throw ApiFault.Invalid;
         Issued? result = null;
         await transaction.Execute(async token =>
         {
-            var user = await LockUser(normalized, token);
-            if (user is not { State: "active", ClosedAt: null, EmailConfirmed: true, TwoFactorEnabled: false,
-                PasswordHash: not null } || await users.IsLockedOutAsync(user))
+            var user = byName
+                ? await db.Users.FromSql(
+                    $"SELECT * FROM access.app_user WHERE normalized_user_name = {normalized} FOR UPDATE")
+                    .SingleOrDefaultAsync(token)
+                : await LockUser(normalized, token);
+            if (user is not { State: "active", ClosedAt: null, TwoFactorEnabled: false, PasswordHash: not null }
+                || !(byName ? UsernameOnly(user) : user.EmailConfirmed) || await users.IsLockedOutAsync(user))
             {
                 DummyHasher.VerifyHashedPassword(new(), DummyHash, input.Password);
                 return;

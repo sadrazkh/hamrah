@@ -46,7 +46,7 @@ internal sealed partial class Accounts
             """).SingleOrDefaultAsync(ct);
         var session = await db.Set<Session>().FromSql(
             $"SELECT * FROM access.auth_session WHERE id={id} FOR UPDATE").SingleOrDefaultAsync(ct);
-        if (user is not { State: "active", ClosedAt: null, EmailConfirmed: true } ||
+        if (user is not { State: "active", ClosedAt: null } || !(user.EmailConfirmed || UsernameOnly(user)) ||
             session is not { RevokedAt: null, DeviceId: not null } || session.UserId != user.Id ||
             session.ExpiresAt <= Now || !(session.IdleUntil > Now) ||
             !session.StampDigest.SequenceEqual(Hash(user.SecurityStamp!)) ||

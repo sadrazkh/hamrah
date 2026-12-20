@@ -14,6 +14,13 @@ public sealed class AccessController(IAccounts accounts, IAntiforgery antiforger
     [HttpGet("csrf")]
     public object Csrf() => new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken };
 
+    [HttpPost("register")]
+    public async Task<IActionResult> Register(UsernameRegistration input, CancellationToken ct)
+    {
+        await accounts.Register(input, ct);
+        return NoContent();
+    }
+
     [HttpPost("email")]
     public async Task<IActionResult> RequestEmail(EmailRequest input, CancellationToken ct)
     {
@@ -40,12 +47,14 @@ public sealed class AccessController(IAccounts accounts, IAntiforgery antiforger
             actor.Channel, issued.AccessToken, issued.AccessExpiresAt, issued.RefreshToken };
     }
 
+    public sealed record LoginRequest(string Password, string Channel, string? Email = null, string? Username = null);
+
     [HttpPost("login")]
-    public async Task<object> Login(SignIn input, CancellationToken ct)
+    public async Task<object> Login(LoginRequest input, CancellationToken ct)
     {
         if (input.Channel == "web") await HttpContext.ValidateCsrf();
         else if (Request.Cookies.Count != 0) throw ApiFault.Forbidden;
-        return Session(await accounts.Login(input, ct));
+        return Session(await accounts.Login(new(input.Email, input.Password, input.Channel, input.Username), ct));
     }
 
     public sealed record RefreshRequest(string RefreshToken);

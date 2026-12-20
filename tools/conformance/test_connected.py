@@ -53,6 +53,20 @@ class Connected(unittest.TestCase):
                     self.assertEqual(method == "post", rule["cookieAntiforgery"])
         self.assertEqual(operations, set(policy))
 
+    def test_username_registration_and_exclusive_login_identifiers(self):
+        register = validator("UsernameRegistration")
+        sign_in = validator("SignIn")
+        data = dict(username="Owner_32", password="x" * 18)
+        register.validate(data)
+        for channel in ("web", "android"):
+            sign_in.validate(dict(data, channel=channel))
+            self.assertFalse(sign_in.is_valid(dict(data, channel=channel, email="a@example.invalid")))
+            self.assertFalse(sign_in.is_valid(dict(channel=channel, password=data["password"])))
+        for invalid in ("xy", "x" * 33, "user@example.invalid", "no spaces", "abc\n"):
+            self.assertFalse(register.is_valid(dict(data, username=invalid)))
+        for extra in ("email", "sourceSpaceId", "role"):
+            self.assertFalse(register.is_valid(dict(data, **{extra: ID})))
+
     def test_login_is_not_import(self):
         data = dict(email="guest@example.invalid", password="x" * 18, channel="web")
         validator("SignIn").validate(data)

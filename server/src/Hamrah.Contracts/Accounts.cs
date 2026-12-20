@@ -23,7 +23,8 @@ public sealed class ApiFault(int status, string code) : Exception(code)
 
 public sealed record EmailRequest(string Email, string Purpose);
 public sealed record EmailCompletion(string Email, string Purpose, string Code, string Password);
-public sealed record SignIn(string Email, string Password, string Channel);
+public sealed record UsernameRegistration(string Username, string Password);
+public sealed record SignIn(string? Email, string Password, string Channel, string? Username = null);
 public sealed record Credential(string Channel, string Secret);
 public sealed record Actor(Guid SessionId, Guid DeviceId, Guid UserId, string Channel,
     DateTimeOffset ExpiresAt, Guid[] WorkspaceIds);
@@ -37,6 +38,7 @@ public interface IVerificationMail
 
 public interface IAccounts
 {
+    Task Register(UsernameRegistration input, CancellationToken ct);
     Task Request(EmailRequest input, CancellationToken ct);
     Task Complete(EmailCompletion input, CancellationToken ct);
     Task<Issued> Login(SignIn input, CancellationToken ct);

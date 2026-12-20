@@ -2,6 +2,10 @@
 
 **Status** — C01 specified. S02 and S03 are tracked below as they ship. [OpenAPI](20-openapi.json) and [policy](27-access-policy.json) describe the target surface, including future routes. Use [the server baseline](41-server.md) for S01.
 
+## Username-first alpha
+
+See [the current identifier contract](69-username.md). Email enrollment is deferred in both first-party clients. The email flows below remain available for compatibility.
+
 ## C01 · Scope and dependencies
 
 The [access design](26-security-design.md) and [replication rules](08-sync.md) apply. Version 0.10 adds operations to v1. Existing schema-1 queues and projections retain their identities. S07 adds [registered reads](47-reads.md) for Today, ReviewMoney, ReviewDraft and ReviewSchedule. The guest store has a separate root, even after successful authentication. Cloud processing permits server access. Do not send guest content, journal data or pending operations on sign-in or expiry.
