@@ -5,8 +5,8 @@
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
 | F3 | 1 | Recurring category limits in [Android](71-android-budget.md) and [web](72-web-budget.md) show usage and threshold warnings. Limits are local. Cross-device budget synchronization would be additional scope. |
-| D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Device verification and series-wide edits remain. |
-| D2 | 0.5 | Both clients now review connected task and expense drafts independently. Broader intents, batch editing and deletion commands remain. |
+| D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Both clients can extend a series. Device verification and other series-wide edits remain. |
+| D2 | 0.5 | Both clients now review connected task and expense drafts independently. Web also supports joint approval within a single capture. Broader intents, batch editing and deletion commands remain. |
 | R1 | 0 | [Reversible suspension](70-suspension.md) is server-only and disabled by default. Keep the original estimate until client recovery and safe erasure are verified. |
 
 [Username access](69-username.md) simplifies enrollment and does not increase feature credit. The [connected sequence](53-live.md) exercises the changes on synthetic records. No real device, external mail or production deployment is implied.
