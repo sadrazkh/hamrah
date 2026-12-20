@@ -1,0 +1,119 @@
+import { useMemo, useState } from 'react'
+import { uuid7 } from '../ids'
+import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
+import { type CloudData } from '../sync/cloud'
+import { ledger, rial } from '../sync/cloud-finance'
+import type { PlanCommand } from '../sync/planning'
+import type { Send } from './CloudPlanning'
+
+type Props={cloud:CloudData;t:(fa:string,en:string)=>string;price:(s:string)=>string;send:Send
+  disabled:boolean;commands:readonly string[];setError:(message:string)=>void}
+
+export function CloudAssistant(props:Props){
+  const {cloud,t,disabled,send}=props
+  const [open,show]=useState(false)
+  const [text,type]=useState('')
+  const items=useMemo(()=>proposals(cloud),[cloud])
+  const accounts=useMemo(()=>ledger(cloud),[cloud])
+  return <>
+    <button className="subtle" data-testid="assistant-open" aria-expanded={open} onClick={()=>show(!open)}>
+      {t('دستیار متنی ابری','Cloud text assistant')} ({items.length})
+    </button>
+    {open && <section className="cloud-stack">
+      <small>{t('متن برای پیشنهاد کار یا هزینه به سرور همراه می‌رود. هر پیشنهاد تأیید جداگانه می‌خواهد.',
+        'Hamrah processes this text on its server. Review and confirm each suggestion separately.')}</small>
+      <textarea data-testid="assistant-text" dir="auto" aria-label={t('فرمان','Command')} disabled={disabled}
+        maxLength={4000} value={text} onChange={e=>type(e.target.value)}/>
+      <button className="primary" data-testid="assistant-capture" disabled={disabled||!text.trim()}
+        onClick={()=>send(capture(text,t('fa','en')==='fa'),()=>type(''))}>{t('دریافت پیشنهاد','Get suggestions')}</button>
+      {items.map(item=><Item key={item.id+'/'+item.version} {...props} item={item} accounts={accounts}/>)}
+    </section>}
+  </>
+}
+
+function Item({cloud,t,disabled,send,price,item,accounts,commands,setError}:Props & {
+  item:Proposal;accounts:ReturnType<typeof ledger>
+}){
+  const expense=item.intent==='RecordExpense'
+  const {data}=item
+  const [field,select]=useState(item.missing[0]??(expense?'amount':'title'))
+  const [value,type]=useState('')
+  const [unit,choose]=useState('')
+  const [warning,warn]=useState<{command:PlanCommand;revision:string;code:string}>()
+  const labels:Record<string,string>={
+    title:t('عنوان','Title'),dueDate:t('تاریخ میلادی','Gregorian date'),dueTime:t('ساعت تهران','Tehran time'),
+    amount:t('مبلغ','Amount'),accountId:t('حساب','Wallet'),categoryId:t('دسته','Category')}
+  const fields=expense?['amount','accountId','categoryId']:['title','dueDate','dueTime']
+  const choices=(key:string)=>key==='accountId'?accounts.wallets:
+    key==='categoryId'?accounts.categories.filter(c=>c.kind==='expense'):undefined
+  const display=(key:string)=>key==='amount'?price(data[key]):
+    choices(key)?.find(c=>c.id===data[key])?.name??data[key]
+  const update=field==='amount'?(unit?rial(value,unit==='toman'):undefined):value.trim()
+  const dirty=!!value.trim()||!!unit
+  const active=warning?.revision===cloud.revision?warning:undefined
+  const stale=()=>setError(t('داده تغییر کرده است. دوباره بررسی کن.','Data changed. Review again.'))
+  function approve(){
+    try {
+      const command=confirmProposal(cloud,item)
+      send(command,()=>warn(undefined),(outcome,next)=>{
+        try {
+          if (next.epoch!==cloud.epoch || next.revision!==cloud.revision) return stale()
+          warn({command:reviewed(item,outcome,next),revision:next.revision,code:outcome.warning!.code})
+        } catch { stale() }
+      })
+    } catch { stale() }
+  }
+  return <section className="cloud-stack cloud-target" data-testid="assistant-item">
+    <strong>{expense?t('پیشنهاد هزینه','Proposed expense'):t('پیشنهاد کار','Proposed task')}</strong>
+    {expense && <small>{t('زمان ثبت','Captured')} · <bdi>{new Intl.DateTimeFormat(t('fa-IR','en'),{
+      dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}).format(new Date(data.occurredAt))}</bdi> · {t('تهران','Tehran')}</small>}
+    {fields.filter(k=>data[k]||item.missing.includes(k)).map(k=><span key={k}>
+      {labels[k]} · <bdi>{data[k]?display(k):t('مشخص کن','Choose a value')}</bdi></span>)}
+    {active ? <>
+      <small role="alert">{active.code==='balance.unknown'?t('مانده نامشخص است. ثبت شود؟','Balance unknown. Post anyway?'):
+        t('مانده منفی می‌شود. ثبت شود؟','Balance becomes negative. Post anyway?')}</small>
+      <button disabled={disabled} data-testid="assistant-warning" onClick={()=>{
+        warn(undefined);send(active.command,()=>{})
+      }}>{t('تأیید هشدار و ثبت هزینه','Accept warning and post expense')}</button>
+      <button disabled={disabled} onClick={()=>warn(undefined)}>{t('انصراف','Cancel')}</button>
+    </>:<>
+      {commands.includes('ReviseDraftItem') && <details open={!item.ready}>
+        <summary>{t('اصلاح یا تکمیل','Edit or complete')}</summary>
+        <form className="cloud-stack" onSubmit={e=>{
+          e.preventDefault()
+          if (update&&!disabled) send({type:'ReviseDraftItem',operationId:uuid7(),entityId:item.id,
+            baseVersion:item.version,payload:{field,mode:'choice',value:update}},()=>{})
+        }}>
+          <select aria-label={t('فیلد','Field')} data-testid="assistant-field" disabled={disabled} value={field}
+            onChange={e=>{select(e.target.value);type('');choose('')}}>
+            {fields.map(k=><option value={k} key={k}>{labels[k]}</option>)}
+          </select>
+          {field==='amount' && <select aria-label={t('واحد','Unit')} data-testid="assistant-unit"
+            value={unit} disabled={disabled} onChange={e=>choose(e.target.value)}>
+            <option value="">{t('واحد را انتخاب کن','Choose unit')}</option>
+            <option value="toman">{t('تومان','Toman')}</option><option value="rial">{t('ریال','IRR')}</option>
+          </select>}
+          {choices(field)? <select data-testid="assistant-value" value={value} aria-label={labels[field]}
+            disabled={disabled} onChange={e=>type(e.target.value)}>
+            <option value="">{t('انتخاب کن','Choose')}</option>
+            {choices(field)!.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>:<input data-testid="assistant-value" aria-label={labels[field]} value={value}
+            type={field==='dueTime'?'time':field==='dueDate'?'date':'text'} maxLength={240}
+            disabled={disabled} onChange={e=>type(e.target.value)}/>}
+          {choices(field)?.length===0&&<small>{t('ابتدا در دفتر مالی ایجاد کن.','Create one in the ledger first.')}</small>}
+          <button className="subtle" data-testid="assistant-revise" disabled={disabled||!update}>
+            {t('اعمال اصلاح','Update suggestion')}</button>
+          {dirty && <button type="button" onClick={()=>{type('');choose('')}}>{t('پاک‌کردن تغییر','Reset edit')}</button>}
+        </form>
+      </details>}
+      {item.ready && commands.includes('ConfirmDraftItems') &&
+        <button className="primary" disabled={disabled||dirty} data-testid={'assistant-confirm-'+item.intent}
+          onClick={approve}>{expense?t('تأیید و ثبت هزینه','Confirm expense'):t('تأیید و ثبت کار','Confirm task')}</button>}
+      {commands.includes('DismissDraftItem') && <button className="subtle" disabled={disabled}
+        data-testid="assistant-dismiss" onClick={()=>{
+          if (window.confirm(t('این پیشنهاد کنار گذاشته شود؟','Dismiss this suggestion?')))
+            send({type:'DismissDraftItem',entityId:item.id,baseVersion:item.version,operationId:uuid7(),payload:{}},()=>{})
+        }}>{t('کنار گذاشتن','Dismiss')}</button>}
+    </>}
+  </section>
+}

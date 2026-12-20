@@ -60,6 +60,9 @@ android_round_trip() {
 }
 unset HAMRAH_VERIFY_WEB
 start_host
+(cd web && node live/connected.mjs --planning)
+stop_host
+start_host
 (cd web && node live/connected.mjs)
 stop_host
 # Separate registration runs to avoid sharing a rate limit window.

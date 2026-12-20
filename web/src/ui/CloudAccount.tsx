@@ -5,6 +5,8 @@ import { configureSync, disablePeriodic, wakeOnReconnect } from '../sync/backgro
 import { CloudOutbox } from './CloudOutbox'
 import { discard, drain, enqueue, grant, offlineView, pending, permission, reapply, renew, revoke, type Pending } from '../sync/outbox'
 import { CloudTasks } from './CloudTasks'
+import { DueReminders } from './DueReminders'
+import { CloudPlanning } from './CloudPlanning'
 import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
 import { listenForeground } from '../sync/foreground'
@@ -378,6 +380,10 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               } finally { setOutbox(await pending(access)) }
             }, keep)}/>
           <h3>{t('کارهای ابری', 'Cloud tasks')}</h3>
+          <DueReminders access={access} cloud={cloud} t={t} expires={disconnected ? expires : undefined}/>
+          {!disconnected && <CloudPlanning key={'plan/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
+            {...{api,access,cloud,source:guest.space.id,commands,busy,blocked:!!job||!!outbox.length,
+              run,setCloud,setError,setNotice,t,price}}/>}
           {![...cloud.rows.values()].some(r => r.kind === 'task') &&
             <small>{t('هنوز کار ابری نداری.', 'No cloud tasks yet.')}</small>}
           <CloudTasks key={access.actor.userId + '/' + access.workspaceId}
