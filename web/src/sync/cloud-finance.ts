@@ -1,5 +1,6 @@
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
+import { dueSaved } from './cloud-dues'
 import { localDay } from '../planning/calendar'
 import { Problem, pushOne, queued, refresh, type Access, type Api, type CloudData, type Outcome } from './cloud'
 
@@ -74,7 +75,7 @@ export function command(type: string, fields: Record<string, string>, entry?: En
 
 // A never-sent payment retains the reviewed body. Claim it atomically before dispatch and retain only correlation metadata.
 export type LocalPayment = { draft: MoneyCommand; summary: string; revision: string }
-type Intent = { operationId: string; epoch: string; entityId: string; kind: string; local?: LocalPayment; version?: string }
+type Intent = { operationId: string; epoch: string; entityId: string; kind: string; local?: LocalPayment; version?: string; due?: string }
 interface Pending extends DBSchema { writes: { key: string; value: Intent } }
 const open = () => openDB<Pending>('hamrah-ledger-operations', 1, {
   upgrade(db) { db.createObjectStore('writes') },
@@ -114,8 +115,9 @@ export async function sendPayment(api: Api, access: Access, data: CloudData, sou
 }
 
 export async function postFinance(api: Api, access: Access, data: CloudData, source: string, draft: MoneyCommand) {
+  const due = ['ScheduleDues','SettleDue','CancelDue'].includes(draft.type) ? draft.type : undefined
   const intent: Intent = { operationId: draft.operationId, entityId: draft.entityId,
-    kind: draft.type === 'CreateAccount' ? 'ledger_account' : draft.type === 'SetBalancePolicy' ? 'balance_policy' : 'entry',
+    due, kind: due ? 'due_slot' : draft.type === 'CreateAccount' ? 'ledger_account' : draft.type === 'SetBalancePolicy' ? 'balance_policy' : 'entry',
     version: draft.type === 'SetBalancePolicy' && draft.baseVersion ? String(BigInt(draft.baseVersion) + 1n) : undefined, epoch: data.epoch }
   // add() is an atomic per-workspace claim even across tabs.
   await (await db()).add('writes', intent, scope(access))
@@ -144,11 +146,14 @@ async function reconcile(access: Access, intent: Intent, replica: CloudData, out
     const warning = outcome.warning
     if (outcome.status === 'accepted') {
       if (outcome.entityId !== intent.entityId || outcome.epoch !== intent.epoch ||
+          (intent.due && !dueSaved(intent.due,intent.entityId,outcome,replica)) ||
           !outcome.revision || BigInt(outcome.revision) < 1n || BigInt(outcome.revision) > BigInt(replica.revision) ||
           !replica.rows.has(intent.kind + '/' + intent.entityId)) throw Error('finance.pending')
       result = intent.kind !== 'balance_policy' || (intent.version && outcome.entityVersion === intent.version &&
         replica.rows.get('balance_policy/' + intent.entityId)?.version === intent.version) ? 'saved' : 'conflict'
     } else if (outcome.status === 'needsConfirmation' && warning && draft &&
+        (!intent.due || (intent.due==='SettleDue' && warning.accountId===draft.payload.accountId &&
+          replica.rows.get('due_slot/'+intent.entityId)?.value?.state==='open')) &&
         ['balance.unknown', 'balance.negative'].includes(warning.code) && warning.observedRevision === replica.revision &&
         Array.from(replica.rows.values()).some(r => r.kind === 'balance_policy' &&
           r.value?.accountId === warning.accountId && r.version === warning.policyVersion)) {

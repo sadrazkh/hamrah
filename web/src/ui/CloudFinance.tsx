@@ -6,6 +6,7 @@ import { FinanceReport, FinancePolicy } from './FinanceReport'
 import { policiesFor } from '../sync/finance-report'
 import { discardPayment, savePayment, sendPayment } from '../sync/cloud-finance'
 import './cloud-finance.css'
+import { CloudDues } from './CloudDues'
 
 type Props = {
   api: Api; access: Access; cloud: CloudData; source: string; commands: readonly string[]
@@ -131,6 +132,10 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
     commands.includes(types[mode]) && (!offline || !['wallet','category'].includes(mode)))
   return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
+    {!form && !settings && !review && !offline && ['ScheduleDues','SettleDue','CancelDue'].every(c=>commands.includes(c)) &&
+      <CloudDues key={cloud.workspaceId+'/'+cloud.epoch} {...{cloud,disabled,t,price,wallets}}
+        categories={categories.filter(c=>c.kind==='expense')}
+        review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
     <button className="subtle" data-testid="finance-report" aria-expanded={reportOpen}
       onClick={()=>reports(!reportOpen)}>{t('گزارش درآمد و هزینه','Income and expense report')}</button>
     {reportOpen && <FinanceReport {...{cloud,t,price}} ownerId={access.actor.userId}/>}
