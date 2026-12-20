@@ -59,4 +59,37 @@ public sealed class TextModelTests
             await Assert.ThrowsAsync<ApiFault>(() => Create(client).Suggest(input,default));
         else Assert.Equal(expected, await Create(client).Suggest(input,default));
     }
+
+    [Theory]
+    [InlineData("جلسه تیم و تاکسی ۲۰۰", "جلسه تیم", "تاکسی ۲۰۰", "یادآوری جلسه تیم\nخرج تاکسی ۲۰۰")]
+    [InlineData("Team meeting and taxi 300 rials", "Team meeting", "taxi 300 rials", "Task Team meeting\nSpent taxi 300 rials")]
+    public async Task MixedClausesPreserveTheirWordsAndAmounts(string text, string task, string expense, string expected)
+    {
+        var label = System.Text.Json.JsonSerializer.Serialize(new[] {
+            new { kind = "TASK", source = task }, new { kind = "EXPENSE", source = expense }
+        });
+        using var client = new HttpClient(new Stub(label));
+        var input = Input with { Text = text, Locale = text.StartsWith('T') ? "en" : "fa-IR" };
+        var result = await Create(client).Suggest(input, default);
+        Assert.Equal(expected, result);
+        var parsed = TextParser.Parse(result, DateTimeOffset.UtcNow, "Asia/Tehran", input.Locale);
+        if (input.Locale == "fa-IR") Assert.Contains("amount", parsed[1].Missing);
+        else Assert.Equal("300", parsed[1].Payload["amount"]);
+    }
+
+    [Theory]
+    [InlineData("""[{"kind":"TASK","source":"Meeting"},{"kind":"EXPENSE","source":"taxi 500"}]""")]
+    [InlineData("""[{"kind":"TASK","source":"Meeting"}]""")]
+    [InlineData("""[{"kind":"TASK","source":"Meeting"},{"kind":"TASK","source":"taxi 50"}]""")]
+    [InlineData("""[{"kind":"EXPENSE","source":"taxi 50"},{"kind":"TASK","source":"Meeting"}]""")]
+    [InlineData("""[{"kind":"TASK","source":"Meeting and taxi 50","id":"extra"}]""")]
+    [InlineData("""[{"kind":"EXPENSE","source":"Meeting and taxi 50","kind":"TASK"}]""")]
+    [InlineData("[")]
+    public async Task RejectUntrustedStructures(string label)
+    {
+        using var client = new HttpClient(new Stub(label));
+        await Assert.ThrowsAsync<ApiFault>(() => Create(client).Suggest(Input with {
+            Text = "Meeting and taxi 50", Locale = "en"
+        }, default));
+    }
 }
