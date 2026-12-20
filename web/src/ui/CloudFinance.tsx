@@ -133,7 +133,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
     <button className="subtle" data-testid="finance-report" aria-expanded={reportOpen}
       onClick={()=>reports(!reportOpen)}>{t('گزارش درآمد و هزینه','Income and expense report')}</button>
-    {reportOpen && <FinanceReport {...{cloud,t,price}}/>}
+    {reportOpen && <FinanceReport {...{cloud,t,price}} ownerId={access.actor.userId}/>}
     {!!wallets.length && <div className="cloud-list">{wallets.map(w => <div key={w.id} data-testid="cloud-wallet">
       <strong dir="auto">{w.name}</strong>
       <span>{w.known ? price(w.net) : t('مانده نامعلوم · خالص گردش ', 'Unknown balance · Net movement ') + price(w.net)}</span>

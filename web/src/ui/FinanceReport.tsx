@@ -3,15 +3,18 @@ import { localDay } from '../planning/calendar'
 import { rial, type MoneyCommand } from '../sync/cloud-finance'
 import { modes, policyCommand, rangeFor, report, validDay, type Policy } from '../sync/finance-report'
 import type { CloudData } from '../sync/cloud'
+import { MonthlyBudget } from './MonthlyBudget'
+import { budgetScope } from '../sync/budget'
 
 type Text = {t:(fa:string,en:string)=>string; price:(amount:string)=>string}
 
-export function FinanceReport({cloud,t,price}:Text & {cloud:CloudData}) {
+export function FinanceReport({cloud,t,price,ownerId}:Text & {cloud:CloudData;ownerId:string}) {
   const fa = t('fa','en') === 'fa'
   const [period, choose] = useState('month')
   const [custom, change] = useState(() => rangeFor('month', fa))
   const range = period === 'custom' ? custom : rangeFor(period,fa)
   const {start, end} = range
+  const scope = budgetScope(ownerId,cloud.workspaceId)
   const data = useMemo(() => validDay(start) && validDay(end) && start <= end ?
     report(cloud,{start,end}) : null, [cloud,start,end])
   const fmt = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US',{dateStyle:'medium',timeZone:'UTC'})
@@ -37,6 +40,7 @@ export function FinanceReport({cloud,t,price}:Text & {cloud:CloudData}) {
       <strong data-testid="report-net">{t('خالص درآمد پس از هزینه','Income less expenses')} · {price(String(data.net))}</strong>
       <small>{t('ماندهٔ اولیه، اصل وام و مبلغ انتقال در درآمد و هزینه نیست. کارمزد هزینه است.',
         'Income and expenses exclude openings, loan principal and transfer principal. Fees count as expenses.')}</small>
+      {period === 'month' && <MonthlyBudget key={scope} {...{cloud,scope,t,price}} groups={data.groups}/>}
       {!!data.groups.length && <strong>{t('به تفکیک دسته','By category')}</strong>}
       {data.groups.map(([id,g])=><span key={id}>{g.kind === 'income' ? t('درآمد','Income') : t('هزینه','Expense')} ·
         {' '}<bdi>{g.name}</bdi> · {price(String(g.amount))}</span>)}
