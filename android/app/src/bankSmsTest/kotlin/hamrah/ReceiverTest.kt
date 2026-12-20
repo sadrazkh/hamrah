@@ -33,7 +33,11 @@ class ReceiverTest {
         assertFalse(prefs.all.toString().contains("خرید"))
         prefs.edit { putLong(key, 0) }
         receive()
+        receive(text = "برداشت از کارت؛ مبلغ: ۱۲۰٬۰۰۰ ریال؛ مانده: ۴۰۰ ریال")
+        receive(stamp = now + 1, text = "خرید: ۱۲۰۰۰ تومان | برداشت: ۱۲۰۰۰ تومان")
         assertTrue(pending(prefs, day).isEmpty())
+        receive(stamp = now + 1, text = "خرید از پایانه فروش: ۱۲۰۰۰ تومان | مانده: ۴۰۰ ریال")
+        assertEquals(120000L, pending(prefs, day).single().second)
         prefs.edit { clear() }
     }
 }

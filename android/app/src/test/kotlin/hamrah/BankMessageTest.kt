@@ -11,6 +11,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BankMessageTest {
+    @Test fun compactDebitAndSplitAmountKeepExplicitScale() {
+        assertEquals(125000L, debitAmount("بانک نمونه | خرید از پایانه فروش: ۱۲۵٬۰۰۰ ریال | مانده: ۰ ریال"))
+        assertEquals(125000L, debitAmount("برداشت از کارت؛ مبلغ: ۱۲٬۵۰۰ تومان؛ شماره کارت: **۰۰۷۷"))
+        assertEquals(125000L, debitAmount("خرید اینترنتی\r\nمبلغ خرید: ۱۲۵۰۰۰ ریال\r\nکد رهگیری: ۱۲۳"))
+        assertEquals(125000L, debitAmount("خرید:۱۲۵۰۰۰ریال موجودی: ۹۹۰ ریال"))
+        assertEquals(125000L, debitAmount("Debit: 125000 IRR; Account: **0012; Balance: 12 IRR"))
+    }
+
+    @Test fun rejectAmbiguousSplitDebitAndRepeatedFields() {
+        listOf("برداشت\nمانده: ۱۲ ریال", "مبلغ: ۱۲ ریال", "خرید | مبلغ: ۱۲ | موجودی ۲۰ ریال",
+            "خرید؛ مبلغ: ۱۲ ریال؛ مبلغ: ۱۲ ریال", "خرید: ۱۲ ریال؛ برداشت: ۱۲ ریال",
+            "خرید\nمانده: ۲۰ ریال\nمبلغ ۱۲ ریال", "خرید\nبرداشت\nمبلغ ۱۲ ریال", "خرید؛ مبلغ برداشت ۱۲ ریال",
+            "برداشت از کارت: ۱۲ ریال\nمانده ۵ ریال\nموجودی ۶ ریال",
+            "خرید: ۱۲ ریال\nکارت **۱۲\nکارت **۱۳", "خرید ۱۲ ریال | کد ورود: ۲۳۴۵",
+            "برداشت: ۱۰ ریال\nبانک نمونه\nبانک نمونه", "خرید؛ مبلغ: ۱ ریال؛ برگشت از خرید"
+        ).forEach { assertNull(it, debitAmount(it)) }
+    }
+
     @Test fun syntheticBankTemplates() {
         assertEquals(123000L, debitAmount("بانک نمونه\nبرداشت از حساب: ۱۲۳٬۰۰۰ ریال\nمانده قابل برداشت: ۶۰۰ ریال\n۱۴۰۵/۰۹/۲۹ ۰۷:۵۹"))
         assertEquals(123000L, debitAmount("خرید اینترنتی:۱۲۳۰۰ تومان\nشماره کارت: ۶۰۳۷****۱۱۱۱\nشماره پیگیری ۱۲"))
