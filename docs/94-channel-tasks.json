@@ -98,7 +98,8 @@
     "verify": "From root run python -m unittest discover -s tools/conformance -v.",
     "rollback": "Revert only new fixtures, checker and draft card spec.",
     "gate": "",
-    "baseline": "Today is a read-only projection. Connected drafts already support separate confirmations."
+    "baseline": "Today is a read-only projection. Connected drafts already support separate confirmations.",
+    "evidence": "docs/92-telegram.md and test_telegram_drafts.py verify synthetic Persian and English review traces, version rejection, sibling preservation and minimal card projections. Conformance passes. The live adapter and authorization remain future slices."
   },
   {
     "id": "T2.2",

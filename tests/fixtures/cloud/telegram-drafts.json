@@ -1,0 +1,42 @@
+[
+  {
+    "locale": "fa-IR",
+    "source": "۲۵۰ برای قهوه خرج کردم. فردا ساعت ۹ با سارا تماس بگیر.",
+    "taskTitle": "تماس با سارا",
+    "expenseTitle": "قهوه",
+    "choices": [
+      {"label": "۲۵۰ ریال", "amountIrr": "250"},
+      {"label": "۲۵۰ تومان", "amountIrr": "2500"}
+    ],
+    "correction": {"text": "۲۵۰ هزار تومان", "amountIrr": "2500000"},
+    "steps": [
+      {"action": "preview", "result": "shown", "items": ["task:1:ready", "expense:1:missing"], "effects": []},
+      {"action": "confirm", "item": "expense", "version": "1", "result": "unresolved", "items": ["task:1:ready", "expense:1:missing"], "effects": []},
+      {"action": "confirm", "item": "task", "version": "1", "result": "accepted", "items": ["expense:1:missing"], "effects": ["CreateTask"]},
+      {"action": "choice", "item": "expense", "version": "1", "choice": 1, "result": "accepted", "items": ["expense:2:ready:2500"], "effects": []},
+      {"action": "cancel", "item": "expense", "version": "1", "result": "stale", "items": ["expense:2:ready:2500"], "effects": []},
+      {"action": "freeText", "item": "expense", "version": "2", "result": "accepted", "items": ["expense:3:ready:2500000"], "effects": []},
+      {"action": "confirm", "item": "expense", "version": "2", "result": "stale", "items": ["expense:3:ready:2500000"], "effects": []},
+      {"action": "confirm", "item": "expense", "version": "3", "result": "accepted", "items": [], "effects": ["RecordExpense:2500000"]}
+    ]
+  },
+  {
+    "locale": "en",
+    "source": "Spent 250 on coffee. Call Sara tomorrow at 9 am.",
+    "taskTitle": "Call Sara",
+    "expenseTitle": "Coffee",
+    "choices": [
+      {"label": "250 rials", "amountIrr": "250"},
+      {"label": "250 tomans", "amountIrr": "2500"}
+    ],
+    "correction": {"text": "250 thousand tomans", "amountIrr": "2500000"},
+    "steps": [
+      {"action": "preview", "result": "shown", "items": ["task:1:ready", "expense:1:missing"], "effects": []},
+      {"action": "confirm", "item": "task", "version": "1", "result": "accepted", "items": ["expense:1:missing"], "effects": ["CreateTask"]},
+      {"action": "freeText", "item": "expense", "version": "1", "result": "accepted", "items": ["expense:2:ready:2500000"], "effects": []},
+      {"action": "choice", "item": "expense", "version": "1", "choice": 0, "result": "stale", "items": ["expense:2:ready:2500000"], "effects": []},
+      {"action": "cancel", "item": "expense", "version": "2", "result": "accepted", "items": [], "effects": []},
+      {"action": "confirm", "item": "expense", "version": "2", "result": "stale", "items": [], "effects": []}
+    ]
+  }
+]
