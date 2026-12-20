@@ -1,6 +1,6 @@
 # S06 · Connected text review
 
-**Status** · Server implementation for schema 1. [OpenAPI 0.13.0](20-openapi.json) defines the wire shapes. [Replication](../server/src/Hamrah.Workflows/Replication.cs) owns the transaction. Clients still run the [local guest flow](40-local.md). Signing in cannot import or confirm a guest record.
+**Status** · Server implementation for schema 1. [OpenAPI 0.13.0](20-openapi.json) defines the wire shapes. [Replication](../server/src/Hamrah.Workflows/Replication.cs) owns the transaction. [Android](74-android-planning.md) and [web](73-web-planning.md) offer connected review separately from the [local guest flow](40-local.md). Signing in cannot import or confirm a guest record.
 
 ## Request sequence
 

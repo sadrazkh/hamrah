@@ -1,4 +1,17 @@
-# Product progress after offline editing and scheduled recovery
+# Current product progress
+
+**Approximately 55% delivered and 45% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
+
+| Area | Additional points | Evidence and remaining scope |
+|---|---:|---|
+| F3 | 1 | Recurring category limits in [Android](71-android-budget.md) and [web](72-web-budget.md) show usage and threshold warnings. Limits are local. Cross-device budget synchronization would be additional scope. |
+| D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Device verification and series-wide edits remain. |
+| D2 | 0.5 | Both clients now review connected task and expense drafts independently. Broader intents, batch editing and deletion commands remain. |
+| R1 | 0 | [Reversible suspension](70-suspension.md) is server-only and disabled by default. Keep the original estimate until client recovery and safe erasure are verified. |
+
+[Username access](69-username.md) simplifies enrollment and does not increase feature credit. The [connected sequence](53-live.md) exercises the changes on synthetic records. No real device, external mail or production deployment is implied.
+
+## Historical baseline at v0.2.0-alpha.1
 
 **Roughly 53% delivered and 47% outstanding** against the [product vision](01-product.md). The previous handoff at `8b0f0ea` earned 50 points. This milestone adds one for scoped queues and conflict review, one for reports and one for scheduled exports and screen locks. Background delivery shares the queue budget. Reassess after general edit propagation and real-device acceptance. No delivery date follows from this estimate.
 
