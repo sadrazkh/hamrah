@@ -119,6 +119,9 @@ private fun CloudSession.matchesTask(intent: JSONObject, id: String, version: St
             task.str("title") == payload.str("title") && task.str("dueDate") == payload.str("dueDate") &&
             task.str("dueTime") == payload.str("dueTime") &&
             (task.str("ruleId") != null) == (intent.str("type") == "CreateRecurringTask")
+        "ExtendRecurrence" -> replica.visible("recurrence")[id]?.let {
+            it.str("_version") == version && it.str("endsOn") == payload.str("endsOn")
+        } == true
         "SetReminder" -> slot?.str("_version") == version &&
             slot.str("reminderMinutes") == payload.str("reminderMinutes")
         "SetOccurrenceState" -> slot?.str("_version") == version && slot.str("state") == payload.str("state")

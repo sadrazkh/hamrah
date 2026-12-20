@@ -64,3 +64,16 @@ internal suspend fun CloudClient.setReminder(task: CloudTask, minutes: Int) = ru
     sendTask("SetReminder", task.id, requireNotNull(task.version), JSONObject().put("reminderMinutes", minutes))
     state()
 }
+
+internal fun CloudSeries.extension(value: String): String? =
+    parsePlan("series", value, "")?.date?.toString()?.takeIf { validFinanceDay(it) && it > endsOn }
+
+internal suspend fun CloudClient.extendSeries(task: CloudTask, endsOn: String) = run {
+    checkTaskWrite()
+    val rule = task.series ?: throw CloudError("task.conflict")
+    if (task !in tasks() || task.scope != taskScope) throw CloudError("task.conflict")
+    val through = rule.extension(endsOn) ?: throw CloudError("task.schedule")
+    requirePlanCommand("ExtendRecurrence")
+    sendTask("ExtendRecurrence", rule.id, rule.version, JSONObject().put("endsOn", through))
+    state()
+}

@@ -63,8 +63,10 @@ class CloudScheduleTest {
                 .put("expiresAt", Instant.now().plusSeconds(1200).toString())
                 .put("accessExpiresAt", Instant.now().plusSeconds(600).toString())
                 .put("accessToken", id()).put("refreshToken", id())
+            "/v1/capabilities" -> JSONObject().put("supportedCommands", JSONArray().put("ExtendRecurrence"))
             "/v1/sync/snapshot" -> data.put("asOfRevision", "11").put("finalCursor", "11")
                 .put("records", JSONArray().put(title(4)).put(occurrence(6, "2028-03-01", "09:00"))
+                    .put(row("recurrence", other, 3, JSONObject().put("endsOn", "2028-03-08")))
                     .put(row("calendar_state", calendar, 8, JSONObject().put("scheduleVersion", "8"))))
             "/v1/sync/changes" -> {
                 val batches = JSONArray()
@@ -86,6 +88,13 @@ class CloudScheduleTest {
                 } else {
                     changes = JSONArray()
                     when (command.getString("type")) {
+                        "ExtendRecurrence" -> {
+                            assertEquals(other, key)
+                            assertEquals("3", version)
+                            assertEquals("2028-03-15", payload.getString("endsOn"))
+                            assertEquals(1, payload.length())
+                            changes.put(row("recurrence", other, 4, JSONObject().put("endsOn", "2028-03-15")))
+                        }
                         "MoveOccurrence" -> {
                             assertEquals(slot, key)
                             assertEquals("6", version)
@@ -132,6 +141,26 @@ class CloudScheduleTest {
 
     private suspend fun signIn() = client().login("https://example.invalid", "synthetic@example.invalid", "synthetic")
         .tasks.single()
+
+    @Test fun extensionUsesRuleVersionAndRecoversLostReplyExactlyOnce() = runBlocking {
+        val original = signIn()
+        assertEquals("2028-03-08", original.series?.endsOn)
+        for (invalid in listOf("2028-03-08", "2028-03-07", "2028-02-31", "2201-01-01")) {
+            val error = runCatching { client().extendSeries(original, invalid) }.exceptionOrNull()
+            assertEquals("task.schedule", (error as CloudError).code)
+        }
+        assertEquals(0, pushes)
+        loseReply = true
+        val failed = runCatching { client().extendSeries(original, "2028-03-15") }.exceptionOrNull()
+        assertEquals("task.pending", (failed as CloudError).code)
+        assertTrue(client().restore().taskPending)
+        val refreshed = client().refresh()
+        assertFalse(refreshed.taskPending)
+        assertEquals("2028-03-15", refreshed.tasks.single().series?.endsOn)
+        val stale = runCatching { client().extendSeries(original, "2028-03-22") }.exceptionOrNull()
+        assertEquals("task.conflict", (stale as CloudError).code)
+        assertEquals(1, pushes)
+    }
 
     @Test fun deferredSchedulingUsesTheOriginalVersion() = runBlocking {
         val original = signIn()

@@ -3,11 +3,14 @@ package hamrah.sync
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class CloudSeries(val id: String, val version: String, val endsOn: String)
+
 data class CloudTask(
     val id: String, val title: String, val date: String, val time: String?, val done: Boolean,
     val version: String? = null, internal val scope: String? = null,
     val taskId: String = id, val taskVersion: String? = null, val calendarVersion: String = "0",
-    val timeZone: String? = null, val recurring: Boolean = false, val reminderMinutes: Int? = null
+    val timeZone: String? = null, val recurring: Boolean = false, val reminderMinutes: Int? = null,
+    val series: CloudSeries? = null
 ) {
     val editable get() = version != null && scope != null
 }
@@ -52,6 +55,11 @@ internal fun JSONObject.visible(kind: String): Map<String, JSONObject> {
 }
 
 internal fun JSONObject.taskRows(scope: String): List<CloudTask> {
+    val rules = visible("recurrence").mapNotNull { (id, rule) ->
+        val version = rule.str("_version") ?: return@mapNotNull null
+        val end = rule.str("endsOn") ?: return@mapNotNull null
+        id to CloudSeries(id, version, end)
+    }.toMap()
     val titles = visible("task")
     val slots = visible("occurrence")
     val calendar = visible("calendar_state").values.singleOrNull()?.getString("scheduleVersion") ?: "0"
@@ -67,11 +75,12 @@ internal fun JSONObject.taskRows(scope: String): List<CloudTask> {
             slot.str("timeZone") ?: task.str("timeZone"), task.str("ruleId") != null,
             slot.str("plannedTime")?.let {
                 slot.str("reminderMinutes")?.toIntOrNull() ?: task.str("reminderMinutes")?.toIntOrNull() ?: 10
-            })
+            }, task.str("ruleId")?.let { rules[it] })
     } + titles.filterKeys { it !in scheduled }.map { (id, task) ->
         CloudTask(id, task.getString("title"), task.str("dueDate").orEmpty(), task.str("dueTime"),
             task.getString("state") == "done", scope = scope, taskVersion = task.str("_version"),
-            calendarVersion = calendar, timeZone = task.str("timeZone"), recurring = task.str("ruleId") != null)
+            calendarVersion = calendar, timeZone = task.str("timeZone"), recurring = task.str("ruleId") != null,
+            series = task.str("ruleId")?.let { rules[it] })
     }
     return tasks.sortedWith(compareBy({ it.done }, { it.date }, { it.time }, { it.id }))
 }

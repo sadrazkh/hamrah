@@ -202,6 +202,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
             if (session.tasks.isEmpty()) item { Text(stringResource(R.string.no_tasks), color = Muted) }
             if (session.tasks.any { it.editable }) item { Text(stringResource(R.string.cloud_task_hint), color = Muted) }
             if (session.tasks.any { it.recurring }) item { Text(stringResource(R.string.cloud_series_hint), color = Muted) }
+            val firstSlots = session.tasks.distinctBy { it.taskId }.mapTo(hashSetOf()) { it.id }
             items(session.tasks, key = { it.id }) { row ->
                 val available = !vm.busy && !session.taskPending &&
                     (session.edits.isEmpty() || vm.deferWrites && session.edits.none { it.parent == row.taskId })
@@ -220,6 +221,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
                         ) { Text(action) }
                     }
+                    if (row.id in firstSlots) ExtendSeriesButton(vm, row, fa, available && session.edits.isEmpty())
                     ReminderButton(vm, row, fa, available && session.edits.isEmpty())
                     TaskTools(vm, row, fa, available)
                 }

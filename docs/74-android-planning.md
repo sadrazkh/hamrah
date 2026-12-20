@@ -8,6 +8,12 @@ Status · D1 connected client. Depends on the [planning commands](44-planning.md
 - Choose daily, weekly, monthly or yearly recurrence with an interval of 1–365 and an inclusive end date. The recurrence calendar is Persian by default in Persian and Gregorian by default in English. A short month clamps to its last day unless the user chooses skip. The [form](../android/app/src/main/kotlin/hamrah/ui/account/CreatePlan.kt) requires explicit confirmation. Server expansion rejects more than 366 occurrences in one command.
 - A timed open row displays its effective reminder. Save an override only for that occurrence. Other dates keep their existing overrides or inherit the template value.
 
+## Extend a bounded recurrence
+
+The [extension dialog](../android/app/src/main/kotlin/hamrah/ui/account/ExtendSeries.kt) appears once per series at its first displayed occurrence. Enter a strictly later Gregorian date through 2200. Review the title and both inclusive end dates, then confirm. Extending the horizon can add zero slots when the new end falls before the next recurrence. Existing slots keep their dates and individual overrides. The server enforces the 366-slot expansion limit and the original calendar anchor.
+
+Projection 5 includes recurrence rows. On upgrade fetch a fresh replica and retain pending commands separately. Join a task through its rule ID. Send only the new end in the payload with the exact rule ID and version as the target. An old dialog, unsupported command or unavailable rule never authorizes another write. After a lost reply look up the operation receipt and verify the resulting rule version and end date against the pulled replica. Review a concurrent extension afresh instead of resending. [CloudScheduleTest](../android/app/src/test/kotlin/hamrah/CloudScheduleTest.kt) covers invalid dates, distinct rule and occurrence versions, stale review and recovery after restart with one push.
+
 ## Write safety and compatibility
 
 [Commands](../android/app/src/main/kotlin/hamrah/sync/PlanInput.kt) use the signed-in workspace and capabilities. Fresh task IDs and operation IDs use null base versions on creation. Reminder edits use the displayed occurrence ID and version. Keep new writes disabled while offline, during import or while the queue or another receipt needs attention. Persist the sealed task intent before dispatch and reconcile an uncertain reply through receipt retrieval and a pull. Do not silently repeat a creation. No server, schema or guest migration is required.
