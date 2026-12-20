@@ -147,7 +147,7 @@ internal class CloudSession(
 ) {
     val signedIn get() = root.has("session")
     private val session get() = root.optJSONObject("session") ?: throw CloudError("access.denied")
-    private val origin get() = session.getString("origin")
+    val origin get() = session.getString("origin")
     val owner get() = session.getString("userId")
     val workspace get() = session.getString("workspace")
     val replica get() = root.child("replica")

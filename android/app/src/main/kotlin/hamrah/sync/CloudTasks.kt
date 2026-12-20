@@ -83,7 +83,8 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         receipt.str("status") == "rejected" -> "task.rejected"
         receipt.str("status") == "accepted" -> {
             val id = intent.getString("entityId")
-            val version = (intent.getString("baseVersion").toLong() + 1).toString()
+            val version = if (intent.str("type") in setOf("CreateTask", "CreateRecurringTask")) "1"
+                else (intent.getString("baseVersion").toLong() + 1).toString()
             if (receipt.str("epoch") != epoch || receipt.str("entityId") != id ||
                 receipt.str("entityVersion") != version ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision) throw CloudError("task.pending")
@@ -109,6 +110,12 @@ private fun CloudSession.matchesTask(intent: JSONObject, id: String, version: St
     val task = replica.optJSONObject("task")?.optJSONObject(id)
     val slot = replica.optJSONObject("occurrence")?.optJSONObject(id)
     return when (intent.optString("type", "SetOccurrenceState")) {
+        "CreateTask", "CreateRecurringTask" -> task?.str("_version") == version &&
+            task.str("title") == payload.str("title") && task.str("dueDate") == payload.str("dueDate") &&
+            task.str("dueTime") == payload.str("dueTime") &&
+            (task.str("ruleId") != null) == (intent.str("type") == "CreateRecurringTask")
+        "SetReminder" -> slot?.str("_version") == version &&
+            slot.str("reminderMinutes") == payload.str("reminderMinutes")
         "SetOccurrenceState" -> slot?.str("_version") == version && slot.str("state") == payload.str("state")
         "MoveOccurrence" -> slot?.str("_version") == version && slot.str("plannedDate") == payload.str("plannedDate") &&
             slot.str("plannedTime") == payload.str("plannedTime") && slot.str("timeZone") == payload.str("timeZone")

@@ -126,6 +126,14 @@ class LiveConnectionTest {
                     val delivered = worker.background(worker.restore())
                     assertTrue(delivered.edits.isEmpty())
                     assertTrue(delivered.tasks.single { it.id == target.id }.done)
+                    val series = worker.createPlan(delivered, PlanInput("Weekly call", "2031-02-20", "12:45",
+                        frequency = "weekly", endsOn = "2031-02-27"))
+                    val slots = series.tasks.filter { it.title == "Weekly call" }
+                    assertEquals(2, slots.size)
+                    assertTrue(slots.all { it.reminderMinutes == 10 })
+                    val changedReminder = worker.setReminder(slots.first(), 0)
+                    assertEquals(0, changedReminder.tasks.single { it.id == slots.first().id }.reminderMinutes)
+                    assertEquals(10, changedReminder.tasks.single { it.id == slots.last().id }.reminderMinutes)
                     assertNull(client.logout().ownerId)
                     return@runBlocking
                 }

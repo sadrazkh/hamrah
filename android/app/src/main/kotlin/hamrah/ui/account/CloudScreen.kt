@@ -192,6 +192,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                 if (tasks) "tasks" else "money") { tasks = it == "tasks" }
         }
         if (tasks && !session.finance.pending) {
+            item { CreatePlanButton(vm, session, fa) }
             item {
                 OutlinedButton(onClick = vm::openTrash, enabled = !vm.busy && !session.taskPending && !vm.deferWrites) {
                     Text(stringResource(R.string.cloud_trash))
@@ -218,6 +219,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }
                         ) { Text(action) }
                     }
+                    ReminderButton(vm, row, fa, available && session.edits.isEmpty())
                     TaskTools(vm, row, fa, available)
                 }
             }
