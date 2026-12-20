@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "id": "fa-01",
+      "locale": "fa-IR",
+      "split": "development",
+      "contentGroup": "purchase-01",
+      "expected": {
+        "amountIrr": 12000,
+        "unit": "rial",
+        "date": null
+      }
+    },
+    {
+      "id": "fa-02",
+      "locale": "fa-IR",
+      "split": "held-out",
+      "contentGroup": "schedule-02",
+      "expected": {
+        "amountIrr": null,
+        "unit": null,
+        "date": "2026-03-21"
+      }
+    },
+    {
+      "id": "en-01",
+      "locale": "en",
+      "split": "development",
+      "contentGroup": "purchase-01",
+      "expected": {
+        "amountIrr": 12000,
+        "unit": "rial",
+        "date": null
+      }
+    },
+    {
+      "id": "en-02",
+      "locale": "en",
+      "split": "held-out",
+      "contentGroup": "mixed-02",
+      "expected": {
+        "amountIrr": 25000,
+        "unit": "toman",
+        "date": "2026-03-21"
+      }
+    }
+  ]
+}

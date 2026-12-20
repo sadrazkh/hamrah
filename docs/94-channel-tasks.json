@@ -313,7 +313,8 @@
     "verify": "From root run python -m unittest discover -s tools/conformance -v.",
     "rollback": "Revert the synthetic harness and preserve the evaluation protocol.",
     "gate": "",
-    "baseline": "The evaluation protocol proposes device targets without measurements."
+    "baseline": "The evaluation protocol proposes device targets without measurements.",
+    "evidence": "docs/05-evaluation.md and portable speech scorer verify synthetic bilingual trial grids, split isolation, closed input and separate transcript and parser metrics. CLI and conformance pass. Real engine and device measurements remain V1.2."
   },
   {
     "id": "V1.2",

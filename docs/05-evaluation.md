@@ -48,6 +48,23 @@ Report exact IRR matches over explicit amounts, correct dates and times over res
 
 Each run records build, device, model revision, conditions, valid samples, field errors, harmful errors, cancellation, peak memory, install size, cost, decision and known limitations.
 
+## Content-free score sheet
+
+The [V1.1 scorer](../tools/conformance/speech_score.py) summarizes measurements from a [synthetic case manifest](../tests/fixtures/speech-corpus.json) and a [synthetic trial sheet](../tests/fixtures/speech-scores.json). Run from the repository root.
+
+```sh
+python tools/conformance/speech_score.py tests/fixtures/speech-corpus.json tests/fixtures/speech-scores.json
+python -m unittest discover -s tools/conformance -v
+```
+
+- Assign each case an opaque ID and each family of translations, paraphrases and repeat utterances a shared content group. Use groups in only one split. Both languages must appear in both splits. Keep the synthetic utterance manifest and any temporary audio at the test site.
+- Give each engine configuration an opaque ID. Keep build, device, model revision, conditions and speaker-consent records in the test site's run log. Use a separate input sheet for each comparable device and test condition. Each engine must include every case and repetition, including timeouts and cancellations.
+- Record the parser's output from the reference text once per case as the typed baseline. Run the same parser on each engine result and record normalized IRR, explicit unit and ISO civil date. Use null for absent or deferred fields in the reference and observed field values. Score token edits against the reference transcript outside the sheet and record word edits and reference word count as integers. A failed trial records its failure code and measured resources, with no transcript counts or predictions.
+- Report typed and speech field accuracy, including expected absences, with denominators. Word edit and reference word totals include successful trials. Score exact-transcript trials separately to expose parser errors when the recognizer matches the reference. Review discrepancies with the local run log. The calculated comparisons alone do not establish which stage caused an error.
+- Measure wall time for every attempt, incremental peak memory in MiB and per-attempt cost in millionths of a US dollar. Use zero only for a measured zero or a path without a billed operation. The report includes all attempts in latency, memory and cost, plus distinct failure counts. Do not mix measurements across devices or test conditions.
+
+The closed input format rejects unexpected fields and free-text values in predictions. Check opaque IDs and the local run log before sharing. Only measurement JSON with invented values belongs in version control. The executable fixture checks do not select an engine or establish accuracy, device performance, cost or provider retention. V1.2 records those benchmarks and approval decisions. Revert the score sheet, fixtures and scorer together to roll back this harness.
+
 ## Related artifacts
 
 - [03-ai.md](03-ai.md)
