@@ -24,7 +24,7 @@ private fun dateLabel(day: String, fa: Boolean): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Select(values: List<Pair<String, String>>, selected: String, change: (String) -> Unit) {
+internal fun Select(values: List<Pair<String, String>>, selected: String, change: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         values.forEach { (key, name) ->
             FilterChip(selected == key, { change(key) }, { Text(name) })
@@ -33,7 +33,8 @@ private fun Select(values: List<Pair<String, String>>, selected: String, change:
 }
 
 @Composable
-internal fun ReportPanel(ledger: CloudFinanceState, fa: Boolean) {
+internal fun ReportPanel(session: CloudState, fa: Boolean) {
+    val ledger = session.finance
     fun t(p: String, e: String) = if (fa) p else e
     var show by remember { mutableStateOf(false) }
     TextButton(onClick = { show = !show }) {
@@ -68,6 +69,9 @@ internal fun ReportPanel(ledger: CloudFinanceState, fa: Boolean) {
         Text(t("خالص درآمد پس از هزینه", "Income less expenses") + " · " + price(report.income - report.expense, fa))
         Text(t("مانده اولیه، اصل وام و مبلغ انتقال در درآمد و هزینه نیست. کارمزد هزینه است.",
             "Income and expenses exclude openings, loan principal and transfer principal. Fees count as expenses."), color = Muted)
+        if (period == "month") key(session.origin, session.ownerId, session.workspaceId) {
+            BudgetPanel(session, start, end, fa)
+        }
         Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (g in report.groups) {

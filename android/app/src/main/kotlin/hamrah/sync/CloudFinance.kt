@@ -9,7 +9,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class FinanceAccount(val id: String, val name: String, val kind: String,
-                          val net: BigInteger = BigInteger.ZERO, val known: Boolean = false, val policy: CloudPolicy? = null)
+                          val net: BigInteger = BigInteger.ZERO, val known: Boolean = false, val policy: CloudPolicy? = null,
+                          val postingAccount: String = id)
 data class FinanceEntry(val id: String, val root: String, val version: String, val kind: String, val date: String,
                         val title: String, val amount: BigInteger, val accounts: String)
 data class FinanceReview(val id: String, val code: String, val wallet: String, val summary: String)
@@ -58,7 +59,7 @@ internal fun JSONObject.ledger(): CloudFinanceState {
     }.sortedBy { it.name }
     val categories = visible("category").mapNotNull { (id, value) ->
         val type = accounts[value.str("accountId")]?.str("accountClass") ?: return@mapNotNull null
-        FinanceAccount(id, value.getString("title"), type)
+        FinanceAccount(id, value.getString("title"), type, postingAccount = value.getString("accountId"))
     }.sortedBy { it.name }
     val entries = visible("entry")
     val reversed = entries.values.mapNotNullTo(hashSetOf()) { it.str("reversesId") }
