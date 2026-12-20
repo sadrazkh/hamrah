@@ -311,6 +311,25 @@
         "username-unique"
       ],
       "cookieAntiforgery": false
+    },
+    "getSpeechProvider": {
+      "method": "GET",
+      "path": "/v1/assistant/transcribe",
+      "checks": [
+        "active-session",
+        "account-active"
+      ],
+      "cookieAntiforgery": false
+    },
+    "transcribeClip": {
+      "method": "POST",
+      "path": "/v1/assistant/transcribe",
+      "checks": [
+        "active-session",
+        "account-active",
+        "external-consent"
+      ],
+      "cookieAntiforgery": true
     }
   },
   "graph": {

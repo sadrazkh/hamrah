@@ -29,6 +29,9 @@ internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState,
             Button(enabled = enabled && text.isNotBlank(), onClick = {
                 vm.run(onSuccess = { text = "" }) { captureText(session, text, fa) }
             }) { Text(if (fa) "ارسال برای پیش‌نمایش" else "Send for preview") }
+            key(session.origin, session.workspaceId, session.ownerId, fa) {
+                OnlineVoice(vm, session, fa, enabled, text) { text = it }
+            }
         }
     }
     val groups = session.drafts.groupBy { it.capture }.values.toList()

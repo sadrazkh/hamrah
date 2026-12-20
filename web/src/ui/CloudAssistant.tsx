@@ -1,5 +1,6 @@
 import { AssistantStyle } from './AssistantStyle'
 import { TextModel } from './TextModel'
+import { OnlineVoice } from './OnlineVoice'
 import { useEffect, useMemo, useState } from 'react'
 import { uuid7 } from '../ids'
 import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
@@ -39,6 +40,7 @@ export function CloudAssistant(props:Props){
       <button className="primary" data-testid="assistant-capture" disabled={disabled||!text.trim()}
         onClick={()=>send(capture(text,t('fa','en')==='fa'),()=>type(''))}>{t('دریافت پیشنهاد','Get suggestions')}</button>
       <TextModel key={cloud.workspaceId} t={t} disabled={disabled} text={text} accept={type}/>
+      <OnlineVoice key={'voice-'+cloud.workspaceId} t={t} disabled={disabled} text={text} accept={type}/>
       {groups.map(group=><Group key={group[0].captureId} {...props} group={group} accounts={accounts}/>)}
     </section>}
   </>

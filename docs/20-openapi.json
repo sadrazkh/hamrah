@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.17.0",
+    "version": "0.18.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -2232,6 +2232,135 @@
         },
         "description": "Web login requires X-CSRF-Token and matching antiforgery cookie. Android login rejects ambient web credentials.",
         "summary": "Create an isolated account without mail or session issuance"
+      }
+    },
+    "/v1/assistant/transcribe": {
+      "get": {
+        "operationId": "getSpeechProvider",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active"
+        ],
+        "responses": {
+          "200": {
+            "description": "getSpeechProvider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "provider"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "transcribeClip",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "external-consent"
+        ],
+        "responses": {
+          "200": {
+            "description": "transcribeClip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "locale": {
+                    "enum": [
+                      "fa-IR",
+                      "en"
+                    ]
+                  },
+                  "allowExternalProcessing": {
+                    "const": true
+                  },
+                  "format": {
+                    "enum": [
+                      "wav",
+                      "webm",
+                      "mp4"
+                    ]
+                  },
+                  "audio": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "minLength": 16,
+                    "maxLength": 240000
+                  }
+                },
+                "required": [
+                  "provider",
+                  "locale",
+                  "allowExternalProcessing",
+                  "format",
+                  "audio"
+                ]
+              }
+            }
+          }
+        }
       }
     }
   },
