@@ -589,7 +589,8 @@
     "verify": "From root run python -m unittest discover -s tools/conformance -v.",
     "rollback": "Remove new traces and retain existing intent limits.",
     "gate": "",
-    "baseline": "Current parser supports one task and one expense. Dismissal closes only a draft."
+    "baseline": "Current parser supports one task and one expense. Dismissal closes only a draft.",
+    "evidence": "docs/96-assistant-changes.md and 11 bilingual synthetic traces verify scoped clarification, drafts, task trash, posted expense correction and bounded version-bound selection. Conformance passes. Parser and server enforcement remain D2.2."
   },
   {
     "id": "D2.2",

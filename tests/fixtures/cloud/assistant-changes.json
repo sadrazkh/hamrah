@@ -1,0 +1,118 @@
+{
+  "selectionLimit": 2,
+  "records": [
+    {"id": "draft-time", "kind": "draft", "version": "2"},
+    {"id": "draft-expense", "kind": "draft", "version": "1"},
+    {"id": "task-today", "kind": "task", "version": "3", "day": "2026-03-20"},
+    {"id": "task-tomorrow", "kind": "task", "version": "1", "day": "2026-03-21"},
+    {"id": "task-extra", "kind": "task", "version": "2", "day": "2026-03-22"},
+    {"id": "entry-cafe", "kind": "entry", "version": "4", "day": "2026-03-19"},
+    {"id": "entry-taxi", "kind": "entry", "version": "1", "day": "2026-03-20"}
+  ],
+  "cases": [
+    {
+      "id": "draft-ambiguous-time",
+      "text": {"fa-IR": "زمان پیش‌نویس تماس را بگذار ساعت هشت", "en": "Change the call draft to eight"},
+      "action": "revise",
+      "choices": ["draft-time"],
+      "picked": ["draft-time"],
+      "missing": "dueTime",
+      "prompt": {"fa-IR": "۸ صبح یا ۸ شب؟", "en": "8 am or 8 pm?"},
+      "reply": {"fa-IR": "۸ شب", "en": "8 pm"},
+      "expected": {"state": "clarify", "field": "dueTime", "effects": []}
+    },
+    {
+      "id": "draft-edit-only",
+      "text": {"fa-IR": "زمان پیش‌نویس تماس را بگذار ۲۰:۰۰", "en": "Change the call draft to 20:00"},
+      "action": "revise",
+      "choices": ["draft-time"],
+      "picked": ["draft-time"],
+      "approved": {"draft-time": "2"},
+      "expected": {"state": "applied", "effects": ["ReviseDraftItem:draft-time"]}
+    },
+    {
+      "id": "task-duplicate-title",
+      "text": {"fa-IR": "کار تماس را حذف کن", "en": "Delete the call task"},
+      "action": "trash",
+      "choices": ["task-today", "task-tomorrow"],
+      "picked": [],
+      "prompt": {"fa-IR": "تماس امروز یا فردا؟", "en": "Today's call or tomorrow's?"},
+      "reply": {"fa-IR": "تماس فردا", "en": "Tomorrow's call"},
+      "expected": {"state": "choose", "field": "record", "effects": []}
+    },
+    {
+      "id": "task-explicit-selection",
+      "text": {"fa-IR": "کار تماس فردا را حذف کن", "en": "Delete tomorrow's call task"},
+      "action": "trash",
+      "choices": ["task-today", "task-tomorrow"],
+      "picked": ["task-tomorrow"],
+      "approved": {"task-tomorrow": "1"},
+      "expected": {"state": "applied", "effects": ["TrashTask:task-tomorrow"]}
+    },
+    {
+      "id": "entry-preview-before-confirm",
+      "text": {"fa-IR": "مبلغ خرید قهوه را به ۲۵۰ هزار تومان اصلاح کن", "en": "Correct the coffee purchase to 250000 tomans"},
+      "action": "correct",
+      "choices": ["entry-cafe"],
+      "picked": ["entry-cafe"],
+      "expected": {"state": "preview", "effects": []}
+    },
+    {
+      "id": "entry-correction",
+      "text": {"fa-IR": "اصلاح خرید قهوه را تأیید می‌کنم", "en": "Confirm the coffee purchase correction"},
+      "action": "correct",
+      "choices": ["entry-cafe"],
+      "picked": ["entry-cafe"],
+      "approved": {"entry-cafe": "4"},
+      "expected": {"state": "applied", "effects": ["CorrectEntry:entry-cafe"]}
+    },
+    {
+      "id": "dismiss-only-selected-draft",
+      "text": {"fa-IR": "فقط پیش‌نویس هزینه را کنار بگذار", "en": "Dismiss only the expense draft"},
+      "action": "dismiss",
+      "choices": ["draft-time", "draft-expense"],
+      "picked": ["draft-expense"],
+      "approved": {"draft-expense": "1"},
+      "expected": {"state": "applied", "effects": ["DismissDraftItem:draft-expense"]}
+    },
+    {
+      "id": "multi-selection",
+      "text": {"fa-IR": "هر دو پیش‌نویس را کنار بگذار", "en": "Dismiss both drafts"},
+      "action": "dismiss",
+      "choices": ["draft-time", "draft-expense"],
+      "picked": ["draft-time", "draft-expense"],
+      "approved": {"draft-time": "2", "draft-expense": "1"},
+      "expected": {"state": "applied", "effects": ["DismissDraftItem:draft-time", "DismissDraftItem:draft-expense"]}
+    },
+    {
+      "id": "bounded-selection",
+      "text": {"fa-IR": "هر سه مورد را حذف کن", "en": "Delete all three"},
+      "action": "trash",
+      "choices": ["task-today", "task-tomorrow", "task-extra"],
+      "picked": ["task-today", "task-tomorrow", "task-extra"],
+      "prompt": {"fa-IR": "حداکثر دو مورد را انتخاب کنید و دوباره بگویید.", "en": "Choose up to two items and rephrase."},
+      "reply": {"fa-IR": "فقط تماس امروز", "en": "Only today's call"},
+      "expected": {"state": "rephrase", "effects": []}
+    },
+    {
+      "id": "stale-version",
+      "text": {"fa-IR": "حذف تماس فردا را تأیید می‌کنم", "en": "Confirm deletion of tomorrow's call"},
+      "action": "trash",
+      "choices": ["task-tomorrow"],
+      "picked": ["task-tomorrow"],
+      "approved": {"task-tomorrow": "0"},
+      "expected": {"state": "refresh", "effects": []}
+    },
+    {
+      "id": "committed-entry-cannot-be-dismissed",
+      "text": {"fa-IR": "خرید ثبت‌شدهٔ قهوه را مثل پیش‌نویس کنار بگذار", "en": "Dismiss the posted coffee purchase as if it were a draft"},
+      "action": "dismiss",
+      "choices": ["entry-cafe"],
+      "picked": ["entry-cafe"],
+      "approved": {"entry-cafe": "4"},
+      "prompt": {"fa-IR": "برای خرید ثبت‌شده، اصلاح مبلغ را درخواست کنید.", "en": "Request an amount correction for a posted purchase."},
+      "reply": {"fa-IR": "مبلغ خرید قهوه را اصلاح کن", "en": "Correct the coffee purchase amount"},
+      "expected": {"state": "rephrase", "effects": []}
+    }
+  ]
+}
