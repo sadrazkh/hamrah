@@ -9,9 +9,14 @@ import hamrah.storage.Home
 import java.time.ZonedDateTime
 
 private const val amount = """([0-9][0-9,٬]*)\s*(ریال|تومان|تومن|irr|rials?|tomans?)"""
-private const val action = """(?:برداشت(?: از حساب| از کارت)?|خرید(?: اینترنتی| با کارت| فروشگاهی| از پایانه فروش)?|debit|purchase)"""
+private const val action = """(?:برداشت(?: از حساب| از کارت)?|خرید(?: اینترنتی| آنلاین| با کارت| فروشگاهی| از پایانه فروش)?|debit|purchase|withdrawal)"""
 private const val balanceLabel = """(?:(?:مانده|موجودی)(?: حساب| قابل برداشت)?|balance)"""
 private val delimiter = Regex("""[\r\n؛;|]+|[ \t]+(?=$balanceLabel\s*:?\s*[0-9])""")
+private const val creditAction = """(?:واریز(?: به حساب)?|credit|deposit)"""
+private val credit = Regex("""$creditAction(?:\s+(?:به\s+)?مبلغ)?\s*:?\s*$amount""")
+private val halted = listOf("رمز", "پویا", "ناموفق", "برگشت", "otp", "انتقال", "transfer",
+    "کد تایید", "کد تأیید", "لغو", "خطا", "معکوس", "reversal", "failed", "verification code")
+private val emptySegment = Regex("""(?:^|[؛;|])[ \t]*(?:[؛;|]|$)""")
 private val debit = Regex("""$action(?:\s+(?:به\s+)?مبلغ)?\s*:?\s*$amount""")
 private val splitLabel = Regex("""$action\s*:?""")
 private val splitAmount = Regex("""مبلغ(?: خرید| برداشت)?\s*:?\s*$amount""")
@@ -23,22 +28,35 @@ private val reference = Regex("""(?:(?:شماره |کد )?(?:پیگیری|رهگ
 private val stamp = Regex("""(?:تاریخ\s*:?\s*)?(?:[0-9]{2}|[0-9]{4})/[0-9]{2}/[0-9]{2} (?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?""")
 private val extraFields = listOf(bank, card, account, reference, stamp, balance)
 
-/** Allow only a single supported debit. Never return the input or infer a unit. */
-internal fun debitAmount(text: String): Long? {
+internal sealed interface BankNotice {
+    data class Debit(val irr: Long) : BankNotice
+    data object Credit : BankNotice
+    data object BalanceOnly : BankNotice
+}
+
+/** Classify supported notices without returning account, balance, credit amount or raw text. */
+internal fun classifyBankNotice(text: String): BankNotice? {
     if (text.length !in 1..1024) return null
-    val normalized = asciiDigits(text).replace('ي','ی').replace('ك','ک').lowercase()
-    if (listOf("رمز","واریز","پویا","ناموفق","برگشت","otp","credit","انتقال","کد تایید","کد تأیید","لغو","خطا","معکوس").any { it in normalized }) return null
-    var result: Long? = null
+    val normalized = asciiDigits(text).replace('ي', 'ی').replace('ك', 'ک').lowercase().trim()
+    if (halted.any { it in normalized } || emptySegment.containsMatchIn(normalized)) return null
+    var notice: BankNotice? = null
     val seen = mutableSetOf<Regex>()
     val fields = delimiter.split(normalized).map { it.trim() }.filter { it.isNotEmpty() }.iterator()
     while (fields.hasNext()) {
         val line = fields.next()
         val field = extraFields.firstOrNull { it.matches(line) }
         if (field != null) {
-            if (!seen.add(field)) return null
+            if (!seen.add(field) || "واریز" in line || "credit" in line) return null
+            if (field == balance && readIrr(balance.matchEntire(line), allowZero = true) == null) return null
             continue
         }
-        if (result != null) return null
+        if (notice != null) return null
+        val creditMatch = credit.matchEntire(line)
+        if (creditMatch != null) {
+            if (readIrr(creditMatch) == null) return null
+            notice = BankNotice.Credit
+            continue
+        }
         // A detached amount is valid only immediately after its matching debit label.
         val match = if (splitLabel.matches(line) && fields.hasNext()) {
             val next = fields.next()
@@ -46,15 +64,23 @@ internal fun debitAmount(text: String): Long? {
                 next.startsWith("مبلغ برداشت") && !line.startsWith("برداشت")) return null
             splitAmount.matchEntire(next)
         } else debit.matchEntire(line)
-        val (digits, label) = match?.destructured ?: return null
-        val unit = when (label) {
-            "تومان", "تومن", "toman", "tomans" -> UnitOfMoney.TOMAN
-            else -> UnitOfMoney.RIAL
-        }
-        result = (parseAmount(digits, unit) as? MoneyResult.Valid)?.irr ?: return null
+        notice = BankNotice.Debit(readIrr(match) ?: return null)
     }
-    return result
+    return notice ?: if (balance in seen) BankNotice.BalanceOnly else null
 }
+
+private fun readIrr(match: MatchResult?, allowZero: Boolean = false): Long? {
+    val (digits, label) = match?.destructured ?: return null
+    if (allowZero && digits.all { it == '0' }) return 0
+    val unit = when (label) {
+        "تومان", "تومن", "toman", "tomans" -> UnitOfMoney.TOMAN
+        else -> UnitOfMoney.RIAL
+    }
+    return (parseAmount(digits, unit) as? MoneyResult.Valid)?.irr
+}
+
+/** Only an unambiguous debit can enter the existing purchase review. */
+internal fun debitAmount(text: String): Long? = (classifyBankNotice(text) as? BankNotice.Debit)?.irr
 
 internal fun possibleDuplicate(home: Home, amount: Long) =
     home.purchases.any { it.amountIrr == amount } ||

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-2 done · 25 external · 1 optional · 26 ready · 29 waiting
+3 done · 25 external · 1 optional · 26 ready · 28 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -40,9 +40,9 @@ Ready means implementation can start within the brief. External indicates a deci
 | V1.2 | Sol | external | V1.1, A3, A4 | [Compare offline and hosted engines on target devices](docs/94-channel-tasks.json) |
 | V2.1 | Sol | external | V1.2 | [Add optional local recognition where the benchmark supports it](docs/94-channel-tasks.json) |
 | V2.2 | Astra 6.3 | external | V1.2, D2 | [Prove hosted speech cleanup and editable review end to end](docs/94-channel-tasks.json) |
-| S1.1 | Sol | ready | — | [Expand synthetic bank notice classification and false-positive checks](docs/94-channel-tasks.json) |
+| S1.1 | Sol | done | — | [Expand synthetic bank notice classification and false-positive checks](docs/94-channel-tasks.json) |
 | S1.2 | Sol | external | S1.1, A3, A4 | [Qualify supported bank templates on held-out examples](docs/94-channel-tasks.json) |
-| S2.1 | Sol | waiting | S1.1 | [Make duplicate and account review explicit in the SMS build](docs/94-channel-tasks.json) |
+| S2.1 | Sol | ready | S1.1 | [Make duplicate and account review explicit in the SMS build](docs/94-channel-tasks.json) |
 | S2.2 | Sol | external | S2.1, S1.2 | [Verify restricted permission and package isolation on hardware](docs/94-channel-tasks.json) |
 | F1.1 | Sol | ready | — | [Specify payment notification eligibility and common vectors](docs/95-domain-tasks.json) |
 | F1.2 | Sol | waiting | F1.1 | [Schedule generic Android due alerts from committed slots](docs/95-domain-tasks.json) |

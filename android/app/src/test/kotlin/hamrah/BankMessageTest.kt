@@ -1,5 +1,7 @@
 package hamrah
 
+import hamrah.bank.BankNotice
+import hamrah.bank.classifyBankNotice
 import hamrah.bank.debitAmount
 import hamrah.bank.paymentDraft
 import hamrah.bank.possibleDuplicate
@@ -11,6 +13,59 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BankMessageTest {
+    private data class Template(
+        val name: String,
+        val debit: List<String>,
+        val credit: List<String>,
+        val balance: List<String>,
+        val rejected: List<String>,
+    )
+
+    @Test fun syntheticTemplateMatrix() {
+        val templates = listOf(
+            Template(
+                "persian multiline",
+                listOf("بانک نمونه\nخرید آنلاین: ۱۲٬۰۰۰ ریال\nمانده: ۰ ریال",
+                    "برداشت از حساب: ۱۲۰۰ تومان\nموجودی حساب: ۱۸۰۰ تومان"),
+                listOf("واریز به حساب: ۱۲٬۰۰۰ ریال\nمانده: ۲۴٬۰۰۰ ریال"),
+                listOf("بانک نمونه\nموجودی حساب: ۱۲٬۰۰۰ ریال"),
+                listOf("خرید ۱۲٬۰۰۰ ریال\nرمز پویا ۱۲۳۴", "انتقال ۱۲٬۰۰۰ ریال",
+                    "خرید ۱۲٬۰۰۰\nمانده ۱۸۰۰ ریال", "خرید ۱۲۰۰۰ ریال\nمانده ۱,۲ ریال",
+                    "خرید ۱۲۰۰۰ ریال\nمانده ۱۲۰۰۰ ریال\nموجودی ۱۳۰۰۰ ریال",
+                    "واریز ۱۲٬۰۰۰ ریال\nبرداشت ۱۲۰۰۰ ریال")
+            ),
+            Template(
+                "latin compact",
+                listOf("Withdrawal: 12000 IRR | Balance: 24000 IRR",
+                    "Purchase: 1,200 tomans; Account: **0000"),
+                listOf("Deposit: 12000 IRR; Balance: 24000 IRR", "Credit: 12000 IRR"),
+                listOf("Balance: 12000 IRR", "Account: **0000; Balance: 0 IRR"),
+                listOf("OTP: 0000 | Debit: 12000 IRR", "Debit: 12000 IRR | Transfer: 12000 IRR",
+                    "Debit: 12000 IRR | Balance:", "Debit: 12000 IRR |",
+                    "Debit: 12000 IRR ;; Balance: 24000 IRR", "Deposit: 12000",
+                    "Balance: 12000 IRR | Balance: 13000 IRR")
+            )
+        )
+        for (template in templates) {
+            for (notice in template.debit) {
+                assertEquals(template.name, BankNotice.Debit(12000L), classifyBankNotice(notice))
+                assertEquals(template.name, 12000L, debitAmount(notice))
+            }
+            for (notice in template.credit) {
+                assertEquals(template.name, BankNotice.Credit, classifyBankNotice(notice))
+                assertNull(template.name, debitAmount(notice))
+            }
+            for (notice in template.balance) {
+                assertEquals(template.name, BankNotice.BalanceOnly, classifyBankNotice(notice))
+                assertNull(template.name, debitAmount(notice))
+            }
+            for (notice in template.rejected) {
+                assertNull(template.name, classifyBankNotice(notice))
+                assertNull(template.name, debitAmount(notice))
+            }
+        }
+    }
+
     @Test fun compactDebitAndSplitAmountKeepExplicitScale() {
         assertEquals(125000L, debitAmount("بانک نمونه | خرید از پایانه فروش: ۱۲۵٬۰۰۰ ریال | مانده: ۰ ریال"))
         assertEquals(125000L, debitAmount("برداشت از کارت؛ مبلغ: ۱۲٬۵۰۰ تومان؛ شماره کارت: **۰۰۷۷"))

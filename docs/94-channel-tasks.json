@@ -484,7 +484,8 @@
     "verify": "From android run ./gradlew -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug and repeat without -PbankSms in a separate build directory.",
     "rollback": "Revert new formats to strict rejection without changing stored guest entries.",
     "gate": "",
-    "baseline": "BankMessage supports compact debit and withdrawal notices, rejecting credits and ambiguous fields."
+    "baseline": "BankMessage supports compact debit and withdrawal notices, rejecting credits and ambiguous fields.",
+    "evidence": "docs/85-sms.md documents 23 synthetic cases. Android standard and isolated SMS debug builds, lint and unit suites passed (87 and 88 passed, two opt-in skips per build). Real senders and handset reception remain S1.2 and S2.2."
   },
   {
     "id": "S1.2",
