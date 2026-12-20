@@ -30,6 +30,15 @@ class PhasePlan(unittest.TestCase):
             totals[row["group"]] += row["points"]
         order = TopologicalSorter({r["id"]: r["requires"] for r in rows}).static_order()
         self.assertEqual(set(order), ids)
-        self.assertEqual(totals, {"QA": 4, "REC": 6, "AUTH": 2, "PLAN": 7, "AI": 3,
-                                  "VOICE": 4, "SMS": 3, "TG": 8, "FIN": 5, "EXTRA": 5})
-        self.assertEqual(sum(totals.values()), 47)
+        report = (docs / "45-progress.md").read_text(encoding="utf-8")
+        credits = dict(re.findall(r"^\| ([A-Z]\d) \| ([\d.]+) \|", report, re.M))
+        self.assertLessEqual(credits.keys(), ids)
+        original = {"QA": 4, "REC": 6, "AUTH": 2, "PLAN": 7, "AI": 3,
+                    "VOICE": 4, "SMS": 3, "TG": 8, "FIN": 5, "EXTRA": 5}
+        for row in rows:
+            self.assertGreaterEqual(row["points"], 0)
+            original[row["group"]] -= float(credits.get(row["id"], 0))
+        self.assertEqual(totals, original)
+        remaining = sum(totals.values())
+        self.assertIn(f"{100-remaining}% delivered and {remaining}% outstanding", report)
+        self.assertIn(f"width:{100-remaining}%", page)

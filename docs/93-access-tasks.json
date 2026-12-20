@@ -1,0 +1,758 @@
+[
+  {
+    "id": "A1.1",
+    "title": "Automate the staging preflight and migration rehearsal",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "deploy",
+      "harbora.yml",
+      "Dockerfile"
+    ],
+    "refs": [
+      "deploy/README.md",
+      "docs/53-live.md",
+      "docs/69-username.md"
+    ],
+    "accept": [
+      "Test clean install and upgrade twice on PostgreSQL 18. Confirm readiness 204 after migrations and persistent key ring after restart.",
+      "Missing configuration or a failed migration blocks cutover. No private values in reports."
+    ],
+    "verify": "bash deploy/verify-image.sh on isolated Docker and python -m unittest discover -s deploy.",
+    "rollback": "Keep the previous compatible image and preserve the database and keys.",
+    "gate": "",
+    "baseline": "Image checks and Harbora inputs exist. No VPS acceptance evidence."
+  },
+  {
+    "id": "A1.2",
+    "title": "Capture an operator-run HTTPS staging smoke report",
+    "model": "Sol",
+    "needs": [
+      "A1.1"
+    ],
+    "paths": [
+      "deploy",
+      "reports"
+    ],
+    "refs": [
+      "deploy/README.md",
+      "docs/53-live.md",
+      "docs/69-username.md"
+    ],
+    "accept": [
+      "Verify root PWA routing, trusted proxy, login, refresh, connected edit and logout from both clients with synthetic accounts.",
+      "No API caching, SPA fallback on API failure, guest upload or external integrations by default."
+    ],
+    "verify": "Operator follows deploy/README.md on Harbora and records revision, status codes and redacted failures.",
+    "rollback": "Drain traffic, hold writes and route only to a schema-compatible image.",
+    "gate": "Owner-operated staging only. No deployment by agents.",
+    "baseline": "Image checks and Harbora inputs exist. No VPS acceptance evidence."
+  },
+  {
+    "id": "A2.1",
+    "title": "Add a repeatable signed upgrade rehearsal using disposable test keys",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/build.gradle",
+      "deploy",
+      ".github/workflows/guest.yml"
+    ],
+    "refs": [
+      "docs/66-prerelease.md",
+      "docs/91-bank-receiver.md",
+      "docs/57-portable-backup.md"
+    ],
+    "accept": [
+      "Two increasing version codes and the same test certificate allow a synthetic upgrade. Standard manifest stays SMS-free.",
+      "Detect a changed certificate or package before install. Never uninstall to bypass a mismatch or expose signing material."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. Compare apksigner verify --print-certs and manifest metadata of each test pair.",
+    "rollback": "Retain the prior installation and isolate the rehearsal from publication.",
+    "gate": "",
+    "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application."
+  },
+  {
+    "id": "A2.2",
+    "title": "Verify in-place migrations and document the incompatible-alpha path",
+    "model": "Sol",
+    "needs": [
+      "A2.1"
+    ],
+    "paths": [
+      "android/app/src/androidTest",
+      "android/app/schemas",
+      "reports"
+    ],
+    "refs": [
+      "docs/66-prerelease.md",
+      "docs/91-bank-receiver.md",
+      "docs/57-portable-backup.md"
+    ],
+    "accept": [
+      "Upgrade a populated test installation. Preserve Room records, settings, operation IDs and pending writes across restart.",
+      "For incompatible alpha signatures keep the prior installation intact. Demonstrate encrypted guest export and import on a separate target and inventory unsupported and cloud data."
+    ],
+    "verify": "Tester records install result, certificate fingerprint, row counts, backup restore and queue state before and after upgrade.",
+    "rollback": "Stop distribution and retain the original installation. Use a forward repair for newer schemas.",
+    "gate": "Owner selects application ID, signing custody and upgrade channel. Owner or tester with physical hardware and synthetic data.",
+    "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application."
+  },
+  {
+    "id": "A3.1",
+    "title": "Prepare the low-memory seed and reproducible measurement sheet",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/androidTest",
+      "reports"
+    ],
+    "refs": [
+      "docs/05-evaluation.md",
+      "docs/06-architecture.md",
+      "docs/65-android-protection.md",
+      "docs/76-device-reminders.md"
+    ],
+    "accept": [
+      "Seed an isolated 5,000-transaction and 500-task workspace with deterministic offline commands in both languages.",
+      "Reject incomplete samples and record crashes separately. No production data or raw voice in artifacts."
+    ],
+    "verify": "From android run ./gradlew :app:assembleDebugAndroidTest and validate seed counts on a disposable emulator.",
+    "rollback": "Remove the test harness and keep product databases untouched.",
+    "gate": "",
+    "baseline": "Automated Android checks do not measure a Redmi Note 9."
+  },
+  {
+    "id": "A3.2",
+    "title": "Measure release responsiveness and background survival",
+    "model": "Sol",
+    "needs": [
+      "A2.2",
+      "A3.1"
+    ],
+    "paths": [
+      "reports"
+    ],
+    "refs": [
+      "docs/05-evaluation.md",
+      "docs/06-architecture.md",
+      "docs/65-android-protection.md",
+      "docs/76-device-reminders.md"
+    ],
+    "accept": [
+      "On a 3 GB Redmi Note 9 record p95 for 20 cold launches and 50 airplane-mode commands against proposed 3 s and 500 ms thresholds, peak memory and 20 app transitions.",
+      "Document lock, restart, low storage, reminders, revoked backup folder access and process death. Any unmeasured SMS or speech behavior stays open in S2 or V1."
+    ],
+    "verify": "Tester follows docs/05-evaluation.md with matched release builds and reports device, OS, sample counts and failures.",
+    "rollback": "Hold acceptance and rerun failed measurements after a fix.",
+    "gate": "Owner or tester with physical hardware and synthetic data.",
+    "baseline": "Automated Android checks do not measure a Redmi Note 9."
+  },
+  {
+    "id": "A4.1",
+    "title": "Cover bilingual keyboard, screen reader and offline shell regressions",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "web/public"
+    ],
+    "refs": [
+      "docs/62-web-background.md",
+      "docs/64-browser-protection.md",
+      "docs/75-web-reminders.md"
+    ],
+    "accept": [
+      "Assert accessible names, focus restoration, RTL amounts and keyboard navigation through guest review, account and Today at narrow widths.",
+      "No clipped controls at zoom, duplicate submits after offline reload or visible locked records on a second tab."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Revert UI changes while retaining IndexedDB and queued edits.",
+    "gate": "",
+    "baseline": "Browser tests cover simulated wake-ups. Installed PWA acceptance remains open."
+  },
+  {
+    "id": "A4.2",
+    "title": "Record installed PWA upgrade and accessibility results",
+    "model": "Sol",
+    "needs": [
+      "A1.2",
+      "A4.1"
+    ],
+    "paths": [
+      "reports"
+    ],
+    "refs": [
+      "docs/62-web-background.md",
+      "docs/64-browser-protection.md",
+      "docs/75-web-reminders.md"
+    ],
+    "accept": [
+      "Record browser, OS, standalone mode, screen reader announcements, cold offline capture and service worker update with pending data.",
+      "Deny notifications and revoke folder access. Verify manual recovery and no false success after storage failure."
+    ],
+    "verify": "Tester installs from the staging origin and records bilingual checks before and after restart and reconnection.",
+    "rollback": "Pause rollout and retain the same origin and local stores.",
+    "gate": "Owner-operated staging only. No deployment by agents. Owner or tester with physical hardware and synthetic data.",
+    "baseline": "Browser tests cover simulated wake-ups. Installed PWA acceptance remains open."
+  },
+  {
+    "id": "R1.1",
+    "title": "Specify closure proof, revocation journal and erasure ownership",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs"
+    ],
+    "refs": [
+      "docs/70-suspension.md",
+      "docs/26-security-design.md",
+      "docs/30-physical-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Map module owners, dependent rows, external copies, pending jobs and a minimal durable revocation record independent of PITR. Define cancellation and retention boundaries.",
+      "A simulated restore before closure cannot reactivate a user. Missing evidence blocks reopening. Distinguish cancellation from login and guest deletion."
+    ],
+    "verify": "python tools/specs/check.py and review fixtures for closure, cancellation and repeated purge.",
+    "rollback": "Keep creation disabled and retain existing cancellation semantics.",
+    "gate": "",
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker."
+  },
+  {
+    "id": "R1.2",
+    "title": "Build guarded closure and cancellation screens in both clients",
+    "model": "Sol",
+    "needs": [
+      "R1.1"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "android/app/src/androidTest"
+    ],
+    "refs": [
+      "docs/70-suspension.md",
+      "docs/26-security-design.md",
+      "docs/30-physical-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "In test mode verify saved recovery proof before confirmation, stop connected work on 202 and require fresh sign-in after cancellation.",
+      "Lost response never triggers automatic replay. Preserve guest data and exclude proofs from logs, storage and backups."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug.",
+    "rollback": "Disable new requests while preserving cancellation throughout all pending windows.",
+    "gate": "",
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
+    "activation": "Confirm recovery proof and loss policy before exposing the experimental flow to real users."
+  },
+  {
+    "id": "R1.3",
+    "title": "Persist independent closure, cancellation and session revocation evidence",
+    "model": "Astra 6.3",
+    "needs": [
+      "R1.1"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Modules/Hamrah.Access",
+      "server/src/Hamrah.Persistence",
+      "docs"
+    ],
+    "refs": [
+      "docs/70-suspension.md",
+      "docs/26-security-design.md",
+      "docs/30-physical-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Serialize state changes against the principal. Reconcile durable journal entries idempotently and exclude revoked sessions, Telegram delivery and queued jobs.",
+      "Simulate interrupted recording, cancellation races and missing journal segments. No unverified restored identity becomes active."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test.",
+    "rollback": "Suspend closure creation and outbound work. Keep evidence, cancellation and outstanding reconciliation intact.",
+    "gate": "",
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker."
+  },
+  {
+    "id": "R1.4",
+    "title": "Add an idempotent, disabled-by-default account erasure worker",
+    "model": "Astra 6.3",
+    "needs": [
+      "R1.3"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Modules",
+      "server/src/Hamrah.Workflows",
+      "docs"
+    ],
+    "refs": [
+      "docs/70-suspension.md",
+      "docs/26-security-design.md",
+      "docs/30-physical-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Honor cancellation strictly before 30 days. At deadline remove eligible active records by module ownership and retain only approved recovery evidence until backup expiry.",
+      "Race cancellation and retry a partial failure. Never purge another owner, guest data or a cancelled account. Test only synthetic databases."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. Run twice at the boundary and verify from a second connection.",
+    "rollback": "Stop the worker, preserve the erasure record and resolve incomplete jobs. Purged content cannot be restored as rollback.",
+    "gate": "",
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
+    "activation": "Owner erasure review and successful R2 drill required before enabling real deletion."
+  },
+  {
+    "id": "R2.1",
+    "title": "Prepare an isolated base-backup and WAL retention rehearsal",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "deploy",
+      "reports"
+    ],
+    "refs": [
+      "docs/30-physical-design.md",
+      "docs/70-suspension.md",
+      "deploy/README.md"
+    ],
+    "accept": [
+      "Verify encrypted daily base backups and continuous WAL in separate storage with a complete chain covering the oldest target in a 14-day window.",
+      "Inject an archive gap and missing key. Block readiness, alert at ten minutes lag and report a breach at fifteen."
+    ],
+    "verify": "Operator validates backup and WAL continuity in disposable PostgreSQL 18 and simulates retention without deleting live chains.",
+    "rollback": "Disable pruning, retain all known good chains and investigate gaps.",
+    "gate": "",
+    "baseline": "PostgreSQL 18 recovery objectives are specified but have no measured drill."
+  },
+  {
+    "id": "R2.2",
+    "title": "Prove point-in-time recovery without reviving closed accounts",
+    "model": "Astra 6.3",
+    "needs": [
+      "R2.1",
+      "A1.2",
+      "R1.4"
+    ],
+    "paths": [
+      "deploy",
+      "reports",
+      "server/tests/Hamrah.Integration.Tests"
+    ],
+    "refs": [
+      "docs/30-physical-design.md",
+      "docs/70-suspension.md",
+      "deploy/README.md"
+    ],
+    "accept": [
+      "Restore representative synthetic data into isolation. Reconcile cancellations, purges and revocations, verify balanced ledgers and migrations, rotate epochs and invalidate stale tickets before simulated reopening.",
+      "Keep writes and delivery blocked on missing evidence, old sessions or mismatched totals. Record measured loss versus 15 minutes and elapsed recovery versus four hours."
+    ],
+    "verify": "Operator restores oldest and recent targets, reports volumes, timestamps, reconciliation counts and repeatability.",
+    "rollback": "Quarantine the restored copy and retain the original server and archive chain.",
+    "gate": "Owner-operated staging only. No deployment by agents.",
+    "baseline": "PostgreSQL 18 recovery objectives are specified but have no measured drill."
+  },
+  {
+    "id": "R3.1",
+    "title": "Implement restore-generation and retention-floor reconciliation fixtures",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Modules/Hamrah.Sync",
+      "server/src/Hamrah.Workflows",
+      "docs"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/53-live.md",
+      "docs/57-portable-backup.md",
+      "docs/60-android-queue.md",
+      "docs/61-web-queue.md"
+    ],
+    "accept": [
+      "At the 180-day retention floor allow the exact cursor. Older or changed-generation requests use a fixed-watermark snapshot and look up durable effects.",
+      "On interrupted paging or uncertain payment never advance the cursor past gaps or blindly issue a new operation."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. Exercise AC-043 after simulated restore.",
+    "rollback": "Stop compaction and automatic replay. Preserve receipts and pending operations.",
+    "gate": "",
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+  },
+  {
+    "id": "R3.2",
+    "title": "Implement reviewed web recovery after a changed epoch",
+    "model": "Astra 6.3",
+    "needs": [
+      "R3.1"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "web/live"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/53-live.md",
+      "docs/57-portable-backup.md",
+      "docs/60-android-queue.md",
+      "docs/61-web-queue.md"
+    ],
+    "accept": [
+      "Stage the new replica atomically. Show confirmed, unresolved and conflicting writes separately with explicit resolution.",
+      "Interrupt snapshot loading and switch accounts. Preserve the prior base and pending queue without duplicate expense or guest upload."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e. bash deploy/verify-connected.sh on an isolated Linux test host.",
+    "rollback": "Pause cloud sends and retain replica and queue for review.",
+    "gate": "",
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+  },
+  {
+    "id": "R3.3",
+    "title": "Implement reviewed Android recovery after a changed epoch",
+    "model": "Astra 6.3",
+    "needs": [
+      "R3.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "android/app/src/androidTest"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/53-live.md",
+      "docs/57-portable-backup.md",
+      "docs/60-android-queue.md",
+      "docs/61-web-queue.md"
+    ],
+    "accept": [
+      "Rebuild the Room replica at one watermark and reconcile multiple pending operations through restart.",
+      "Terminate the app mid-recovery. No partial replacement, cross-account state or silent repost of uncertain payments."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. bash deploy/verify-connected.sh on an isolated Linux test host.",
+    "rollback": "Hold sends and retain the existing Room database and unresolved operation IDs.",
+    "gate": "",
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+  },
+  {
+    "id": "R3.4",
+    "title": "Demonstrate cross-device recovery against a restored copy",
+    "model": "Astra 6.3",
+    "needs": [
+      "R3.2",
+      "R3.3",
+      "R2.2",
+      "A3.2",
+      "A4.2"
+    ],
+    "paths": [
+      "reports",
+      "deploy"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/53-live.md",
+      "docs/57-portable-backup.md",
+      "docs/60-android-queue.md",
+      "docs/61-web-queue.md"
+    ],
+    "accept": [
+      "Reconcile an accepted expense with a lost response and an offline edit between Android and installed web. Verify one effect and identical balances.",
+      "Lost receipts and revoked accounts require review or denial. No old session, unconfirmed guest import or backup advances the cursor."
+    ],
+    "verify": "Tester records both client revisions, epochs, pending IDs and final synthetic ledger totals against an isolated restored server.",
+    "rollback": "Keep clients paused and quarantine inconsistent replicas without clearing queues.",
+    "gate": "Owner-operated staging only. No deployment by agents. Owner or tester with physical hardware and synthetic data.",
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+  },
+  {
+    "id": "I1.1",
+    "title": "Define optional sign-in contracts with synthetic principals",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs"
+    ],
+    "refs": [
+      "docs/69-username.md",
+      "docs/26-security-design.md",
+      "docs/01-product.md"
+    ],
+    "accept": [
+      "Specify passkey registration, user verification, challenge lifecycle, credential removal and recovery for the existing Identity owner and both session types.",
+      "Test rejection examples for replay, incorrect origin, conflicting provider identity and loss of the final access method. Keep guest and username flows independent."
+    ],
+    "verify": "python tools/specs/check.py and validate example responses against the revised API and policy.",
+    "rollback": "Keep optional providers off and preserve username contracts.",
+    "gate": "",
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred."
+  },
+  {
+    "id": "I1.2",
+    "title": "Integrate passkeys with the existing Identity session issuer",
+    "model": "Astra 6.3",
+    "needs": [
+      "I1.1",
+      "A1.2"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Modules/Hamrah.Access",
+      "docs"
+    ],
+    "refs": [
+      "docs/69-username.md",
+      "docs/26-security-design.md",
+      "docs/01-product.md"
+    ],
+    "accept": [
+      "Validate registered origin and relying party, single-use challenges and owner binding. Preserve configured cookie and Android lifetimes.",
+      "Reject stale assertions, inactive accounts and attempts to remove the last usable credential."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. Run fresh and upgraded database cases.",
+    "rollback": "Disable new enrollment while retaining access for enrolled owners.",
+    "gate": "Owner confirms stable HTTPS domain and Android application association.",
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred."
+  },
+  {
+    "id": "I1.3",
+    "title": "Expose passkey enrollment and sign-in on web and Android",
+    "model": "Sol",
+    "needs": [
+      "I1.2"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "android/app/src/androidTest"
+    ],
+    "refs": [
+      "docs/69-username.md",
+      "docs/26-security-design.md",
+      "docs/01-product.md"
+    ],
+    "accept": [
+      "Verify both platform prompts, fresh login and credential management on associated origins.",
+      "Cancellation and unsupported devices preserve password login and local data. No forced cloud registration."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. Verify on associated test devices.",
+    "rollback": "Hide enrollment and retain usable sign-in methods.",
+    "gate": "Owner or tester with physical hardware and synthetic data.",
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred."
+  },
+  {
+    "id": "I1.4",
+    "title": "Validate deferred email fallback and optional Google linking",
+    "model": "Astra 6.3",
+    "needs": [
+      "I1.1",
+      "A1.2"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Modules/Hamrah.Access",
+      "docs",
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "android/app/src/androidTest"
+    ],
+    "refs": [
+      "docs/69-username.md",
+      "docs/26-security-design.md",
+      "docs/01-product.md"
+    ],
+    "accept": [
+      "Exercise verified mailbox fallback and independently gated Google login linked to the existing owner through explicit proof.",
+      "Do not merge by matching address, require email for username accounts or enable SMS login."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. Use provider doubles before a controlled staging check.",
+    "rollback": "Disable new links and retain prior login and recovery methods.",
+    "gate": "Deferred until owner requests email verification or Google and supplies provider configuration privately.",
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred."
+  },
+  {
+    "id": "I2.1",
+    "title": "Add authorized post-commit workspace invalidation hints",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Hamrah.Workflows",
+      "docs"
+    ],
+    "refs": [
+      "docs/19-api-contracts.md",
+      "docs/54-android-sync.md",
+      "docs/55-web-sync.md"
+    ],
+    "accept": [
+      "Emit only workspace ID, epoch and latest revision on the specified hub. Reauthorize membership on reconnect and coalesce updates.",
+      "No notification on rollback, revoked access, unrelated workspace or leaked payload."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. Exercise cancellation and reconnect with synthetic accounts.",
+    "rollback": "Disable hint publishing and preserve existing pulls.",
+    "gate": "",
+    "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified."
+  },
+  {
+    "id": "I2.2",
+    "title": "Consume hints through existing client pulls",
+    "model": "Sol",
+    "needs": [
+      "I2.1"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "android/app/src/androidTest"
+    ],
+    "refs": [
+      "docs/19-api-contracts.md",
+      "docs/54-android-sync.md",
+      "docs/55-web-sync.md"
+    ],
+    "accept": [
+      "Resume from the durable cursor after coalesced, missed and reordered hints. Receipt 84 still requires revisions 82 and 83.",
+      "Ignore events after account switch. Disconnection leaves manual and foreground refresh operational."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. bash deploy/verify-connected.sh on an isolated Linux test host.",
+    "rollback": "Turn off subscriptions and retain foreground polling.",
+    "gate": "",
+    "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified."
+  },
+  {
+    "id": "I2.3",
+    "title": "Measure reconnect and fan-out under staging load",
+    "model": "Astra 6.3",
+    "needs": [
+      "I2.2",
+      "A1.2"
+    ],
+    "paths": [
+      "deploy",
+      "reports"
+    ],
+    "refs": [
+      "docs/19-api-contracts.md",
+      "docs/54-android-sync.md",
+      "docs/55-web-sync.md"
+    ],
+    "accept": [
+      "Record latency, resource usage and completion under synthetic multi-instance fan-out and rolling restart.",
+      "Simulate disconnected transport and revoked membership. Verify bounded retries, no unauthorized delivery and eventual convergence by pull."
+    ],
+    "verify": "Operator reports load profile, p95 delivery, dropped hints and final replica agreement.",
+    "rollback": "Disable the hub and return to existing pulls.",
+    "gate": "Owner-operated staging only. No deployment by agents.",
+    "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified."
+  },
+  {
+    "id": "B3.1",
+    "title": "Define account-wide entitlement policy and lifecycle fixtures",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/26-security-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Specify server-owned account grants across web, Android and linked Telegram. Distinguish offline behavior, expiration, refunds, unlinking and closure.",
+      "No device-owned unlock, billing entry in the personal ledger, sensitive advertising data or loss of user records after expiry."
+    ],
+    "verify": "python tools/specs/check.py and review fixtures for guest, paid, expired and revoked states.",
+    "rollback": "Keep all commercial switches disabled.",
+    "gate": "",
+    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open."
+  },
+  {
+    "id": "B3.2",
+    "title": "Implement account grant and revocation with a synthetic issuer",
+    "model": "Astra 6.3",
+    "needs": [
+      "B3.1"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "server/src/Modules",
+      "server/src/Hamrah.Workflows",
+      "docs"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/26-security-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Apply an issuer event once, authorize the account on every paid operation and rebuild grants after restoration.",
+      "Duplicate, late and unrelated events cannot renew revoked access. Billing cannot affect personal balances."
+    ],
+    "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. Test fresh schema and upgrades with provider doubles.",
+    "rollback": "Disable issuance and preserve grant history for reconciliation.",
+    "gate": "Owner chooses monetization model and product limits before provider-specific work.",
+    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open."
+  },
+  {
+    "id": "B3.3",
+    "title": "Reflect server grants consistently on clients and Telegram",
+    "model": "Sol",
+    "needs": [
+      "B3.2",
+      "R3",
+      "T1"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "android/app/src/androidTest",
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/26-security-design.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Show identical capability state after sign-in, link and recovery across devices. Preserve access to existing records.",
+      "No grant leakage after account switch, unlink or offline expiry. Keep guest entry available."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test.",
+    "rollback": "Hide commercial UI and retain existing account data.",
+    "gate": "",
+    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open.",
+    "activation": "Commercial release and payment processing require separate owner approval."
+  }
+]

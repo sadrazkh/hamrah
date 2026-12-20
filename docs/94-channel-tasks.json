@@ -1,0 +1,730 @@
+[
+  {
+    "id": "T1.1",
+    "title": "Specify Telegram-only enrollment and recovery transitions",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "tools/conformance"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/26-security-design.md"
+    ],
+    "accept": [
+      "Validate synthetic new, returning, linked and suspended subjects against explicit states and a recovery prerequisite before unlinking the sole credential.",
+      "A matching display name or username never merges two principals. Cover discovery of an existing account after onboarding."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert proposed states and fixtures together. Keep web pairing only.",
+    "gate": "",
+    "baseline": "Pairing requires an existing web session and password."
+  },
+  {
+    "id": "T1.2",
+    "title": "Enroll independent private bot users and enforce revocation",
+    "model": "Astra 6.3",
+    "needs": [
+      "T1.1"
+    ],
+    "paths": [
+      "server/src/Modules/Hamrah.Access",
+      "server/src/Hamrah.Host",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/tests/Hamrah.Integration.Tests",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/26-security-design.md"
+    ],
+    "accept": [
+      "After explicit start and acceptance create one principal and one personal workspace. Concurrent retries return the same identity and entitlement owner.",
+      "Prove fresh authentication on both sides before linking. Never silently combine spaces or allow a suspended principal to re-enroll or send."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
+    "rollback": "Disable independent starts, preserve subject bindings and provide the approved recovery path.",
+    "gate": "Owner confirms Telegram-only recovery and account-link collision behavior.",
+    "baseline": "Access stores a unique confirmed subject for a paired user."
+  },
+  {
+    "id": "T1.3",
+    "title": "Verify pairing and standalone recovery through the live webhook",
+    "model": "Sol",
+    "needs": [
+      "T1.2",
+      "R3"
+    ],
+    "paths": [
+      "deploy",
+      "reports",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/26-security-design.md"
+    ],
+    "accept": [
+      "Two private test users can enroll, recover and disconnect. Verify the proxy forwards the secret and update type selection and that no secrets appear in logs.",
+      "Check a duplicate start, blocked chat and post-suspension request produce no new access. Record sanitized evidence only."
+    ],
+    "verify": "Operator follows docs/92-telegram.md with test accounts and reconciles each subject against the account panel.",
+    "rollback": "Disable Telegram, unregister the staging webhook and revoke test sessions.",
+    "gate": "Operator supplies staging HTTPS, bot username, credentials and live access.",
+    "baseline": "Synthetic HTTP tests exercise paired subjects only."
+  },
+  {
+    "id": "T2.1",
+    "title": "Define bilingual private draft cards and correction fixtures",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures",
+      "tools/conformance",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/46-assistant.md",
+      "docs/82-joint.md"
+    ],
+    "accept": [
+      "Add executable synthetic Persian and English traces for one ready task plus one expense missing its unit. Offer choices, free text correction, cancel and independent approval.",
+      "Reject traces where preview posts, stale actions affect a new version, or confirming the task drops the unresolved expense. Exclude journal text."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only new fixtures, checker and draft card spec.",
+    "gate": "",
+    "baseline": "Today is a read-only projection. Connected drafts already support separate confirmations."
+  },
+  {
+    "id": "T2.2",
+    "title": "Map private text to capture, revision and dismissal",
+    "model": "Sol",
+    "needs": [
+      "T2.1"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/src/Hamrah.Workflows",
+      "server/src/Hamrah.Contracts",
+      "server/tests/Hamrah.Integration.Tests",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/46-assistant.md"
+    ],
+    "accept": [
+      "Use an independently enabled and consented bot adapter for verified linked accounts. Return bounded plain-text cards and opaque choices bound to the exact item. Reuse shared capture and edit workflows.",
+      "Assert duplicate deliveries create one draft. Ignore forwarded, expired, wrong-subject and disconnected actions. Today consent alone cannot create a draft."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
+    "rollback": "Disable bot draft routing and retain drafts for connected review.",
+    "gate": "",
+    "baseline": "The webhook handles linking and Today. CaptureText and ReviseDraftItem exist in replication."
+  },
+  {
+    "id": "T2.3",
+    "title": "Authorize exact payment and task confirmations with replay protection",
+    "model": "Astra 6.3",
+    "needs": [
+      "T2.2"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Access",
+      "server/src/Hamrah.Contracts",
+      "server/tests/Hamrah.Integration.Tests",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/46-assistant.md",
+      "docs/09-ledger.md"
+    ],
+    "accept": [
+      "Resolve an opaque action against the active link and workspace. Require explicit balance acknowledgement. Test independent and joint confirmation and a lost response with one durable receipt.",
+      "Stale prices, switched wallets, suspension and injected partial failure leave ledger and calendar untouched. Review two equal purchases separately."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
+    "rollback": "Disable write actions, expire outstanding choices and preserve confirmed receipts and ledger history.",
+    "gate": "",
+    "baseline": "ConfirmDraftItems already binds selected versions and financial targets for connected users."
+  },
+  {
+    "id": "T2.4",
+    "title": "Add private schedule navigation, financial reports and opt-in reminders",
+    "model": "Sol",
+    "needs": [
+      "T2.3",
+      "T1.3"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/src/Hamrah.Workflows",
+      "server/tests/Hamrah.Integration.Tests",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/47-reads.md",
+      "docs/76-device-reminders.md"
+    ],
+    "accept": [
+      "Page schedule and corrected spending using workspace day. Verify opt-in timed reminders delivered once per occurrence and cancel delivery on completion or opt-out.",
+      "Recheck link and consent before each send, suppress unrequested journal content and never post a due payment. Exercise delivery failure without leaking text to logs."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx. Operator checks both locales and one muted chat with synthetic fixtures.",
+    "rollback": "Stop reminder delivery and extended commands. Retain the existing Today opt-in.",
+    "gate": "Operator enables test bot delivery and approves reminder preview defaults.",
+    "baseline": "Today caps tasks at eight and unpaid slots at six. There is no scheduled push."
+  },
+  {
+    "id": "T3.1",
+    "title": "Exchange verified Mini App launch data for a scoped session",
+    "model": "Astra 6.3",
+    "needs": [
+      "T1.1"
+    ],
+    "paths": [
+      "server/src/Modules/Hamrah.Access",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/26-security-design.md"
+    ],
+    "accept": [
+      "Validate signed launch data on the server against configured bot, freshness and replay policy. Bind a short session to the verified subject and active personal workspace.",
+      "Reject unsigned client profile, expired launch, replay or disconnected subject. Validate against synthetic launch vectors and verify no launch payload logging."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
+    "rollback": "Disable launch exchange and revoke Mini App sessions only.",
+    "gate": "",
+    "baseline": "The bot webhook cannot issue a browser session."
+  },
+  {
+    "id": "T3.2",
+    "title": "Build a bilingual Mini App shell and lifecycle",
+    "model": "Sol",
+    "needs": [
+      "T3.1"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/50-web-connected.md"
+    ],
+    "accept": [
+      "Reuse connected reads for a compact RTL/LTR Today, calendar, account and report view. Test back, close, resize, expiry and fresh resume in a mocked host.",
+      "Do not import browser guest data or show previous-subject content after relaunch. Without a trusted launch offer a safe exit."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Remove the Mini App route and keep the standard web session separate.",
+    "gate": "",
+    "baseline": "Web has a pairing panel but no authenticated Mini App surface."
+  },
+  {
+    "id": "T3.3",
+    "title": "Review and edit drafts in the embedded workspace",
+    "model": "Sol",
+    "needs": [
+      "T3.2",
+      "T1.2"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/46-assistant.md",
+      "docs/56-ledger-clients.md"
+    ],
+    "accept": [
+      "Reuse typed capture, account selection and task correction. Open the same authorized bot draft, edit it and verify an interrupted confirmation reconciles from the receipt.",
+      "An obsolete card cannot issue a second payment. On offline return recheck access before exposing draft data."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Remove embedded actions and preserve drafts for first-party web review.",
+    "gate": "",
+    "baseline": "Web supports review outside Telegram."
+  },
+  {
+    "id": "T3.4",
+    "title": "Accept Mini App launch and resume on Telegram clients",
+    "model": "Sol",
+    "needs": [
+      "T3.3",
+      "T1.3",
+      "A1"
+    ],
+    "paths": [
+      "reports",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/53-live.md"
+    ],
+    "accept": [
+      "Record client versions, locale, safe areas, keyboard and resume behavior using private test accounts on mobile and desktop.",
+      "Invalidate during backgrounding and verify no stale reports, duplicate expense or cross-user storage on reopening."
+    ],
+    "verify": "Operator launches the staged Mini App twice per locale and compares account, calendar and ledger with the web client.",
+    "rollback": "Remove staging menu entry and disable launch exchange.",
+    "gate": "Owner configures the Mini App URL and provides live tester results.",
+    "baseline": "Browser mocks do not validate native Telegram webviews."
+  },
+  {
+    "id": "V1.1",
+    "title": "Add a repeatable bilingual speech scoring harness",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures",
+      "tools/conformance",
+      "docs"
+    ],
+    "refs": [
+      "docs/05-evaluation.md",
+      "docs/03-ai.md"
+    ],
+    "accept": [
+      "Validate a synthetic score sheet separating transcript errors from parser errors, amounts, units, dates, latency, memory, cost and failures per engine and locale.",
+      "Reject missing trials, overlap between development and held-out examples and accidental inclusion of raw audio or personal transcripts."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert the synthetic harness and preserve the evaluation protocol.",
+    "gate": "",
+    "baseline": "The evaluation protocol proposes device targets without measurements."
+  },
+  {
+    "id": "V1.2",
+    "title": "Compare offline and hosted engines on target devices",
+    "model": "Sol",
+    "needs": [
+      "V1.1",
+      "A3",
+      "A4"
+    ],
+    "paths": [
+      "reports",
+      "docs"
+    ],
+    "refs": [
+      "docs/05-evaluation.md",
+      "docs/84-voice.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Run typed controls, then quiet, noisy and compressed speech. Record device, installed recognizer, offline fallback, thermal behavior, p95 and cost per usable result.",
+      "Report unsupported devices and ambiguous amounts separately. Never silently switch to hosted speech or publish clips."
+    ],
+    "verify": "Operator runs docs/05-evaluation.md on Redmi Note 9 and installed PWA with consenting speakers and publishes aggregates only.",
+    "rollback": "Withdraw unsupported engine recommendation and retain text entry.",
+    "gate": "Consenting testers, approved engines, provider cost ceiling and representative hardware.",
+    "baseline": "On-device Android recognition needs API 31 and a language pack. Hosted audio has synthetic tests."
+  },
+  {
+    "id": "V2.1",
+    "title": "Add optional local recognition where the benchmark supports it",
+    "model": "Sol",
+    "needs": [
+      "V1.2"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/05-evaluation.md",
+      "docs/84-voice.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Offer a capability check for connected Android and eligible PWA clients. If an optional pack is selected, show size, cancel, removal and offline readiness. Insert only editable final text.",
+      "Test interrupted download, unavailable Persian service, low storage and airplane mode. Unsupported devices retain typing with no audio upload."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug. From web run npm test && npm run build && npm run test:e2e. Repeat offline on each supported device.",
+    "rollback": "Disable pack selection and allow removal without deleting drafts.",
+    "gate": "Owner selects supported offline engine, pack license and size budget from V1 results.",
+    "baseline": "Only Android guest capture currently requests on-device recognition."
+  },
+  {
+    "id": "V2.2",
+    "title": "Prove hosted speech cleanup and editable review end to end",
+    "model": "Astra 6.3",
+    "needs": [
+      "V1.2",
+      "D2"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/tests/Hamrah.Integration.Tests",
+      "deploy",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "web/src",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/05-evaluation.md",
+      "docs/84-voice.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Check consent per clip, bounded decoding, cancellation cleanup, proxy buffering and provider timeouts. Discard audio immediately after processing or cancellation and cap abandoned temporary copies at one hour.",
+      "No POST before consent or on revocation before send. A delayed response cannot overwrite edits, create drafts or post money. Document external retention separately."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx. From android run ./gradlew :app:testDebugUnitTest :app:lintDebug. From web run npm test && npm run build && npm run test:e2e. Operator inspects staging temp storage and redacted logs after interruption with synthetic clips.",
+    "rollback": "Set Speech__Enabled=false and restart. Remove temporary artifacts using the documented retention procedure.",
+    "gate": "Approved provider, processing budget, retention policy and isolated staging proxy.",
+    "baseline": "Android sends five seconds and web up to ten. The synchronous route keeps no persisted audio."
+  },
+  {
+    "id": "T4.1",
+    "title": "Route consented Telegram voice to the shared transcript preview",
+    "model": "Astra 6.3",
+    "needs": [
+      "T2.2",
+      "T3.3",
+      "V2.2"
+    ],
+    "paths": [
+      "server/src/Hamrah.Host",
+      "server/src/Hamrah.Workflows",
+      "server/tests/Hamrah.Integration.Tests",
+      "web/src",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Bind private clip consent to the subject and clip. Bound download and decoding of compressed audio, then show an editable preview in bot and Mini App before typed capture.",
+      "Unsupported audio, cancellation, stale link or excessive size never reach the provider. No auto-confirmation or stored file URLs. Explain Telegram retention."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable Telegram voice routing and keep typed capture available.",
+    "gate": "",
+    "baseline": "No Telegram voice adapter exists."
+  },
+  {
+    "id": "T4.2",
+    "title": "Compare corrections across all four connected surfaces",
+    "model": "Sol",
+    "needs": [
+      "T4.1",
+      "T2.4",
+      "T3.4",
+      "V2"
+    ],
+    "paths": [
+      "tests/fixtures",
+      "tools/conformance",
+      "reports",
+      "docs"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/90-online-voice.md",
+      "docs/53-live.md"
+    ],
+    "accept": [
+      "Run identical synthetic mixed commands in separate seeded spaces using Android, web, bot and Mini App. Compare IRR, reminder, correction, receipt and open slot projections.",
+      "Switch surfaces during review and retry the old confirmation. Verify one ledger entry and an unchanged unresolved sibling."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -v. Operator compares each channel against the same expected outcomes and records sanitized results.",
+    "rollback": "Disable the failing channel adapter and retain accepted operations.",
+    "gate": "Operator provides live Telegram clients and approved voice test setup.",
+    "baseline": "The existing connected test exercises web and Android."
+  },
+  {
+    "id": "S1.1",
+    "title": "Expand synthetic bank notice classification and false-positive checks",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "docs"
+    ],
+    "refs": [
+      "docs/85-sms.md",
+      "docs/91-bank-receiver.md"
+    ],
+    "accept": [
+      "Add table-driven synthetic sender formats, Persian and Latin digits, multiline balances and explicit units. Distinguish credit and balance-only formats as non-debit results.",
+      "Reject OTP, missing units, transfers, contradictory repeated labels and truncated segments. Report accepted and rejected counts by template."
+    ],
+    "verify": "From android run ./gradlew -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug and repeat without -PbankSms in a separate build directory.",
+    "rollback": "Revert new formats to strict rejection without changing stored guest entries.",
+    "gate": "",
+    "baseline": "BankMessage supports compact debit and withdrawal notices, rejecting credits and ambiguous fields."
+  },
+  {
+    "id": "S1.2",
+    "title": "Qualify supported bank templates on held-out examples",
+    "model": "Sol",
+    "needs": [
+      "S1.1",
+      "A3",
+      "A4"
+    ],
+    "paths": [
+      "android/app/src/test",
+      "reports",
+      "docs"
+    ],
+    "refs": [
+      "docs/85-sms.md",
+      "docs/91-bank-receiver.md"
+    ],
+    "accept": [
+      "Record confusion counts per approved sender and template on held-out synthetic examples, including malformed and combined notices.",
+      "Exclude false debit matches from supported coverage. Keep bank notices and permissions out of the web client."
+    ],
+    "verify": "From android run ./gradlew -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug and repeat without -PbankSms in a separate build directory. Compare results to the approved synthetic bank list and record exclusions.",
+    "rollback": "Remove unsupported templates from the coverage list and disable ambiguous matches.",
+    "gate": "Owner selects banks and confirms synthetic template scope.",
+    "baseline": "No bank-specific coverage is certified."
+  },
+  {
+    "id": "S2.1",
+    "title": "Make duplicate and account review explicit in the SMS build",
+    "model": "Sol",
+    "needs": [
+      "S1.1"
+    ],
+    "paths": [
+      "android/app/src/bankSms",
+      "android/app/src/bankSmsTest",
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "docs"
+    ],
+    "refs": [
+      "docs/85-sms.md",
+      "docs/91-bank-receiver.md",
+      "docs/09-ledger.md"
+    ],
+    "accept": [
+      "Show the intended account, amount, unit and business date. Compare against manual drafts and purchases. Require separate confirmation for a genuinely distinct equal purchase.",
+      "Test replay, interrupted review, wrong account, permission revocation and clearing. Never store raw SMS, auto-post, upload or request inbox access."
+    ],
+    "verify": "From android run ./gradlew -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug and repeat without -PbankSms in a separate build directory.",
+    "rollback": "Disable and clear receiver suggestions without touching posted ledger entries.",
+    "gate": "",
+    "baseline": "One exact sender can populate a guest-only queue. Timestamp and amount markers can collide."
+  },
+  {
+    "id": "S2.2",
+    "title": "Verify restricted permission and package isolation on hardware",
+    "model": "Sol",
+    "needs": [
+      "S2.1",
+      "S1.2"
+    ],
+    "paths": [
+      "reports",
+      "docs"
+    ],
+    "refs": [
+      "docs/91-bank-receiver.md",
+      "docs/66-prerelease.md"
+    ],
+    "accept": [
+      "On an approved installer test synthetic multipart delivery, background limits, exact sender, lock state, denial and revocation. Check application IDs and installed permissions separately.",
+      "Ordinary APK must lack SMS permissions. A blocked grant leaves manual review usable. No bypass or automatic publication of the experimental APK."
+    ],
+    "verify": "From android run ./gradlew -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug and repeat without -PbankSms in a separate build directory. Operator follows docs/91-bank-receiver.md and records device and installer results.",
+    "rollback": "Stop intake, clear markers and revoke permission. Preserve guest data in the separate package.",
+    "gate": "Owner approves distribution route and provides eligible hardware or documents a manual-only release decision.",
+    "baseline": "Separate debug APK uses the .sms suffix. Permission availability is unproven."
+  },
+  {
+    "id": "D2.1",
+    "title": "Define bilingual edit, delete and multi-selection traces",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures",
+      "tools/conformance",
+      "docs"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/89-structured.md",
+      "docs/82-joint.md"
+    ],
+    "accept": [
+      "Add synthetic cases distinguishing draft edit, task deletion and correction of a posted purchase. Define bounded selection, explicit record choice and localized rephrase.",
+      "Ambiguous time or duplicate title prompts for that field only. A draft dismissal never removes a committed record or unrelated sibling."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Remove new traces and retain existing intent limits.",
+    "gate": "",
+    "baseline": "Current parser supports one task and one expense. Dismissal closes only a draft."
+  },
+  {
+    "id": "D2.2",
+    "title": "Implement version-bound change proposals and confirmation",
+    "model": "Astra 6.3",
+    "needs": [
+      "D2.1"
+    ],
+    "paths": [
+      "server/src/Modules/Hamrah.Assistant",
+      "server/src/Hamrah.Workflows",
+      "server/src/Hamrah.Contracts",
+      "server/tests/Hamrah.Integration.Tests",
+      "docs"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/89-structured.md",
+      "docs/09-ledger.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Extend capability and wire contracts with explicit typed target edits, task trash and posted expense reversal through owner workflows. Verify balanced history on original date and independently selected approvals.",
+      "Reject foreign or stale targets, model-supplied identifiers and mixed partial failures. A retry returns the prior receipt. Keep older client drafts readable."
+    ],
+    "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx. From root run python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Disable the new capability while preserving receipts and existing drafts.",
+    "gate": "",
+    "baseline": "Existing approvals create tasks and expenses with version checks."
+  },
+  {
+    "id": "D2.3",
+    "title": "Expose scoped edits and selection in web review",
+    "model": "Sol",
+    "needs": [
+      "D2.2"
+    ],
+    "paths": [
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/89-structured.md",
+      "docs/82-joint.md"
+    ],
+    "accept": [
+      "Show before/after target, editable missing field, selection summary, warnings and separate explicit confirmation in both languages.",
+      "Switching accounts clears previews. Cancellation and stale targets retain unrelated drafts. Old servers keep the existing flow."
+    ],
+    "verify": "From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Hide extended controls and retain the current pair review.",
+    "gate": "",
+    "baseline": "Web can preview mixed suggestions and approve a pair."
+  },
+  {
+    "id": "D2.4",
+    "title": "Bring command review and optional model previews to Android",
+    "model": "Sol",
+    "needs": [
+      "D2.2"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "docs"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/89-structured.md",
+      "docs/83-model.md"
+    ],
+    "accept": [
+      "Match web corrections and selection fixtures. Require explicit one-message disclosure before optional external classification and preview before capture.",
+      "Provider failure, unsupported capability, offline mode or app backgrounding preserves typed text. Never send local guest data or auto-approve."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug.",
+    "rollback": "Disable new review controls and external suggestions independently.",
+    "gate": "",
+    "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web."
+  },
+  {
+    "id": "D3.1",
+    "title": "Extend presentation settings and hide optional panels locally",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/78-assistant.md",
+      "docs/02-experience.md"
+    ],
+    "accept": [
+      "Use localized response templates for clarification and completion. Persist language and panel visibility, reset per space and restore hidden tools without losing records.",
+      "Brief or hidden mode cannot suppress warnings, consent, units or pending review. Switching workspace never reuses another nickname."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Ignore new presentation keys and retain existing settings and records.",
+    "gate": "",
+    "baseline": "Both clients store per-space name, tone, brevity and emoji."
+  },
+  {
+    "id": "D3.2",
+    "title": "Unify connected Today summaries across clients",
+    "model": "Sol",
+    "needs": [
+      "D3.1",
+      "D2"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah",
+      "android/app/src/test",
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "docs"
+    ],
+    "refs": [
+      "docs/78-assistant.md",
+      "docs/47-reads.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Render due tasks, overdue items, outstanding slots and corrected spending using workspace day and supported registered reads. Show incomplete drafts separately.",
+      "Check midnight, partial pages, stale offline state and sign-out. No hidden records erased, journal excerpts, double-counted corrections or generated payment."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug. From web run npm test && npm run build && npm run test:e2e. Compare against seeded Today reads in docs/47-reads.md.",
+    "rollback": "Restore prior local summaries without changing the registered query contract.",
+    "gate": "",
+    "baseline": "Guest summaries show tasks and cloud assistant shows draft counts. Today reads now include open slots."
+  }
+]

@@ -7,6 +7,7 @@ from collections import Counter
 from graphlib import TopologicalSorter
 from pathlib import Path
 
+from execution import check_execution
 from dictionary import DOCS, render
 
 ROOT = DOCS.parent
@@ -109,4 +110,5 @@ if __name__ == "__main__":
     cli.add_argument("--refresh", action="store_true", help="Update the offline agent prompt data")
     args = cli.parse_args()
     check_schema()
+    check_execution(args.refresh)
     check_work(check_text(), args.refresh)

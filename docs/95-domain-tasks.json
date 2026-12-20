@@ -1,0 +1,809 @@
+[
+  {
+    "id": "D1.1",
+    "title": "Version future-series edits in Planning",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Planning"
+    ],
+    "refs": [
+      "docs/44-planning.md",
+      "docs/77-series.md",
+      "docs/08-sync.md"
+    ],
+    "accept": [
+      "Preview and commit explicit future edits across a Jalali month end with last-day and skip policies. Preserve completed items, exceptions and immutable anchors.",
+      "Reject stale versions and invalid local times atomically. Retry after response loss returns the same receipt and reminder set."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Withdraw the capability and retain versions and exception rows.",
+    "gate": "",
+    "baseline": "Extension preserves the existing horizon and overrides but cannot change future frequency."
+  },
+  {
+    "id": "D1.2",
+    "title": "Expose scope preview and reconcile changed reminders",
+    "model": "Sol",
+    "needs": [
+      "D1.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/73-web-planning.md",
+      "docs/74-android-planning.md",
+      "docs/77-series.md"
+    ],
+    "accept": [
+      "Verify Persian and English previews of affected dates in both clients. Default to one occurrence and ten minutes before a timed task. Support override and off.",
+      "A date-only edit schedules no automatic alert. Stale previews invalidate and offline retries never duplicate slots."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Hide the new scope selector and preserve queued receipts.",
+    "gate": "",
+    "baseline": "Individual moves and extension exist in connected editors."
+  },
+  {
+    "id": "D1.3",
+    "title": "Validate schedule alarms and installed PWA limits",
+    "model": "Sol",
+    "needs": [
+      "D1.2"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/75-web-reminders.md",
+      "docs/76-device-reminders.md"
+    ],
+    "accept": [
+      "Record actual trigger delay after idle, restart, permission changes and rescheduling in both locales. Document foreground-only fallback where delivery is unavailable.",
+      "After opt-out, completion, logout or expiry no stale task details appear. Never infer closed-page delivery from simulated events."
+    ],
+    "verify": "Run the hardware matrix in docs/76-device-reminders.md and web visibility checks in docs/75-web-reminders.md with synthetic accounts. Record OS, browser and expected versus observed times.",
+    "rollback": "Turn off notifications and clear only scheduled alarms.",
+    "gate": "Tester access to target Android hardware and an installed PWA.",
+    "baseline": "Android uses optional inexact alarms. Web currently requires a visible unlocked dialog."
+  },
+  {
+    "id": "F1.1",
+    "title": "Specify payment notification eligibility and common vectors",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "tools/conformance"
+    ],
+    "refs": [
+      "docs/81-payment-review.md",
+      "docs/86-cloud-dues.md"
+    ],
+    "accept": [
+      "Add executable fixture checks for explicit alert time, zone rollover, offline catch-up and coalescing of multiple open slots.",
+      "Paid, cancelled, inaccessible or disabled slots yield no alert. Trigger time never creates a posting or implicitly selects an account."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Leave background delivery off and retain in-app review.",
+    "gate": "",
+    "baseline": "Local and replicated open slots support review without background alerts."
+  },
+  {
+    "id": "F1.2",
+    "title": "Schedule generic Android due alerts from committed slots",
+    "model": "Sol",
+    "needs": [
+      "F1.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src"
+    ],
+    "refs": [
+      "docs/76-device-reminders.md",
+      "docs/80-android-dues.md",
+      "docs/88-android-cloud-dues.md"
+    ],
+    "accept": [
+      "Opt in separately per space and re-read due slots on wake. Opening the alert requires normal unlock and payment review.",
+      "A stale alarm after settlement, sign-out or reboot cannot disclose amounts or post money. Denial leaves review usable."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug.",
+    "rollback": "Cancel only due alarms and preserve schedules.",
+    "gate": "",
+    "baseline": "Existing alarms consider task reminders only."
+  },
+  {
+    "id": "F1.3",
+    "title": "Implement PWA due notification fallback and opt-in delivery",
+    "model": "Sol",
+    "needs": [
+      "F1.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/75-web-reminders.md",
+      "docs/79-web-dues.md",
+      "docs/87-web-cloud-dues.md"
+    ],
+    "accept": [
+      "Recompute on visibility changes and worker wake where supported. Show missed open slots on next unlock and explain unsupported background delivery.",
+      "Refused permission, hidden or locked surfaces reveal no financial details. Repeated wake events cannot create expenses or duplicate active notifications."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable worker notification handling while retaining foreground reviews.",
+    "gate": "",
+    "baseline": "The page shows due reviews but has no reliable closed-page scheduler."
+  },
+  {
+    "id": "F1.4",
+    "title": "Verify end-to-end due delivery on both installed clients",
+    "model": "Sol",
+    "needs": [
+      "F1.2",
+      "F1.3",
+      "D1.3"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/81-payment-review.md",
+      "docs/86-cloud-dues.md"
+    ],
+    "accept": [
+      "Record scheduled, delayed and missed delivery under OS restrictions. Confirm one actual payment after opening a notification.",
+      "Repeat after payment or cancellation and verify no new document, no stale notification after reconciliation and no detail on a locked screen."
+    ],
+    "verify": "Use synthetic local and connected rent schedules. Record cold and resumed behavior, revocation, offline catch-up and ledger counts on both devices.",
+    "rollback": "Disable due delivery on affected platforms.",
+    "gate": "Tester devices and installed PWA. Closed-page push requires an approved delivery channel.",
+    "baseline": "Real delivery of payment alerts is unverified."
+  },
+  {
+    "id": "F2.1",
+    "title": "Round-trip guest payment plans in encrypted portable backups",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/57-portable-backup.md",
+      "docs/81-payment-review.md"
+    ],
+    "accept": [
+      "Version the format and test both directions with open, cancelled and paid slots linked to corrected expenses. Read old archives safely.",
+      "Reject broken payment links, duplicate identifiers and unsupported versions before replacing any local data."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable new exports and retain compatible readers plus original files.",
+    "gate": "",
+    "baseline": "The portable format excludes schedules."
+  },
+  {
+    "id": "F2.2",
+    "title": "Preview and import guest schedules with payment links",
+    "model": "Astra 6.3",
+    "needs": [
+      "F2.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Finance",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/48-guest-import.md",
+      "docs/49-client-transfer.md",
+      "docs/86-cloud-dues.md"
+    ],
+    "accept": [
+      "Extend explicit import preview with ID maps, duplicate review and dependency ordering. Verify lost-response recovery across both clients.",
+      "Sign-in alone transfers nothing. A missing expense, invalid slot or failed transaction leaves both the guest and the pending import intact."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable the new import version and preserve receipts and source plans.",
+    "gate": "",
+    "baseline": "Existing guest import and connected scheduling are independent."
+  },
+  {
+    "id": "F2.3",
+    "title": "Cancel future open slots and defer individual dues",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Finance",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/86-cloud-dues.md",
+      "docs/87-web-cloud-dues.md",
+      "docs/88-android-cloud-dues.md"
+    ],
+    "accept": [
+      "Review the affected set, require explicit series scope and replicate the confirmed revision. Deferral retains the original date in history.",
+      "Reject stale previews after concurrent settlement. Preserve paid links, skipped month anchors and historical ledger totals."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable new commands and retain all terminal slots.",
+    "gate": "",
+    "baseline": "Cloud cancellation currently closes one open slot."
+  },
+  {
+    "id": "F2.4",
+    "title": "Implement receivables, loans and flexible settlement as a separate ledger flow",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Finance",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/09-ledger.md",
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/86-cloud-dues.md"
+    ],
+    "accept": [
+      "Add shared fixtures before server and client work. Activate one subaccount per obligation. Test partial payments, check clearance, fees, interest, final settlement and reversal in whole rials.",
+      "No principal counts as income or spending. Reject overpayment and stale allocations. Inject final-line failure and verify no posting, balance change or receipt survives."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable obligation writes and retain allocation history. Correct committed entries only by reversal.",
+    "gate": "",
+    "baseline": "SettleDue records an exact expense only. Principal is outside that command."
+  },
+  {
+    "id": "F3.1",
+    "title": "Optional extension for synchronized budget limits outside the estimate",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Finance",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/71-android-budget.md",
+      "docs/72-web-budget.md"
+    ],
+    "accept": [
+      "After separate approval replicate reviewed limits and compare corrected period totals across Android and web.",
+      "An offline conflict preserves edits. Login never exports local limits or double counts transfers."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Turn off replication and retain local configuration.",
+    "gate": "Outside current estimate. Owner must explicitly add cloud budgets.",
+    "baseline": "Local category budgets and warnings are fully credited."
+  },
+  {
+    "id": "F4.1",
+    "title": "Compute goal progress from posted savings allocations",
+    "model": "Astra 6.3",
+    "needs": [
+      "P2.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Finance"
+    ],
+    "refs": [
+      "docs/09-ledger.md",
+      "docs/12-dictionary.md",
+      "docs/11-domain.md"
+    ],
+    "accept": [
+      "Validate positive targets, one goal binding, signed postings and net progress after corrections and reversals. Verify atomic rollback.",
+      "Reject cross-space links and concurrent allocations exceeding a line. A transfer never increases income."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Disable allocation commands and preserve postings.",
+    "gate": "",
+    "baseline": "The savings design requires a Planning goal and a Finance account."
+  },
+  {
+    "id": "F4.2",
+    "title": "Display savings targets and reviewed allocations on both clients",
+    "model": "Sol",
+    "needs": [
+      "F4.1",
+      "P2.2"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/63-reports.md",
+      "docs/12-dictionary.md"
+    ],
+    "accept": [
+      "Show exact rial progress, toman display and remaining target after offline restore and sync. Support hiding a target.",
+      "A stale posting requires refreshed review. Editing a target cannot initiate a transfer or add manual progress."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Hide the panel while retaining allocations and pending operations.",
+    "gate": "",
+    "baseline": "Reports have no savings allocation flow."
+  },
+  {
+    "id": "P1.1",
+    "title": "Define private note, journal and checklist sync lifecycle",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Planning"
+    ],
+    "refs": [
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/26-security-design.md",
+      "docs/08-sync.md"
+    ],
+    "accept": [
+      "Add schema, capability and replay vectors before migrating. Preserve both conflicting bodies. Toggle one checklist item independently and verify restore before day 30.",
+      "After early purge or expiry a stale client cannot resurrect text. Tombstones and logs contain no private body. Deny cross-workspace reads."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Pause note commands and retain protected revisions and deletion markers.",
+    "gate": "",
+    "baseline": "The dictionary defines private content and conflicts. The current planning commands cover tasks."
+  },
+  {
+    "id": "P1.2",
+    "title": "Add offline note and dated journal editors",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/11-domain.md",
+      "docs/57-portable-backup.md",
+      "docs/64-browser-protection.md",
+      "docs/65-android-protection.md"
+    ],
+    "accept": [
+      "Save offline, reopen, edit, tag, hide and restore a trashed item in both languages. Round-trip checklists and journal dates through encrypted archives.",
+      "Lock and logout hide bodies. No background upload, assistant memory, alert text or diagnostic copy. Early purge removes the active copy."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Hide editors and preserve local records and archive readers.",
+    "gate": "",
+    "baseline": "Local task capture does not implement a journal."
+  },
+  {
+    "id": "P1.3",
+    "title": "Resolve private text conflicts in both clients",
+    "model": "Astra 6.3",
+    "needs": [
+      "P1.1",
+      "P1.2"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/48-guest-import.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Enable reviewed guest transfer and optional sync. Edit one journal offline on two clients and recover both versions after reconnect.",
+      "Reject expired grants and stale merges. Default Today, Telegram and external interpretation must omit journal content."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable note sync and keep unsent drafts available for local review.",
+    "gate": "",
+    "baseline": "Guest and connected records use separate storage."
+  },
+  {
+    "id": "P2.1",
+    "title": "Add project membership and single-source goals to Planning",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Planning"
+    ],
+    "refs": [
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Migrate and test task links, project archive, goal milestones and versioned manual progress on a replica. Expose a goal lookup for Finance through a module contract.",
+      "Reject cross-space task links and manual entries on Finance-backed goals. An archived project retains completed tasks and progress."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Disable project writes and preserve links for readback.",
+    "gate": "",
+    "baseline": "Projects and goals exist in the design dictionary."
+  },
+  {
+    "id": "P2.2",
+    "title": "Build project lists and goal history on both clients",
+    "model": "Sol",
+    "needs": [
+      "P2.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/02-experience.md",
+      "docs/57-portable-backup.md",
+      "docs/08-sync.md"
+    ],
+    "accept": [
+      "Link an offline task to a project, review progress, archive, hide and restore. Verify sync and portable restore preserve IDs and dates.",
+      "Reject stale archived links without deleting the pending task. Never count a repeated progress operation twice."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Hide project screens and retain drafts and relationship data.",
+    "gate": "",
+    "baseline": "The current editor focuses on individual and recurring tasks."
+  },
+  {
+    "id": "P3.1",
+    "title": "Implement habit slots and focus session transitions",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Planning"
+    ],
+    "refs": [
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Add fixtures and server commands for missed days, monthly skips and unique local date and slot keys. Replaying a pause and resume yields elapsed minus paused duration.",
+      "Reject duplicate check-ins for a slot, negative durations and overlapping transitions after stale writes."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Remove command capabilities and retain event history.",
+    "gate": "",
+    "baseline": "Habit logs and elapsed focus time are specified independently of tasks."
+  },
+  {
+    "id": "P3.2",
+    "title": "Implement offline habit check-ins and resumable focus timers",
+    "model": "Sol",
+    "needs": [
+      "P3.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/12-dictionary.md",
+      "docs/57-portable-backup.md",
+      "docs/08-sync.md"
+    ],
+    "accept": [
+      "Resume after process death mid-pause, retain missed days and reconcile across a timezone change. Test hide, archive exchange and sync on both clients.",
+      "A clock rollback cannot generate negative time. Retrying a check-in never increases the count twice."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Stop active timers with a recoverable checkpoint and hide controls.",
+    "gate": "",
+    "baseline": "Task completion is distinct from habit and focus state."
+  },
+  {
+    "id": "P4.1",
+    "title": "Build deterministic scheduling suggestions from free time",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "tools/conformance",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/03-ai.md",
+      "docs/44-planning.md",
+      "docs/39-confirmation-cases.json"
+    ],
+    "accept": [
+      "Define shared tests and pure offline planners for time blocks, occupied intervals, user constraints and adjacent appointments in both locales.",
+      "No candidate may overlap a locked block, infer an ambiguous time or move an item without approval. Return an empty state when full."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable suggestion entry points and keep manual editing.",
+    "gate": "",
+    "baseline": "The existing editor accepts explicit dates. Scheduling suggestions require separate review."
+  },
+  {
+    "id": "P4.2",
+    "title": "Review and apply proposed moves against current versions",
+    "model": "Astra 6.3",
+    "needs": [
+      "P4.1",
+      "D1.2",
+      "D2"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Planning"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/82-joint.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Preview old and new times, scope and reminder changes. Confirm only the selected moves and reconcile their receipts after network loss.",
+      "Revalidate new conflicts before writing. Decline or stale proposals leave old reminders and unrelated proposals intact."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Disable move proposals and finish reconciliation of existing receipts.",
+    "gate": "",
+    "baseline": "Proposal review exists for tasks and purchases."
+  },
+  {
+    "id": "B1.1",
+    "title": "Build a bilingual static public introduction and help page",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "web/public",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/10-customer.html",
+      "docs/28-privacy.html",
+      "docs/66-prerelease.md"
+    ],
+    "accept": [
+      "Build separate RTL and LTR pages with install help, synthetic ledger example, permissions, offline limits, data deletion and support guidance. Verify direct URLs, keyboard order and compact mobile layout.",
+      "Do not initialize a private workspace, advertise unverified features or expose a test APK as a production build."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Omit the static pages and keep app navigation unchanged.",
+    "gate": "",
+    "baseline": "Customer explanations are design artifacts. The app already has its own entry page."
+  },
+  {
+    "id": "B1.2",
+    "title": "Prepare approved site links and operator preview",
+    "model": "Sol",
+    "needs": [
+      "B1.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "web/public",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/66-prerelease.md",
+      "docs/01-product.md"
+    ],
+    "accept": [
+      "Verify approved canonical and language links, install destinations and support contact in a local build. Confirm existing PWA scope and account routes still load.",
+      "Reject placeholder domains, dead destinations, tracking without consent and links to private test infrastructure. No remote publication."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Revert public links and retain the local preview.",
+    "gate": "Owner supplies final brand, public origin and support contact.",
+    "baseline": "Production naming and public origin remain separate from Hamrah technical names."
+  },
+  {
+    "id": "B2.1",
+    "title": "Define consent and independent attachment retention fixtures",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "tools/conformance"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/12-dictionary.md",
+      "docs/26-security-design.md"
+    ],
+    "accept": [
+      "Version acceptance cases for supported formats, exact size boundaries, origin, receipt fields, cancellation and distinct expiry of original and extracted text.",
+      "Reject unknown media, over-limit files and external extraction without separate consent. No use of the audio TTL as an implicit file policy."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Leave attachment support disabled.",
+    "gate": "Future phase. Owner approves formats, byte limits, retention windows and processor policy.",
+    "baseline": "Image and file interpretation is deferred under D-015."
+  },
+  {
+    "id": "B2.2",
+    "title": "Implement scoped upload, extraction and cleanup",
+    "model": "Astra 6.3",
+    "needs": [
+      "B2.1",
+      "R1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Host",
+      "server/src/Modules/Hamrah.Assistant",
+      "server/tests"
+    ],
+    "refs": [
+      "docs/12-dictionary.md",
+      "docs/26-security-design.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Use synthetic receipts and a fake extractor. Verify isolated object access, expiry, cancellation and account purge including interrupted uploads.",
+      "Reject workspace mismatch, media mismatch and unapproved forwarding. Never log originals or turn extracted values directly into transactions."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Disable intake and continue expiration and deletion workers.",
+    "gate": "",
+    "baseline": "Assistant owns attachment metadata. Current audio handling is separate."
+  },
+  {
+    "id": "B2.3",
+    "title": "Review receipt fields before creating commands",
+    "model": "Sol",
+    "needs": [
+      "B2.2",
+      "D2"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "android/app/src",
+      "web/src",
+      "web/tests",
+      "web/e2e"
+    ],
+    "refs": [
+      "docs/89-structured.md",
+      "docs/82-joint.md",
+      "docs/03-ai.md"
+    ],
+    "accept": [
+      "Preview a file locally, request upload consent and offer edits to uncertain rial or toman fields. Require explicit confirmation for every resulting write.",
+      "Declining extraction or retrying an interrupted upload must not post anything. Hide expired originals and preserve unrelated drafts."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
+    "rollback": "Hide pickers and abort outstanding transfers while keeping confirmed receipts.",
+    "gate": "",
+    "baseline": "Mixed proposals currently start from text."
+  }
+]

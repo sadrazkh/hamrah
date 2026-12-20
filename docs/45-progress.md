@@ -1,6 +1,6 @@
 # Current product progress
 
-**Approximately 62.5% delivered and 37.5% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
+**Approximately 62.5% delivered and 37.5% outstanding** on main after the first alpha. The [phase planner](68-phases.html) and [execution queue](../NEXT_TASKS.md) already deduct the increments below from the original 47 remaining points. Implementation snapshot at `63bd75d`. Do not count the same work again at the next release.
 
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|

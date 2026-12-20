@@ -1,6 +1,6 @@
 # Technical specification index
 
-Read [repository instructions](../AGENTS.md) first. Use this file to select the minimum additional context for a change. Design editions are independent of protocol and application versions. The current [server report](41-server.md), [local acceptance evidence](../reports/local/README.md) and implementation describe what actually ships.
+Read [repository instructions](../AGENTS.md) first. Use the [live queue](../NEXT_TASKS.md) for current work and [handoff](../HANDOFF.md) for routing and refresh rules. Use this file to select the minimum additional context for a change. Design editions are independent of protocol and application versions. The current [server report](41-server.md), [local acceptance evidence](../reports/local/README.md) and implementation describe what actually ships.
 
 ## Source of truth
 
