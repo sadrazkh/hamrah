@@ -181,6 +181,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
     ) {
         item { Feedback(vm) }
         if (section == 2) {
+            dues(vm, home, today.toString(), false)
             item { AccountSettings(vm, home) }
             item { BackupPanel(vm) }
             item { ProtectionPanel(vm) }
@@ -216,6 +217,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                     }
                 }
             }
+            dues(vm, home, today.toString(), true)
             if (home.drafts.isNotEmpty()) item { Heading(R.string.pending) }
             items(home.drafts, key = { it.id }) { draft ->
                 Surface(
@@ -228,7 +230,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                     }
                 }
             }
-            if (home.drafts.isEmpty() && home.tasks.isEmpty() && home.purchases.isEmpty()) {
+            if (home.drafts.isEmpty() && home.tasks.isEmpty() && home.purchases.isEmpty() && home.dues.isEmpty()) {
                 item {
                     Block(Mint) {
                         Heading(R.string.untitled)

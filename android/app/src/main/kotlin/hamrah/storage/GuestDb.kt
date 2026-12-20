@@ -71,6 +71,16 @@ data class ScheduledTask(val id: String, val title: String, val day: String, val
 
 @Dao
 interface GuestDao {
+    @Insert suspend fun addDues(rows: List<DueSlot>)
+    @Query("SELECT * FROM due_slot ORDER BY paymentId IS NOT NULL, day, id")
+    suspend fun dues(): List<DueSlot>
+    @Query("SELECT * FROM due_slot WHERE id = :id") suspend fun due(id: String): DueSlot?
+    @Update suspend fun updateDue(row: DueSlot)
+    @Query("DELETE FROM due_slot WHERE id = :id AND paymentId IS NULL")
+    suspend fun cancelDue(id: String): Int
+    @Query("DELETE FROM due_slot WHERE planId = :planId AND paymentId IS NULL")
+    suspend fun cancelPending(planId: String): Int
+
     @Upsert suspend fun upsertPolicy(policy: WalletPolicy)
     @Query("SELECT * FROM wallet_policy WHERE wallet = :id") suspend fun policy(id: String): WalletPolicy?
     @Query("SELECT * FROM wallet_policy") suspend fun policies(): List<WalletPolicy>
@@ -112,8 +122,9 @@ interface GuestDao {
 
 @Database(
     entities = [Workspace::class, WalletPolicy::class, DraftRow::class, Consumption::class, Entry::class,
-        Posting::class, Task::class, Occurrence::class],
-    version = 1, exportSchema = true
+        Posting::class, Task::class, Occurrence::class, DueSlot::class],
+    autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2)],
+    version = 2, exportSchema = true
 )
 abstract class GuestDb : RoomDatabase() {
     abstract fun guest(): GuestDao

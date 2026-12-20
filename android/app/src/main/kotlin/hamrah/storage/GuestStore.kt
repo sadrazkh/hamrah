@@ -26,6 +26,7 @@ data class Home(
     val purchases: List<SavedExpense>,
     val tasks: List<ScheduledTask>,
     val policies: List<WalletPolicy>,
+    val dues: List<DueSlot> = emptyList(),
 ) {
     fun policy(id: String) = policies.find { it.wallet == id } ?: WalletPolicy(id)
 }
@@ -42,7 +43,44 @@ class GuestStore(private val db: GuestDb) {
 
     suspend fun home(): Home = db.withTransaction {
         if (dao.workspace() == null) dao.addWorkspace(Workspace(1, newId()))
-        Home(dao.drafts().map { Review(it.id, it.version, it.data) }, dao.purchases(), dao.agenda(), dao.policies())
+        Home(dao.drafts().map { Review(it.id, it.version, it.data) }, dao.purchases(), dao.agenda(), dao.policies(), dao.dues())
+    }
+
+    suspend fun schedule(plan: DuePlan) = db.withTransaction {
+        val days = plan.days()
+        require(days.isNotEmpty())
+        val planId = newId()
+        dao.addDues(days.mapIndexed { i, day ->
+            DueSlot(newId(), planId, plan.title.trim(), plan.kind, plan.amountIrr, day, i + 1, days.size)
+        })
+    }
+
+    suspend fun cancelDue(slot: DueSlot, allPending: Boolean = false): Outcome = db.withTransaction {
+        if (slot.paymentId != null || dao.due(slot.id) != slot) return@withTransaction Outcome.STALE
+        if (allPending) dao.cancelPending(slot.planId) else dao.cancelDue(slot.id)
+        Outcome.SAVED
+    }
+
+    suspend fun settle(
+        slot: DueSlot, day: String, wallet: String, version: Long, acknowledged: Boolean,
+    ): Outcome = db.withTransaction {
+        require(wallet == "wallet" || wallet == "bank")
+        if (slot.paymentId != null || dao.due(slot.id) != slot || paymentDay() != day)
+            return@withTransaction Outcome.STALE
+        val policy = dao.policy(wallet) ?: WalletPolicy(wallet)
+        if (policy.version != version) return@withTransaction Outcome.STALE
+        when (policy.guard(slot.amountIrr)) {
+            Check.BLOCKED -> return@withTransaction Outcome.BLOCKED
+            Check.UNKNOWN, Check.NEGATIVE -> if (!acknowledged) return@withTransaction Outcome.WARNING
+            Check.OK -> Unit
+        }
+        val time = Instant.now().toString()
+        val id = newId()
+        post(Entry(id, slot.title, day, time, "Asia/Tehran", "other", wallet, createdAt = time),
+            Voucher.expense("other", wallet, slot.amountIrr))
+        dao.upsertPolicy(policy.copy(version = version + 1))
+        dao.updateDue(slot.copy(paymentId = id))
+        Outcome.SAVED
     }
 
     suspend fun configure(policy: WalletPolicy): Outcome = db.withTransaction {

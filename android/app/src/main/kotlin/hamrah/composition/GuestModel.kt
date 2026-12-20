@@ -148,6 +148,19 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
         home = store.home()
     }
 
+    fun schedule(plan: hamrah.storage.DuePlan) = perform {
+        store.schedule(plan)
+        home = store.home()
+    }
+
+    fun cancelDue(slot: hamrah.storage.DueSlot, allPending: Boolean) = perform {
+        refresh(store.cancelDue(slot, allPending), false, 0)
+    }
+
+    fun settle(slot: hamrah.storage.DueSlot, day: String, wallet: WalletPolicy, approved: Boolean) = perform {
+        refresh(store.settle(slot, day, wallet.wallet, wallet.version, approved), false, R.string.saved_expense)
+    }
+
     override fun onCleared() {
         db.close()
     }

@@ -41,7 +41,8 @@ android {
         test.java.srcDir 'src/androidTest/kotlin'
         test.resources.srcDir '../../tests/fixtures'
         test.resources.srcDir '../../docs'
-        test.resources.include 'payment-plans.json', 'guest.json', '39-confirmation-cases.json', 'cloud/guest-digests.json', 'robolectric.properties'
+        test.resources.srcDir 'schemas'
+        test.resources.include 'hamrah.storage.GuestDb/1.json', 'payment-plans.json', 'guest.json', '39-confirmation-cases.json', 'cloud/guest-digests.json', 'robolectric.properties'
     }
 }
 ksp {

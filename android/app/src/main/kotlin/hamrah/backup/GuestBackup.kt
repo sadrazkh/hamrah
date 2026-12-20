@@ -34,7 +34,7 @@ internal class RestorePlan private constructor(
 
     suspend fun install(db: GuestDb) = db.withTransaction {
         val dao = db.guest()
-        require(dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
+        require(dao.dues().isEmpty() && dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
             dao.occurrences().isEmpty() && dao.postings().isEmpty() && dao.policies().isEmpty())
         val workspace = Workspace(1, id)
         if (dao.workspace() == null) dao.addWorkspace(workspace) else check(dao.restoreWorkspace(workspace) == 1)
