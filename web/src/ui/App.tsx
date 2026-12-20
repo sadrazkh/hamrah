@@ -1,3 +1,4 @@
+import { AssistantStyle } from './AssistantStyle'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -333,13 +334,8 @@ export function App() {
                   <Sparkles size={16} />
                   {t('دستیار من', 'My assistant')}
                 </div>
-                <h2>{t('امروز چه خبر؟', 'What’s happening today?')}</h2>
-                <p>
-                  {t(
-                    'خرج و برنامه‌ات را در یک پیام بنویس.',
-                    'Enter an expense and a task in one message.',
-                  )}
-                </p>
+                <AssistantStyle t={t} remaining={(model?.tasks ?? []).filter(x=>!x.done && x.dueDate===today).length}
+                  overdue={(model?.tasks ?? []).filter(x=>!x.done && x.dueDate<today).length}/>
                 <form
                   className="compose"
                   onSubmit={(e) => {

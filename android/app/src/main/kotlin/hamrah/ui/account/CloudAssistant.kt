@@ -18,6 +18,8 @@ internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState,
             Text(if (fa) "دستیار متنی ابری" else "Cloud text assistant")
         }
         if (open) Block(Mint) {
+            AssistantStyle(fa, session.drafts.count { it.ready }, session.drafts.count { !it.ready },
+                "${session.origin}/${session.ownerId}/${session.workspaceId}")
             var text by remember { mutableStateOf("") }
             Text(if (fa) "متن برای ساخت پیش‌نویس به سرور همراه ارسال می‌شود. بدون تأیید شما کار یا هزینه ثبت نمی‌شود."
                 else "Send text to the Hamrah server to create suggestions. Tasks and expenses require approval.")

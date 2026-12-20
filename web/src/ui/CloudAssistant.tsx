@@ -1,3 +1,4 @@
+import { AssistantStyle } from './AssistantStyle'
 import { useEffect, useMemo, useState } from 'react'
 import { uuid7 } from '../ids'
 import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
@@ -28,6 +29,8 @@ export function CloudAssistant(props:Props){
       {t('دستیار متنی ابری','Cloud text assistant')} ({items.length})
     </button>
     {open && <section className="cloud-stack">
+      <AssistantStyle t={t} remaining={items.filter(i=>i.ready).length}
+        overdue={items.filter(i=>!i.ready).length} scope={cloud.workspaceId}/>
       <small>{t('متن برای پیشنهاد کار یا هزینه به سرور همراه می‌رود. پیشنهادها را جداگانه یا با هم تأیید کن.',
         'Hamrah processes this text on its server. Review and confirm individually or together.')}</small>
       <textarea data-testid="assistant-text" dir="auto" aria-label={t('فرمان','Command')} disabled={disabled}
