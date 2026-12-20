@@ -1,12 +1,15 @@
 # Current product progress
 
-**Approximately 55% delivered and 45% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
+**Approximately 57% delivered and 43% outstanding** on main after the first alpha. The table below preserves the 53-point release baseline used by the [phase planner](68-phases.html). Use the following increments for the working branch. Do not count the same work again at the next release.
 
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
 | F3 | 1 | Recurring category limits in [Android](71-android-budget.md) and [web](72-web-budget.md) show usage and threshold warnings. Limits are local. Cross-device budget synchronization would be additional scope. |
 | D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Both clients can extend a series. Device verification and other series-wide edits remain. |
-| D2 | 0.5 | Both clients now review connected task and expense drafts independently. Web also supports joint approval within a single capture. Broader intents, batch editing and deletion commands remain. |
+| D3 | 0.5 | [Local style and summaries](78-assistant.md) support both languages. More personalized responses and a unified cloud Today view remain. |
+| F1 | 0.5 | In-app due reminders and [payment review](81-payment-review.md) work locally. Background delivery and cross-device reconciliation remain. |
+| F2 | 0.75 | Fixed outgoing checks, rent and installments work locally. More flexible settlements, backup and schedule sync remain. |
+| D2 | 0.75 | Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. Broader intents, batch editing and deletion commands remain. |
 | R1 | 0 | [Reversible suspension](70-suspension.md) is server-only and disabled by default. Keep the original estimate until client recovery and safe erasure are verified. |
 
 [Username access](69-username.md) simplifies enrollment and does not increase feature credit. The [connected sequence](53-live.md) exercises the changes on synthetic records. No real device, external mail or production deployment is implied.

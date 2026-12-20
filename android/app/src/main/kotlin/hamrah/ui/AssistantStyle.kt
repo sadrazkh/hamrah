@@ -1,5 +1,7 @@
 package hamrah.ui
 
+import androidx.core.content.edit
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,24 +49,24 @@ internal fun AssistantStyle(fa: Boolean, remaining: Int, overdue: Int, scope: St
         Text(t("تنها برای این فضا در این دستگاه", "Only for this space on this device"))
         OutlinedTextField(name, { raw ->
             name = clean(raw)
-            prefs.edit().putString("$scope/name", safeName(name)).apply()
+            prefs.edit { putString("$scope/name", safeName(name)) }
         }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(t("نام دستیار", "Assistant name")) })
         Select(listOf("normal" to t("معمولی", "Neutral"), "warm" to t("صمیمی", "Friendly"),
             "formal" to t("رسمی", "Formal")), tone) {
             tone = it
-            prefs.edit().putString("$scope/tone", tone).apply()
+            prefs.edit { putString("$scope/tone", tone) }
         }
         FilterChip(brief, {
             brief = !brief
-            prefs.edit().putBoolean("$scope/brief", brief).apply()
+            prefs.edit { putBoolean("$scope/brief", brief) }
         }, { Text(t("پاسخ کوتاه", "Brief replies")) })
         FilterChip(emoji, {
             emoji = !emoji
-            prefs.edit().putBoolean("$scope/emoji", emoji).apply()
+            prefs.edit { putBoolean("$scope/emoji", emoji) }
         }, { Text(t("شکلک", "Emoji")) })
         TextButton(onClick = {
-            prefs.edit().remove("$scope/name").remove("$scope/tone")
-                .remove("$scope/brief").remove("$scope/emoji").apply()
+            prefs.edit { remove("$scope/name").remove("$scope/tone")
+                .remove("$scope/brief").remove("$scope/emoji") }
             name = ""
             tone = "normal"
             brief = false
