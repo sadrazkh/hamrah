@@ -17,4 +17,6 @@ Online dictation is independent of [local Android recognition](84-voice.md) and 
 
 ## Verification
 
+Run `npm run build` then `npm run test:e2e -- online-voice.spec.ts` from web. The [browser tests](../web/e2e/online-voice.spec.ts) exercise the production account and assistant UI with synthetic microphone tracks, delayed recorder events and intercepted local API responses. Verify provider disclosure before recording, no upload on stop, a single antiforgery-protected upload only after consent, an unchanged input until insertion, editable Persian text and no automatic proposal. Closing an active recorder must release tracks and discard delayed frames. Disabled provider discovery must leave microphone and typed text untouched. These tests do not validate device codecs, microphone quality or external transcription accuracy.
+
 Run SpeechTests against the synthetic handler, OnlineVoiceTest for the WAV envelope, and normal web and Android builds. Verify on supported phones and browsers with synthetic clips before rollout. Exercise disabled service, microphone refusal, interrupted capture, backgrounding, provider mismatch, Persian and English, clip expiry, error and insertion without posting. Check network traces for no POST before explicit approval. Live speech accuracy, provider billing and proxy retention require operator testing.
