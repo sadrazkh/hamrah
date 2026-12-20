@@ -2,7 +2,7 @@ using Hamrah.Contracts;
 
 namespace Hamrah.Workflows;
 
-public sealed class Replication(ICommandTransaction transaction, IAccounts accounts, IStream stream, IPlanning planning,
+public sealed partial class Replication(ICommandTransaction transaction, IAccounts accounts, IStream stream, IPlanning planning,
     IFinance finance, IAssistant assistant)
 {
     private async Task<T> Execute<T>(Credential credential, Guid workspace, Func<Scope, Task<T>> action,

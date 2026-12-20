@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-7 done · 26 external · 1 optional · 24 ready · 25 waiting
+8 done · 26 external · 1 optional · 24 ready · 24 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -56,8 +56,8 @@ Ready means implementation can start within the brief. External indicates a deci
 | T1.2 | Astra 6.3 | external | T1.1 | [Enroll independent private bot users and enforce revocation](docs/94-channel-tasks.json) |
 | T1.3 | Sol | external | T1.2, R3 | [Verify pairing and standalone recovery through the live webhook](docs/94-channel-tasks.json) |
 | T2.1 | Sol | done | — | [Define bilingual private draft cards and correction fixtures](docs/94-channel-tasks.json) |
-| T2.2 | Sol | ready | T2.1 | [Map private text to capture, revision and dismissal](docs/94-channel-tasks.json) |
-| T2.3 | Astra 6.3 | waiting | T2.2 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
+| T2.2 | Sol | done | T2.1 | [Map private text to capture, revision and dismissal](docs/94-channel-tasks.json) |
+| T2.3 | Astra 6.3 | ready | T2.2 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
 | T2.4 | Sol | external | T2.3, T1.3 | [Add private schedule navigation, financial reports and opt-in reminders](docs/94-channel-tasks.json) |
 | T3.1 | Astra 6.3 | waiting | T1.1 | [Exchange verified Mini App launch data for a scoped session](docs/94-channel-tasks.json) |
 | T3.2 | Sol | waiting | T3.1 | [Build a bilingual Mini App shell and lifecycle](docs/94-channel-tasks.json) |

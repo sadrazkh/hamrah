@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Api, type Access } from '../sync/cloud'
 
-type State = { enabled: boolean; linked: boolean; today?: boolean; subject?: string | null }
+type State = { enabled: boolean; linked: boolean; today?: boolean; drafts?: boolean; draftsAvailable?: boolean; subject?: string | null }
 type Props = { api: Api; access: Access; t: (fa: string, en: string) => string }
 export function TelegramLink({api,access,t}: Props) {
   const [state,set] = useState<State>()
@@ -10,7 +10,7 @@ export function TelegramLink({api,access,t}: Props) {
   const [message,tell] = useState('')
   const [password,secret] = useState('')
   const [code,answer] = useState('')
-  async function act(action: 'status'|'start'|'confirm'|'disconnect'|'today') {
+  async function act(action: 'status'|'start'|'confirm'|'disconnect'|'today'|'drafts') {
     wait(true)
     tell('')
     secret('')
@@ -26,7 +26,9 @@ export function TelegramLink({api,access,t}: Props) {
         return
       }
       if (action !== 'status') {
-        await api.call('telegram/'+action,{subject:state?.subject,password,...(action==='confirm'?{code}:action==='today'?{enabled:!state?.today}:{})})
+        const change = action === 'confirm' ? { code }
+          : action === 'today' || action === 'drafts' ? { enabled: !state?.[action] } : {}
+        await api.call('telegram/'+action,{subject:state?.subject,password,...change})
         setLink('')
       }
       const result = await api.call<State>('telegram/link')
@@ -60,6 +62,13 @@ export function TelegramLink({api,access,t}: Props) {
             'Enable /today to show task names, spending and payments due in private chat. Telegram retains messages.')}</small>
           <button type="button" disabled={!password} onClick={()=>act('today')}>
             {state.today?t('غیرفعال کردن گزارش امروز','Disable Today'):t('فعال کردن گزارش امروز','Enable Today')}
+          </button>
+        </>}
+        {state.linked && (state.draftsAvailable || state.drafts) && <>
+          <small>{t('با اجازهٔ جداگانه، متن چت خصوصی ربات برای ساخت و ویرایش پیش‌نویس به همراه می‌رسد. تأیید نهایی در همراه انجام می‌شود. پیام‌ها در تلگرام می‌مانند.',
+            'With separate consent, private bot messages go to Hamrah to create and edit drafts. Final approval happens in Hamrah. Telegram retains messages.')}</small>
+          <button type="button" disabled={!password} onClick={()=>act('drafts')}>
+            {state.drafts?t('غیرفعال کردن پیش‌نویس تلگرام','Disable Telegram drafts'):t('فعال کردن پیش‌نویس تلگرام','Enable Telegram drafts')}
           </button>
         </>}
         <button type="button" disabled={!password || (!state.linked && !/^[0-9]{8}$/.test(code))}

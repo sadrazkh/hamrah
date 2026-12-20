@@ -2388,6 +2388,12 @@
                   "type": "object",
                   "additionalProperties": false,
                   "properties": {
+                    "drafts": {
+                      "type": "boolean"
+                    },
+                    "draftsAvailable": {
+                      "type": "boolean"
+                    },
                     "enabled": {
                       "type": "boolean"
                     },
@@ -2405,6 +2411,8 @@
                     }
                   },
                   "required": [
+                    "drafts",
+                    "draftsAvailable",
                     "enabled",
                     "linked",
                     "today"
@@ -2657,6 +2665,63 @@
     "/v1/telegram/today": {
       "post": {
         "operationId": "telegramTodayConsent",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner",
+          "password"
+        ],
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "204": {
+            "description": "No content"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "subject",
+                  "password",
+                  "enabled"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/drafts": {
+      "post": {
+        "operationId": "telegramDraftsConsent",
         "security": [
           {
             "IdentityBearer": []

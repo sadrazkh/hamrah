@@ -394,6 +394,17 @@
         "password"
       ],
       "cookieAntiforgery": true
+    },
+    "telegramDraftsConsent": {
+      "method": "POST",
+      "path": "/v1/telegram/drafts",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner",
+        "password"
+      ],
+      "cookieAntiforgery": true
     }
   },
   "graph": {

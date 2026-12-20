@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Hamrah.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,12 +21,18 @@ internal sealed partial class Accounts : ITelegram
             var session = await Verify(credential, token);
             var pair = await LockPair(session.UserId, token);
             if (pair?.LinkedAt != null || pair?.SessionId == session.Id && pair.ExpiresAt > Now)
-                state = new(pair.Subject?.ToString(), pair.LinkedAt != null, pair.TodayEnabledAt != null);
+                state = new(pair.Subject?.ToString(), pair.LinkedAt != null, pair.TodayEnabledAt != null, pair.DraftsEnabledAt != null);
         }, ct);
         return state;
     }
 
-    public async Task SetToday(Credential credential, TelegramConsent consent, CancellationToken ct)
+    public Task SetToday(Credential credential, TelegramConsent consent, CancellationToken ct) =>
+        SetConsent(credential, consent, drafts: false, ct);
+
+    public Task SetDrafts(Credential credential, TelegramConsent consent, CancellationToken ct) =>
+        SetConsent(credential, consent, drafts: true, ct);
+
+    private async Task SetConsent(Credential credential, TelegramConsent consent, bool drafts, CancellationToken ct)
     {
         if (consent.Password.Length is < 15 or > 128) throw ApiFault.Invalid;
         var ok = false;
@@ -35,7 +42,12 @@ internal sealed partial class Accounts : ITelegram
             var pair = await LockPair(session.UserId, token);
             if (pair?.LinkedAt == null || pair.Subject.ToString() != consent.Subject) throw Unavailable;
             if (!await ProvePassword(db.Users.Local.Single(u => u.Id == session.UserId), consent.Password)) return;
-            pair.TodayEnabledAt = consent.Enabled ? Now : null;
+            if (drafts)
+            {
+                pair.DraftsEnabledAt = consent.Enabled ? Now : null;
+                pair.DraftCards = null;
+            }
+            else pair.TodayEnabledAt = consent.Enabled ? Now : null;
             ok = true;
         }, ct);
         if (!ok) throw ApiFault.Forbidden;
@@ -43,18 +55,46 @@ internal sealed partial class Accounts : ITelegram
 
     public async Task<TelegramOwner?> TakeToday(long subject, long message, long sent, CancellationToken ct)
     {
+        var access = await TakeMessage(subject, message, sent, drafts: false, ct);
+        return access?.Owner;
+    }
+
+    private TelegramPair? draftPair;
+
+    public async Task<TelegramDraftSession?> TakeDraft(long subject, long message, long sent, CancellationToken ct)
+    {
+        var access = await TakeMessage(subject, message, sent, drafts: true, ct);
+        if (access == null) return null;
+        draftPair = access.Value.Pair;
+        var cards = draftPair.DraftCards is { } data ? JsonSerializer.Deserialize<TelegramDraftCard[]>(data)! : [];
+        return new(access.Value.Owner, cards.Where(c => c.Expires > Now).ToArray());
+    }
+
+    public void StoreDraftCards(TelegramDraftCard[] cards)
+    {
+        if (draftPair == null || db.Database.CurrentTransaction == null || cards.Length > 2)
+            throw new InvalidOperationException("Draft access required.");
+        draftPair.DraftCards = cards.Length == 0 ? null : JsonSerializer.Serialize(cards);
+    }
+
+    private async Task<(TelegramOwner Owner, TelegramPair Pair)?> TakeMessage(
+        long subject, long message, long sent, bool drafts, CancellationToken ct)
+    {
         if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
         var now = Now.ToUnixTimeSeconds();
         if (message <= 0 || sent < now - 120 || sent > now + 5) return null;
         var user = await db.Users.FromSql($"""
             SELECT u.* FROM access.app_user u JOIN access.telegram_pair p ON p.user_id=u.id
-            WHERE p.subject={subject} AND p.linked_at IS NOT NULL AND p.today_enabled_at IS NOT NULL
+            WHERE p.subject={subject} AND p.linked_at IS NOT NULL
+            AND (CASE WHEN {drafts} THEN p.drafts_enabled_at ELSE p.today_enabled_at END) IS NOT NULL
             FOR UPDATE OF u
             """).SingleOrDefaultAsync(ct);
         if (user is not { State: "active", ClosedAt: null }) return null;
         var pair = await LockPair(user.Id, ct);
-        if (pair?.Subject != subject || pair.LinkedAt == null || pair.TodayEnabledAt == null ||
-            sent <= pair.TodayEnabledAt.Value.ToUnixTimeSeconds() || message <= pair.LastMessageId) return null;
+        if (pair?.Subject != subject || pair.LinkedAt == null) return null;
+        var consentAt = drafts ? pair.DraftsEnabledAt : pair.TodayEnabledAt;
+        var lastMessage = drafts ? pair.LastDraftMessageId : pair.LastMessageId;
+        if (consentAt == null || sent <= consentAt.Value.ToUnixTimeSeconds() || message <= lastMessage) return null;
         var members = await db.Set<Membership>().FromSql($"""
             SELECT m.* FROM access.membership m JOIN access.workspace w ON w.id=m.workspace_id
             WHERE m.user_id={user.Id} AND m.state='active' AND m.role='owner'
@@ -63,8 +103,9 @@ internal sealed partial class Accounts : ITelegram
         if (members.Count != 1) return null;
         var member = members[0];
         var space = await db.Set<Workspace>().SingleAsync(w => w.Id == member.WorkspaceId, ct);
-        pair.LastMessageId = message;
-        return new(space.Id, member.Id, space.TimeZone, space.Locale);
+        if (drafts) pair.LastDraftMessageId = message;
+        else pair.LastMessageId = message;
+        return (new(space.Id, member.Id, space.TimeZone, space.Locale), pair);
     }
 
     public async Task<string> Start(Credential credential, CancellationToken ct)

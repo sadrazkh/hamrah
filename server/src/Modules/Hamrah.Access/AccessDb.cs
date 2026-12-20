@@ -75,6 +75,9 @@ internal sealed class TelegramPair
     public DateTimeOffset? LinkedAt { get; set; }
     public DateTimeOffset? TodayEnabledAt { get; set; }
     public long? LastMessageId { get; set; }
+    public DateTimeOffset? DraftsEnabledAt { get; set; }
+    public long? LastDraftMessageId { get; set; }
+    public string? DraftCards { get; set; }
     public int Attempts { get; set; }
 }
 

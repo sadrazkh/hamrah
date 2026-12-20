@@ -100,4 +100,93 @@ public sealed partial class DatabaseTests
         Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/disconnect", new { subject, password })).StatusCode);
         Assert.False((await http.GetFromJsonAsync<JsonElement>("telegram/link")).GetProperty("linked").GetBoolean());
     }
+
+    [Fact]
+    public async Task PrivateTelegramDraftsRequireIndependentConsentAndExactCards()
+    {
+        await using var app = await StartHost();
+        var key = Guid.NewGuid().ToString("N");
+        app.Configuration["Telegram:Enabled"] = "true";
+        app.Configuration["Telegram:Username"] = "example_bot";
+        app.Configuration["Telegram:WebhookSecret"] = key;
+        using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/v1/") };
+        http.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        var username = "Link_" + Guid.NewGuid().ToString("N")[..18];
+        (await http.PostAsJsonAsync("auth/register", new { username, password })).EnsureSuccessStatusCode();
+        var login = await http.PostAsJsonAsync("auth/login", new { username, password, channel = "android" });
+        var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+        var bearer = session.GetProperty("accessToken").GetString()!;
+        var space = session.GetProperty("workspaceIds")[0].GetGuid();
+        var epoch = (Guid)(await Sql("SELECT epoch FROM sync.sync_head WHERE workspace_id=$1", space))!;
+        var book = new Book(this, new("android", bearer), space, epoch);
+        http.DefaultRequestHeaders.Authorization = new("Bearer", bearer);
+        async Task<string> Start()
+        {
+            var result = await http.PostAsJsonAsync("telegram/start", new {});
+            return (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("nonce").GetString()!;
+        }
+        var nonce = await Start();
+        var id = Random.Shared.NextInt64(10000000000, 20000000000);
+        using var bot = new HttpClient { BaseAddress = http.BaseAddress };
+        bot.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        bot.DefaultRequestHeaders.Add("X-Telegram-Bot-Api-Secret-Token", key);
+        var claim = await bot.PostAsJsonAsync("telegram/webhook", new { message = new
+        {
+            text = "/start " + nonce, from = new { id, is_bot = false }, chat = new { type = "private", id }
+        } });
+        var answer = await claim.Content.ReadFromJsonAsync<JsonElement>();
+        var code = answer.GetProperty("text").GetString()!.Split('\n')[^1];
+        var subject = id.ToString();
+        var proof = new { subject, code, password };
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/confirm", proof)).StatusCode);
+        var consent = new { subject, password, enabled = true };
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/today", consent)).StatusCode);
+        await book.Open("bank", "100000");
+        await book.Open("expense");
+        Task<HttpResponseMessage> Draft(string text, long member, long messageId, long offset = 1, bool forward = false)
+        {
+            var message = new Dictionary<string, object>
+            {
+                ["text"] = text, ["message_id"] = messageId,
+                ["date"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + offset,
+                ["from"] = new { id = member, is_bot = false }, ["chat"] = new { type = "private", id = member }
+            };
+            if (forward) message["forward_origin"] = new { type = "hidden_user" };
+            return bot.PostAsJsonAsync("telegram/webhook", new { message });
+        }
+        app.Configuration["Telegram:DraftsEnabled"] = "true";
+        const string capture = "Spent 250. Call Sara tomorrow at 9 am.";
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft(capture, id, 11)).StatusCode); // Today consent alone
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await http.PostAsJsonAsync("telegram/drafts", consent with { password = "wrong password sample" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/drafts", consent)).StatusCode);
+        Assert.True((await http.GetFromJsonAsync<JsonElement>("telegram/link")).GetProperty("drafts").GetBoolean());
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft(capture, id, 12, -600)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft(capture, id, 13, forward: true)).StatusCode);
+        var previews = await Task.WhenAll(Draft(capture, id, 14), Draft(capture, id, 14));
+        Assert.Single(previews, r => r.StatusCode == HttpStatusCode.NoContent);
+        var draft = await previews.Single(r => r.StatusCode == HttpStatusCode.OK).Content.ReadFromJsonAsync<JsonElement>();
+        var cards = draft.GetProperty("text").GetString()!;
+        Assert.Contains("Call Sara", cards);
+        Assert.DoesNotContain("Spent 250", cards);
+        var expenseHandle = cards.Split('\n').Single(s => s.StartsWith("/tom ")).Split(' ')[1];
+        var taskHandle = cards.Split('\n').Single(s => s.StartsWith("/edit ") && s.Contains(" title ")).Split(' ')[1];
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft($"/tom {expenseHandle} 250", id + 1, 15)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft($"/confirm {taskHandle}", id, 15)).StatusCode);
+        var revision = await Draft($"/tom {expenseHandle} 250", id, 16);
+        var revised = (await revision.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("text").GetString()!;
+        Assert.Contains("2500", revised);
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft($"/dismiss {expenseHandle}", id, 17)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Draft($"/dismiss {taskHandle}", id, 18)).StatusCode);
+        Assert.Equal(1L, await Sql("SELECT count(*) FROM assistant.capture WHERE workspace_id=$1", space));
+        Assert.Equal(1L, await Sql("SELECT count(*) FROM assistant.draft_item WHERE workspace_id=$1 AND state='dismissed'", space));
+        Assert.Equal(1L, await Sql("SELECT count(*) FROM assistant.draft_item WHERE workspace_id=$1 AND state='ready'", space));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM planning.task WHERE workspace_id=$1", space));
+        var latestExpense = revised.Split('\n').Single(s => s.StartsWith("/tom ")).Split(' ')[1];
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await http.PostAsJsonAsync("telegram/drafts", consent with { enabled = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft($"/dismiss {latestExpense}", id, 19)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/disconnect", new { subject, password })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Draft(capture, id, 20)).StatusCode);
+    }
 }

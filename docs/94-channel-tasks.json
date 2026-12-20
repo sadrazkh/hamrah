@@ -126,7 +126,8 @@
     "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
     "rollback": "Disable bot draft routing and retain drafts for connected review.",
     "gate": "",
-    "baseline": "The webhook handles linking and Today. CaptureText and ReviseDraftItem exist in replication."
+    "baseline": "The webhook handles linking and Today. CaptureText and ReviseDraftItem exist in replication.",
+    "evidence": "docs/92-telegram.md documents independent disabled-by-default consent, the Access TelegramDrafts migration, two expiring bindings and connected final review. Draft and existing Today HTTP tests passed on PostgreSQL 18, plus conformance, web build, units and focused Chrome consent. Live Telegram and T2.3 final approvals remain open."
   },
   {
     "id": "T2.3",
