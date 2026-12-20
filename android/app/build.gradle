@@ -5,6 +5,7 @@ plugins {
     id 'com.google.devtools.ksp'
 }
 
+def bankSms = providers.gradleProperty('bankSms').orNull == 'true'
 android {
     namespace 'hamrah'
     compileSdk 35
@@ -37,12 +38,23 @@ android {
         }
     }
     sourceSets {
+        if (bankSms) {
+            debug.manifest.srcFile 'src/bankSms/AndroidManifest.xml'
+            debug.java.srcDir 'src/bankSms/kotlin'
+            maybeCreate('testDebug').java.srcDir 'src/bankSmsTest/kotlin'
+        } else {
+            debug.java.srcDir 'src/manual/kotlin'
+        }
+        release.java.srcDir 'src/manual/kotlin'
         // Run the same Room scenarios with Robolectric and on a real device.
         test.java.srcDir 'src/androidTest/kotlin'
         test.resources.srcDir '../../tests/fixtures'
         test.resources.srcDir '../../docs'
         test.resources.srcDir 'schemas'
         test.resources.include 'hamrah.storage.GuestDb/1.json', 'payment-plans.json', 'guest.json', '39-confirmation-cases.json', 'cloud/guest-digests.json', 'robolectric.properties'
+    }
+    if (bankSms) {
+        buildTypes.debug.applicationIdSuffix '.sms'
     }
 }
 ksp {

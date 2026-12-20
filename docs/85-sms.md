@@ -1,6 +1,6 @@
 # P02 · Manual bank message review on Android
 
-Decision D-011. Partial coverage of AC-007 to AC-010 and AC-112. Guest-only manual clipboard intake. No SMS permission, inbox access, sender verification, background receiver or permission prompts. The optional automatic intake milestone remains open.
+Decision D-011. Partial coverage of AC-007 to AC-010 and AC-112. Guest-only manual clipboard intake. Standard builds have no SMS permission, inbox access, sender verification, background receiver or SMS permission prompts. See the [isolated receiver experiment](91-bank-receiver.md) for a separate opt-in debug package.
 
 ## Data flow
 

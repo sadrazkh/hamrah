@@ -36,6 +36,7 @@ internal fun BankMessage(vm: GuestModel, home: Home, day: String, fa: Boolean) {
     Block {
         val value = amount
         if (value == null) {
+            SmsPanel(fa, day, !vm.busy) { amount = it }
             Text(t("پیام برداشت را کپی کنید. فقط با زدن دکمه، متن کپی‌شده روی دستگاه بررسی می‌شود. همراه متن را ذخیره نمی‌کند. پس از بررسی، کلیپ‌بورد را پاک کنید.",
                 "Copy one debit message. Tapping below checks the clipboard locally. Hamrah does not save the message. Clear your clipboard afterwards."))
             Button(onClick = {

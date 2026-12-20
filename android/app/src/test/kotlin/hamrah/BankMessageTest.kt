@@ -11,6 +11,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BankMessageTest {
+    @Test fun syntheticBankTemplates() {
+        assertEquals(123000L, debitAmount("بانک نمونه\nبرداشت از حساب: ۱۲۳٬۰۰۰ ریال\nمانده قابل برداشت: ۶۰۰ ریال\n۱۴۰۵/۰۹/۲۹ ۰۷:۵۹"))
+        assertEquals(123000L, debitAmount("خرید اینترنتی:۱۲۳۰۰ تومان\nشماره کارت: ۶۰۳۷****۱۱۱۱\nشماره پیگیری ۱۲"))
+        assertEquals(123000L, debitAmount("خرید با کارت به مبلغ 123000 ریال\nموجودی حساب: 900 ریال"))
+        listOf("خرید اینترنتی ۱۲۰۰۰", "خرید اینترنتی: ۲۰ تومان\nکد تایید ۱۲۳۴",
+            "برداشت از حساب: ۱۰ ریال\nبانک نمونه انتقال", "خرید: ۱۰ ریال\nمانده ۱۰ ریال\nواریز ۱۰ ریال").forEach {
+            assertNull(debitAmount(it))
+        }
+    }
+
     @Test fun debitIgnoresBalanceAndMetadata() {
         assertEquals(2500000L, debitAmount("بانک نمونه\nکارت: **1234\nبرداشت: ۲٬۵۰۰٬۰۰۰ ریال\nمانده: ۸۲۰۰۰۰۰ ریال"))
         assertEquals(2500000L, debitAmount("خرید به مبلغ ٢٥٠,٠٠٠ تومان"))
