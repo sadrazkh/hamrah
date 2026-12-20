@@ -182,6 +182,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         item { Feedback(vm) }
         if (section == 2) {
             dues(vm, home, today.toString(), false)
+            item { BankMessage(vm, home, today.toString(), fa) }
             item { AccountSettings(vm, home) }
             item { BackupPanel(vm) }
             item { ProtectionPanel(vm) }

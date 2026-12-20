@@ -88,6 +88,20 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun proposeDebit(amount: Long, reviewed: Home, day: String) {
+        val now = ZonedDateTime.now(ZoneId.of("Asia/Tehran"))
+        if (home !== reviewed || day != now.toLocalDate().toString() || editor != null) {
+            notice = R.string.outdated
+            return
+        }
+        val capture = hamrah.bank.paymentDraft(amount, now, persian)
+        perform {
+            val id = store.open(capture)
+            editor = Review(id, 1, capture)
+            home = store.home()
+        }
+    }
+
     fun open(draft: Review) {
         if (busy) return
         editor = draft
