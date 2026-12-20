@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220104835_TelegramPairing";
+    public override string LastMigrationId => "20261220215145_TelegramToday";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -387,6 +387,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<long?>("LastMessageId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("last_message_id");
+
                 b.Property<DateTimeOffset?>("LinkedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("linked_at");
@@ -402,6 +406,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.Property<long?>("Subject")
                     .HasColumnType("bigint")
                     .HasColumnName("subject");
+
+                b.Property<DateTimeOffset?>("TodayEnabledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("today_enabled_at");
 
                 b.HasKey("UserId");
 

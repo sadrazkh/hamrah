@@ -1,11 +1,15 @@
 namespace Hamrah.Contracts;
 
-public sealed record TelegramState(string? Subject, bool Linked);
+public sealed record TelegramState(string? Subject, bool Linked, bool Today = false);
+public sealed record TelegramConsent(string Subject, string Password, bool Enabled);
+public sealed record TelegramOwner(Guid Workspace, Guid Member, string Zone, string Locale);
 public sealed record TelegramProof(string Subject, string Code, string Password);
 public sealed record TelegramDisconnect(string Subject, string Password);
 public interface ITelegram
 {
     Task<TelegramState> Status(Credential credential, CancellationToken ct);
+    Task SetToday(Credential credential, TelegramConsent consent, CancellationToken ct);
+    Task<TelegramOwner?> TakeToday(long subject, long message, long sent, CancellationToken ct);
     Task<string> Start(Credential credential, CancellationToken ct);
     Task<string?> Claim(string nonce, long subject, CancellationToken ct);
     Task Confirm(Credential credential, TelegramProof proof, CancellationToken ct);

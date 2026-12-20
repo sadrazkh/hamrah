@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Hamrah.Host.Controllers;
 
 [ApiController, Route("v1/telegram")]
-public sealed class TelegramController(ITelegram links, IConfiguration config) : ControllerBase
+public sealed class TelegramController(ITelegram links, IConfiguration config, Hamrah.Workflows.RegisteredReads reads) : ControllerBase
 {
     private string? Bot => config["Telegram:Username"];
     private string? Secret => config["Telegram:WebhookSecret"];
@@ -21,7 +21,7 @@ public sealed class TelegramController(ITelegram links, IConfiguration config) :
     public async Task<object> Status(CancellationToken ct)
     {
         var state = await links.Status(await HttpContext.Credentials(), ct);
-        return new { state.Subject, state.Linked, enabled = Enabled };
+        return new { state.Subject, state.Linked, state.Today, enabled = Enabled };
     }
 
     [HttpPost("start"), EnableRateLimiting("accounts")]
@@ -47,6 +47,14 @@ public sealed class TelegramController(ITelegram links, IConfiguration config) :
         return NoContent();
     }
 
+    [HttpPost("today"), EnableRateLimiting("accounts")]
+    public async Task<IActionResult> Today(TelegramConsent consent, CancellationToken ct)
+    {
+        if (consent.Enabled && !Enabled) throw new ApiFault(409, "telegram.unavailable");
+        await links.SetToday(await HttpContext.Credentials(), consent, ct);
+        return NoContent();
+    }
+
     [HttpPost("webhook"), RequestSizeLimit(32768)]
     public async Task<IActionResult> Webhook([FromBody] JsonElement update, CancellationToken ct)
     {
@@ -64,9 +72,17 @@ public sealed class TelegramController(ITelegram links, IConfiguration config) :
         var subject = Id(sender);
         if (subject <= 0 || Id(chat) != subject || Get(chat, "type").ToString() != "private" ||
             Get(sender, "is_bot").ValueKind != JsonValueKind.False ||
+            Get(msg, "business_connection_id").ValueKind != JsonValueKind.Undefined ||
             Get(msg, "forward_origin").ValueKind != JsonValueKind.Undefined ||
             Get(msg, "text").ValueKind != JsonValueKind.String) return NoContent();
         var text = Get(msg, "text").GetString()!;
+        if (text is "/today" or "امروز" &&
+            Get(msg, "message_id") is { ValueKind: JsonValueKind.Number } mid && mid.TryGetInt64(out var messageId) &&
+            Get(msg, "date") is { ValueKind: JsonValueKind.Number } date && date.TryGetInt64(out var sent))
+        {
+            var summary = await reads.TelegramToday(links, subject, messageId, sent, ct);
+            return summary == null ? NoContent() : Reply(summary);
+        }
         if (text == "/start") return Reply("برای اتصال، از حساب همراه شروع کنید. Start linking from your Hamrah account.");
         if (!text.StartsWith("/start ", StringComparison.Ordinal)) return NoContent();
         var code = await links.Claim(text[7..], subject, ct);
@@ -74,7 +90,7 @@ public sealed class TelegramController(ITelegram links, IConfiguration config) :
             Reply($"کد اتصال همراه را فقط در حساب خودتان وارد کنید. هرگز این کد را نفرستید.\nOnly enter this in your own Hamrah account. Never share it.\nID {subject}\n{code}");
 
         IActionResult Reply(string message) => Ok(new
-            { method = "sendMessage", chat_id = subject, text = message, protect_content = true });
+            { method = "sendMessage", chat_id = subject, text = message, protect_content = true, link_preview_options = new { is_disabled = true } });
     }
 
     private static IActionResult ForbidWebhook() => new StatusCodeResult(403);

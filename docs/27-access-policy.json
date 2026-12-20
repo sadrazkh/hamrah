@@ -383,6 +383,17 @@
         "private-sender"
       ],
       "cookieAntiforgery": false
+    },
+    "telegramTodayConsent": {
+      "method": "POST",
+      "path": "/v1/telegram/today",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner",
+        "password"
+      ],
+      "cookieAntiforgery": true
     }
   },
   "graph": {

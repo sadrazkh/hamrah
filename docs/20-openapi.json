@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.19.0",
+    "version": "0.20.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -2399,11 +2399,15 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "today": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "enabled",
-                    "linked"
+                    "linked",
+                    "today"
                   ]
                 }
               }
@@ -2608,6 +2612,17 @@
                     },
                     "protect_content": {
                       "const": true
+                    },
+                    "link_preview_options": {
+                      "type": "object",
+                      "properties": {
+                        "is_disabled": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "is_disabled"
+                      ]
                     }
                   },
                   "required": [
@@ -2633,6 +2648,63 @@
             "application/json": {
               "schema": {
                 "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/today": {
+      "post": {
+        "operationId": "telegramTodayConsent",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner",
+          "password"
+        ],
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "204": {
+            "description": "No content"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 15,
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "subject",
+                  "password",
+                  "enabled"
+                ]
               }
             }
           }

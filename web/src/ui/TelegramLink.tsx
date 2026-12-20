@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Api, type Access } from '../sync/cloud'
 
-type State = { enabled: boolean; linked: boolean; subject?: string | null }
+type State = { enabled: boolean; linked: boolean; today?: boolean; subject?: string | null }
 type Props = { api: Api; access: Access; t: (fa: string, en: string) => string }
 export function TelegramLink({api,access,t}: Props) {
   const [state,set] = useState<State>()
@@ -10,7 +10,7 @@ export function TelegramLink({api,access,t}: Props) {
   const [message,tell] = useState('')
   const [password,secret] = useState('')
   const [code,answer] = useState('')
-  async function act(action: 'status'|'start'|'confirm'|'disconnect') {
+  async function act(action: 'status'|'start'|'confirm'|'disconnect'|'today') {
     wait(true)
     tell('')
     secret('')
@@ -26,7 +26,7 @@ export function TelegramLink({api,access,t}: Props) {
         return
       }
       if (action !== 'status') {
-        await api.call('telegram/'+action,{subject:state?.subject,password,...(action==='confirm'?{code}:{})})
+        await api.call('telegram/'+action,{subject:state?.subject,password,...(action==='confirm'?{code}:action==='today'?{enabled:!state?.today}:{})})
         setLink('')
       }
       const result = await api.call<State>('telegram/link')
@@ -55,6 +55,13 @@ export function TelegramLink({api,access,t}: Props) {
           <input value={code} inputMode="numeric" maxLength={8} autoComplete="off" onChange={e=>answer(e.target.value)}/></label>}
         <label>{t('رمز حساب همراه','Hamrah password')}
           <input type="password" autoComplete="current-password" value={password} onChange={e=>secret(e.target.value)}/></label>
+        {state.linked && (state.enabled || state.today) && <>
+          <small>{t('با فعال‌سازی، دستور /today در چت خصوصی نام کارها، هزینه و سررسیدهای امروز را نشان می‌دهد. پیام‌ها در تلگرام می‌مانند.',
+            'Enable /today to show task names, spending and payments due in private chat. Telegram retains messages.')}</small>
+          <button type="button" disabled={!password} onClick={()=>act('today')}>
+            {state.today?t('غیرفعال کردن گزارش امروز','Disable Today'):t('فعال کردن گزارش امروز','Enable Today')}
+          </button>
+        </>}
         <button type="button" disabled={!password || (!state.linked && !/^[0-9]{8}$/.test(code))}
           onClick={()=>act(state.linked?'disconnect':'confirm')}>{state.linked?t('قطع اتصال','Disconnect'):t('تأیید اتصال','Confirm link')}</button>
       </>}

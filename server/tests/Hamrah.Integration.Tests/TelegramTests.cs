@@ -20,7 +20,21 @@ public sealed partial class DatabaseTests
         var username = "Link_" + Guid.NewGuid().ToString("N")[..18];
         (await http.PostAsJsonAsync("auth/register", new { username, password })).EnsureSuccessStatusCode();
         var login = await http.PostAsJsonAsync("auth/login", new { username, password, channel = "android" });
-        var bearer = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+        var bearer = session.GetProperty("accessToken").GetString()!;
+        var space = session.GetProperty("workspaceIds")[0].GetGuid();
+        var epoch = (Guid)(await Sql("SELECT epoch FROM sync.sync_head WHERE workspace_id=$1", space))!;
+        var book = new Book(this, new("android", bearer), space, epoch);
+        var now = DateTimeOffset.UtcNow;
+        var day = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(Zone)).ToString("yyyy-MM-dd");
+        Assert.Equal("accepted", (await book.Push(Make("CreateTask", new { title = "Call Maya", dueDate = day,
+            dueTime = "10:30", timeZone = Zone }))).Status);
+        Assert.Equal("accepted", (await book.Push(Make("ScheduleDues", new { kind = "check", title = "Rent sample",
+            first = day, count = "1", missing = "last", amount = "14560", currency = "IRR" }))).Status);
+        var bank = await book.Open("bank", "100000");
+        var category = await book.Open("expense");
+        Assert.Equal("accepted", (await book.Push(Make("RecordExpense", new { accountId = bank.Id,
+            categoryId = category.Reference, amount = "23670", currency = "IRR", occurredAt = now, timeZone = Zone }))).Status);
         http.DefaultRequestHeaders.Authorization = new("Bearer", bearer);
         async Task<string> Start()
         {
@@ -50,6 +64,24 @@ public sealed partial class DatabaseTests
         Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync("telegram/start", new {})).StatusCode);
         var status = await http.GetFromJsonAsync<JsonElement>("telegram/link");
         Assert.True(status.GetProperty("linked").GetBoolean());
+        async Task<HttpResponseMessage> Today(long messageId, long offset = 1) =>
+            await bot.PostAsJsonAsync("telegram/webhook", new { message = new
+            {
+                text = "/today", message_id = messageId, date = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + offset,
+                from = new { id, is_bot = false }, chat = new { type = "private", id }
+            } });
+        Assert.Equal(HttpStatusCode.NoContent, (await Today(1)).StatusCode);
+        var consent = new { subject, password, enabled = true };
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/today", consent)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Today(2, -600)).StatusCode);
+        var summary = await (await Today(3)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(summary.GetProperty("protect_content").GetBoolean());
+        var report = summary.GetProperty("text").GetString();
+        foreach (var expected in new[] { "Call Maya", "10:30", "Rent sample", "1,456", "2,367" })
+            Assert.Contains(expected, report);
+        Assert.Equal(HttpStatusCode.NoContent, (await Today(3)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/today", consent with { enabled = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Today(4)).StatusCode);
         var other = "Second_" + Guid.NewGuid().ToString("N")[..16];
         http.DefaultRequestHeaders.Authorization = null;
         (await http.PostAsJsonAsync("auth/register", new { username = other, password })).EnsureSuccessStatusCode();
