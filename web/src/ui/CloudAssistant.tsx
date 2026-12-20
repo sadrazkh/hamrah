@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { uuid7 } from '../ids'
 import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
 import { type CloudData } from '../sync/cloud'
@@ -14,24 +14,45 @@ export function CloudAssistant(props:Props){
   const [open,show]=useState(false)
   const [text,type]=useState('')
   const items=useMemo(()=>proposals(cloud),[cloud])
+  const groups=useMemo(()=>{
+    const groups=new Map<string,Proposal[]>()
+    for (const item of items) {
+      if (!groups.has(item.captureId)) groups.set(item.captureId,[])
+      groups.get(item.captureId)!.push(item)
+    }
+    return [...groups.values()]
+  },[items])
   const accounts=useMemo(()=>ledger(cloud),[cloud])
   return <>
     <button className="subtle" data-testid="assistant-open" aria-expanded={open} onClick={()=>show(!open)}>
       {t('دستیار متنی ابری','Cloud text assistant')} ({items.length})
     </button>
     {open && <section className="cloud-stack">
-      <small>{t('متن برای پیشنهاد کار یا هزینه به سرور همراه می‌رود. هر پیشنهاد تأیید جداگانه می‌خواهد.',
-        'Hamrah processes this text on its server. Review and confirm each suggestion separately.')}</small>
+      <small>{t('متن برای پیشنهاد کار یا هزینه به سرور همراه می‌رود. پیشنهادها را جداگانه یا با هم تأیید کن.',
+        'Hamrah processes this text on its server. Review and confirm individually or together.')}</small>
       <textarea data-testid="assistant-text" dir="auto" aria-label={t('فرمان','Command')} disabled={disabled}
         maxLength={4000} value={text} onChange={e=>type(e.target.value)}/>
       <button className="primary" data-testid="assistant-capture" disabled={disabled||!text.trim()}
         onClick={()=>send(capture(text,t('fa','en')==='fa'),()=>type(''))}>{t('دریافت پیشنهاد','Get suggestions')}</button>
-      {items.map(item=><Item key={item.id+'/'+item.version} {...props} item={item} accounts={accounts}/>)}
+      {groups.map(group=><Group key={group[0].captureId} {...props} group={group} accounts={accounts}/>)}
     </section>}
   </>
 }
 
-function Item({cloud,t,disabled,send,price,item,accounts,commands,setError}:Props & {
+function Group({group,...props}:Props & {group:Proposal[];accounts:ReturnType<typeof ledger>}) {
+  const [editing,mark]=useState(false)
+  const task=group.find(i=>i.intent==='CreateTask')
+  const expense=group.find(i=>i.intent==='RecordExpense')
+  const pair=group.length===2 && task?.ready && expense?.ready ? task : undefined
+  return <section className="cloud-stack" data-testid="assistant-group">
+    {[...group].sort((a,b)=>Number(a.intent==='RecordExpense')-Number(b.intent==='RecordExpense')).map(item=>
+      <Item key={item.id+'/'+item.version} {...props} item={item} task={item===expense?pair:undefined}
+        editing={editing} mark={mark}/>)}
+  </section>
+}
+
+function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,editing,mark}:Props & {
+  task?:Proposal;editing:boolean;mark:(dirty:boolean)=>void
   item:Proposal;accounts:ReturnType<typeof ledger>
 }){
   const expense=item.intent==='RecordExpense'
@@ -39,7 +60,7 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError}:Prop
   const [field,select]=useState(item.missing[0]??(expense?'amount':'title'))
   const [value,type]=useState('')
   const [unit,choose]=useState('')
-  const [warning,warn]=useState<{command:PlanCommand;revision:string;code:string}>()
+  const [warning,warn]=useState<{command:PlanCommand;revision:string;code:string;both:boolean}>()
   const labels:Record<string,string>={
     title:t('عنوان','Title'),dueDate:t('تاریخ میلادی','Gregorian date'),dueTime:t('ساعت تهران','Tehran time'),
     amount:t('مبلغ','Amount'),accountId:t('حساب','Wallet'),categoryId:t('دسته','Category')}
@@ -50,15 +71,21 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError}:Prop
     choices(key)?.find(c=>c.id===data[key])?.name??data[key]
   const update=field==='amount'?(unit?rial(value,unit==='toman'):undefined):value.trim()
   const dirty=!!value.trim()||!!unit
-  const active=warning?.revision===cloud.revision?warning:undefined
+  useEffect(()=>{
+    if (expense) return
+    mark(dirty)
+    return ()=>mark(false)
+  },[mark,dirty,expense])
+  const active=warning?.revision===cloud.revision && (!warning.both || task && !editing)?warning:undefined
   const stale=()=>setError(t('داده تغییر کرده است. دوباره بررسی کن.','Data changed. Review again.'))
-  function approve(){
+  function approve(both=false){
+    if (both && (!task || editing)) return
     try {
-      const command=confirmProposal(cloud,item)
+      const command=confirmProposal(cloud,item,both?task:undefined)
       send(command,()=>warn(undefined),(outcome,next)=>{
         try {
           if (next.epoch!==cloud.epoch || next.revision!==cloud.revision) return stale()
-          warn({command:reviewed(item,outcome,next),revision:next.revision,code:outcome.warning!.code})
+          warn({command:reviewed(item,outcome,next,both?task:undefined),both,revision:next.revision,code:outcome.warning!.code})
         } catch { stale() }
       })
     } catch { stale() }
@@ -74,7 +101,7 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError}:Prop
         t('مانده منفی می‌شود. ثبت شود؟','Balance becomes negative. Post anyway?')}</small>
       <button disabled={disabled} data-testid="assistant-warning" onClick={()=>{
         warn(undefined);send(active.command,()=>{})
-      }}>{t('تأیید هشدار و ثبت هزینه','Accept warning and post expense')}</button>
+      }}>{active.both?t('تأیید هشدار و ثبت کار و هزینه','Accept warning and save both'):t('تأیید هشدار و ثبت هزینه','Accept warning and post expense')}</button>
       <button disabled={disabled} onClick={()=>warn(undefined)}>{t('انصراف','Cancel')}</button>
     </>:<>
       {commands.includes('ReviseDraftItem') && <details open={!item.ready}>
@@ -108,7 +135,10 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError}:Prop
       </details>}
       {item.ready && commands.includes('ConfirmDraftItems') &&
         <button className="primary" disabled={disabled||dirty} data-testid={'assistant-confirm-'+item.intent}
-          onClick={approve}>{expense?t('تأیید و ثبت هزینه','Confirm expense'):t('تأیید و ثبت کار','Confirm task')}</button>}
+          onClick={()=>approve()}>{expense?t('تأیید و ثبت هزینه','Confirm expense'):t('تأیید و ثبت کار','Confirm task')}</button>}
+      {task && commands.includes('ConfirmDraftItems') &&
+        <button className="primary" data-testid="assistant-confirm-both" disabled={disabled||dirty||editing}
+          onClick={()=>approve(true)}>{t('تأیید کار و هزینهٔ همین پیام','Confirm both from this message')} · <bdi>{task.data.title}</bdi> · {price(data.amount)}</button>}
       {commands.includes('DismissDraftItem') && <button className="subtle" disabled={disabled}
         data-testid="assistant-dismiss" onClick={()=>{
           if (window.confirm(t('این پیشنهاد کنار گذاشته شود؟','Dismiss this suggestion?')))

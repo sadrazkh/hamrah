@@ -87,4 +87,17 @@ test('capture sends no external consent, one ready item binds targets, warnings 
   assert.throws(()=>reviewed(items[1],result,{...data,revision:'9'}))
   assert.throws(()=>reviewed(items[1],{...result,warning:{...warning,accountId:'other'}},data))
   assert.throws(()=>confirmProposal(data,{...items[0],ready:false}))
+  const pair=confirmProposal(data,items[1],items[0])
+  assert.deepEqual(pair.payload,{items:[{itemId:'expense',version:'1'},{itemId:'task',version:'1'}],targets:[
+    {kind:'calendar_state',id:'calendar',version:'1'},
+    {kind:'ledger_account',id:'cash',version:'1'},{kind:'category',id:'food',version:'1'},
+    {kind:'ledger_account',id:'cost',version:'1'}]})
+  const acceptedPair=reviewed(items[1],result,data,items[0])
+  assert.deepEqual(acceptedPair.payload,pair.payload)
+  assert.notEqual(acceptedPair.operationId,pair.operationId)
+  assert.deepEqual(acceptedPair.warnings,[warning])
+  assert.throws(()=>confirmProposal(data,items[1],items[1]),/unrelated/)
+  assert.throws(()=>confirmProposal(data,items[1],{...items[0],captureId:'other'}),/unrelated/)
+  assert.throws(()=>confirmProposal(data,items[1],{...items[0],ready:false}),/changed/)
+  assert.throws(()=>reviewed(items[1],result,data,{...items[0],version:'2'}),/changed/)
 })

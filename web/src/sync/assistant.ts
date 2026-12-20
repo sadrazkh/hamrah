@@ -17,10 +17,15 @@ export function proposals(cloud:CloudData) {
   })
 }
 export type Proposal = ReturnType<typeof proposals>[number]
-export function confirmProposal(cloud:CloudData,item:Proposal):PlanCommand {
-  const draft=cloud.rows.get('draft_item/'+item.id)
-  if (!item.ready||draft?.version!==item.version||draft.value?.state!=='ready'||
-      draft.value.captureId!==item.captureId) throw Error('draft.changed')
+export function confirmProposal(cloud:CloudData,item:Proposal,task?:Proposal):PlanCommand {
+  if (task && (task.id===item.id || task.intent!=='CreateTask' || item.intent!=='RecordExpense' ||
+      !item.captureId || task.captureId!==item.captureId)) throw Error('draft.unrelated')
+  const selected=task?[item,task]:[item]
+  for (const item of selected) {
+    const draft=cloud.rows.get('draft_item/'+item.id)
+    if (!item.ready||draft?.version!==item.version||draft.value?.state!=='ready'||
+        draft.value.intent!==item.intent||draft.value.captureId!==item.captureId) throw Error('draft.changed')
+  }
   const targets:{kind:string;id:string;version:string}[]=[]
   function add(kind:string,id:string) {
     const row=cloud.rows.get(kind+'/'+id)
@@ -28,23 +33,24 @@ export function confirmProposal(cloud:CloudData,item:Proposal):PlanCommand {
     targets.push({kind,id,version:row.version})
     return row.value
   }
-  if (item.intent==='CreateTask') {
+  if (item.intent==='CreateTask' || task) {
     const calendar=[...cloud.rows.values()].find(r=>r.kind==='calendar_state')
     if (calendar) add(calendar.kind,calendar.id)
-  } else {
+  }
+  if (item.intent==='RecordExpense') {
     add('ledger_account',item.data.accountId)
     const category=add('category',item.data.categoryId)
     add('ledger_account',String(category.accountId))
   }
   return {type:'ConfirmDraftItems',entityId:item.captureId,baseVersion:'1',operationId:uuid7(),
-    payload:{items:[{itemId:item.id,version:item.version}],targets}}
+    payload:{items:selected.map(i=>({itemId:i.id,version:i.version})),targets}}
 }
-export function reviewed(item:Proposal,outcome:Outcome,cloud:CloudData) {
+export function reviewed(item:Proposal,outcome:Outcome,cloud:CloudData,task?:Proposal) {
   const w=outcome.warning
   if (item.intent!=='RecordExpense'||outcome.status!=='needsConfirmation'||!w||
     !['balance.negative','balance.unknown'].includes(w.code)||w.accountId!==item.data.accountId||
     w.observedRevision!==cloud.revision||![...cloud.rows.values()].some(r=>
       r.kind==='balance_policy'&&r.value?.accountId===w.accountId&&r.version===w.policyVersion))
     throw Error('warning.stale')
-  return {...confirmProposal(cloud,item),warnings:[w]}
+  return {...confirmProposal(cloud,item,task),warnings:[w]}
 }
