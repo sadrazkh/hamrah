@@ -1,0 +1,12 @@
+[
+  {"text":"Remind me to pay 1000 rials tomorrow","title":"pay 1000 rials","day":"2027-01-02"},
+  {"text":"پس‌فردا ساعت ۹ قسط ۲ میلیون تومان را پرداخت کنم","title":"قسط 2 میلیون تومان را پرداخت کنم","day":"2027-01-03","time":"09:00"},
+  {"text":"پس فردا اجاره را بپردازم","title":"اجاره را بپردازم","day":"2027-01-03"},
+  {"text":"Pay rent the day after tomorrow at 4 pm","title":"Pay rent","day":"2027-01-03","time":"16:00"},
+  {"text":"Call Mina day after tomorrow","title":"Call Mina","day":"2027-01-03"},
+  {"text":"پسفردا چک را پاس کنم","title":"چک را پاس کنم","day":"2027-01-03"},
+  {"text":"فردا ۵۰۰ تومان","review":true},
+  {"text":"Paid 100 rials tomorrow","review":true},
+  {"text":"Call Sara today or tomorrow","review":true},
+  {"text":"امروز یا پس‌فردا قسط را پرداخت کنم","review":true}
+]

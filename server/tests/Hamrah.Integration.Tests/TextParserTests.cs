@@ -143,11 +143,30 @@ public sealed class TextParserTests
     [InlineData("Spent 10 tomans. Another phrase")]
     [InlineData("Call Sara; Call Ali")]
     [InlineData("Paid 10 rials; Paid 20 rials")]
-    [InlineData("Remind me to pay 1000 rials tomorrow")]
     [InlineData("unrecognized")]
     public void UnsupportedOrIncompleteIntentSetsFallBackToReview(string input)
     {
         Assert.Empty(TextParser.Parse(input, Capture, Zone, "en"));
+    }
+
+    [Fact]
+    public void PlannedPaymentsAreNeverExpenses()
+    {
+        foreach (var item in Fixture("tests/fixtures/payment-plans.json").EnumerateArray())
+        {
+            var drafts = TextParser.Parse(item.GetProperty("text").GetString()!, Capture, Zone, "fa-IR");
+            if (item.TryGetProperty("review", out _))
+            {
+                Assert.Empty(drafts);
+                continue;
+            }
+            var plan = Assert.Single(drafts);
+            Assert.Equal("CreateTask", plan.Intent);
+            Assert.Equal(item.GetProperty("title").GetString(), plan.Payload["title"]);
+            Assert.Equal(item.GetProperty("day").GetString(), plan.Payload["dueDate"]);
+            Assert.Equal(item.TryGetProperty("time", out var time) ? time.GetString() : null,
+                plan.Payload.GetValueOrDefault("dueTime"));
+        }
     }
 
     [Fact]

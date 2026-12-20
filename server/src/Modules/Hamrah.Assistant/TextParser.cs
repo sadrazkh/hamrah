@@ -12,7 +12,7 @@ public static class TextParser
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     private static readonly Regex Separator = Pattern(@"[،؛;\n]+|[.,]\s+");
-    private static readonly Regex Joiner = Pattern(@"\s+(?:و|and)\s+(فردا|تماس|ساعت|call\b|tomorrow\b)");
+    private static readonly Regex Joiner = Pattern(@"\s+(?:و|and)\s+(پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|تماس|ساعت|call\b|tomorrow\b)");
     private static readonly Regex Spending = Pattern(@"خرید|دادم|پرداخت|خرج|تومان|تومن|ریال|\b(?:spent|paid|bought|tomans?|rials?)\b");
     private static readonly Regex Planning = Pattern(@"فردا|ساعت|تماس|زنگ|یادآوری|انجام|\b(?:call|tomorrow|remind|task)\b");
     private static readonly Regex Numbers = Pattern(@"[0-9][0-9,]*");
@@ -23,8 +23,12 @@ public static class TextParser
     private static readonly Regex ScaleUnit = Pattern(@"^\s*(هزار|میلیون|thousand|million|k)?\s*(" + Unit + ")");
     private static readonly Regex Clock = Pattern(@"(?:ساعت\s*|\bat\s+)([0-9:]+)(?:\s*([ap]\.?m\.?|صبح\b|عصر\b|شب\b|بعد[\s\u200C]*(?:از[\s\u200C]*)?ظهر\b|ظهر\b))?");
     private static readonly Regex ClockContinuation = Pattern(@"^\s*(?:[-–—/٫:.,]\s*[0-9]|(?:to|or|and|تا|یا|و)\s+(?:[0-9]|نیم|ربع)|(?:am|pm|صبح|ظهر|عصر|شب)\b)");
+    private static readonly Regex FutureAction = Pattern(@"پرداخت\s*(?:کنم|کنید|کن)|بپردازم|پاس\s*کنم|یاد(?:م\s*بنداز|آوری)|\b(?:pay|remind)\b");
+    private static readonly Regex Completed = Pattern(@"دادم|پرداخت\s*کردم|خریدم|خرج\s*کردم|\b(?:paid|spent|bought)\b");
+    private static readonly Regex Day = Pattern(@"پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امروز|\b(?:today|tomorrow)\b");
+    private static readonly Regex Later = Pattern(@"پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b");
     private static readonly Regex Tomorrow = Pattern(@"فردا|\btomorrow\b");
-    private static readonly Regex DateWords = Pattern(@"فردا|امروز|\b(?:tomorrow|today|remind me to)\b");
+    private static readonly Regex DateWords = Pattern(@"پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امروز|\b(?:tomorrow|today|remind me to)\b");
     private static readonly Regex Spaces = Pattern(@"\s+");
     private static readonly Regex Phone = Pattern(@"^با (.+?) (?:تماس بگیرم|زنگ بزنم)$");
 
@@ -52,8 +56,10 @@ public static class TextParser
         {
             var part = clause.Trim();
             if (part.Length == 0) continue;
-            var expense = Spending.IsMatch(part);
-            var task = Planning.IsMatch(part);
+            var planned = FutureAction.IsMatch(part);
+            if (Day.Count(part) > 1 || (planned && Completed.IsMatch(part))) return [];
+            var expense = !planned && Spending.IsMatch(part);
+            var task = planned || Planning.IsMatch(part);
             // Never drop a clause or turn a reminder to pay into a completed purchase.
             if (expense == task || result.Count == 2) return [];
             var draft = expense ? Purchase(part) : Plan(part, date, timeZone);
@@ -89,7 +95,8 @@ public static class TextParser
 
     private static Suggestion? Plan(string text, DateOnly date, string zone)
     {
-        if (Tomorrow.IsMatch(text)) date = date.AddDays(1);
+        if (Later.IsMatch(text)) date = date.AddDays(2);
+        else if (Tomorrow.IsMatch(text)) date = date.AddDays(1);
         if (date.Year > 2200) return null;
         var clock = Clock.Match(text);
         var dueTime = clock.Success && Clock.Count(text) == 1 ? ReadClock(text, clock) : null;

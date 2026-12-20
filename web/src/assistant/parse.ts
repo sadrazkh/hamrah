@@ -12,6 +12,10 @@ export type Draft = {
   task?: Task
 }
 const spending = /خرید|دادم|پرداخت|خرج|تومان|تومن|ریال|\b(?:spent|paid|bought|tomans?|rials?)\b/i
+const futureAction = /پرداخت\s*(?:کنم|کنید|کن)|بپردازم|پاس\s*کنم|یاد(?:م\s*بنداز|آوری)|\b(?:pay|remind)\b/i
+const completed = /دادم|پرداخت\s*کردم|خریدم|خرج\s*کردم|\b(?:paid|spent|bought)\b/i
+const days = /پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امروز|\b(?:today|tomorrow)\b/gi
+const later = /پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b/i
 const planning = /فردا|ساعت|تماس|زنگ|یادآوری|\b(?:call|tomorrow|remind|task)\b/i
 
 function purchase(text: string, day: string, en: boolean): Purchase {
@@ -49,10 +53,10 @@ function task(text: string, day: string): Task {
   const valid = hour < 24 && Number(time?.[2] ?? 0) < 60 && (!marker || (hour >= 1 && hour <= 12))
   if (marker) hour = (hour % 12) + (/pm|عصر|شب/i.test(marker) ? 12 : 0)
   const dueTime = valid ? String(hour).padStart(2, '0') + ':' + (time?.[2] ?? '00') : ''
-  const date = /فردا|\btomorrow\b/i.test(text) ? nextDay(day) : day
+  const date = later.test(text) ? nextDay(nextDay(day)) : /فردا|\btomorrow\b/i.test(text) ? nextDay(day) : day
   // Leave malformed times visible rather than silently truncating or dropping them.
   const title = (valid ? normalized.replace(clock, ' ') : normalized)
-    .replace(/فردا|امروز|\btomorrow\b|\btoday\b|remind me to/gi, ' ')
+    .replace(/پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امروز|\btomorrow\b|\btoday\b|remind me to/gi, ' ')
     .replace(/[.!،]\s*$/, '')
     .trim()
     .replace(/\s+/g, ' ')
@@ -71,11 +75,13 @@ export function parse(
   const draft: Draft = { id: uuid7(), version: 1, message, zone, capturedAt: at.toISOString() }
   const pieces = manual
     ? [message]
-    : message.split(/[،؛;\n]|[.,]\s+|\s+(?:و|and)\s+(?=فردا|تماس|ساعت|call|tomorrow)/i)
+    : message.split(/[،؛;\n]|[.,]\s+|\s+(?:و|and)\s+(?=پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|تماس|ساعت|call|tomorrow)/i)
   for (const piece of pieces) {
     const text = piece.trim()
     if (!text) continue
-    const type = manual ?? (spending.test(text) ? 'purchase' : planning.test(text) ? 'task' : undefined)
+    const planned = futureAction.test(text)
+    const ambiguous = (text.match(days)?.length ?? 0) > 1 || (planned ? completed.test(text) : spending.test(text) && planning.test(text))
+    const type = manual ?? (ambiguous ? undefined : planned || planning.test(text) ? 'task' : spending.test(text) ? 'purchase' : undefined)
     if (!type || draft[type]) return { ...draft, task: undefined, purchase: undefined }
     if (type === 'purchase') draft.purchase = purchase(text, day, en)
     else draft.task = task(text, day)
