@@ -5,6 +5,9 @@ import { assess, effective, paid, postings, type Entry } from '../finance/money'
 import type { Task } from '../planning/calendar'
 import { validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
+import { createDues, type Plan } from '../finance/dues'
+import { localDay } from '../planning/calendar'
+import type { Wallet } from '../finance/money'
 
 type Model = { space: Space; entries: Entry[]; tasks: Task[] }
 type Receipt = { operationId: string; digest: string }
@@ -73,7 +76,7 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
     const owner = tx.objectStore('space')
     const before = await owner.get('guest')
     if (!before || before.id !== expected.id || before.version !== expected.version ||
-      before.version !== 1 || before.draft) throw Error('backup.notEmpty')
+      before.version !== 1 || before.draft || before.dues?.length) throw Error('backup.notEmpty')
     for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
     for (const row of snapshot.entries) {
       await tx.objectStore('entries').add(row)
@@ -93,6 +96,10 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
 }
 
 export type Command =
+  | { kind: 'schedule'; plan: Plan }
+  | { kind: 'cancelPlan'; planId: string }
+  | { kind: 'cancelDue'; id: string }
+  | { kind: 'settle'; id: string; wallet: Wallet; day: string; operationId: string; approve: boolean }
   | { kind: 'draft'; draft?: Draft }
   | { kind: 'confirm'; selection: Selection; operationId: string; approve: boolean }
   | { kind: 'toggle'; id: string }
@@ -129,7 +136,27 @@ export async function execute(
         checkpoint?.('posting')
       }
     }
-    if (command.kind === 'draft') {
+    if (command.kind === 'schedule') {
+      space.dues = [...(space.dues ?? []), ...createDues(command.plan)]
+        .sort((a,b) => a.day.localeCompare(b.day))
+    } else if (command.kind === 'cancelDue') {
+      if (!space.dues?.some(d => d.id === command.id)) throw Error('stale')
+      space.dues = space.dues.filter(d => d.id !== command.id)
+    } else if (command.kind === 'cancelPlan') {
+      if (!space.dues?.some(d => d.planId === command.planId)) throw Error('stale')
+      space.dues = space.dues.filter(d => d.planId !== command.planId)
+    } else if (command.kind === 'settle') {
+      const { id, wallet, day, operationId } = command
+      const due = space.dues?.find(d => d.id === id)
+      if (!due || day !== localDay(new Date(createdAt), 'Asia/Tehran')) throw Error('stale')
+      const entries = await tx.objectStore('entries').getAll()
+      const {policy} = assess(space.accounts[wallet], paid(entries, wallet), due.irr)
+      if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
+      await tx.objectStore('consumed').add({ itemId:id, operationId })
+      await insert({ id, root:id, title:due.title, wallet, category:'other', irr:due.irr,
+        businessDate:day, suggestion:null, version:1, kind:'purchase', createdAt, capturedAt:createdAt })
+      space.dues = space.dues?.filter(d => d.id !== id)
+    } else if (command.kind === 'draft') {
       space.draft = command.draft
     } else if (command.kind === 'accounts') {
       space.accounts = command.accounts

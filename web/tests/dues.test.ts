@@ -1,0 +1,58 @@
+import 'fake-indexeddb/auto'
+import { deleteDB } from 'idb'
+import { strict as assert } from 'node:assert'
+import { test } from 'node:test'
+import { uuid7 } from '../src/ids'
+import { schedule, type Plan } from '../src/finance/dues'
+import { connect, execute, read, restoreGuest } from '../src/storage/local'
+import { localDay } from '../src/planning/calendar'
+import { parse } from '../src/assistant/parse'
+
+const plan: Plan = { type: 'rent', title: 'Home', first: '2028-01-31', irr: '12300', count: 3, missing: 'last' }
+test('monthly anchors survive leap years and skipped months, checks are one-off', () => {
+  assert.deepEqual(schedule(plan), ['2028-01-31','2028-02-29','2028-03-31'])
+  assert.deepEqual(schedule({...plan, type:'installment', missing:'skip'}), ['2028-01-31','2028-03-31','2028-05-31'])
+  assert.deepEqual(schedule({...plan, type:'check', count:1}), ['2028-01-31'])
+  for (const change of [{type:'check' as const}, {count:121}, {count:1.5}, {irr:'-5'}, {first:'2028-02-30'}]) {
+    assert.throws(() => schedule({...plan,...change}))
+  }
+})
+test('payment survives cancellation and stale retries, never consumes an unrelated draft', async t => {
+  const db = await connect()
+  t.after(async () => { db.close(); await deleteDB('hamrah-local') })
+  const draft = parse('Call Sara tomorrow', true, new Date(), 'Asia/Tehran', 'task')
+  await execute(db, (await read(db)).space, {kind:'draft', draft})
+  await execute(db, (await read(db)).space, {kind:'schedule', plan})
+  const {space, entries} = await read(db)
+  assert.equal(entries.length, 0)
+  const due = space.dues![0]
+  const payment = {kind:'settle', id:due.id, wallet:'bank', day:localDay(new Date(),'Asia/Tehran'),
+    approve:true, operationId:uuid7()} as const
+  await assert.rejects(execute(db,space,{...payment,approve:false}),/warning/)
+  await assert.rejects(execute(db,space,payment,()=>{throw Error('interrupt')}),/interrupt/)
+  assert.equal((await read(db)).space.dues?.length, 3)
+  await execute(db,space,payment)
+  await execute(db,space,payment)
+  const after = await read(db)
+  await assert.rejects(execute(db,after.space,{...payment,operationId:uuid7()}),/stale/)
+  await execute(db,after.space,{kind:'cancelDue',id:after.space.dues![0].id})
+  const remaining = await read(db)
+  assert.equal(remaining.space.dues?.length,1)
+  await execute(db,remaining.space,{kind:'cancelPlan',planId:due.planId})
+  const final = await read(db)
+  assert.deepEqual(final.space.draft,draft)
+  assert.deepEqual(final.space.dues,[])
+  assert.equal(final.entries.length,1)
+  assert.equal(final.entries[0].businessDate,payment.day)
+  assert.equal(await db.count('postings'),2)
+})
+
+test('a guest space with only pending dues is occupied for backup restore', async t => {
+  const db = await connect()
+  t.after(async () => { db.close(); await deleteDB('hamrah-local') })
+  await execute(db,(await read(db)).space,{kind:'schedule',plan})
+  const {space} = await read(db)
+  const snapshot = {id:uuid7(), savedAt:new Date().toISOString(), entries:[], tasks:[], accounts:space.accounts}
+  await assert.rejects(restoreGuest(db,snapshot,space), /backup.notEmpty/)
+  assert.deepEqual((await read(db)).space, space)
+})

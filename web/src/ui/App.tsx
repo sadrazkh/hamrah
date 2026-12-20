@@ -35,6 +35,7 @@ import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
 import { BackupPanel } from './BackupPanel'
 import { AccountPanel } from './AccountPanel'
+import { Dues } from './Dues'
 import { CloudAccount } from './CloudAccount'
 
 type Model = Awaited<ReturnType<typeof read>>
@@ -821,6 +822,8 @@ export function App() {
                 </strong>
               </div>
             </div>
+            {model && <Dues t={t} price={price} today={today} space={model.space} entries={entries}
+              disabled={busy || !!selection || !!panel || !!editor || fatal} run={run}/>}
             <h3 className="label">{t('کارها', 'Tasks')}</h3>
             {!tasks.length && (
               <p className="empty">

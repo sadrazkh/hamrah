@@ -63,8 +63,8 @@ export function BackupPanel({db, space, t, changed}: Props) {
       </button>
     </> : <form onSubmit={e => {e.preventDefault(); void submit()}}>
       <h3>{t('پشتیبان رمزگذاری‌شده', 'Encrypted backup')}</h3>
-      <p>{t('کارها، خریدها و تنظیمات مهمان. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
-        'Guest tasks, purchases and account settings only. Excludes drafts and cloud data. A lost password cannot be recovered.')}</p>
+        <p>{t('کارها، خریدها و تنظیمات مهمان. سررسید پرداخت‌ها، پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
+        'Guest tasks, purchases and account settings only. Excludes payment schedules, drafts and cloud data. A lost password cannot be recovered.')}</p>
       {!preview ? <>
         <button type="button" disabled={busy} data-testid="backup-switch" onClick={() => {
           reset(); setMode(mode === 'save' ? 'open' : 'save')

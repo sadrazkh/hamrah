@@ -1,4 +1,5 @@
 import type { Draft } from '../assistant/parse'
+import type { Due } from '../finance/dues'
 import { assess, paid, type Account, type Entry, type Wallet } from '../finance/money'
 import { validTask } from '../planning/calendar'
 
@@ -7,6 +8,7 @@ export type Space = {
   id: string
   version: number
   draft?: Draft
+  dues?: Due[]
   accounts: Record<Wallet, Account>
 }
 export function question(space: Space, entries: Entry[], selection: Selection) {
