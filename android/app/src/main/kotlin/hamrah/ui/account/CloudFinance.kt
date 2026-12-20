@@ -42,6 +42,7 @@ internal fun LazyListScope.cloudFinance(vm: AccountModel, session: CloudState, f
             if (session.edits.isNotEmpty() || ledger.pending) Text(if (fa) "ثبت‌های در انتظار در مانده و گزارش نیستند."
                 else "Pending changes are excluded from balances and reports.")
             ReportPanel(session, fa)
+            CloudDues(vm, session, fa, enabled && !vm.deferWrites)
         }
     }
     item {

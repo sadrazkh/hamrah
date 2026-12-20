@@ -19,7 +19,8 @@ data class CloudFinanceState(
     val categories: List<FinanceAccount> = emptyList(),
     val entries: List<FinanceEntry> = emptyList(),
     val pending: Boolean = false, val review: FinanceReview? = null,
-    val epoch: String = "", val lines: List<FinanceLine> = emptyList()
+    val epoch: String = "", val lines: List<FinanceLine> = emptyList(),
+    val dues: List<CloudDue> = emptyList()
 )
 
 internal fun CloudSession.financeState(): CloudFinanceState {
@@ -80,7 +81,8 @@ internal fun JSONObject.ledger(): CloudFinanceState {
         FinanceLine(id, account.getString("name"), account.str("accountClass").orEmpty(), date,
             if (p.getString("side") == "debit") amount else -amount)
     }
-    return CloudFinanceState(wallets, categories, history, epoch = str("epoch").orEmpty(), lines = movements)
+    return CloudFinanceState(wallets, categories, history, epoch = str("epoch").orEmpty(), lines = movements,
+        dues = openDues())
 }
 
 internal fun financeAmount(input: String, toman: Boolean, zero: Boolean): String? {
@@ -97,7 +99,7 @@ internal fun financeCommand(type: String, payload: JSONObject, entry: FinanceEnt
     if (type != "CancelEntry") payload.put("currency", "IRR")
     if (type == "CreateAccount" && payload.has("openingAmount"))
         payload.put("openingDate", now.atZone(ZoneId.of("Asia/Tehran")).toLocalDate().toString())
-    if (type in setOf("Transfer", "RecordExpense", "RecordIncome"))
+    if (type in setOf("Transfer", "RecordExpense", "RecordIncome", "SettleDue"))
         payload.put("occurredAt", now.toString()).put("timeZone", "Asia/Tehran")
     return JSONObject().put("type", type).put("operationId", newId()).put("entityId", entry?.root ?: newId())
         .put("baseVersion", entry?.version ?: JSONObject.NULL).put("payload", payload)
@@ -121,6 +123,7 @@ private fun CloudSession.financeScope(session: CloudState) {
 
 internal suspend fun CloudClient.postFinance(session: CloudState, command: JSONObject, summary: String, defer: Boolean = false) = run {
     financeScope(session)
+    if (defer && command.str("type") in dueCommands) throw CloudError("finance.conflict")
     if (financeIntent != null || command.has("warnings")) throw CloudError("finance.pending")
     if (defer) enqueueFinance(command, summary)
     else {
@@ -196,6 +199,7 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         receipt.str("status") == "accepted" -> {
             val entity = command.getString("entityId")
             val kind = when (command.str("type")) {
+                in dueCommands -> "due_slot"
                 "ConfirmDraftItems" -> "capture"
                 "CreateAccount" -> "ledger_account"
                 "SetBalancePolicy" -> "balance_policy"
@@ -204,7 +208,10 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
             if (receipt.str("entityId") != entity || receipt.str("epoch") != epoch ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision ||
                 replica.optJSONObject(kind)?.has(entity) != true) throw CloudError("finance.pending")
-            if (kind == "capture") {
+            if (kind == "due_slot") {
+                if (!replica.matchesDue(command, receipt)) throw CloudError("finance.pending")
+                null
+            } else if (kind == "capture") {
                 val rows = replica.visible("draft_item")
                 val selected = command.getJSONObject("payload").getJSONArray("items").objects()
                 if (selected.any { item ->
@@ -222,6 +229,10 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
             val warning = receipt.getJSONObject("warning")
             val account = warning.str("accountId")
             if ((command.str("type") != "ConfirmDraftItems" || replica.matchesDraftWarning(command, account)) &&
+                (command.str("type") !in dueCommands || command.str("type") == "SettleDue" &&
+                    command.getJSONObject("payload").str("accountId") == account &&
+                    replica.openDues().any { it.id == command.str("entityId") &&
+                        it.amount.toString() == command.getJSONObject("payload").str("amount") }) &&
                 warning.str("code") in setOf("balance.negative", "balance.unknown") &&
                 warning.str("observedRevision") == revision.toString() &&
                 replica.visible("balance_policy").values.any {
