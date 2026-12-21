@@ -1082,7 +1082,8 @@
     "gate": "",
     "baseline": "The existing connected test exercises web and Android. This slice prepares T4.2 using synthetic inputs only.",
     "avoid": "No claims about deployed channel parity, production adapters, credentials or operator reports.",
-    "stop": "Stop if shared semantics cannot be inferred from approved draft and ledger examples."
+    "stop": "Stop if shared semantics cannot be inferred from approved draft and ledger examples.",
+    "evidence": "docs/sol/T4.4.md records two focused synthetic parity tests and a failing one-rial mutation. Deployed parity remains T4.2."
   },
   {
     "id": "S1.3",

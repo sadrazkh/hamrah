@@ -1,0 +1,191 @@
+{
+  "synthetic": true,
+  "expected": {
+    "task": "review-task",
+    "reminder": "2028-04-04T08:50:00+03:30",
+    "correction": "review-expense",
+    "totalIrr": "125001",
+    "receipts": [
+      {
+        "id": "task-confirm",
+        "effect": "review-task"
+      },
+      {
+        "id": "expense-confirm",
+        "effect": "review-expense"
+      },
+      {
+        "id": "expense-correction",
+        "effect": "review-expense"
+      }
+    ],
+    "openAfterTask": [
+      "review-expense"
+    ],
+    "unpaid": [
+      "rent-slot"
+    ]
+  },
+  "channels": [
+    {
+      "channel": "android",
+      "labels": {
+        "Task": "display"
+      },
+      "aliases": {
+        "android-review-task": "review-task",
+        "android-review-expense": "review-expense",
+        "android-task-confirm": "task-confirm",
+        "android-expense-confirm": "expense-confirm",
+        "android-expense-correction": "expense-correction",
+        "android-rent-slot": "rent-slot"
+      },
+      "outcome": {
+        "task": "android-review-task",
+        "reminder": "2028-04-04T08:50:00+03:30",
+        "correction": "android-review-expense",
+        "totalIrr": "125001",
+        "receipts": [
+          {
+            "id": "android-task-confirm",
+            "effect": "android-review-task"
+          },
+          {
+            "id": "android-expense-confirm",
+            "effect": "android-review-expense"
+          },
+          {
+            "id": "android-expense-correction",
+            "effect": "android-review-expense"
+          }
+        ],
+        "openAfterTask": [
+          "android-review-expense"
+        ],
+        "unpaid": [
+          "android-rent-slot"
+        ]
+      }
+    },
+    {
+      "channel": "web",
+      "labels": {
+        "کار": "display"
+      },
+      "aliases": {
+        "web-review-task": "review-task",
+        "web-review-expense": "review-expense",
+        "web-task-confirm": "task-confirm",
+        "web-expense-confirm": "expense-confirm",
+        "web-expense-correction": "expense-correction",
+        "web-rent-slot": "rent-slot"
+      },
+      "outcome": {
+        "task": "web-review-task",
+        "reminder": "2028-04-04T08:50:00+03:30",
+        "correction": "web-review-expense",
+        "totalIrr": "125001",
+        "receipts": [
+          {
+            "id": "web-task-confirm",
+            "effect": "web-review-task"
+          },
+          {
+            "id": "web-expense-confirm",
+            "effect": "web-review-expense"
+          },
+          {
+            "id": "web-expense-correction",
+            "effect": "web-review-expense"
+          }
+        ],
+        "openAfterTask": [
+          "web-review-expense"
+        ],
+        "unpaid": [
+          "web-rent-slot"
+        ]
+      }
+    },
+    {
+      "channel": "bot",
+      "labels": {
+        "Pending": "display"
+      },
+      "aliases": {
+        "bot-review-task": "review-task",
+        "bot-review-expense": "review-expense",
+        "bot-task-confirm": "task-confirm",
+        "bot-expense-confirm": "expense-confirm",
+        "bot-expense-correction": "expense-correction",
+        "bot-rent-slot": "rent-slot"
+      },
+      "outcome": {
+        "task": "bot-review-task",
+        "reminder": "2028-04-04T08:50:00+03:30",
+        "correction": "bot-review-expense",
+        "totalIrr": "125001",
+        "receipts": [
+          {
+            "id": "bot-task-confirm",
+            "effect": "bot-review-task"
+          },
+          {
+            "id": "bot-expense-confirm",
+            "effect": "bot-review-expense"
+          },
+          {
+            "id": "bot-expense-correction",
+            "effect": "bot-review-expense"
+          }
+        ],
+        "openAfterTask": [
+          "bot-review-expense"
+        ],
+        "unpaid": [
+          "bot-rent-slot"
+        ]
+      }
+    },
+    {
+      "channel": "mini-app",
+      "labels": {
+        "پیش‌نویس": "display"
+      },
+      "aliases": {
+        "mini-app-review-task": "review-task",
+        "mini-app-review-expense": "review-expense",
+        "mini-app-task-confirm": "task-confirm",
+        "mini-app-expense-confirm": "expense-confirm",
+        "mini-app-expense-correction": "expense-correction",
+        "mini-app-rent-slot": "rent-slot"
+      },
+      "outcome": {
+        "task": "mini-app-review-task",
+        "reminder": "2028-04-04T08:50:00+03:30",
+        "correction": "mini-app-review-expense",
+        "totalIrr": "125001",
+        "receipts": [
+          {
+            "id": "mini-app-task-confirm",
+            "effect": "mini-app-review-task"
+          },
+          {
+            "id": "mini-app-expense-confirm",
+            "effect": "mini-app-review-expense"
+          },
+          {
+            "id": "mini-app-expense-correction",
+            "effect": "mini-app-review-expense"
+          }
+        ],
+        "openAfterTask": [
+          "mini-app-review-expense"
+        ],
+        "unpaid": [
+          "mini-app-rent-slot"
+        ]
+      }
+    }
+  ]
+}

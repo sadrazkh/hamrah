@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-55 done · 26 external · 1 optional · 36 ready · 18 waiting
+56 done · 26 external · 1 optional · 35 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -35,7 +35,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol S1.3` | Calculate per-template coverage on synthetic bank notices | S1.2 |
 | `python tools/specs/execution.py --sol T1.4` | Render standalone onboarding and collision choices from mock states | T1.2 |
 | `python tools/specs/execution.py --sol T4.3` | Preview per-clip consent and transcript corrections from mock events | T4.1 |
-| `python tools/specs/execution.py --sol T4.4` | Compare four synthetic review traces with normalized expectations | T4.2 |
 | `python tools/specs/execution.py --sol V1.3` | Generate an offline speech comparison report from scored trials | V1.2 |
 | `python tools/specs/execution.py --sol V2.3` | Render offline speech availability and download states from mocks | V2.1 |
 | `python tools/specs/execution.py --sol V2.4` | Exercise web speech revocation and delayed responses with mocks | V2.2 |
@@ -134,7 +133,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T4.1 | Astra 6.3 | waiting | T2.2, T3.3, V2.2, T4.3 | [Route consented Telegram voice to the shared transcript preview](docs/94-channel-tasks.json) |
 | T4.2 | Sol | external | T4.1, T2.4, T3.4, V2, T4.4 | [Compare corrections across all four connected surfaces](docs/94-channel-tasks.json) |
 | T4.3 | Sol | ready | T2.2 | [Preview per-clip consent and transcript corrections from mock events](docs/94-channel-tasks.json) |
-| T4.4 | Sol | ready | T2.1 | [Compare four synthetic review traces with normalized expectations](docs/94-channel-tasks.json) |
+| T4.4 | Sol | done | T2.1 | [Compare four synthetic review traces with normalized expectations](docs/94-channel-tasks.json) |
 | I1.1 | Astra 6.3 | done | — | [Define optional sign-in contracts with synthetic principals](docs/93-access-tasks.json) |
 | I1.2 | Astra 6.3 | external | I1.1, A1.2 | [Integrate passkeys with the existing Identity session issuer](docs/93-access-tasks.json) |
 | I1.5 | Sol | ready | I1.1 | [Prepare web optional sign-in fallback states](docs/93-access-tasks.json) |
