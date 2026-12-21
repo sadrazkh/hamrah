@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-59 done · 26 external · 1 optional · 32 ready · 18 waiting
+60 done · 26 external · 1 optional · 31 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -22,7 +22,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol F2.8` | Web · Prepare bilingual cancellation and deferral cards | F2.3 |
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
-| `python tools/specs/execution.py --sol F4.5` | Android · Prepare exact savings progress display models | F4.2 |
 | `python tools/specs/execution.py --sol I1.5` | Prepare web optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol P2.5` | Android · Prepare bilingual project and goal history models | P2.2 |
@@ -166,7 +165,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F4.3 | Sol | done | — | [Pin signed allocation and correction examples](docs/95-domain-tasks.json) |
 | F4.1 | Astra 6.3 | waiting | P2.1, F4.3 | [Compute goal progress from posted savings allocations](docs/95-domain-tasks.json) |
 | F4.4 | Sol | done | — | [Web · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
-| F4.5 | Sol | ready | — | [Android · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
+| F4.5 | Sol | done | — | [Android · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
 | F4.2 | Sol | waiting | F4.1, P2.2, F4.4, F4.5 | [Display savings targets and reviewed allocations on both clients](docs/95-domain-tasks.json) |
 | B1.1 | Sol | done | — | [Build a bilingual static public introduction and help page](docs/95-domain-tasks.json) |
 | B1.2 | Sol | external | B1.1 | [Prepare approved site links and operator preview](docs/95-domain-tasks.json) |
