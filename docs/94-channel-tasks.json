@@ -1138,7 +1138,8 @@
     "gate": "",
     "baseline": "Separate debug APK uses the .sms suffix. Permission availability is unproven. This slice prepares S2.2 using synthetic inputs only.",
     "avoid": "No APK publishing, permission grants, installer changes, device access or hardware certification.",
-    "stop": "Stop if verification would require real device identifiers, notices or signing material."
+    "stop": "Stop if verification would require real device identifiers, notices or signing material.",
+    "evidence": "docs/sol/S2.3.md records three focused synthetic tests of package separation, grant outcomes and evidence redaction. Hardware remains S2.2."
   },
   {
     "id": "D2.5",

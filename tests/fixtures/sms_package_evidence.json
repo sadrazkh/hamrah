@@ -1,0 +1,106 @@
+[
+  {
+    "name": "isolated",
+    "expected": "isolated",
+    "observation": {
+      "ordinary": {
+        "package": "app.hamrah.guest",
+        "build": "debug",
+        "permissions": [],
+        "installer": "installed",
+        "grant": "not-requested",
+        "denial": "not-applicable",
+        "revocation": "not-applicable"
+      },
+      "experimental": {
+        "package": "app.hamrah.guest.sms",
+        "build": "debug",
+        "permissions": [
+          "android.permission.RECEIVE_SMS"
+        ],
+        "installer": "installed",
+        "grant": "granted",
+        "denial": "collection-blocked",
+        "revocation": "collection-blocked"
+      }
+    }
+  },
+  {
+    "name": "installer-blocked",
+    "expected": "installer-blocked",
+    "observation": {
+      "ordinary": {
+        "package": "app.hamrah.guest",
+        "build": "debug",
+        "permissions": [],
+        "installer": "installed",
+        "grant": "not-requested",
+        "denial": "not-applicable",
+        "revocation": "not-applicable"
+      },
+      "experimental": {
+        "package": "app.hamrah.guest.sms",
+        "build": "debug",
+        "permissions": [
+          "android.permission.RECEIVE_SMS"
+        ],
+        "installer": "blocked",
+        "grant": "not-tested",
+        "denial": "installer-blocked",
+        "revocation": "not-tested"
+      }
+    }
+  },
+  {
+    "name": "grant-blocked",
+    "expected": "grant-blocked",
+    "observation": {
+      "ordinary": {
+        "package": "app.hamrah.guest",
+        "build": "debug",
+        "permissions": [],
+        "installer": "installed",
+        "grant": "not-requested",
+        "denial": "not-applicable",
+        "revocation": "not-applicable"
+      },
+      "experimental": {
+        "package": "app.hamrah.guest.sms",
+        "build": "debug",
+        "permissions": [
+          "android.permission.RECEIVE_SMS"
+        ],
+        "installer": "installed",
+        "grant": "denied",
+        "denial": "collection-blocked",
+        "revocation": "not-tested"
+      }
+    }
+  },
+  {
+    "name": "untested",
+    "expected": "untested",
+    "observation": {
+      "ordinary": {
+        "package": "app.hamrah.guest",
+        "build": "debug",
+        "permissions": [],
+        "installer": "installed",
+        "grant": "not-requested",
+        "denial": "not-applicable",
+        "revocation": "not-applicable"
+      },
+      "experimental": {
+        "package": "app.hamrah.guest.sms",
+        "build": "debug",
+        "permissions": [
+          "android.permission.RECEIVE_SMS"
+        ],
+        "installer": "installed",
+        "grant": "not-tested",
+        "denial": "not-tested",
+        "revocation": "not-tested"
+      }
+    }
+  }
+]
