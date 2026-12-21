@@ -1,0 +1,55 @@
+[
+  {
+    "case": "new-and-returning", "subject": 101, "display": "Example", "username": "same",
+    "steps": [
+      ["start", "offered", null],
+      ["decline", "unbound", null],
+      ["accept", "denied", null],
+      ["start", "offered", null],
+      ["accept", "sole", "new"],
+      ["accept", "denied", "new"],
+      ["start", "sole", "new"],
+      ["unlink", "recovery-required", "new"],
+      ["lost", "recovery-required", "new"],
+      ["add", "denied", "new"],
+      ["add", "linked", "new", "new"],
+      ["lost", "denied", "new", "existing"],
+      ["lost", "detached", null, "new"]
+    ]
+  },
+  {
+    "case": "discover-after-onboarding", "subject": 102, "display": "Example", "username": "same",
+    "steps": [
+      ["start", "offered", null],
+      ["accept", "sole", "new"],
+      ["discover", "separate", "new", "existing"],
+      ["pair", "occupied", "new", "existing"],
+      ["unlink", "recovery-required", "new", "existing"],
+      ["add", "linked", "new", "new"],
+      ["unlink", "denied", "new", "existing"],
+      ["unlink", "detached", null, "new"],
+      ["pair", "denied", null, "existing"],
+      ["start", "offered", null],
+      ["pair", "occupied", null, "paired"],
+      ["pair", "denied", null],
+      ["pair", "linked", "existing", "existing"],
+      ["start", "linked", "existing"]
+    ]
+  },
+  {
+    "case": "paired", "subject": 201, "display": "Renamed", "username": "changed",
+    "steps": [["start", "linked", "paired"], ["accept", "denied", "paired"], ["unlink", "detached", null, "paired"]]
+  },
+  {
+    "case": "suspended", "subject": 301, "display": "Example", "username": "same",
+    "steps": [
+      ["start", "denied", "blocked"], ["accept", "denied", "blocked"],
+      ["unlink", "denied", "blocked", "blocked"], ["lost", "denied", "blocked", "blocked"],
+      ["pair", "denied", "blocked", "existing"], ["send", "denied", "blocked"]
+    ]
+  },
+  {
+    "case": "expired-offer", "subject": 103, "display": "Example", "username": "same",
+    "steps": [["start", "offered", null], ["expire", "unbound", null], ["accept", "denied", null]]
+  }
+]

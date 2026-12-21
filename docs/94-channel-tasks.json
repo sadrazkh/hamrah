@@ -11,7 +11,8 @@
     ],
     "refs": [
       "docs/92-telegram.md",
-      "docs/26-security-design.md"
+      "docs/26-security-design.md",
+      "docs/telegram-enrollment.md"
     ],
     "accept": [
       "Validate synthetic new, returning, linked and suspended subjects against explicit states and a recovery prerequisite before unlinking the sole credential.",
@@ -20,7 +21,8 @@
     "verify": "From root run python -m unittest discover -s tools/conformance -v.",
     "rollback": "Revert proposed states and fixtures together. Keep web pairing only.",
     "gate": "",
-    "baseline": "Pairing requires an existing web session and password."
+    "baseline": "Pairing requires an existing web session and password.",
+    "evidence": "docs/telegram-enrollment.md and executable enrollment traces cover separate identities, suspension and last-method recovery. No independent sign-in enabled."
   },
   {
     "id": "T1.2",
@@ -39,7 +41,8 @@
     ],
     "refs": [
       "docs/92-telegram.md",
-      "docs/26-security-design.md"
+      "docs/26-security-design.md",
+      "docs/telegram-enrollment.md"
     ],
     "accept": [
       "After explicit start and acceptance create one principal and one personal workspace. Concurrent retries return the same identity and entitlement owner.",
@@ -202,7 +205,8 @@
     ],
     "refs": [
       "docs/92-telegram.md",
-      "docs/26-security-design.md"
+      "docs/26-security-design.md",
+      "docs/telegram-enrollment.md"
     ],
     "accept": [
       "Validate signed launch data on the server against configured bot, freshness and replay policy. Bind a short session to the verified subject and active personal workspace.",
