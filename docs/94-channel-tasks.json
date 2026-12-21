@@ -902,7 +902,8 @@
     "gate": "",
     "baseline": "Web has a pairing panel but no authenticated Mini App surface. This slice prepares T3.2 using synthetic inputs only.",
     "avoid": "No Telegram SDK, app route, launch parsing, session logic, browser storage or real customer data.",
-    "stop": "Stop if layout needs host trust decisions or a new connected API."
+    "stop": "Stop if layout needs host trust decisions or a new connected API.",
+    "evidence": "docs/sol/T3.5.md records four focused tests, 114 web unit tests and the production build. Telegram host integration remains T3.2."
   },
   {
     "id": "T3.6",

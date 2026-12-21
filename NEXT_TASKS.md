@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-37 done · 26 external · 1 optional · 49 ready · 23 waiting
+38 done · 26 external · 1 optional · 48 ready · 23 waiting
 
 ## Isolated Sol assignments
 
@@ -50,7 +50,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol S1.3` | Calculate per-template coverage on synthetic bank notices | S1.2 |
 | `python tools/specs/execution.py --sol S2.3` | Validate sanitized package isolation evidence offline | S2.2 |
 | `python tools/specs/execution.py --sol T1.4` | Render standalone onboarding and collision choices from mock states | T1.2 |
-| `python tools/specs/execution.py --sol T3.5` | Build a compact Mini App presentation with a fake host | T3.2 |
 | `python tools/specs/execution.py --sol T3.6` | Render embedded draft review with a mock action sink | T3.3 |
 | `python tools/specs/execution.py --sol T4.3` | Preview per-clip consent and transcript corrections from mock events | T4.1 |
 | `python tools/specs/execution.py --sol T4.4` | Compare four synthetic review traces with normalized expectations | T4.2 |
@@ -147,7 +146,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T3.2 | Sol | waiting | T3.1, T3.5 | [Build a bilingual Mini App shell and lifecycle](docs/94-channel-tasks.json) |
 | T3.3 | Sol | waiting | T3.2, T1.2, T3.6 | [Review and edit drafts in the embedded workspace](docs/94-channel-tasks.json) |
 | T3.4 | Sol | external | T3.3, T1.3, A1 | [Accept Mini App launch and resume on Telegram clients](docs/94-channel-tasks.json) |
-| T3.5 | Sol | ready | T1.1 | [Build a compact Mini App presentation with a fake host](docs/94-channel-tasks.json) |
+| T3.5 | Sol | done | T1.1 | [Build a compact Mini App presentation with a fake host](docs/94-channel-tasks.json) |
 | T3.6 | Sol | ready | T2.1 | [Render embedded draft review with a mock action sink](docs/94-channel-tasks.json) |
 | T4.1 | Astra 6.3 | waiting | T2.2, T3.3, V2.2, T4.3 | [Route consented Telegram voice to the shared transcript preview](docs/94-channel-tasks.json) |
 | T4.2 | Sol | external | T4.1, T2.4, T3.4, V2, T4.4 | [Compare corrections across all four connected surfaces](docs/94-channel-tasks.json) |
