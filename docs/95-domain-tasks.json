@@ -132,7 +132,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug.",
     "rollback": "Cancel only due alarms and preserve schedules.",
     "gate": "",
-    "baseline": "Existing alarms consider task reminders only."
+    "baseline": "Existing alarms consider task reminders only.",
+    "evidence": "docs/76-device-reminders.md and DueAlertsTest cover committed cloud slots, per-workspace consent, generic notices, Tehran rollover, expiry, replay, settlement and denial. Standard Android assembly, lint and 90 tests passed with two opt-in skips. Guest review remains in-app. Actual device and reboot acceptance remain F1.4."
   },
   {
     "id": "F1.3",

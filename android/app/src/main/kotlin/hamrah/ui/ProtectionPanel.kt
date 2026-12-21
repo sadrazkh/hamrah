@@ -116,6 +116,7 @@ internal fun ProtectionPanel(vm: GuestModel) {
             }) { Text(if (alertOwner != null) t("توقف اعلان‌ها","Stop alerts") else t("فعال‌سازی اعلان‌ها","Enable alerts")) }
             HorizontalDivider()
         }
+        DueAlertSettings(active, fa)
         Text(t("پشتیبان خودکار مهمان","Automatic guest backups"), style = MaterialTheme.typography.titleMedium)
         if (period != 0L) {
             Text(if (period == DAY) t("روزانه","Daily") else t("هفتگی","Weekly"))

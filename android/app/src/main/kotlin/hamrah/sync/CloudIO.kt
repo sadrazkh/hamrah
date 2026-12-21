@@ -3,6 +3,8 @@ package hamrah.sync
 import android.content.Context
 import hamrah.protection.control
 import hamrah.protection.scheduleAlerts
+import hamrah.protection.DUE_OWNER
+import hamrah.protection.scheduleDueAlerts
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -77,6 +79,7 @@ internal class SealedStorage(
             file.finishWrite(stream)
             alerts?.let { app ->
                 if (app.control.contains("alerts")) runCatching { app.scheduleAlerts(JSONObject(data)) }
+                if (app.control.contains(DUE_OWNER)) runCatching { app.scheduleDueAlerts(JSONObject(data)) }
             }
         } catch (e: Exception) {
             file.failWrite(stream)

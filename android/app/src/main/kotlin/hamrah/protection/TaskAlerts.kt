@@ -72,17 +72,18 @@ internal fun Context.scheduleAlerts(root: JSONObject) {
 internal suspend fun Context.reloadAlerts() = withContext(Dispatchers.IO) {
     connectionLock.withLock {
         val root = SealedStorage(applicationContext).read()?.let(::JSONObject) ?: JSONObject()
-        scheduleAlerts(root)
+        try { scheduleAlerts(root) }
+        finally { scheduleDueAlerts(root) }
     }
 }
 
 class TaskAlerts : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            WAKE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
+            WAKE, DUE_WAKE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
             else -> return
         }
-        if (!context.control.contains("alerts")) return
+        if (!context.control.contains("alerts") && !context.control.contains(DUE_OWNER)) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try { context.applicationContext.reloadAlerts() }
