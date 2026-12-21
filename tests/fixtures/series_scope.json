@@ -1,0 +1,41 @@
+{
+  "calendar": {
+    "anchor": "1403-06-31",
+    "months": [
+      {"month": "1403-06", "firstGregorian": "2024-08-22", "length": 31},
+      {"month": "1403-07", "firstGregorian": "2024-09-22", "length": 30},
+      {"month": "1403-08", "firstGregorian": "2024-10-22", "length": 30},
+      {"month": "1403-09", "firstGregorian": "2024-11-21", "length": 30},
+      {"month": "1403-10", "firstGregorian": "2024-12-21", "length": 30},
+      {"month": "1403-11", "firstGregorian": "2025-01-20", "length": 30},
+      {"month": "1403-12", "firstGregorian": "2025-02-19", "length": 30},
+      {"month": "1404-01", "firstGregorian": "2025-03-21", "length": 31}
+    ],
+    "expected": {
+      "last-day": [
+        ["1403-06-31", "2024-09-21"], ["1403-07-30", "2024-10-21"],
+        ["1403-08-30", "2024-11-20"], ["1403-09-30", "2024-12-20"],
+        ["1403-10-30", "2025-01-19"], ["1403-11-30", "2025-02-18"],
+        ["1403-12-30", "2025-03-20"], ["1404-01-31", "2025-04-20"]
+      ],
+      "skip": [["1403-06-31", "2024-09-21"], ["1404-01-31", "2025-04-20"]]
+    }
+  },
+  "review": {
+    "version": "8",
+    "fromOriginalDay": "2024-10-21",
+    "reminderMinutes": 10,
+    "rows": [
+      {"id": "early", "originalDay": "2024-09-21", "plannedDay": "2024-09-21", "time": null, "state": "open", "override": false, "reminder": null},
+      {"id": "completed", "originalDay": "2024-10-21", "plannedDay": "2024-10-21", "time": null, "state": "done", "override": false, "reminder": null},
+      {"id": "moved", "originalDay": "2024-11-20", "plannedDay": "2024-11-22", "time": "09:00", "state": "open", "override": true, "reminder": "08:40"},
+      {"id": "date-only", "originalDay": "2024-12-20", "plannedDay": "2024-12-20", "time": null, "state": "open", "override": false, "reminder": null},
+      {"id": "timed", "originalDay": "2025-01-19", "plannedDay": "2025-01-19", "time": "09:00", "state": "open", "override": false, "reminder": "08:50"},
+      {"id": "anchor-resumed", "originalDay": "2025-04-20", "plannedDay": "2025-04-20", "time": null, "state": "open", "override": false, "reminder": null}
+    ],
+    "cases": [
+      {"name": "current version", "baseVersion": "8", "status": "review", "affected": ["date-only", "timed", "anchor-resumed"], "unchanged": ["early", "completed", "moved"], "reminderEligible": ["timed"]},
+      {"name": "stale version", "baseVersion": "7", "status": "stale", "affected": [], "unchanged": ["early", "completed", "moved", "date-only", "timed", "anchor-resumed"], "reminderEligible": []}
+    ]
+  }
+}

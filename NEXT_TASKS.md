@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-41 done · 26 external · 1 optional · 46 ready · 22 waiting
+42 done · 26 external · 1 optional · 46 ready · 21 waiting
 
 ## Isolated Sol assignments
 
@@ -15,7 +15,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 |---|---|---|
 | `python tools/specs/execution.py --sol B3.4` | Prepare web display-only entitlement states | B3.3 |
 | `python tools/specs/execution.py --sol B3.5` | Prepare Android display-only entitlement states | B3.3 |
-| `python tools/specs/execution.py --sol D1.4` | Pin Jalali future-edit boundaries with synthetic series | D1.1 |
 | `python tools/specs/execution.py --sol D1.5` | Web · Prepare bilingual recurrence preview models | D1.2 |
 | `python tools/specs/execution.py --sol D1.6` | Android · Prepare bilingual recurrence preview models | D1.2 |
 | `python tools/specs/execution.py --sol D2.5` | Render scoped assistant corrections from bilingual traces | D2.3 |
@@ -86,8 +85,8 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | R3.3 | Astra 6.3 | done | R3.1 | [Implement reviewed Android recovery after a changed epoch](docs/93-access-tasks.json) |
 | R3.5 | Sol | ready | R3.2, R3.3 | [Compare redacted cross-client restore traces without a live server](docs/93-access-tasks.json) |
 | R3.4 | Astra 6.3 | external | R3.2, R3.3, R2.2, A3.2, A4.2, R3.5 | [Demonstrate cross-device recovery against a restored copy](docs/93-access-tasks.json) |
-| D1.4 | Sol | ready | — | [Pin Jalali future-edit boundaries with synthetic series](docs/95-domain-tasks.json) |
-| D1.1 | Astra 6.3 | waiting | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
+| D1.4 | Sol | done | — | [Pin Jalali future-edit boundaries with synthetic series](docs/95-domain-tasks.json) |
+| D1.1 | Astra 6.3 | ready | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
 | D1.5 | Sol | ready | — | [Web · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.6 | Sol | ready | — | [Android · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.2 | Sol | waiting | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |

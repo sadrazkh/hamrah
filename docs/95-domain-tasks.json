@@ -24,7 +24,8 @@
     "gate": "",
     "baseline": "Extension preserves the existing horizon and overrides but cannot change future frequency. This slice is isolated. D1.1 owns production integration and acceptance.",
     "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
-    "stop": "Stop if calendar conversion or scope semantics conflict with the approved schedule docs. Do not invent a timezone fallback."
+    "stop": "Stop if calendar conversion or scope semantics conflict with the approved schedule docs. Do not invent a timezone fallback.",
+    "evidence": "docs/sol/D1.4.md records two synthetic conformance tests and a verified failing date mutation. Production scheduling remains D1.1."
   },
   {
     "id": "D1.1",
