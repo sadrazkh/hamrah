@@ -130,7 +130,8 @@
     "gate": "",
     "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop at package or signer ambiguity. Leave installation and real migration evidence to A2.2."
+    "stop": "Stop at package or signer ambiguity. Leave installation and real migration evidence to A2.2.",
+    "evidence": "docs/sol/A2.3.md records five focused cases and 20 passing deployment tests. Installation and migration evidence remain A2.2."
   },
   {
     "id": "A2.2",

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-35 done · 26 external · 1 optional · 51 ready · 23 waiting
+36 done · 26 external · 1 optional · 50 ready · 23 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol A2.3` | Compare synthetic Android before and after inventories | A2.2 |
 | `python tools/specs/execution.py --sol A3.3` | Import isolated low-memory workload results into the existing worksheet | A3.1 |
 | `python tools/specs/execution.py --sol A4.3` | Validate the bilingual installed PWA acceptance matrix offline | A4.2 |
 | `python tools/specs/execution.py --sol B3.4` | Prepare web display-only entitlement states | B3.3 |
@@ -70,7 +69,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | A1.3 | Sol | done | A1.1 | [Validate sanitized staging smoke evidence offline](docs/93-access-tasks.json) |
 | A1.2 | Sol | external | A1.1, A1.3 | [Capture an operator-run HTTPS staging smoke report](docs/93-access-tasks.json) |
 | A2.1 | Sol | done | — | [Add a repeatable signed upgrade rehearsal using disposable test keys](docs/93-access-tasks.json) |
-| A2.3 | Sol | ready | A2.1 | [Compare synthetic Android before and after inventories](docs/93-access-tasks.json) |
+| A2.3 | Sol | done | A2.1 | [Compare synthetic Android before and after inventories](docs/93-access-tasks.json) |
 | A2.2 | Sol | external | A2.1, A2.3 | [Verify in-place migrations and document the incompatible-alpha path](docs/93-access-tasks.json) |
 | A3.3 | Sol | ready | — | [Import isolated low-memory workload results into the existing worksheet](docs/93-access-tasks.json) |
 | A3.1 | Sol | external | A3.3 | [Verify the prepared low-memory seed and worksheet on a disposable emulator](docs/93-access-tasks.json) |
