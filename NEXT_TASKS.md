@@ -5,11 +5,11 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-8 done · 26 external · 1 optional · 24 ready · 24 waiting
+9 done · 26 external · 1 optional · 23 ready · 24 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
-| A1.1 | Sol | ready | — | [Automate the staging preflight and migration rehearsal](docs/93-access-tasks.json) |
+| A1.1 | Sol | done | — | [Automate the staging preflight and migration rehearsal](docs/93-access-tasks.json) |
 | A1.2 | Sol | external | A1.1 | [Capture an operator-run HTTPS staging smoke report](docs/93-access-tasks.json) |
 | A2.1 | Sol | ready | — | [Add a repeatable signed upgrade rehearsal using disposable test keys](docs/93-access-tasks.json) |
 | A2.2 | Sol | external | A2.1 | [Verify in-place migrations and document the incompatible-alpha path](docs/93-access-tasks.json) |

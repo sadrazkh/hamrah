@@ -21,7 +21,8 @@
     "verify": "bash deploy/verify-image.sh on isolated Docker and python -m unittest discover -s deploy.",
     "rollback": "Keep the previous compatible image and preserve the database and keys.",
     "gate": "",
-    "baseline": "Image checks and Harbora inputs exist. No VPS acceptance evidence."
+    "baseline": "Image checks and Harbora inputs exist. No VPS acceptance evidence.",
+    "evidence": "deploy/preflight.md records the passing A1.1 Docker rehearsal at 70bb902, GitHub Actions run 50689855737 server job 156414593013. Clean and upgrade PostgreSQL 18 migrations, readiness, missing and invalid configuration, key persistence and outage checks passed. Live Harbora remains A1.2."
   },
   {
     "id": "A1.2",
