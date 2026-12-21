@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-61 done · 26 external · 1 optional · 30 ready · 18 waiting
+62 done · 26 external · 1 optional · 29 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -24,7 +24,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
 | `python tools/specs/execution.py --sol I1.5` | Prepare web optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
-| `python tools/specs/execution.py --sol P4.4` | Android · Prepare bilingual selected-move review models | P4.2 |
 | `python tools/specs/execution.py --sol R1.5` | Prepare guarded web closure and cancellation presentation | R1.2 |
 | `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
 | `python tools/specs/execution.py --sol S1.3` | Calculate per-template coverage on synthetic bank notices | S1.2 |
@@ -158,7 +157,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P3.2 | Sol | done | P3.1 | [Implement offline habit check-ins and resumable focus timers](docs/95-domain-tasks.json) |
 | P4.1 | Sol | done | — | [Build deterministic scheduling suggestions from free time](docs/95-domain-tasks.json) |
 | P4.3 | Sol | done | P4.1 | [Web · Prepare bilingual selected-move review models](docs/95-domain-tasks.json) |
-| P4.4 | Sol | ready | P4.1 | [Android · Prepare bilingual selected-move review models](docs/95-domain-tasks.json) |
+| P4.4 | Sol | done | P4.1 | [Android · Prepare bilingual selected-move review models](docs/95-domain-tasks.json) |
 | P4.2 | Astra 6.3 | waiting | P4.1, D1.2, D2, P4.3, P4.4 | [Review and apply proposed moves against current versions](docs/95-domain-tasks.json) |
 | F3.1 | Astra 6.3 | optional | — | [Optional extension for synchronized budget limits outside the estimate](docs/95-domain-tasks.json) |
 | F4.3 | Sol | done | — | [Pin signed allocation and correction examples](docs/95-domain-tasks.json) |
