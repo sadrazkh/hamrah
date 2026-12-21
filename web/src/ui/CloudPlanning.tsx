@@ -3,6 +3,8 @@ import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
 import { taskCommand, intentKey, planRequest, series, extendSeries, type Schedule, type PlanCommand } from '../sync/planning'
 import { CloudAssistant } from './CloudAssistant'
+import { CloudRoutines } from './CloudRoutines'
+import { routineCommands } from '../sync/routines'
 
 type Props = {
   api:Api;access:Access;cloud:CloudData;source:string;commands:readonly string[];busy:boolean;blocked:boolean
@@ -55,6 +57,8 @@ export function CloudPlanning(props:Props) {
   </section>
   return <section key={generation} className="cloud-stack">
     {commands.includes('CaptureText') && <CloudAssistant {...props} disabled={disabled} send={request}/>}
+    {routineCommands.some(type => commands.includes(type)) &&
+      <CloudRoutines cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}
     {commands.includes('CreateTask') && <button className="subtle" disabled={disabled} data-testid="plan-new"
       onClick={()=>create(!creating)}>{creating?t('بستن فرم','Close editor'):t('کار جدید','New task')}</button>}
     {creating && <TaskEditor {...{t,disabled,commands}} send={request} close={()=>create(false)}/>}

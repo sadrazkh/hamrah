@@ -11,6 +11,8 @@ import { DueAlerts } from './DueAlerts'
 import { cloudDueScope } from '../finance/due-alerts'
 import { openDues } from '../sync/cloud-dues'
 import { CloudPlanning } from './CloudPlanning'
+import { CloudRoutines } from './CloudRoutines'
+import { routineCommands } from '../sync/routines'
 import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
 import { listenForeground } from '../sync/foreground'
@@ -412,6 +414,9 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
           {!disconnected && <CloudPlanning key={'plan/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
             {...{api,access,cloud,source:guest.space.id,commands,busy,blocked:!!job||!!outbox.length,
               run,setCloud,setError,setNotice,t,price}}/>}
+          {offline && routineCommands.some(type => commands.includes(type)) &&
+            <CloudRoutines key={'routines/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
+              cloud={cloud} t={t} commands={commands}/>}
           {![...cloud.rows.values()].some(r => r.kind === 'task') &&
             <small>{t('هنوز کار ابری نداری.', 'No cloud tasks yet.')}</small>}
           <CloudTasks key={access.actor.userId + '/' + access.workspaceId}
