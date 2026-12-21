@@ -88,6 +88,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: ./.github/actions/robolectric-sdk
       - run: ./gradlew --no-daemon -PbankSms=true :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
       - run: |
           test -s app/build/test-results/testDebugUnitTest/TEST-hamrah.ReceiverTest.xml
@@ -113,6 +114,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: ./.github/actions/robolectric-sdk
       - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
       - run: git diff --exit-code -- app/schemas
       - run: |
@@ -173,6 +175,7 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - working-directory: web
         run: npm ci && npm run build && npx playwright install --with-deps chromium
+      - uses: ./.github/actions/robolectric-sdk
       - run: bash deploy/verify-connected.sh
 
   package:

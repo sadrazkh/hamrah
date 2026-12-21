@@ -9,3 +9,5 @@ The rehearsal mounts a writable container volume for the data protection key rin
 The operator should preserve database and key volumes and keep the previous compatible image available. If preflight fails, leave traffic on that image, repair the release inputs and rerun before a new cutover. Actual HTTPS, secrets, permissions and reliability on Harbora are verified separately in A1.2.
 
 The [server job for `70bb902`](https://github.com/sadrazkh/hamrah/actions/runs/50689855737/job/156414593013) passed the full isolated Docker rehearsal. This closes A1.1. The separate web job failed in that workflow run.
+
+The Android, SMS and connected CI jobs share a [pinned Robolectric SDK step](../.github/actions/robolectric-sdk/prepare.sh). It verifies the cached instrumented Android 35 jar, retries public Maven downloads on a cache miss and exposes the verified directory to Gradle. When changing the Robolectric SDK, update the artifact version, digest and cache key together.

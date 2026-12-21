@@ -1,0 +1,11 @@
+name: Prepare the Robolectric SDK
+description: Cache and verify the instrumented Android 35 test SDK
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/hamrah-robolectric
+        key: robolectric-sdk-35-i7-sha512-87bdd0341838f5f6
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/prepare.sh"
