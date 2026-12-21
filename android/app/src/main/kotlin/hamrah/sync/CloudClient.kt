@@ -280,20 +280,29 @@ internal class CloudSession(
     private fun snapshot() {
         val image = JSONObject().put("projection", 7)
         var suffix = ""
+        val tokens = hashSetOf<String>()
         while (true) {
             val page = api("sync/snapshot?workspaceId=$workspace$suffix")
             validate(page)
             val epoch = identifier(page.getString("epoch"))
             val revision = page.getString("asOfRevision").toLong()
+            require(revision >= 0L)
             if (suffix.isEmpty()) image.put("epoch", epoch).put("revision", revision)
             else require(image.getString("epoch") == epoch && image.getLong("revision") == revision)
             applyChanges(image, page.getJSONArray("records").objects())
             val next = page.str("nextPageToken")
             if (next == null) {
-                image.put("cursor", page.getString("finalCursor"))
+                image.put("cursor", page.getString("finalCursor").also { require(it.isNotBlank()) })
                 break
             }
+            require(next.isNotBlank() && tokens.add(next) && page.isNull("finalCursor"))
             suffix = "&pageToken=" + URLEncoder.encode(next, "UTF-8")
+        }
+        // Fence all older proposals in the same sealed commit as the replacement.
+        for (id in outbox.keys()) {
+            val item = outbox.getJSONObject(id)
+            if (item.str("epoch") != image.str("epoch") && item.str("reason") !in setOf("inspect", "recovered"))
+                item.put("reason", "epoch")
         }
         root.put("replica", image)
         save()

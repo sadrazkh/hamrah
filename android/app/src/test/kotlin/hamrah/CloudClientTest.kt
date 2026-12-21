@@ -466,6 +466,26 @@ class CloudClientTest {
         assertEquals(1, calls.count { it == "sync/push" })
     }
 
+    @Test fun restoredOccurrenceWithAnOldReceiptIsReviewedWithoutReplay() = runBlocking {
+        withOccurrence = true
+        val initial = signIn().tasks.single()
+        loseReply = true
+        assertTrue(runCatching { client().setTaskDone(initial, true) }.isFailure)
+        epoch = id()
+        snapshotRequired = true
+        val matched = client().refresh().edits.single()
+        assertEquals("recovered", matched.reason)
+        assertFalse(matched.canReapply)
+        epoch = id()
+        snapshotRequired = true
+        val review = client().refresh().edits.single()
+        assertEquals("inspect", review.reason)
+        assertEquals(matched.id, review.id)
+        assertTrue(runCatching { client().discardEdit(matched) }.isFailure)
+        assertTrue(client().discardEdit(review).edits.isEmpty())
+        assertEquals(1, calls.count { it == "sync/push" })
+    }
+
     @Test fun missingReceiptAfterOfflinePushNeverCreatesAnAutomaticRetry() = runBlocking {
         withOccurrence = true
         val initial = signIn().tasks.single()

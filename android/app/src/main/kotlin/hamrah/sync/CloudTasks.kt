@@ -76,8 +76,8 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         if (e.code in setOf("access.denied", "access.forbidden", "storage")) throw e
         throw CloudError("task.pending")
     }
+    if (epoch != intent.getString("epoch")) return holdAfterRestore(intent, intent, receipt)
     val error = when {
-        epoch != intent.getString("epoch") -> "task.conflict"
         receipt == null -> "task.rejected"
         receipt.str("status") == "conflict" || receipt.str("code") in
             setOf("target.missing", "calendar.changed", "trash.expired", "occurrence.completed",
@@ -87,9 +87,7 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         receipt.str("status") == "rejected" -> "task.rejected"
         receipt.str("status") == "accepted" -> {
             val id = intent.getString("entityId")
-            val version = if (intent.str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText") ||
-                intent.str("type") in routineCreates) "1"
-                else (intent.getString("baseVersion").toLong() + 1).toString()
+            val version = intent.expectedTaskVersion()
             if (receipt.str("epoch") != epoch || receipt.str("entityId") != id ||
                 receipt.str("entityVersion") != version ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision) throw CloudError("task.pending")
@@ -110,7 +108,12 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
     if (error != null) throw CloudError(error)
 }
 
-private fun CloudSession.matchesTask(intent: JSONObject, id: String, version: String): Boolean {
+internal fun JSONObject.expectedTaskVersion() =
+    if (str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText") ||
+        str("type") in routineCreates) "1"
+    else (getString("baseVersion").toLong() + 1).toString()
+
+internal fun CloudSession.matchesTask(intent: JSONObject, id: String, version: String): Boolean {
     val payload = intent.optJSONObject("payload") ?: intent // Pre-move intents stored state directly.
     val task = replica.optJSONObject("task")?.optJSONObject(id)
     val slot = replica.optJSONObject("occurrence")?.optJSONObject(id)

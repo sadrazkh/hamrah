@@ -444,7 +444,8 @@
     "paths": [
       "android/app/src/main/kotlin/hamrah",
       "android/app/src/test",
-      "android/app/src/androidTest"
+      "android/app/src/androidTest",
+      "android/app/src/main/res"
     ],
     "refs": [
       "docs/08-sync.md",
@@ -452,16 +453,18 @@
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
       "docs/61-web-queue.md",
-      "docs/restore-generation.md"
+      "docs/restore-generation.md",
+      "docs/android-restore-review.md"
     ],
     "accept": [
-      "Rebuild the Room replica at one watermark and reconcile multiple pending operations through restart.",
+      "Rebuild the sealed AtomicFile cloud replica at one watermark and reconcile multiple pending operations through restart.",
       "Terminate the app mid-recovery. No partial replacement, cross-account state or silent repost of uncertain payments."
     ],
     "verify": "From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. bash deploy/verify-connected.sh on an isolated Linux test host.",
-    "rollback": "Hold sends and retain the existing Room database and unresolved operation IDs.",
+    "rollback": "Hold sends and retain the sealed cloud file, guest Room database and unresolved operation IDs.",
     "gate": "",
-    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data.",
+    "evidence": "docs/android-restore-review.md covers restart and receipt review. 102 Android tests passed, 2 conditional skips, both debug APKs and lint passed. Hardware process death and Linux integration remain separate."
   },
   {
     "id": "R3.4",
@@ -484,7 +487,8 @@
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
       "docs/61-web-queue.md",
-      "docs/web-restore-generation.md"
+      "docs/web-restore-generation.md",
+      "docs/android-restore-review.md"
     ],
     "accept": [
       "Reconcile an accepted expense with a lost response and an offline edit between Android and installed web. Verify one effect and identical balances.",

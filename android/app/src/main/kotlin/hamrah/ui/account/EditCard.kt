@@ -15,6 +15,7 @@ internal fun EditCard(vm: AccountModel, edit: QueuedEdit) {
         null -> R.string.edit_wait
         "epoch" -> R.string.edit_epoch
         "inspect" -> R.string.edit_inspect
+        "recovered" -> R.string.edit_recovered
         else -> R.string.edit_stale
     }
     val request = when (edit.type) {
@@ -38,7 +39,9 @@ internal fun EditCard(vm: AccountModel, edit: QueuedEdit) {
                 Button(onClick = { vm.reapply(edit) },
                     enabled = !vm.busy && !vm.deferWrites && vm.state?.taskPending == false &&
                         vm.state?.finance?.pending == false) { Text(stringResource(R.string.edit_reapply)) }
-            } else Text(stringResource(R.string.edit_manual))
+            } else if (edit.reason != "recovered") Text(stringResource(R.string.edit_manual))
+            if (edit.reason in setOf("recovered", "epoch", "inspect"))
+                Text(stringResource(R.string.edit_reference, edit.id.takeLast(8)))
         }
         TextButton(onClick = { discard = true }, enabled = !vm.busy) { Text(stringResource(R.string.edit_discard)) }
     }

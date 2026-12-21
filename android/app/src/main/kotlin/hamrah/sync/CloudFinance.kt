@@ -194,8 +194,9 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
     val command = JSONObject(intent.getString("command"))
     if (receipt != null && receipt.str("operationId") != intent.str("operationId")) throw CloudError("finance.pending")
     refreshReplica()
+    if (intent.str("epoch") != epoch) return holdAfterRestore(intent, command, receipt)
     val error = when {
-        intent.str("epoch") != epoch || receipt == null -> "finance.conflict"
+        receipt == null -> "finance.conflict"
         receipt.str("status") == "accepted" -> {
             val entity = command.getString("entityId")
             val kind = when (command.str("type")) {

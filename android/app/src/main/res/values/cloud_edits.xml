@@ -13,4 +13,6 @@
     <string name="edit_confirm_discard">This only removes the local proposal. Existing server records stay unchanged.</string>
     <string name="edit_restore">Restore from trash</string>
     <string name="edit_manual">Check the current state before removing this proposal and entering a new one if needed.</string>
+    <string name="edit_recovered">The receipt and restored record match. Do not enter this operation again.</string>
+    <string name="edit_reference">Operation · %1$s</string>
 </resources>

@@ -64,7 +64,12 @@ internal fun CloudSession.queuedEdits(): List<QueuedEdit> {
         val day = payload.str("plannedDate")
         val time = payload.str("plannedTime")
         val done = payload.str("state")?.let { it == "done" }
-        val reason = if (!sameEpoch) "epoch" else item.str("reason")
+        val reason = when {
+            item.str("reason") == "recovered" && item.str("reviewEpoch") != replica.str("epoch") -> "inspect"
+            item.str("reason") in setOf("inspect", "recovered") -> item.str("reason")
+            !sameEpoch -> "epoch"
+            else -> item.str("reason")
+        }
         val canReapply = reason == "stale" && current != null && current.editable && when (type) {
             "SetOccurrenceState" -> done != null && current.done != done
             "MoveOccurrence" -> day != null && payload.str("timeZone") == (current.timeZone ?: "Asia/Tehran") &&

@@ -13,4 +13,6 @@
     <string name="edit_confirm_discard">فقط پیشنهاد این دستگاه حذف می‌شود. ثبت‌های سرور تغییر نمی‌کنند.</string>
     <string name="edit_restore">بازگردانی از سطل زباله</string>
     <string name="edit_manual">وضعیت فعلی را بررسی کنید. در صورت نیاز پس از حذف از صف، دوباره ثبت کنید.</string>
+    <string name="edit_recovered">رسید و رکورد بازیابی‌شده مطابقت دارند. این عملیات را دوباره ثبت نکنید.</string>
+    <string name="edit_reference">شناسهٔ عملیات · %1$s</string>
 </resources>
