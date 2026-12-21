@@ -1,0 +1,655 @@
+{
+  "capability": {
+    "writingVersion": 1,
+    "supportedCommands": [
+      "writing.create",
+      "writing.edit",
+      "writing.resolve",
+      "writing.check",
+      "writing.trash",
+      "writing.restore",
+      "writing.purge"
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "competing journal edits",
+      "steps": [
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000010",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "created"
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000011",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "first",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "edited"
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000012",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "دوم",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "conflictSaved",
+          "bodies": [
+            "first",
+            "دوم"
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000012",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "دوم",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "conflictSaved",
+          "bodies": [
+            "first",
+            "دوم"
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000012",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "third",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "operationMismatch"
+        },
+        {
+          "command": {
+            "type": "writing.resolve",
+            "operationId": "00000000-0000-7000-8000-000000000015",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "2",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "stale",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "stale",
+          "bodies": [
+            "first",
+            "دوم"
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.resolve",
+            "operationId": "00000000-0000-7000-8000-000000000016",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "3",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "merged",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "resolved",
+          "bodies": [
+            "merged"
+          ]
+        },
+        {
+          "read": true,
+          "otherWorkspace": true,
+          "expect": "denied"
+        },
+        {
+          "read": true,
+          "grant": false,
+          "expect": "denied"
+        },
+        {
+          "read": true,
+          "expect": "visible",
+          "bodies": [
+            "merged"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "independent checklist items and restore",
+      "steps": [
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000010",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": null,
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "created"
+        },
+        {
+          "command": {
+            "type": "writing.check",
+            "operationId": "00000000-0000-7000-8000-000000000011",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "itemId": "00000000-0000-7000-8000-000000000002",
+              "itemVersion": "1",
+              "done": true
+            }
+          },
+          "expect": "checked",
+          "checks": [
+            true,
+            false
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.check",
+            "operationId": "00000000-0000-7000-8000-000000000012",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "itemId": "00000000-0000-7000-8000-000000000003",
+              "itemVersion": "1",
+              "done": true
+            }
+          },
+          "expect": "checked",
+          "checks": [
+            true,
+            true
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.check",
+            "operationId": "00000000-0000-7000-8000-000000000013",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "itemId": "00000000-0000-7000-8000-000000000002",
+              "itemVersion": "1",
+              "done": false
+            }
+          },
+          "expect": "stale",
+          "checks": [
+            true,
+            true
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.trash",
+            "operationId": "00000000-0000-7000-8000-000000000014",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "3",
+            "payload": {}
+          },
+          "expect": "trashed"
+        },
+        {
+          "command": {
+            "type": "writing.restore",
+            "operationId": "00000000-0000-7000-8000-000000000015",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "4",
+            "payload": {}
+          },
+          "expect": "restored",
+          "seconds": 2591999,
+          "bodies": [
+            "ورودی"
+          ],
+          "checks": [
+            true,
+            true
+          ]
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000016",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "stale",
+                "day": null,
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "stale",
+          "seconds": 2591999
+        }
+      ]
+    },
+    {
+      "name": "exact deadline",
+      "steps": [
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000010",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "created"
+        },
+        {
+          "command": {
+            "type": "writing.trash",
+            "operationId": "00000000-0000-7000-8000-000000000011",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {}
+          },
+          "expect": "trashed"
+        },
+        {
+          "command": {
+            "type": "writing.restore",
+            "operationId": "00000000-0000-7000-8000-000000000012",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "2",
+            "payload": {}
+          },
+          "expect": "gone",
+          "seconds": 2592000
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000013",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "stale",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "gone",
+          "seconds": 2592000
+        },
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000014",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "gone",
+          "seconds": 2592000
+        },
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000010",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "created",
+          "seconds": 2592000
+        },
+        {
+          "read": true,
+          "expect": "gone",
+          "seconds": 2592000
+        }
+      ]
+    },
+    {
+      "name": "early purge",
+      "steps": [
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000010",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "created"
+        },
+        {
+          "command": {
+            "type": "writing.trash",
+            "operationId": "00000000-0000-7000-8000-000000000011",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {}
+          },
+          "expect": "trashed"
+        },
+        {
+          "command": {
+            "type": "writing.purge",
+            "operationId": "00000000-0000-7000-8000-000000000012",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "2",
+            "payload": {}
+          },
+          "expect": "purged"
+        },
+        {
+          "command": {
+            "type": "writing.restore",
+            "operationId": "00000000-0000-7000-8000-000000000013",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "2",
+            "payload": {}
+          },
+          "expect": "gone",
+          "seconds": 1
+        },
+        {
+          "command": {
+            "type": "writing.edit",
+            "operationId": "00000000-0000-7000-8000-000000000014",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": "1",
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "stale",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              }
+            }
+          },
+          "expect": "gone",
+          "seconds": 1
+        },
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000015",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "gone",
+          "seconds": 1
+        },
+        {
+          "command": {
+            "type": "writing.create",
+            "operationId": "00000000-0000-7000-8000-000000000010",
+            "entityId": "00000000-0000-7000-8000-000000000001",
+            "baseVersion": null,
+            "payload": {
+              "content": {
+                "title": "Private",
+                "body": "ورودی",
+                "day": "2026-03-21",
+                "tags": [
+                  "example"
+                ],
+                "hidden": true
+              },
+              "items": [
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000002",
+                  "text": "Item 2",
+                  "done": false
+                },
+                {
+                  "itemId": "00000000-0000-7000-8000-000000000003",
+                  "text": "Item 3",
+                  "done": false
+                }
+              ]
+            }
+          },
+          "expect": "created",
+          "seconds": 1
+        },
+        {
+          "read": true,
+          "expect": "gone",
+          "seconds": 1
+        }
+      ]
+    }
+  ]
+}

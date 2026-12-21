@@ -1,0 +1,335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "day": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 30,
+            "pattern": "\\S"
+          },
+          "maxItems": 10
+        },
+        "hidden": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "day",
+        "tags",
+        "hidden"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,18}$"
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.create"
+        },
+        "baseVersion": {
+          "type": "null"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/content"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "itemId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "itemId",
+                  "text",
+                  "done"
+                ]
+              },
+              "maxItems": 20
+            }
+          },
+          "required": [
+            "content",
+            "items"
+          ]
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.edit"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/content"
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.resolve"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "content": {
+              "$ref": "#/$defs/content"
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.check"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "itemId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "itemVersion": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            },
+            "done": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "itemId",
+            "itemVersion",
+            "done"
+          ]
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.trash"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.restore"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/id"
+        },
+        "entityId": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "writing.purge"
+        },
+        "baseVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {},
+          "required": []
+        }
+      },
+      "required": [
+        "operationId",
+        "entityId",
+        "type",
+        "baseVersion",
+        "payload"
+      ]
+    }
+  ]
+}

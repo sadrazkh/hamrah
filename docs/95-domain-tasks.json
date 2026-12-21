@@ -427,7 +427,8 @@
       "docs/11-domain.md",
       "docs/12-dictionary.md",
       "docs/26-security-design.md",
-      "docs/08-sync.md"
+      "docs/08-sync.md",
+      "docs/100-writing.md"
     ],
     "accept": [
       "Add schema, capability and replay vectors before migrating. Preserve both conflicting bodies. Toggle one checklist item independently and verify restore before day 30.",
@@ -436,7 +437,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
     "rollback": "Pause note commands and retain protected revisions and deletion markers.",
     "gate": "",
-    "baseline": "The dictionary defines private content and conflicts. The current planning commands cover tasks."
+    "baseline": "The dictionary defines private content and conflicts. The current planning commands cover tasks.",
+    "evidence": "docs/100-writing.md, command schema and four C# replay traces cover private text and checklist lifecycle before persistence."
   },
   {
     "id": "P1.2",
@@ -468,12 +470,46 @@
     "evidence": "docs/99-web-private-writing.md and docs/57-portable-backup.md document guest notes and journal, checklist and date preservation, restore/purge and HMRB2 compatibility. Web build, 93 unit and 32 Chrome E2E cases, Android test/build/lint with journal round-trip, and 38 conformance passed. Cloud conflict handling remains P1.3."
   },
   {
+    "id": "P1.4",
+    "title": "Persist private writing and expose authorized sync and reviewed transfer",
+    "model": "Astra 6.3",
+    "needs": [
+      "P1.1"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Sync",
+      "server/tests",
+      "server/src/Modules/Hamrah.Planning",
+      "server/src/Hamrah.Host"
+    ],
+    "refs": [
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/26-security-design.md",
+      "docs/08-sync.md",
+      "docs/100-writing.md"
+    ],
+    "accept": [
+      "Implement the Planning migration, ownership maps, transactional command and receipt handling and private read projection. Verify denial and competing edits on PostgreSQL 18.",
+      "Gate new streams by capability. Exercise transfer preview, stale consent, rollback, restore and permanent deletion. Verify no private fields leak to logs or non-private projections."
+    ],
+    "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
+    "rollback": "Pause note commands and retain protected revisions and deletion markers.",
+    "gate": "",
+    "baseline": "P1.1 provides a pre-migration schema and in-memory oracle only."
+  },
+  {
     "id": "P1.3",
     "title": "Resolve private text conflicts in both clients",
     "model": "Astra 6.3",
     "needs": [
       "P1.1",
-      "P1.2"
+      "P1.2",
+      "P1.4"
     ],
     "paths": [
       "docs",
@@ -486,7 +522,8 @@
     "refs": [
       "docs/08-sync.md",
       "docs/48-guest-import.md",
-      "docs/92-telegram.md"
+      "docs/92-telegram.md",
+      "docs/100-writing.md"
     ],
     "accept": [
       "Enable reviewed guest transfer and optional sync. Edit one journal offline on two clients and recover both versions after reconnect.",
