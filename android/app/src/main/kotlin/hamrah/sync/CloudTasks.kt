@@ -80,13 +80,15 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         epoch != intent.getString("epoch") -> "task.conflict"
         receipt == null -> "task.rejected"
         receipt.str("status") == "conflict" || receipt.str("code") in
-            setOf("target.missing", "calendar.changed", "trash.expired", "occurrence.completed") -> "task.conflict"
+            setOf("target.missing", "calendar.changed", "trash.expired", "occurrence.completed",
+                "habit.slot_missing", "focus.overlap", "focus.transition_invalid") -> "task.conflict"
         receipt.str("code") in setOf("task.active_blocks", "block.deadline") -> "task.blocked"
         receipt.str("code") in setOf("draft.rephrase", "draft.invalid") -> "input.invalid"
         receipt.str("status") == "rejected" -> "task.rejected"
         receipt.str("status") == "accepted" -> {
             val id = intent.getString("entityId")
-            val version = if (intent.str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText")) "1"
+            val version = if (intent.str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText") ||
+                intent.str("type") in routineCreates) "1"
                 else (intent.getString("baseVersion").toLong() + 1).toString()
             if (receipt.str("epoch") != epoch || receipt.str("entityId") != id ||
                 receipt.str("entityVersion") != version ||
@@ -129,6 +131,7 @@ private fun CloudSession.matchesTask(intent: JSONObject, id: String, version: St
             slot.str("plannedTime") == payload.str("plannedTime") && slot.str("timeZone") == payload.str("timeZone")
         "TrashTask" -> task == null && replica.visible("occurrence").values.none { it.str("taskId") == id }
         "RestoreTask" -> task?.str("_version") == version
+        in routineTypes -> replica.matchesRoutine(intent.getString("type"), id, version, payload)
         else -> false
     }
 }

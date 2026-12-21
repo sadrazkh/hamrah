@@ -248,7 +248,8 @@ internal class CloudSession(
             tasks(), replica.expenseRows(), q?.reviewItems().orEmpty(), q != null,
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
-            taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows())
+            taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows(),
+            habits = replica.habitRows(), focus = replica.currentFocus())
     }
 
     private fun validate(page: JSONObject) {
@@ -260,7 +261,8 @@ internal class CloudSession(
         for (row in changes) {
             val kind = row.getString("kind")
             if (kind !in setOf("task", "occurrence", "reminder", "recurrence", "calendar_state", "entry", "posting",
-                    "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot")) continue
+                    "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot",
+                    "habit", "habit_log", "focus_session")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
@@ -276,7 +278,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject().put("projection", 6)
+        val image = JSONObject().put("projection", 7)
         var suffix = ""
         while (true) {
             val page = api("sync/snapshot?workspaceId=$workspace$suffix")
@@ -316,7 +318,7 @@ internal class CloudSession(
 
     fun refreshReplica() {
         // Earlier replicas lack recurrence rules. Keep pending intents outside the image.
-        if (!replica.has("cursor") || replica.optInt("projection") != 6) snapshot()
+        if (!replica.has("cursor") || replica.optInt("projection") != 7) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

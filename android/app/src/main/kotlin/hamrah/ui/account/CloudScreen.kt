@@ -193,6 +193,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         }
         if (!session.finance.pending) cloudAssistant(vm, session, fa)
         if (tasks && !session.finance.pending) {
+            item { CloudRoutines(vm, session, fa) }
             item { CreatePlanButton(vm, session, fa) }
             item {
                 OutlinedButton(onClick = vm::openTrash, enabled = !vm.busy && !session.taskPending && !vm.deferWrites) {
