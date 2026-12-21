@@ -1171,7 +1171,8 @@
     "gate": "",
     "baseline": "Web can preview mixed suggestions and approve a pair. This slice prepares D2.3 using synthetic inputs only.",
     "avoid": "No new command types, confirmation API, app mount, ledger logic or client storage.",
-    "stop": "Stop if presentation requires changing the provisional selection cap or confirmation semantics."
+    "stop": "Stop if presentation requires changing the provisional selection cap or confirmation semantics.",
+    "evidence": "docs/sol/D2.5.md records three focused cases, 146 passing web tests and production build. Client integration remains D2.3."
   },
   {
     "id": "D2.6",
