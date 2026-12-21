@@ -35,6 +35,8 @@ The [runner](../deploy/verify-connected.sh) allocates its own PostgreSQL contain
 
 For manual runs, build the web bundle first and set `HAMRAH_TEST_DATABASE` to a disposable database on `127.0.0.1`. In `server` run `dotnet restore --locked-mode`, `dotnet build tests/Hamrah.ClientFixture -c Release --no-restore` and `dotnet tests/Hamrah.ClientFixture/bin/Release/net11.0/Hamrah.ClientFixture.dll`. In another shell set `HAMRAH_FIXTURE` to the printed directory. Keep it private. Do not copy test mail or metadata into reports.
 
+The browser runner waits for the account username field to be editable after session initialization. It types the synthetic username and verifies the value before submitting the form.
+
 1. From `web` run `node live/connected.mjs`. Use `HAMRAH_BROWSER=chrome` for an installed Chrome.
 2. Create an empty `stop` file in the fixture directory. Restart the host and update `HAMRAH_FIXTURE`. This separates rate limit windows.
 3. With `HAMRAH_VERIFY_WEB` unset, run `./gradlew --no-daemon :app:testDebugUnitTest --rerun --tests hamrah.LiveConnectionTest` in `android`. Use `gradlew.bat` on Windows.
