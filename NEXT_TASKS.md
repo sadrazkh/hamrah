@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-80 done · 26 external · 1 optional · 13 ready · 16 waiting
+81 done · 26 external · 1 optional · 12 ready · 16 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,7 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
+| No isolated assignments ready | Check prerequisites | See full queue |
 
 ## Full queue
 
@@ -59,7 +59,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D2.4 | Sol | waiting | D2.2, D2.6, D2.7 | [Bring command review and optional model previews to Android](docs/94-channel-tasks.json) |
 | D2.5 | Sol | done | D2.1 | [Render scoped assistant corrections from bilingual traces](docs/94-channel-tasks.json) |
 | D2.6 | Sol | done | D2.1 | [Prepare Android change-review display models from synthetic candidates](docs/94-channel-tasks.json) |
-| D2.7 | Sol | ready | D2.1 | [Prepare one-message disclosure and optional preview states for Android](docs/94-channel-tasks.json) |
+| D2.7 | Sol | done | D2.1 | [Prepare one-message disclosure and optional preview states for Android](docs/94-channel-tasks.json) |
 | D3.1 | Sol | done | — | [Extend presentation settings and hide optional panels locally](docs/94-channel-tasks.json) |
 | D3.2 | Sol | waiting | D3.1, D2, D3.3 | [Unify connected Today summaries across clients](docs/94-channel-tasks.json) |
 | D3.3 | Sol | done | D3.1 | [Define a shared Today summary oracle with workspace dates](docs/94-channel-tasks.json) |

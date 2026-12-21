@@ -1237,7 +1237,8 @@
     "gate": "",
     "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web. This slice prepares D2.4 using synthetic inputs only.",
     "avoid": "No model selection, credentials, actual transport, telemetry, guest uploads or Compose wiring.",
-    "stop": "Stop if provider data access or a new consent policy is required."
+    "stop": "Stop if provider data access or a new consent policy is required.",
+    "evidence": "docs/sol/D2.7.md"
   },
   {
     "id": "D3.3",
