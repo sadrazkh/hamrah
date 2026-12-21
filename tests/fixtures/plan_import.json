@@ -1,0 +1,76 @@
+{
+  "roots": [
+    "existing-expense"
+  ],
+  "manifest": [
+    {
+      "source": "rent",
+      "target": "reviewed-rent",
+      "kind": "plan"
+    },
+    {
+      "source": "rent-1",
+      "target": "reviewed-rent-1",
+      "kind": "slot",
+      "plan": "rent",
+      "state": "open",
+      "date": "2028-01-15"
+    },
+    {
+      "source": "rent-2",
+      "target": "reviewed-rent-2",
+      "kind": "slot",
+      "plan": "rent",
+      "state": "open",
+      "date": "2028-02-15"
+    },
+    {
+      "source": "rent-3",
+      "target": "reviewed-rent-3",
+      "kind": "slot",
+      "plan": "rent",
+      "state": "cancelled",
+      "date": "2028-03-15"
+    },
+    {
+      "source": "installment",
+      "target": "reviewed-installment",
+      "kind": "plan"
+    },
+    {
+      "source": "installment-1",
+      "target": "reviewed-installment-1",
+      "kind": "slot",
+      "plan": "installment",
+      "state": "paid",
+      "date": "2028-02-29",
+      "paymentRoot": "existing-expense"
+    }
+  ],
+  "expected": [
+    [
+      "rent",
+      "reviewed-rent"
+    ],
+    [
+      "rent-1",
+      "reviewed-rent-1"
+    ],
+    [
+      "rent-2",
+      "reviewed-rent-2"
+    ],
+    [
+      "rent-3",
+      "reviewed-rent-3"
+    ],
+    [
+      "installment",
+      "reviewed-installment"
+    ],
+    [
+      "installment-1",
+      "reviewed-installment-1"
+    ]
+  ]
+}

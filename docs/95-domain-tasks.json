@@ -335,7 +335,8 @@
     "gate": "",
     "baseline": "Existing guest import and connected scheduling are independent. This slice is isolated. F2.2 owns production integration and acceptance.",
     "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
-    "stop": "Stop before deciding new wire IDs, digest versions or automatic linking policy."
+    "stop": "Stop before deciding new wire IDs, digest versions or automatic linking policy.",
+    "evidence": "docs/sol/F2.5.md records two focused synthetic cases and a verified failing order mutation. Production integration remains F2.2."
   },
   {
     "id": "F2.2",
