@@ -71,6 +71,9 @@ data class ScheduledTask(val id: String, val title: String, val day: String, val
 
 @Dao
 interface GuestDao {
+    @Query("SELECT * FROM writing ORDER BY id DESC") suspend fun writings(): List<WritingRow>
+    @Upsert suspend fun upsertWriting(row: WritingRow)
+    @Query("DELETE FROM writing WHERE id = :id") suspend fun deleteWriting(id: String)
     @Insert suspend fun addDues(rows: List<DueSlot>)
     @Query("SELECT * FROM due_slot ORDER BY paymentId IS NOT NULL, day, id")
     suspend fun dues(): List<DueSlot>
@@ -122,9 +125,9 @@ interface GuestDao {
 
 @Database(
     entities = [Workspace::class, WalletPolicy::class, DraftRow::class, Consumption::class, Entry::class,
-        Posting::class, Task::class, Occurrence::class, DueSlot::class],
-    autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2)],
-    version = 2, exportSchema = true
+        Posting::class, Task::class, Occurrence::class, DueSlot::class, WritingRow::class],
+    autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3)],
+    version = 3, exportSchema = true
 )
 abstract class GuestDb : RoomDatabase() {
     abstract fun guest(): GuestDao

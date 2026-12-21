@@ -8,6 +8,7 @@ import { uuid7 } from '../ids'
 import { createDues, type Plan } from '../finance/dues'
 import { localDay } from '../planning/calendar'
 import type { Wallet } from '../finance/money'
+import { retainedWriting, validateWritingList, type Writing } from './writing'
 
 type Model = { space: Space; entries: Entry[]; tasks: Task[] }
 type Receipt = { operationId: string; digest: string }
@@ -23,6 +24,28 @@ interface GuestDB extends DBSchema {
 type DB = IDBPDatabase<GuestDB>
 const stores = ['space', 'entries', 'postings', 'tasks', 'occurrences', 'consumed', 'receipts'] as const
 const account = { opening: null, unknown: 'warn', negative: 'warn' } as const
+
+// Keep private writing in the single guest transaction. Cloud operations project supported
+// sources explicitly and never carry this field.
+export async function saveWriting(db: DB, expected: Space, previous: Writing | undefined, next: Writing | undefined) {
+  const tx = db.transaction('space', 'readwrite')
+  const owner = await tx.store.get('guest')
+  if (!owner || owner.id !== expected.id) {
+    await tx.done
+    throw Error('writing.changed')
+  }
+  const current = retainedWriting(owner.writings ?? [])
+  const id = previous?.id ?? next?.id
+  const saved = current.find(row => row.id === id)
+  if (JSON.stringify(saved) !== JSON.stringify(previous) || next && next.id !== id) {
+    await tx.done
+    throw Error('writing.changed')
+  }
+  try {
+    const writings = validateWritingList([...current.filter(row => row.id !== id), ...(next ? [next] : [])])
+    await tx.store.put({...owner, writings}, 'guest')
+  } finally { await tx.done }
+}
 
 export async function connect(onStale: () => void = () => {}) {
   const db = await openDB<GuestDB>('hamrah-local', 1, {
@@ -45,11 +68,12 @@ export async function connect(onStale: () => void = () => {}) {
   // Probe writes even on a previously initialized installation.
   const tx = db.transaction('space', 'readwrite')
   const existing = await tx.store.get('guest')
-  const space = existing ?? {
+  const space: Space = existing ?? {
     id: uuid7(),
     version: 1,
     accounts: { wallet: account, bank: { ...account } },
   }
+  if (space.writings) space.writings = retainedWriting(space.writings)
   await tx.store.put(space, 'guest')
   await tx.done
   if ((await db.get('space', 'guest'))?.id !== space.id) throw Error('storage')
@@ -76,7 +100,8 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
     const owner = tx.objectStore('space')
     const before = await owner.get('guest')
     if (!before || before.id !== expected.id || before.version !== expected.version ||
-      before.version !== 1 || before.draft || before.dues?.length) throw Error('backup.notEmpty')
+      before.version !== 1 || before.draft || before.dues?.length ||
+      retainedWriting(before.writings ?? []).length) throw Error('backup.notEmpty')
     for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
     for (const row of snapshot.entries) {
       await tx.objectStore('entries').add(row)
@@ -86,7 +111,8 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
       await tx.objectStore('tasks').add(task)
       await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
     }
-    await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1}, 'guest')
+    await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1,
+      ...(snapshot.writings ? {writings: snapshot.writings} : {})}, 'guest')
     await tx.done
   } catch (e) {
     try { tx.abort() } catch { /* transaction already ended */ }

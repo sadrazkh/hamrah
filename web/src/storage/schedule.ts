@@ -82,7 +82,7 @@ export async function dueBackup(inApp = false): Promise<void> {
       if (model.space.id !== config.space) throw Error('changed')
       const savedAt = new Date().toISOString()
       const data = await seal({id:config.space, accounts:model.space.accounts, savedAt,
-        tasks:model.tasks, entries:model.entries},config.key)
+        tasks:model.tasks, entries:model.entries, writings:model.space.writings},config.key)
       if (!await allowed() || (await schedule())?.token !== config.token) return
       const filename = 'hamrah-' + savedAt.slice(0,10) + '-' + crypto.randomUUID() + '.hmrb'
       const file = await config.folder.getFileHandle(filename, {create:true})

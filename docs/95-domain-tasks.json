@@ -464,7 +464,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Hide editors and preserve local records and archive readers.",
     "gate": "",
-    "baseline": "Local task capture does not implement a journal."
+    "baseline": "Local task capture does not implement a journal.",
+    "evidence": "docs/99-web-private-writing.md and docs/57-portable-backup.md document guest notes and journal, checklist and date preservation, restore/purge and HMRB2 compatibility. Web build, 93 unit and 32 Chrome E2E cases, Android test/build/lint with journal round-trip, and 38 conformance passed. Cloud conflict handling remains P1.3."
   },
   {
     "id": "P1.3",

@@ -78,4 +78,32 @@ class GuestBackupTest {
             } finally { db.close() }
         }
     }
+
+    @Test fun privateWritingRoundTripKeepsJournalAndChecklist() = runBlocking {
+        val source = database()
+        val destination = database()
+        try {
+            GuestStore(source).home()
+            val space = requireNotNull(source.guest().workspace()).id
+            val journal = PrivateWriting(newId(), "ژورنال", "متن ساختگی", "2027-01-15",
+                listOf("تمرین"), listOf(WritingLine("Review", true)), hidden = true)
+            source.saveWriting(space, null, journal)
+            val updated = journal.copy(body = "Updated synthetic entry")
+            source.saveWriting(space, journal, updated)
+            assertTrue(runCatching { source.saveWriting(space, journal, null) }.isFailure)
+            val file = seal(source.archive(), secret)
+            assertEquals("HMRB2", file.copyOfRange(0, 5).decodeToString())
+            val restored = RestorePlan.parse(unseal(file, secret))
+            assertEquals(1, restored.writingCount)
+            restored.install(destination)
+            assertEquals(listOf(updated), destination.readWriting())
+            val stamp = java.time.format.DateTimeFormatterBuilder().appendInstant(3).toFormatter()
+            val trash = updated.copy(trashedAt = stamp.format(java.time.Instant.now()))
+            source.saveWriting(space, updated, trash)
+            source.saveWriting(space, trash, updated)
+            source.saveWriting(space, updated, null)
+            assertTrue(source.readWriting().isEmpty())
+            assertEquals("HMRB1", seal(source.archive(), secret).copyOfRange(0, 5).decodeToString())
+        } finally { source.close(); destination.close() }
+    }
 }

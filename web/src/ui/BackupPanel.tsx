@@ -34,7 +34,8 @@ export function BackupPanel({db, space, t, changed}: Props) {
         if (secret !== again) throw Error()
         const current = await read(db)
         const data = await seal({id: current.space.id, accounts: current.space.accounts,
-          savedAt:new Date().toISOString(), tasks:current.tasks, entries:current.entries},secret)
+          savedAt:new Date().toISOString(), tasks:current.tasks, entries:current.entries,
+          writings:current.space.writings},secret)
         const link = document.createElement('a')
         const url = URL.createObjectURL(new Blob([data], {type:'application/octet-stream'}))
         link.href = url

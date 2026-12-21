@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-16 done · 26 external · 1 optional · 17 ready · 23 waiting
+17 done · 26 external · 1 optional · 16 ready · 23 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -73,7 +73,7 @@ Ready means implementation can start within the brief. External indicates a deci
 | I2.2 | Sol | waiting | I2.1 | [Consume hints through existing client pulls](docs/93-access-tasks.json) |
 | I2.3 | Astra 6.3 | external | I2.2, A1.2 | [Measure reconnect and fan-out under staging load](docs/93-access-tasks.json) |
 | P1.1 | Astra 6.3 | ready | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |
-| P1.2 | Sol | ready | — | [Add offline note and dated journal editors](docs/95-domain-tasks.json) |
+| P1.2 | Sol | done | — | [Add offline note and dated journal editors](docs/95-domain-tasks.json) |
 | P1.3 | Astra 6.3 | waiting | P1.1, P1.2 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
 | P2.1 | Astra 6.3 | ready | — | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.2 | Sol | waiting | P2.1 | [Build project lists and goal history on both clients](docs/95-domain-tasks.json) |

@@ -188,6 +188,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Feedback(vm) }
+        if (section == 1) item { WritingPanel(vm.backupDb, today.toString(), fa) }
         if (section == 2) {
             dues(vm, home, today.toString(), false)
             item { BankMessage(vm, home, today.toString(), fa) }

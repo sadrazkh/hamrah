@@ -5,6 +5,7 @@ import { validTask } from '../planning/calendar'
 
 export type Selection = 'both' | 'purchase' | 'task'
 export type Space = {
+  writings?: Writing[]
   id: string
   version: number
   draft?: Draft
@@ -20,3 +21,4 @@ export function question(space: Space, entries: Entry[], selection: Selection) {
   const result = assess(space.accounts[p.wallet], paid(entries, p.wallet), p.irr)
   return result.policy === 'allow' ? null : result
 }
+import type { Writing } from '../storage/writing'

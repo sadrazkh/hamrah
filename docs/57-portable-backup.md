@@ -15,7 +15,7 @@ The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do
 
 | Byte range | Contents |
 |---|---|
-| 0–4 | ASCII `HMRB1` |
+| 0–4 | ASCII `HMRB1` for the original snapshot, or `HMRB2` when the snapshot contains guest writing |
 | 5–20 | 16-byte salt |
 | 21–32 | 12-byte IV |
 | 33–end | AES-256-GCM ciphertext followed by its 16-byte tag. Authenticate the first 33 bytes as additional data. |
@@ -26,8 +26,10 @@ The authenticated plaintext is UTF-8 JSON with `id`, `savedAt`, `accounts`, `tas
 
 Each original purchase starts its own chain at version one. Require exactly one reversal and one replacement per corrected parent, consecutive versions, identical origin, title, wallet, category and business date, and an exact reversal amount. Derive both postings from the checked entry. Build one local occurrence per task. Store all rows and guest identity in one Room or IndexedDB transaction. Abort on any error. Never copy raw database files.
 
+Version 2 adds the validated `writings` collection described in [guest notes and journal](99-web-private-writing.md). An archive that contains writing requires a reader that supports version 2. Version 1 archives remain readable.
+
 ## Verification and rollback
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
 - The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
-- No database migration or server dependency. Rollback may hide export and restore while retaining previously downloaded files and installed data. Preserve read compatibility for version 1 when adding another format.
+- Guest writing uses Android Room schema 3 and the existing IndexedDB guest record. There is no server dependency. Rollback may hide the editor while keeping both archive versions readable and retaining previously downloaded files and installed data.

@@ -34,6 +34,7 @@ import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
 import { BackupPanel } from './BackupPanel'
+import { PrivateWriting } from './PrivateWriting'
 import { AccountPanel } from './AccountPanel'
 import { Dues } from './Dues'
 import { CloudAccount } from './CloudAccount'
@@ -919,6 +920,10 @@ export function App() {
               )}
             {history && model && db.current && !panel && !editor && !selection && (
               <><Privacy space={model.space.id} t={t}/>
+              <PrivateWriting key={model.space.id} db={db.current} space={model.space} today={today} t={t} changed={async () => {
+                channel.current?.postMessage('changed')
+                setModel(await read(db.current!))
+              }}/>
               <BackupPanel db={db.current} t={t} space={model.space} changed={async () => {
                 channel.current?.postMessage('changed')
                 setModel(await read(db.current!))

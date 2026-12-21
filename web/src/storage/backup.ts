@@ -1,6 +1,7 @@
 import type { Space } from '../confirmation/decision'
 import { money, type Entry, type Account } from '../finance/money'
 import { validTask, type Task } from '../planning/calendar'
+import { retainedWriting, validateWritingList, type Writing } from './writing'
 
 export type Backup = {
   id: string
@@ -8,11 +9,13 @@ export type Backup = {
   accounts: Space['accounts']
   tasks: Task[]
   entries: Entry[]
+  writings?: Writing[]
 }
 
 export const fileLimit = 8 * 1024 * 1024
 const encoder = new TextEncoder()
 const magic = encoder.encode('HMRB1')
+const writingMagic = encoder.encode('HMRB2')
 
 function expect(condition: unknown): asserts condition {
   if (!condition) throw Error('backup.invalid')
@@ -75,7 +78,8 @@ export function validateBackup(input: Backup): Backup {
       e.category === p.category && e.businessDate === p.businessDate && e.title === p.title &&
       e.capturedAt === p.capturedAt && (e.kind !== 'reversal' || p.irr === e.irr))
   }
-  return {id: input.id, savedAt: input.savedAt, accounts, tasks, entries}
+  const writings = input.writings === undefined ? undefined : retainedWriting(validateWritingList(input.writings, ids))
+  return {id: input.id, savedAt: input.savedAt, accounts, tasks, entries, ...(writings?.length ? {writings} : {})}
 }
 
 export async function backupKey(secret: string) {
@@ -88,10 +92,11 @@ async function derive(secret: string | CryptoKey, header: Uint8Array<ArrayBuffer
     material, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt'])
 }
 export async function seal(input: Backup, secret: string | CryptoKey) {
-  const plain = encoder.encode(JSON.stringify(validateBackup(input)))
+  const clean = validateBackup(input)
+  const plain = encoder.encode(JSON.stringify(clean))
   expect(plain.length + 49 <= fileLimit)
   const header = crypto.getRandomValues(new Uint8Array(33))
-  header.set(magic)
+  header.set(clean.writings?.length ? writingMagic : magic)
   const key = await derive(secret, header)
   const data = await crypto.subtle.encrypt({name:'AES-GCM', iv:header.slice(21), additionalData:header}, key, plain)
   const file = new Uint8Array(header.length + data.byteLength)
@@ -100,10 +105,13 @@ export async function seal(input: Backup, secret: string | CryptoKey) {
   return file
 }
 export async function unseal(file: Uint8Array, secret: string) {
-  expect(file.length > 49 && file.length <= fileLimit && magic.every((b,i) => file[i] === b))
+  const newer = writingMagic.every((b,i) => file[i] === b)
+  expect(file.length > 49 && file.length <= fileLimit && (newer || magic.every((b,i) => file[i] === b)))
   const header = new Uint8Array(file.subarray(0,33))
   const key = await derive(secret, header)
   const data = await crypto.subtle.decrypt({name:'AES-GCM', iv:header.slice(21), additionalData:header},
     key, new Uint8Array(file.subarray(33)))
-  return validateBackup(JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(data)))
+  const payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(data)) as Backup
+  expect(newer ? Array.isArray(payload.writings) && payload.writings.length > 0 : payload.writings === undefined)
+  return validateBackup(payload)
 }
