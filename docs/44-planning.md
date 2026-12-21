@@ -25,6 +25,14 @@ Implementation bounds are 1900–2200, interval 1–365 and at most 366 generate
 
 The first scheduling change creates calendar state. Until then its version is implicitly zero. Changes to schedule or completion increment it once. Reminder-only edits advance the occurrence version without changing the schedule version.
 
+## P4.1 offline free-time suggestions
+
+The [web planner](../web/src/planning/free-time.ts) and [Android planner](../android/app/src/main/kotlin/hamrah/planning/FreeTime.kt) generate candidate time blocks from explicit input. Pass one resolved civil day, represented by half-open minute intervals from 0 through 1440. The user's earliest and latest allowed times form the window. The caller supplies the explicit duration, including any required buffer, plus all active commitments and locked blocks in that day. Resolve the locale, zone and ambiguous clock inputs before calling. Split a cross-day commitment before supplying it.
+
+The planners reserve both locked and other occupied blocks, including overlapping commitments. For each gap with sufficient room, return the earliest candidate of the requested duration, ordered chronologically. A candidate may touch a commitment boundary. The planners omit slots outside the allowed window. Invalid or unresolved intervals and durations produce a clarification result. A valid but full window produces an empty list. No inputs are changed and no calendar or task write occurs.
+
+The [bilingual fixture](../tests/fixtures/free-time.json) runs through both implementations as part of the Android and web unit suites. It includes adjacent appointments, boundary locks, a full window and unresolved or invalid inputs. Connecting these candidates to explicit previews and acceptance against current calendar and block versions belongs to P4.2. Manual editing exchanges no new fields.
+
 ## Calendar blocks and approval
 
 Migration `CalendarProposals` adds `calendar_block`, `proposal` and `proposed_move`. The planning module owns all three projections. All writes serialize under the S03 head lock. An active block has a title, an IANA zone, offset-bearing start and end instants and an optional link to one occurrence. The block reserves time to work on the task. Its end must respect the occurrence deadline. A date-only deadline includes the full local day in the named zone, defaulting to Tehran. The block is independent of the due-time reminder.

@@ -1,0 +1,58 @@
+[
+  {
+    "label": "وقت کار بعد از قرارهای پشت‌سرهم",
+    "locale": "fa-IR",
+    "window": [540, 720],
+    "duration": 30,
+    "occupied": [[600, 660], [570, 600]],
+    "expected": [[540, 570], [660, 690]]
+  },
+  {
+    "label": "Locked time spans the start of the window",
+    "locale": "en",
+    "window": [540, 750],
+    "duration": 45,
+    "occupied": [[500, 575], [560, 600], [645, 700], [750, 810]],
+    "expected": [[600, 645], [700, 745]]
+  },
+  {
+    "label": "بازهٔ کاربر برای این مدت کوتاه است",
+    "locale": "fa-IR",
+    "window": [540, 600],
+    "duration": 90,
+    "occupied": [],
+    "expected": []
+  },
+  {
+    "label": "Day is full",
+    "locale": "en",
+    "window": [0, 1440],
+    "duration": 1,
+    "occupied": [[0, 720], [720, 1440]],
+    "expected": []
+  },
+  {
+    "label": "زمان قرار مشخص نیست",
+    "locale": "fa-IR",
+    "window": [540, 720],
+    "duration": 30,
+    "occupied": [null],
+    "expected": null
+  },
+  {
+    "label": "Overnight appointment must be split before planning",
+    "locale": "en",
+    "window": [1080, 1440],
+    "duration": 30,
+    "occupied": [[1380, 60]],
+    "expected": null
+  },
+  {
+    "label": "Duration must be explicit",
+    "locale": "en",
+    "window": [540, 720],
+    "duration": 0,
+    "occupied": [],
+    "expected": null
+  }
+]

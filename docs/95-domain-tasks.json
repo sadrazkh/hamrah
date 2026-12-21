@@ -636,7 +636,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable suggestion entry points and keep manual editing.",
     "gate": "",
-    "baseline": "The existing editor accepts explicit dates. Scheduling suggestions require separate review."
+    "baseline": "The existing editor accepts explicit dates. Scheduling suggestions require separate review.",
+    "evidence": "docs/44-planning.md and the shared bilingual free-time fixture cover the pure deterministic Kotlin and TypeScript planners. Standard Android 93 tests, build and lint, web 91 units, production build and 38 conformance passed. Reviewed application remains P4.2."
   },
   {
     "id": "P4.2",
