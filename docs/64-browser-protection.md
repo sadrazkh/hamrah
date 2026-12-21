@@ -21,3 +21,5 @@
 The browser checks use a 320 CSS pixel viewport to exercise the reflow width corresponding to 400 percent zoom on a 1280 pixel layout. Checks cover control clipping, service-worker reload, one recorded expense and task after approval, and immediate removal of private records from an already open second tab after lock enrollment. Unlocking the second tab restores its UI without unlocking the first tab. Installed PWA acceptance, manual assistive technology and actual zoom checks remain in A4.2.
 
 The lock form accepts password input after the current settings finish loading. The account focus test uses an explicit unauthenticated response after completing the offline guest review, so it can check keyboard traversal without waiting for a browser network timeout.
+
+The test allows a bounded number of Tab presses from the dialog heading. It checks access to the username field, reverse navigation to Close and return to the opener after Escape.

@@ -77,9 +77,11 @@ for (const item of guest.cases) {
     await expect(dialog.getByRole('heading', { name: t('حساب ابری', 'Cloud account') })).toBeFocused()
     await expect(close).toBeEnabled()
     const user = dialog.getByRole('textbox', { name: t('نام کاربری یا ایمیل قبلی', 'Username or existing email') })
-    await page.keyboard.press('Tab')
-    if (await close.evaluate(element => element === document.activeElement)) {
+    // The browser may start sequential navigation at a different point after
+    // focusing a non-tabbable dialog heading. Verify both controls are reachable.
+    for (let step = 0; step < 6; step++) {
       await page.keyboard.press('Tab')
+      if (await user.evaluate(element => element === document.activeElement)) break
     }
     await expect(user).toBeFocused()
     await page.keyboard.press('Shift+Tab')
