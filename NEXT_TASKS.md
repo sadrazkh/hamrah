@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-68 done · 26 external · 1 optional · 23 ready · 18 waiting
+69 done · 26 external · 1 optional · 22 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -14,7 +14,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
 | `python tools/specs/execution.py --sol B3.5` | Prepare Android display-only entitlement states | B3.3 |
-| `python tools/specs/execution.py --sol D1.6` | Android · Prepare bilingual recurrence preview models | D1.2 |
 | `python tools/specs/execution.py --sol D2.6` | Prepare Android change-review display models from synthetic candidates | D2.4 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
@@ -62,7 +61,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D1.4 | Sol | done | — | [Pin Jalali future-edit boundaries with synthetic series](docs/95-domain-tasks.json) |
 | D1.1 | Astra 6.3 | ready | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
 | D1.5 | Sol | done | — | [Web · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
-| D1.6 | Sol | ready | — | [Android · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
+| D1.6 | Sol | done | — | [Android · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.2 | Sol | waiting | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |
 | D1.3 | Sol | external | D1.2 | [Validate schedule alarms and installed PWA limits](docs/95-domain-tasks.json) |
 | D2.1 | Sol | done | — | [Define bilingual edit, delete and multi-selection traces](docs/94-channel-tasks.json) |
