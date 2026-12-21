@@ -701,7 +701,8 @@
     "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Ignore new presentation keys and retain existing settings and records.",
     "gate": "",
-    "baseline": "Both clients store per-space name, tone, brevity and emoji."
+    "baseline": "Both clients store per-space name, tone, brevity and emoji.",
+    "evidence": "docs/78-assistant.md documents scoped local response language, optional tool/summary visibility, reset, review safeguards and legacy cloud preference behavior. Android tests/build/lint, web build, 90 units, 29 Chrome end-to-end tests and 38 conformance passed."
   },
   {
     "id": "D3.2",

@@ -52,6 +52,9 @@ internal fun Editor(vm: GuestModel, draft: Review) {
     ) {
         Feedback(vm)
         Heading(R.string.review_title)
+        if ((c.expenseOpen && !readyExpense) || (c.taskOpen && !readyTask)) {
+            Text(assistantReply(assistantPresentation(), vm.persian, AssistantReply.CLARIFY))
+        }
         Block(Mint) { Text(c.text, color = Pine) }
         if (c.expenseOpen) {
             Block {

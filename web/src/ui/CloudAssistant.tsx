@@ -1,21 +1,29 @@
-import { AssistantStyle } from './AssistantStyle'
+import { AssistantStyle, assistantReply, useAssistantStyle } from './AssistantStyle'
 import { TextModel } from './TextModel'
 import { OnlineVoice } from './OnlineVoice'
 import { useEffect, useMemo, useState } from 'react'
 import { uuid7 } from '../ids'
 import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
-import { type CloudData } from '../sync/cloud'
+import { type Access, type CloudData } from '../sync/cloud'
 import { ledger, rial } from '../sync/cloud-finance'
 import type { PlanCommand } from '../sync/planning'
 import type { Send } from './CloudPlanning'
 
-type Props={cloud:CloudData;t:(fa:string,en:string)=>string;price:(s:string)=>string;send:Send
-  disabled:boolean;commands:readonly string[];setError:(message:string)=>void}
+type Props={cloud:CloudData;access:Access;t:(fa:string,en:string)=>string;price:(s:string)=>string;send:Send
+  disabled:boolean;commands:readonly string[];setError:(message:string)=>void
+  completion?:() => void; clarification?:string}
 
 export function CloudAssistant(props:Props){
+  const scope = JSON.stringify([props.access.actor.userId, props.cloud.workspaceId])
+  return <ScopedAssistant key={scope} {...props} scope={scope}/>
+}
+
+function ScopedAssistant(props:Props & {scope:string}){
   const {cloud,t,disabled,send}=props
   const [open,show]=useState(false)
   const [text,type]=useState('')
+  const settings=useAssistantStyle(props.scope)
+  const [notice,setNotice]=useState<'review'|'saved'>()
   const items=useMemo(()=>proposals(cloud),[cloud])
   const groups=useMemo(()=>{
     const groups=new Map<string,Proposal[]>()
@@ -31,17 +39,21 @@ export function CloudAssistant(props:Props){
       {t('دستیار متنی ابری','Cloud text assistant')} ({items.length})
     </button>
     {open && <section className="cloud-stack">
-      <AssistantStyle t={t} remaining={items.filter(i=>i.ready).length}
-        overdue={items.filter(i=>!i.ready).length} scope={cloud.workspaceId}/>
+      <AssistantStyle t={t} settings={settings} remaining={items.filter(i=>i.ready).length}
+        overdue={items.filter(i=>!i.ready).length} cloud/>
+      {notice && <small role="status" dir="auto">{assistantReply(settings.p,t,notice)}</small>}
       <small>{t('متن برای پیشنهاد کار یا هزینه به سرور همراه می‌رود. پیشنهادها را جداگانه یا با هم تأیید کن.',
         'Hamrah processes this text on its server. Review and confirm individually or together.')}</small>
       <textarea data-testid="assistant-text" dir="auto" aria-label={t('فرمان','Command')} disabled={disabled}
         maxLength={4000} value={text} onChange={e=>type(e.target.value)}/>
       <button className="primary" data-testid="assistant-capture" disabled={disabled||!text.trim()}
-        onClick={()=>send(capture(text,t('fa','en')==='fa'),()=>type(''))}>{t('دریافت پیشنهاد','Get suggestions')}</button>
-      <TextModel key={cloud.workspaceId} t={t} disabled={disabled} text={text} accept={type}/>
-      <OnlineVoice key={'voice-'+cloud.workspaceId} t={t} disabled={disabled} text={text} accept={type}/>
-      {groups.map(group=><Group key={group[0].captureId} {...props} group={group} accounts={accounts}/>)}
+        onClick={()=>{setNotice(undefined);send(capture(text,t('fa','en')==='fa'),()=>{type('');setNotice('review')})}}>{t('دریافت پیشنهاد','Get suggestions')}</button>
+      {!settings.p.hideTools && <>
+        <TextModel t={t} disabled={disabled} text={text} accept={type}/>
+        <OnlineVoice t={t} disabled={disabled} text={text} accept={type}/>
+      </>}
+      {groups.map(group=><Group key={group[0].captureId} {...props} completion={()=>setNotice('saved')}
+        clarification={assistantReply(settings.p,t,'clarify')} group={group} accounts={accounts}/>)}
     </section>}
   </>
 }
@@ -58,7 +70,7 @@ function Group({group,...props}:Props & {group:Proposal[];accounts:ReturnType<ty
   </section>
 }
 
-function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,editing,mark}:Props & {
+function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,editing,mark,completion,clarification}:Props & {
   task?:Proposal;editing:boolean;mark:(dirty:boolean)=>void
   item:Proposal;accounts:ReturnType<typeof ledger>
 }){
@@ -89,7 +101,7 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,
     if (both && (!task || editing)) return
     try {
       const command=confirmProposal(cloud,item,both?task:undefined)
-      send(command,()=>warn(undefined),(outcome,next)=>{
+      send(command,()=>{warn(undefined);completion?.()},(outcome,next)=>{
         try {
           if (next.epoch!==cloud.epoch || next.revision!==cloud.revision) return stale()
           warn({command:reviewed(item,outcome,next,both?task:undefined),both,revision:next.revision,code:outcome.warning!.code})
@@ -99,6 +111,7 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,
   }
   return <section className="cloud-stack cloud-target" data-testid="assistant-item">
     <strong>{expense?t('پیشنهاد هزینه','Proposed expense'):t('پیشنهاد کار','Proposed task')}</strong>
+    {!item.ready && <small dir="auto">{clarification}</small>}
     {expense && <small>{t('زمان ثبت','Captured')} · <bdi>{new Intl.DateTimeFormat(t('fa-IR','en'),{
       dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}).format(new Date(data.occurredAt))}</bdi> · {t('تهران','Tehran')}</small>}
     {fields.filter(k=>data[k]||item.missing.includes(k)).map(k=><span key={k}>
@@ -107,7 +120,7 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,
       <small role="alert">{active.code==='balance.unknown'?t('مانده نامشخص است. ثبت شود؟','Balance unknown. Post anyway?'):
         t('مانده منفی می‌شود. ثبت شود؟','Balance becomes negative. Post anyway?')}</small>
       <button disabled={disabled} data-testid="assistant-warning" onClick={()=>{
-        warn(undefined);send(active.command,()=>{})
+        warn(undefined);send(active.command,()=>completion?.())
       }}>{active.both?t('تأیید هشدار و ثبت کار و هزینه','Accept warning and save both'):t('تأیید هشدار و ثبت هزینه','Accept warning and post expense')}</button>
       <button disabled={disabled} onClick={()=>warn(undefined)}>{t('انصراف','Cancel')}</button>
     </>:<>

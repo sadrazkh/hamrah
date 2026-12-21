@@ -88,9 +88,17 @@ internal fun Feedback(vm: GuestModel) {
     if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     else if (vm.notice != 0) {
         val error = vm.notice == R.string.failed || vm.notice == R.string.outdated
+        val completion = when (vm.notice) {
+            R.string.saved_task -> AssistantReply.TASK
+            R.string.saved_expense -> AssistantReply.EXPENSE
+            R.string.saved_both -> AssistantReply.BOTH
+            else -> null
+        }
         Surface(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             color = if (error) Amber else Mint, shape = Radius) {
-            Text(stringResource(vm.notice), Modifier.padding(12.dp), color = Ink)
+            val text = if (completion == null) stringResource(vm.notice)
+                else assistantReply(assistantPresentation(), vm.persian, completion)
+            Text(text, Modifier.padding(12.dp), color = Ink)
         }
     }
 }
@@ -197,9 +205,10 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
             }
             item {
                 Block {
+                    val presentation = assistantPresentation()
                     AssistantStyle(fa, remaining = tasks.count { !it.done },
-                        overdue = home.tasks.count { !it.done && it.day < today.toString() })
-                    VoiceInput(fa, vm.message, !vm.busy) { vm.message = it }
+                        overdue = home.tasks.count { !it.done && it.day < today.toString() }, presentation = presentation)
+                    if (!presentation.hideTools) VoiceInput(fa, vm.message, !vm.busy) { vm.message = it }
                     OutlinedTextField(
                         value = vm.message, onValueChange = { if (it.length <= 2000) vm.message = it },
                         modifier = Modifier.fillMaxWidth(), enabled = !vm.busy, minLines = 2, maxLines = 5,
@@ -210,8 +219,10 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                         vm.mode.name
                     ) { vm.mode = InputKind.valueOf(it) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = { vm.message = example; vm.mode = InputKind.AUTO }, enabled = !vm.busy) {
-                            Text(stringResource(R.string.use_example))
+                        if (!presentation.hideTools) {
+                            TextButton(onClick = { vm.message = example; vm.mode = InputKind.AUTO }, enabled = !vm.busy) {
+                                Text(stringResource(R.string.use_example))
+                            }
                         }
                         Button(onClick = { focus.clearFocus(); vm.propose() }, enabled = !vm.busy && vm.message.isNotBlank()) {
                             Text(stringResource(R.string.review))

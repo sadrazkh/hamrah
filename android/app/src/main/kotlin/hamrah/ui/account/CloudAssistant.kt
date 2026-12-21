@@ -13,30 +13,35 @@ import hamrah.ui.*
 
 internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState, fa: Boolean) {
     val enabled = !vm.busy && !vm.deferWrites && session.edits.isEmpty() && !session.taskPending
+    val scope = "${session.origin}/${session.ownerId}/${session.workspaceId}"
     item {
-        var open by remember(session.workspaceId, session.origin) { mutableStateOf(false) }
+        var open by remember(scope) { mutableStateOf(false) }
         TextButton(onClick = { open = !open }) {
             Text(if (fa) "دستیار متنی ابری" else "Cloud text assistant")
         }
         if (open) Block(Mint) {
+            val presentation = assistantPresentation(scope)
             AssistantStyle(fa, session.drafts.count { it.ready }, session.drafts.count { !it.ready },
-                "${session.origin}/${session.ownerId}/${session.workspaceId}")
-            var text by remember { mutableStateOf("") }
+                presentation, scope)
+            var text by remember(scope) { mutableStateOf("") }
+            var captured by remember(scope) { mutableStateOf(false) }
+            if (captured) Text(assistantReply(presentation, fa, AssistantReply.REVIEW))
             Text(if (fa) "متن برای ساخت پیش‌نویس به سرور همراه ارسال می‌شود. بدون تأیید شما کار یا هزینه ثبت نمی‌شود."
                 else "Send text to the Hamrah server to create suggestions. Tasks and expenses require approval.")
             OutlinedTextField(text, { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth(),
                 enabled = !vm.busy, maxLines = 5, label = { Text(if (fa) "کار یا هزینه" else "Task or expense") })
             Button(enabled = enabled && text.isNotBlank(), onClick = {
-                vm.run(onSuccess = { text = "" }) { captureText(session, text, fa) }
+                captured = false
+                vm.run(onSuccess = { text = ""; captured = true }) { captureText(session, text, fa) }
             }) { Text(if (fa) "ارسال برای پیش‌نمایش" else "Send for preview") }
-            key(session.origin, session.workspaceId, session.ownerId, fa) {
+            if (!presentation.hideTools) key(scope, fa) {
                 OnlineVoice(vm, session, fa, enabled, text) { text = it }
             }
         }
     }
     val groups = session.drafts.groupBy { it.capture }.values.toList()
     items(groups, key = { "draft-" + it.first().capture }) { pair ->
-        key(session.workspaceId, session.origin, pair) {
+        key(scope, pair) {
             val editors = remember { mutableStateMapOf<String, Boolean>() }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { row ->
@@ -58,6 +63,7 @@ private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: C
                       allowPair: Boolean, editing: (Boolean) -> Unit) {
     fun t(p: String, e: String) = if (fa) p else e
     val task = row.intent == "CreateTask"
+    val presentation = assistantPresentation("${session.origin}/${session.ownerId}/${session.workspaceId}")
     val fields = if (task) listOf("title" to t("عنوان", "Title"), "dueDate" to t("تاریخ میلادی", "Date"),
         "dueTime" to t("ساعت", "Time")) else listOf("amount" to t("مبلغ", "Amount"),
         "accountId" to t("حساب", "Account"), "categoryId" to t("دسته", "Category"))
@@ -66,6 +72,7 @@ private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: C
     Block(if (row.ready) Mint else Amber) {
         Text(if (task) t("پیشنهاد کار", "Suggested task") else t("پیشنهاد هزینه", "Suggested expense"))
         Text(row.description(session.finance))
+        if (!row.ready) Text(assistantReply(presentation, fa, AssistantReply.CLARIFY))
         if (row.missing.isNotEmpty()) Text(t("تکمیل کن", "Complete") + " · " +
             fields.filter { it.first in row.missing }.joinToString("، ") { it.second })
         if (enabled) {

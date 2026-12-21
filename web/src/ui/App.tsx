@@ -1,4 +1,4 @@
-import { AssistantStyle } from './AssistantStyle'
+import { AssistantStyle, assistantReply, useAssistantStyle } from './AssistantStyle'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -56,6 +56,7 @@ function initialLanguage() {
 
 export function App() {
   const [en, setEnglish] = useState(initialLanguage)
+  const assistantStyle = useAssistantStyle()
   const [today, setDay] = useState(currentDay)
   const [offline, setOffline] = useState(false)
   const [model, setModel] = useState<Model>()
@@ -287,14 +288,8 @@ export function App() {
             'Check your saved items and available storage, then try again.',
           )
         : ''
-  const success =
-    notice === 'both'
-      ? t('هر دو مورد ثبت شدند', 'Both items saved')
-      : notice === 'task'
-        ? t('کار ثبت شد', 'Task saved')
-        : notice === 'expense'
-          ? t('خرید ثبت شد', 'Expense saved')
-          : ''
+  const success = notice === 'both' || notice === 'task' || notice === 'expense'
+    ? assistantReply(assistantStyle.p, t, notice) : ''
   return (
     <>
       <header>
@@ -338,7 +333,8 @@ export function App() {
             {success && (
               <div role="status" className="notice">
                 <CheckCheck size={20} />
-                {success} · {t('روی این دستگاه', 'On this device')}
+                <bdi lang={assistantStyle.p.language === 'app' ? undefined : assistantStyle.p.language}>{success}</bdi>
+                {' · '}{t('روی این دستگاه', 'On this device')}
               </div>
             )}
             {!draft ? (
@@ -353,7 +349,7 @@ export function App() {
                   <Sparkles size={16} />
                   {t('دستیار من', 'My assistant')}
                 </div>
-                <AssistantStyle t={t} remaining={(model?.tasks ?? []).filter(x=>!x.done && x.dueDate===today).length}
+                <AssistantStyle t={t} settings={assistantStyle} remaining={(model?.tasks ?? []).filter(x=>!x.done && x.dueDate===today).length}
                   overdue={(model?.tasks ?? []).filter(x=>!x.done && x.dueDate<today).length}/>
                 <form
                   className="compose"
@@ -383,7 +379,7 @@ export function App() {
                     }}
                   />
                   <div className="row">
-                    <button
+                    {!assistantStyle.p.hideTools && <button
                       type="button"
                       className="subtle"
                       onClick={() => {
@@ -395,7 +391,7 @@ export function App() {
                     >
                       <NotebookPen size={16} />
                       {t('پیام نمونه', 'Use example')}
-                    </button>
+                    </button>}
                     <button
                       className="primary"
                       data-testid="review"
@@ -596,6 +592,9 @@ export function App() {
                               ? t('منظورت کدام مبلغ بود؟', 'Which amount did you mean?')
                               : t('مبلغ چقدر بود؟', 'What was the amount?')}
                           </p>
+                          {assistantStyle.p.language !== 'app' && <p dir="auto" lang={assistantStyle.p.language}>
+                            {assistantReply(assistantStyle.p, t, 'clarify')}
+                          </p>}
                           <div className="choices">
                             {choices.map((v, i) => (
                               <span key={String(v)}>
