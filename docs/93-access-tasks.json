@@ -389,7 +389,8 @@
       "docs/53-live.md",
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
-      "docs/61-web-queue.md"
+      "docs/61-web-queue.md",
+      "docs/restore-generation.md"
     ],
     "accept": [
       "At the 180-day retention floor allow the exact cursor. Older or changed-generation requests use a fixed-watermark snapshot and look up durable effects.",
@@ -398,7 +399,8 @@
     "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test. Exercise AC-043 after simulated restore.",
     "rollback": "Stop compaction and automatic replay. Preserve receipts and pending operations.",
     "gate": "",
-    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data.",
+    "evidence": "docs/restore-generation.md records the retention boundary and changed-epoch payment fixtures. Passed 133 integration and 4 architecture tests on disposable PG 18.4. No production recovery activation."
   },
   {
     "id": "R3.2",
@@ -418,7 +420,8 @@
       "docs/53-live.md",
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
-      "docs/61-web-queue.md"
+      "docs/61-web-queue.md",
+      "docs/restore-generation.md"
     ],
     "accept": [
       "Stage the new replica atomically. Show confirmed, unresolved and conflicting writes separately with explicit resolution.",
@@ -446,7 +449,8 @@
       "docs/53-live.md",
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
-      "docs/61-web-queue.md"
+      "docs/61-web-queue.md",
+      "docs/restore-generation.md"
     ],
     "accept": [
       "Rebuild the Room replica at one watermark and reconcile multiple pending operations through restart.",

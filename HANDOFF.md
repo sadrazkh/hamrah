@@ -1,6 +1,6 @@
 # Hamrah engineering handoff
 
-Product snapshot `63bd75d` on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 62.5 delivered and 37.5 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
+Historical product snapshot `63bd75d` on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 62.5 delivered and 37.5 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
 ## Start a session
 
@@ -9,17 +9,16 @@ git status -sb
 git log -5 --oneline
 python tools/specs/check.py
 python tools/specs/execution.py --ready Sol
-python tools/specs/execution.py --task T2.1
+python tools/specs/execution.py --ready "Astra 6.3"
 ```
-
-Suggested request for GPT-6.2 Sol
-
-> Read AGENTS.md, HANDOFF.md and NEXT_TASKS.md. Inspect the T2.1 brief and current tests. If still ready, implement its bilingual private Telegram draft fixtures and checks. Keep deployment and live credentials out of scope. If it is already done, select another ready Sol task. Respect write boundaries, document in English, run the relevant checks, update evidence and regenerate the queue. Commit and push each verified slice. Report in Persian with commit, CI and remaining risks. Escalate sensitive decisions to Astra 6.3.
 
 ## Parallel work
 
-- Sol can start T2.1 with synthetic cards, A4.1 with browser regressions and S1.1 with Android parser examples. Allocate separate spec files to the two writers under docs. T2.2 follows the cards. T2.3 belongs to Astra 6.3 before real writes.
-- Astra 6.3 can start T1.1 for independent Telegram identity, R1.1 for account closure or F2.1 for portable payments. Keep Telegram contract writers on separate fixtures or serialize them. Reserve one integrator for shared contracts, migrations, global indexes and the queue.
+- Web R3.2 and Android R3.3 can proceed in parallel using [recovery fixtures](docs/restore-generation.md). A local PostgreSQL 18.4 run passed 133 integration and 4 architecture tests. Preserve pending operations for review after a changed epoch. The [backup rehearsal](deploy/backup-rehearsal.md) validates a synthetic archive. R2.2 still requires a timed operator restore.
+- Sol can take R1.2 after reading [closure evidence](docs/closure.md). Keep the screens behind the server capability. No live erasure or automatic account merge. F1.4 remains a device check.
+- Astra can take R1.3 for durable revocation and P1.4 for [private writing persistence](docs/100-writing.md). Coordinate shared workflow, host, migration and schema changes. P1.3 depends on server persistence even though guest editors and the lifecycle oracle exist.
+- The [Telegram enrollment](docs/telegram-enrollment.md), [optional sign-in](docs/103-optional-signin.md) and [account entitlement](docs/102-entitlements.md) contracts are synthetic. They do not enable new sign-in methods or billing. Keep independent owner gates in the live queue.
+- Guest backup HMRB4 and Room 5 ship together at 22f6825. Preserve readers for older archives. Missing historic payment slots cannot be reconstructed. Cloud habit and focus round trips passed the [previous CI run](https://github.com/sadrazkh/hamrah/actions/runs/50789000502) at c730905.
 - Use `python tools/specs/execution.py --ready "Astra 6.3"` to find complex work. These are owner-selected routing labels. The repository cannot switch models. If the requested model is unavailable, continue independent ready work and preserve the review request.
 - Use Sol for bounded UI, adapters, fixtures, automation and operator instructions. Route changes to money, identity, authorization, privacy, cryptography, destructive migrations, replay or conflicting replicas to Astra 6.3 for design and review. If a Sol brief crosses these boundaries, split it before changing the sensitive behavior.
 - Prioritize protection and test preparation alongside the main user flows. Next come daily use and Telegram, then additional planning and finance, then attachments and entitlements. Parent priorities, difficulty, weights and completion gates live in the [phase table](docs/67-phase-planning.md). The [Persian planner](docs/68-phases.html) preserves user-owned phase numbers.
