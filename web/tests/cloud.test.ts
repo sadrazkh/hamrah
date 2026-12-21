@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, toggleOccurrence, upload,
+  Api, Problem, cancel, eligible, forget, preview, queued, refresh, retireTransfer, sources, toggleOccurrence, upload,
   type Access, type CloudData, type Guest, type Job,
 } from '../src/sync/cloud'
 import type { Plan, Status } from '../src/sync/guest-transfer'
@@ -141,6 +141,7 @@ test('replica rejects a revision gap, persists before ACK, resets on stale curso
   const { access, snapshot, changes } = scenario()
   let snapshots = 0, acks = 0, polls = 0
   const api = new Mock(path => {
+    if (path === 'auth/session') return access.actor
     if (path.startsWith('sync/snapshot?')) { snapshots++; return snapshot }
     if (path.startsWith('sync/changes?')) {
       polls++
@@ -252,4 +253,28 @@ test('stale cloud toggles refresh instead of replaying, uncertain writes never r
   await preview(new Mock((_, body) => plan(body)), access, conflict.replica, guest, [guest.tasks[0].id])
   await assert.rejects(attempt(), /task.review/)
   assert.equal(pushes, 3)
+})
+
+test('retiring a pre-restore transfer requires review and never uploads guest data',async () => {
+  const {guest, cloud, access, id, snapshot, changes} = scenario()
+  const original = structuredClone(guest)
+  const job = await preview(new Mock((_, body) => plan(body)), access, cloud, guest, [id])
+  const epoch = uuid()
+  let switched = false
+  const api = new Mock(path => {
+    if (path === 'auth/session') return switched ? {...access.actor,sessionId:uuid()} : access.actor
+    if (path.startsWith('sync/snapshot?')) return {...snapshot,epoch}
+    if (path.startsWith('sync/changes?')) return {...changes,epoch}
+    if (path === 'sync/ack') return
+    assert.fail(path)
+  })
+  const restored = await refresh(api,access)
+  await assert.rejects(upload(api,access,restored,job,async()=>guest), /review_required/)
+  switched = true
+  await assert.rejects(retireTransfer(api,access,guest.space.id,job,restored), /session.changed/)
+  assert.ok(await queued(access,guest.space.id))
+  switched = false
+  await retireTransfer(api,access,guest.space.id,job,restored)
+  assert.equal(await queued(access,guest.space.id),undefined)
+  assert.deepEqual(guest,original)
 })

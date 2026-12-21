@@ -116,7 +116,11 @@ async function snapshot(api: Api, access: Access): Promise<CloudData> {
     anchor ??= page
     ensure(page.schemaVersion === 1 && page.workspaceId === workspaceId &&
       page.epoch === anchor.epoch && page.asOfRevision === anchor.asOfRevision)
-    apply(rows, page.records)
+    ensure(page.epoch && /^\d+$/.test(page.asOfRevision) && !(page.nextPageToken && page.finalCursor))
+    for (const record of page.records) {
+      ensure(record.action === 'upsert' && !rows.has(record.kind + '/' + record.id))
+      apply(rows, [record])
+    }
     if (page.finalCursor) return {
       rows, workspaceId, epoch: page.epoch, revision: page.asOfRevision,
       cursor: page.finalCursor, deviceId: actor.deviceId,
@@ -132,6 +136,7 @@ export async function refresh(api: Api, access: Access): Promise<CloudData> {
   const key = scope(access)
   const { workspaceId, actor } = access
   const cached = await db.get('cloud', key)
+  const previous = cached && {epoch:cached.epoch, cursor:cached.cursor, deviceId:cached.deviceId}
   let data = cached?.deviceId === actor.deviceId ? cached : undefined
   for (let attempt = 0; ; attempt++) {
     try {
@@ -147,10 +152,17 @@ export async function refresh(api: Api, access: Access): Promise<CloudData> {
         }
         ensure(delta.nextCursor && (!delta.hasMore || delta.batches.length))
         data.cursor = delta.nextCursor
-        // A single IndexedDB commit stores the replica and its matching cursor before ACK.
-        await db.put('cloud', data, key)
+        // Never expose partial catch-up, including the first delta after a reset.
+        if (delta.hasMore) continue
+        if (attempt || previous && previous.epoch !== data.epoch) await api.verify(access)
+        const tx = db.transaction('cloud', 'readwrite')
+        const before = await tx.store.get(key)
+        ensure(before?.epoch === previous?.epoch && before?.cursor === previous?.cursor &&
+          before?.deviceId === previous?.deviceId)
+        await tx.store.put(data, key)
+        await tx.done
         await api.call('sync/ack', { workspaceId, epoch: data.epoch, cursor: data.cursor })
-        if (!delta.hasMore) return data
+        return data
       }
     } catch (e) {
       if (attempt || !(e instanceof Problem) || !['sync.snapshot_required', 'sync.epoch_changed'].includes(e.message))
@@ -312,6 +324,22 @@ export async function cancel(api: Api, access: Access, source: string, job: Job)
   const status = await api.call<Status>('guest/cancel', { importId: job.plan.importId })
   ensure(status.importId === job.plan.importId && ['cancelled', 'expired'].includes(status.state))
   await db.delete('jobs', key)
+}
+
+// Only abandon an obsolete local transfer after explicit review. Never cancel or upload remotely.
+export async function retireTransfer(api: Api, access: Access, source: string, job: Job, cloud: CloudData) {
+  await api.verify(access)
+  const db = await connection()
+  const key = jobKey(access, source)
+  const tx = db.transaction(['cloud', 'jobs'], 'readwrite')
+  const current = await tx.objectStore('jobs').get(key)
+  const replica = await tx.objectStore('cloud').get(scope(access))
+  ensure(current && current.plan.importId === job.plan.importId &&
+    current.prepared.ownerId === access.actor.userId && current.prepared.preview.workspaceId === access.workspaceId &&
+    current.prepared.preview.sourceSpaceId === source && current.prepared.preview.epoch !== cloud.epoch &&
+    replica?.epoch === cloud.epoch && replica.cursor === cloud.cursor && replica.deviceId === access.actor.deviceId)
+  await tx.objectStore('jobs').delete(key)
+  await tx.done
 }
 
 export async function upload(api: Api, access: Access, cloud: CloudData, job: Job,

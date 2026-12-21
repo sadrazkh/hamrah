@@ -421,7 +421,8 @@
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
       "docs/61-web-queue.md",
-      "docs/restore-generation.md"
+      "docs/restore-generation.md",
+      "docs/web-restore-generation.md"
     ],
     "accept": [
       "Stage the new replica atomically. Show confirmed, unresolved and conflicting writes separately with explicit resolution.",
@@ -430,7 +431,8 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e. bash deploy/verify-connected.sh on an isolated Linux test host.",
     "rollback": "Pause cloud sends and retain replica and queue for review.",
     "gate": "",
-    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data."
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data.",
+    "evidence": "docs/web-restore-generation.md records atomic publication and explicit task, finance and transfer review. 105 unit tests, production build and 34 Chrome E2E cases passed. Linux connected workflow pending CI."
   },
   {
     "id": "R3.3",
@@ -481,7 +483,8 @@
       "docs/53-live.md",
       "docs/57-portable-backup.md",
       "docs/60-android-queue.md",
-      "docs/61-web-queue.md"
+      "docs/61-web-queue.md",
+      "docs/web-restore-generation.md"
     ],
     "accept": [
       "Reconcile an accepted expense with a lost response and an offline edit between Android and installed web. Verify one effect and identical balances.",

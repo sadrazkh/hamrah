@@ -20,7 +20,10 @@ export function CloudOutbox({cloud, items, busy, offline, decide, t}: Props) {
       return <div key={item.operationId} className="cloud-stack">
         <span dir="auto">{d.title} · {proposal}</span>
         {item.status === 'review' && <>
-          <small role="alert">{t('تغییر تأیید نشد. آخرین نسخه را بررسی کن.', 'Unconfirmed edit. Compare with the current version.')}</small>
+          <small role="alert">{item.recovery === 'confirmed' ? t('ثبت تأیید شد','Confirmed write')
+            : item.recovery === 'conflict' ? t('تعارض با نسخهٔ بازیابی‌شده','Conflicting write')
+            : item.recovery === 'unresolved' ? t('نتیجهٔ تغییر نامشخص است','Unresolved write')
+            : t('تغییر تأیید نشد. آخرین نسخه را بررسی کن.', 'Unconfirmed edit. Compare with the current version.')}</small>
           <small>{t('نسخهٔ سرور', 'Server version')} · <bdi>{row ? [title, row.version,
             row.value?.plannedDate, row.value?.plannedTime, state(row.value?.state)].join(' ') :
             t('موردی پیدا نشد','Record unavailable')}</bdi></small>
@@ -32,7 +35,8 @@ export function CloudOutbox({cloud, items, busy, offline, decide, t}: Props) {
         {item.status === 'checking' ?
           <small>{t('رسید باید بررسی شود. دوباره ارسال نمی‌شود.', 'Awaiting receipt check. Will not send again.')}</small> :
           <button data-testid="cloud-queue-drop" className="subtle" disabled={busy} onClick={() => decide(item,false)}>
-            {t('کنار گذاشتن تغییر محلی','Discard local change')}</button>}
+            {item.recovery ? t('بررسی کردم، بدون ارسال ببند','Reviewed, close without sending') :
+              t('کنار گذاشتن تغییر محلی','Discard local change')}</button>}
       </div>
     })}
   </section>

@@ -9,6 +9,7 @@ type Change = Exclude<TaskEdit, {type: 'RestoreTask'}> | {
   state: 'done' | 'open'; changedAt: string
 }
 export type Pending = {
+  recovery?: 'confirmed' | 'unresolved' | 'conflict'
   key: string; operationId: string; userId: string; workspaceId: string; sessionId: string; deviceId: string
   source: string; parent: string; desired: Change; revision: string; status: 'queued' | 'checking' | 'review'
 }
@@ -130,7 +131,7 @@ export async function enqueue(access: Access, cloud: CloudData, source: string, 
 async function replace(row: Pending, next?: Pending) {
   const tx = (await connection()).transaction('edits','readwrite')
   const current = await tx.store.get(row.key)
-  if (current?.operationId !== row.operationId || current.status !== row.status) throw Error('task.changed')
+  if (current?.operationId !== row.operationId || current.status !== row.status || current.recovery !== row.recovery) throw Error('task.changed')
   if (next) await tx.store.put(next)
   else await tx.store.delete(row.key)
   await tx.done
@@ -191,6 +192,27 @@ function confirmed(row: Pending, outcome: Outcome, data: CloudData) {
 export async function drain(api: Api, access: Access, source: string, cloud: CloudData, commands: readonly string[]) {
   if (await queued(access,source)) return cloud
   for (const original of await pending(access)) {
+    if (original.desired.epoch !== cloud.epoch) {
+      const row = currentTarget(cloud,original.desired)
+      let recovery: Pending['recovery'] = row && row.version !== original.desired.baseVersion ? 'conflict' : 'unresolved'
+      if (original.status !== 'queued') {
+        try {
+          const outcome = await api.call<Outcome>('sync/receipts/' + original.operationId + '?workspaceId=' + access.workspaceId)
+          const d = original.desired
+          const effect = d.type !== 'TrashTask' && row?.version === outcome.entityVersion && row?.value?.taskId === original.parent &&
+            (d.type === 'SetOccurrenceState' ? row.value.state === d.state :
+              row.value.plannedDate === d.date && (row.value.plannedTime ?? '') === d.time && row.value.timeZone === d.zone)
+          recovery = effect && !!outcome.revision && /^[1-9]\d*$/.test(outcome.revision) &&
+            BigInt(outcome.revision) > BigInt(original.revision) && outcome.operationId === original.operationId && outcome.status === 'accepted' &&
+            outcome.epoch === d.epoch && outcome.entityId === d.id && outcome.entityVersion === String(BigInt(d.baseVersion)+1n)
+            ? 'confirmed' : 'conflict'
+        } catch (e) {
+          if (!(e instanceof Problem && e.status === 404 && e.message === 'receipt.missing')) throw e
+        }
+      }
+      await replace(original,{...original,status:'review',recovery})
+      continue
+    }
     if (original.status === 'review') continue
     const review = {...original, status:'review' as const}
     const checking = {...original, status:'checking' as const}

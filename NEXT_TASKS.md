@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-26 done · 26 external · 1 optional · 14 ready · 17 waiting
+27 done · 26 external · 1 optional · 13 ready · 17 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ Ready means implementation can start within the brief. External indicates a deci
 | R2.1 | Astra 6.3 | done | — | [Prepare an isolated base-backup and WAL retention rehearsal](docs/93-access-tasks.json) |
 | R2.2 | Astra 6.3 | external | R2.1, A1.2, R1.4 | [Prove point-in-time recovery without reviving closed accounts](docs/93-access-tasks.json) |
 | R3.1 | Astra 6.3 | done | — | [Implement restore-generation and retention-floor reconciliation fixtures](docs/93-access-tasks.json) |
-| R3.2 | Astra 6.3 | ready | R3.1 | [Implement reviewed web recovery after a changed epoch](docs/93-access-tasks.json) |
+| R3.2 | Astra 6.3 | done | R3.1 | [Implement reviewed web recovery after a changed epoch](docs/93-access-tasks.json) |
 | R3.3 | Astra 6.3 | ready | R3.1 | [Implement reviewed Android recovery after a changed epoch](docs/93-access-tasks.json) |
 | R3.4 | Astra 6.3 | external | R3.2, R3.3, R2.2, A3.2, A4.2 | [Demonstrate cross-device recovery against a restored copy](docs/93-access-tasks.json) |
 | D1.1 | Astra 6.3 | ready | — | [Version future-series edits in Planning](docs/95-domain-tasks.json) |

@@ -34,6 +34,8 @@ Run `python docs/check_closure.py`, `python docs/check_optional_signin.py` and `
 
 - [Restore generation and cursor recovery](restore-generation.md)
 
+- [Web recovery after restore](web-restore-generation.md)
+
 ## Updating a spec
 
 1. Use [the spec template](SPEC_TEMPLATE.md) for a new feature. Preserve existing file names and identifiers. Use explicit status, dependencies, scope, non-goals, invariants, examples, acceptance criteria, rollout and open decisions. Assign new stable IDs instead of renumbering history.

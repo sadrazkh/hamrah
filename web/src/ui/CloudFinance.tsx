@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Problem, type Access, type Api, type CloudData } from '../sync/cloud'
-import { command, ledger, pendingFinance, postFinance, recoverFinance, rial,
+import { resolveFinance, type FinanceReview, command, ledger, pendingFinance, postFinance, recoverFinance, rial,
   type Entry, type MoneyCommand } from '../sync/cloud-finance'
 import { FinanceReport, FinancePolicy } from './FinanceReport'
 import { policiesFor } from '../sync/finance-report'
@@ -34,9 +34,11 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   const [form, setForm] = useState<Form>()
   const [review, setReview] = useState<Review>()
   const [pending, setPending] = useState<boolean>()
+  const [receipt, setReceipt] = useState<FinanceReview>()
   const [unavailable, setUnavailable] = useState(false)
   const check = () => pendingFinance(access).then(x => {
     setPending(!!x)
+    setReceipt(x?.recovery)
     queue(x?.local && { ...x.local, epoch:x.epoch })
   }).catch(() => setUnavailable(true))
   useEffect(() => { void check() }, [access.actor.userId, access.workspaceId])
@@ -119,6 +121,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
         return
       }
       reset()
+      if (result.result === 'review') return
       if (result.result === 'saved') setNotice(t('در دفتر ابری ثبت شد.', 'Saved to the cloud ledger.'))
       else setError(result.result === 'blocked' ? t('قوانین حساب اجازهٔ این تغییر را نمی‌دهند.', 'Account policy blocks this change.')
         : result.result === 'rejected' ? t('ثبت پذیرفته نشد. جزئیات را بررسی کن.', 'Record declined. Check the details.') : conflict)
@@ -163,7 +166,18 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
         {t('حذف ثبت ارسال‌نشده','Discard unsent entry')}</button>
     </div>}
     {pending && !queued && <div role="alert" className="cloud-stack">
-      {t('نتیجهٔ ثبت قبلی نامشخص است.', 'Previous transaction needs verification.')}
+      {receipt && receipt.epoch === cloud.epoch && receipt.revision === cloud.revision ?
+        <div className="cloud-stack" data-testid={'finance-' + receipt.state}>
+          <strong>{receipt.state === 'confirmed' ? t('رسید و ثبت تأیید شدند','Confirmed receipt and record')
+            : receipt.state === 'unresolved' ? t('نتیجه نامشخص است','Unresolved write')
+            : t('رسید و داده‌ها همخوانی ندارند','Conflicting evidence')}</strong>
+          <small>{t('شناسهٔ ثبت','Record ID')} · <bdi>{receipt.entityId}</bdi></small>
+          <p>{t('دفتر مالی را بررسی کن. بستن این بررسی ثبت جدیدی ایجاد نمی‌کند.',
+            'Inspect the ledger. Closing this review will never submit a new payment.')}</p>
+          <button type="button" disabled={busy || blocked || offline} data-testid="finance-resolve"
+            onClick={()=>void run(async()=>{ await resolveFinance(api,access,receipt); await check() })}>
+            {t('بررسی کردم، بدون ارسال ببند','Reviewed, close without sending')}</button>
+        </div> : t('نتیجهٔ ثبت قبلی نامشخص است.', 'Previous transaction needs verification.')}
       <button type="button" data-testid="finance-recover" disabled={busy || blocked || offline} onClick={() => void run(() => submit())}>
         {t('بررسی رسید', 'Check receipt')}</button>
     </div>}

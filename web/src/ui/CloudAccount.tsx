@@ -17,7 +17,7 @@ import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
 import { listenForeground } from '../sync/foreground'
 import {
-  Api, Problem, cancel, eligible, forget, preview, queued, refresh, sources, upload,
+  Api, Problem, cancel, eligible, forget, preview, queued, refresh, retireTransfer, sources, upload,
   type Session, type Access, type CloudData, type Guest, type Job, type Warning,
 } from '../sync/cloud'
 import './cloud.css'
@@ -465,7 +465,16 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               })}>{t('پیش‌نمایش انتقال', 'Preview transfer')} ({ids.length})</button>
             {ids.length > 245 && <small>{t('حداکثر ۲۴۵ مورد انتخاب کن.', 'Choose at most 245 records per review.')}</small>}
           </>}
-          {job && <>
+          {job && job.prepared.preview.epoch !== cloud.epoch && <section className="cloud-stack" data-testid="transfer-recovery">
+            <h3>{t('انتقال حل‌نشده', 'Unresolved transfer')}</h3>
+            <p>{t('نسخهٔ سرور تغییر کرده است. قبل از کنار گذاشتن انتقال، حساب را بررسی کن. اطلاعات مهمان حفظ می‌شود.',
+              'The server was restored. Review the account before retiring this transfer. Guest records stay on this device.')}</p>
+            <button disabled={busy || disconnected} onClick={() => void run(async () => {
+              await retireTransfer(api,access,guest.space.id,job,cloud)
+              setJob(undefined); setWarning(undefined); setSelected(new Set())
+            })}>{t('بررسی کردم، انتقال را بدون ارسال کنار بگذار','Reviewed, retire transfer without sending')}</button>
+          </section>}
+          {job && job.prepared.preview.epoch === cloud.epoch && <>
             <h3>{t('بازبینی انتقال', 'Review transfer')}</h3>
             {!job.approved && <>
               <select aria-label={t('روش انتقال', 'Transfer mode')} value={merge ? 'merge' : 'transfer'}
