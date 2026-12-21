@@ -820,7 +820,8 @@
     "gate": "",
     "baseline": "Username and password remain primary. Verified email enrollment is deferred.",
     "avoid": "No platform authentication calls, new dependencies, assertions, domains, email, Google, network or product navigation.",
-    "stop": "Stop before designing identity policy or connecting a real prompt. I1.2 and I1.3 retain domain and device review."
+    "stop": "Stop before designing identity policy or connecting a real prompt. I1.2 and I1.3 retain domain and device review.",
+    "evidence": "docs/sol/I1.5.md"
   },
   {
     "id": "I1.6",

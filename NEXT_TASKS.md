@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-67 done · 26 external · 1 optional · 24 ready · 18 waiting
+68 done · 26 external · 1 optional · 23 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -18,7 +18,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol D2.6` | Prepare Android change-review display models from synthetic candidates | D2.4 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
-| `python tools/specs/execution.py --sol I1.5` | Prepare web optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol R1.5` | Prepare guarded web closure and cancellation presentation | R1.2 |
 | `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
@@ -125,7 +124,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T4.4 | Sol | done | T2.1 | [Compare four synthetic review traces with normalized expectations](docs/94-channel-tasks.json) |
 | I1.1 | Astra 6.3 | done | — | [Define optional sign-in contracts with synthetic principals](docs/93-access-tasks.json) |
 | I1.2 | Astra 6.3 | external | I1.1, A1.2 | [Integrate passkeys with the existing Identity session issuer](docs/93-access-tasks.json) |
-| I1.5 | Sol | ready | I1.1 | [Prepare web optional sign-in fallback states](docs/93-access-tasks.json) |
+| I1.5 | Sol | done | I1.1 | [Prepare web optional sign-in fallback states](docs/93-access-tasks.json) |
 | I1.6 | Sol | ready | I1.1 | [Prepare Android optional sign-in fallback states](docs/93-access-tasks.json) |
 | I1.3 | Sol | external | I1.2, I1.5, I1.6 | [Integrate and verify native passkey prompts on both associated clients](docs/93-access-tasks.json) |
 | I1.4 | Astra 6.3 | external | I1.1, A1.2 | [Validate deferred email fallback and optional Google linking](docs/93-access-tasks.json) |
