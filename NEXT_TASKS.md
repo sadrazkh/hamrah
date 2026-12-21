@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-38 done · 26 external · 1 optional · 48 ready · 23 waiting
+39 done · 26 external · 1 optional · 48 ready · 22 waiting
 
 ## Isolated Sol assignments
 
@@ -37,7 +37,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol I2.4` | Model web invalidation coalescing without a hub | I2.2 |
 | `python tools/specs/execution.py --sol I2.5` | Model Android invalidation coalescing without a hub | I2.2 |
 | `python tools/specs/execution.py --sol I2.6` | Summarize synthetic hint delivery and convergence samples | I2.3 |
-| `python tools/specs/execution.py --sol P1.8` | Android · Prepare private conflict editor presentation | P1.3 |
 | `python tools/specs/execution.py --sol P2.3` | Pin project and single-source goal invariants | P2.1 |
 | `python tools/specs/execution.py --sol P2.4` | Web · Prepare bilingual project and goal history models | P2.2 |
 | `python tools/specs/execution.py --sol P2.5` | Android · Prepare bilingual project and goal history models | P2.2 |
@@ -170,8 +169,8 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P1.5 | Sol | done | P1.4 | [Web · Validate and stage private writing pages in memory](docs/95-domain-tasks.json) |
 | P1.6 | Sol | done | P1.4 | [Android · Validate and stage private writing pages in memory](docs/95-domain-tasks.json) |
 | P1.7 | Sol | done | P1.2, P1.4 | [Web · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
-| P1.8 | Sol | ready | P1.2, P1.4 | [Android · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
-| P1.3 | Astra 6.3 | waiting | P1.1, P1.2, P1.4, P1.5, P1.6, P1.7, P1.8 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
+| P1.8 | Sol | done | P1.2, P1.4 | [Android · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
+| P1.3 | Astra 6.3 | ready | P1.1, P1.2, P1.4, P1.5, P1.6, P1.7, P1.8 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
 | P2.3 | Sol | ready | — | [Pin project and single-source goal invariants](docs/95-domain-tasks.json) |
 | P2.1 | Astra 6.3 | waiting | P2.3 | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.4 | Sol | ready | — | [Web · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |
