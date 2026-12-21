@@ -1,0 +1,161 @@
+[
+  {
+    "locale": "en",
+    "wallet": "wallet-clear",
+    "warnings": {},
+    "items": [
+      {
+        "id": "task-a",
+        "capture": "capture-a",
+        "version": "2",
+        "label": "Call Sara"
+      },
+      {
+        "id": "purchase-a",
+        "capture": "capture-a",
+        "version": "4",
+        "amountIrr": "125000",
+        "label": "Coffee"
+      },
+      {
+        "id": "task-b",
+        "capture": "capture-b",
+        "version": "1",
+        "label": "Book a visit"
+      },
+      {
+        "id": "purchase-b",
+        "capture": "capture-b",
+        "version": "3",
+        "amountIrr": "125000",
+        "label": "Lunch"
+      }
+    ],
+    "steps": [
+      {
+        "action": "review", "selection": [["task-a", "2"]],
+        "expect": {"result": "shown", "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 0}
+      },
+      {
+        "action": "confirm", "operation": "op-task-a", "selection": [["task-a", "2"]],
+        "expect": {"result": "accepted", "open": [["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a"], "receipts": 1}
+      },
+      {
+        "action": "confirm", "operation": "op-task-a", "selection": [["task-a", "2"]],
+        "expect": {"result": "accepted", "open": [["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a"], "receipts": 1}
+      },
+      {
+        "action": "review", "selection": [["purchase-a", "3"]],
+        "expect": {"result": "stale", "open": [["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a"], "receipts": 1}
+      },
+      {
+        "action": "review", "selection": [["purchase-a", "4"]],
+        "expect": {"result": "shown", "open": [["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a"], "receipts": 1}
+      },
+      {
+        "action": "confirm", "operation": "op-wrong-selection", "selection": [["purchase-b", "3"]],
+        "expect": {"result": "reviewRequired", "open": [["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a"], "receipts": 1}
+      },
+      {
+        "action": "confirm", "operation": "op-purchase-a", "selection": [["purchase-a", "4"]],
+        "expect": {"result": "accepted", "open": [["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a", "purchase-a:125000:wallet-clear"], "receipts": 2}
+      },
+      {
+        "action": "review", "selection": [["purchase-b", "3"]],
+        "expect": {"result": "shown", "open": [["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a", "purchase-a:125000:wallet-clear"], "receipts": 2}
+      },
+      {
+        "action": "confirm", "operation": "op-purchase-b", "selection": [["purchase-b", "3"]],
+        "expect": {"result": "accepted", "open": [["task-b", "1"]], "effects": ["task-a", "purchase-a:125000:wallet-clear", "purchase-b:125000:wallet-clear"], "receipts": 3}
+      }
+    ]
+  },
+  {
+    "locale": "fa-IR",
+    "wallet": "wallet-unknown",
+    "warnings": {
+      "wallet-unknown": {
+        "accountId": "wallet-unknown",
+        "policyVersion": "1",
+        "observedRevision": "12",
+        "code": "balance.unknown"
+      },
+      "wallet-low": {
+        "accountId": "wallet-low",
+        "policyVersion": "3",
+        "observedRevision": "12",
+        "code": "balance.negative"
+      }
+    },
+    "items": [
+      {
+        "id": "task-a",
+        "capture": "capture-a",
+        "version": "2",
+        "label": "تماس با سارا"
+      },
+      {
+        "id": "purchase-a",
+        "capture": "capture-a",
+        "version": "4",
+        "amountIrr": "125000",
+        "label": "قهوه"
+      },
+      {
+        "id": "task-b",
+        "capture": "capture-b",
+        "version": "1",
+        "label": "رزرو وقت"
+      },
+      {
+        "id": "purchase-b",
+        "capture": "capture-b",
+        "version": "3",
+        "amountIrr": "125000",
+        "label": "ناهار"
+      }
+    ],
+    "steps": [
+      {
+        "action": "review", "selection": [["task-a", "2"], ["purchase-a", "4"]],
+        "expect": {"result": "shown", "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 0}
+      },
+      {
+        "action": "confirm", "operation": "op-first-warning", "selection": [["task-a", "2"], ["purchase-a", "4"]],
+        "expect": {"result": {"accountId": "wallet-unknown", "policyVersion": "1", "observedRevision": "12", "code": "balance.unknown"}, "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 1}
+      },
+      {
+        "action": "wallet", "wallet": "wallet-low",
+        "expect": {"result": "reviewRequired", "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 1}
+      },
+      {
+        "action": "confirm", "operation": "op-old-ack", "selection": [["task-a", "2"], ["purchase-a", "4"]], "acknowledgment": {"accountId": "wallet-unknown", "policyVersion": "1", "observedRevision": "12", "code": "balance.unknown"},
+        "expect": {"result": "reviewRequired", "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 1}
+      },
+      {
+        "action": "review", "selection": [["task-a", "2"], ["purchase-a", "4"]],
+        "expect": {"result": "shown", "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 1}
+      },
+      {
+        "action": "confirm", "operation": "op-second-warning", "selection": [["task-a", "2"], ["purchase-a", "4"]],
+        "expect": {"result": {"accountId": "wallet-low", "policyVersion": "3", "observedRevision": "12", "code": "balance.negative"}, "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 2}
+      },
+      {
+        "action": "confirm", "operation": "op-wrong-ack", "selection": [["task-a", "2"], ["purchase-a", "4"]], "acknowledgment": {"accountId": "wallet-unknown", "policyVersion": "1", "observedRevision": "12", "code": "balance.unknown"},
+        "expect": {"result": "reviewRequired", "open": [["task-a", "2"], ["purchase-a", "4"], ["task-b", "1"], ["purchase-b", "3"]], "effects": [], "receipts": 2}
+      },
+      {
+        "action": "confirm", "operation": "op-approve", "selection": [["task-a", "2"], ["purchase-a", "4"]], "acknowledgment": {"accountId": "wallet-low", "policyVersion": "3", "observedRevision": "12", "code": "balance.negative"},
+        "expect": {"result": "accepted", "open": [["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a", "purchase-a:125000:wallet-low"], "receipts": 3}
+      },
+      {
+        "action": "confirm", "operation": "op-approve", "selection": [["task-a", "2"], ["purchase-a", "4"]], "acknowledgment": {"accountId": "wallet-low", "policyVersion": "3", "observedRevision": "12", "code": "balance.negative"},
+        "expect": {"result": "accepted", "open": [["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a", "purchase-a:125000:wallet-low"], "receipts": 3}
+      },
+      {
+        "action": "confirm", "operation": "op-approve", "selection": [["task-a", "2"]], "acknowledgment": {"accountId": "wallet-low", "policyVersion": "3", "observedRevision": "12", "code": "balance.negative"},
+        "expect": {"result": "operation.reused", "open": [["task-b", "1"], ["purchase-b", "3"]], "effects": ["task-a", "purchase-a:125000:wallet-low"], "receipts": 3}
+      }
+    ]
+  }
+]

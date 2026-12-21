@@ -813,7 +813,8 @@
     "gate": "",
     "baseline": "ConfirmDraftItems already binds selected versions and financial targets for connected users. This slice prepares T2.3 using synthetic inputs only.",
     "avoid": "No authorization implementation, callback token logic, real IDs or Telegram deployment.",
-    "stop": "Stop if traces need a new ledger rule or a new wire command."
+    "stop": "Stop if traces need a new ledger rule or a new wire command.",
+    "evidence": "docs/sol/T2.5.md records 19 synthetic transcript steps and passing conformance. Live authorization and posting remain T2.3."
   },
   {
     "id": "T2.6",
