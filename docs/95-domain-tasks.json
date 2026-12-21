@@ -698,7 +698,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Omit the static pages and keep app navigation unchanged.",
     "gate": "",
-    "baseline": "Customer explanations are design artifacts. The app already has its own entry page."
+    "baseline": "Customer explanations are design artifacts. The app already has its own entry page.",
+    "evidence": "docs/97-public-help.md documents static Persian and English help routes with install, offline, ledger, permissions, deletion and support guidance. Chrome verified direct loading, keyboard order, 320 CSS pixel layout and no private app initialization. Web build, unit and conformance suites passed. Public origin and branding remain B1.2."
   },
   {
     "id": "B1.2",
