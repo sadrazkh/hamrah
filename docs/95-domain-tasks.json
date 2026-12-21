@@ -161,7 +161,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable worker notification handling while retaining foreground reviews.",
     "gate": "",
-    "baseline": "The page shows due reviews but has no reliable closed-page scheduler."
+    "baseline": "The page shows due reviews but has no reliable closed-page scheduler.",
+    "evidence": "docs/75-web-reminders.md describes generic separately consented guest and connected PWA delivery, visibility catch-up and offline fallback. 89 web units, production build and 27 Chrome end-to-end cases passed, including synthetic worker wake and intercepted native notification. Installed PWA delivery remains F1.4."
   },
   {
     "id": "F1.4",

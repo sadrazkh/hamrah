@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { digits, money, assess, paid, type Entry, type Wallet, type Unit } from '../finance/money'
 import { schedule, type Plan } from '../finance/dues'
 import type { Space } from '../confirmation/decision'
 import type { Command } from '../storage/local'
 import { uuid7 } from '../ids'
+import { guestDueScope } from '../finance/due-alerts'
+import { DueAlerts } from './DueAlerts'
 
 type Props = {
   t: (fa:string, en:string) => string
@@ -31,6 +33,8 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
     installment:t('قسط','Installment'), check:t('چک پرداختی','Outgoing check'), rent:t('اجاره','Rent'),
   }
   const dues = space.dues ?? []
+  const alertSlots = useMemo(() => (space.dues ?? []).map(due =>
+    ({id: due.id, day: due.day, version: '1'})), [space.dues])
   const urgent = dues.filter(d => d.day <= today).length
   const due = review?.version === space.version && review.day === today
     ? dues.find(d => d.id === review.id) : undefined
@@ -50,6 +54,7 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
     </summary>
     <small>{t('برنامه‌ها فقط در همین مرورگر می‌مانند و پشتیبان‌گیری نمی‌شوند. فقط پرداخت‌های ثبت‌شده به سوابق می‌روند.',
       'Schedules stay in this browser and are excluded from backups. Only recorded payments enter your history.')}</small>
+    <DueAlerts key={space.id} scope={guestDueScope(space.id)} slots={alertSlots} t={t} canEdit={!disabled}/>
     <fieldset style={{border:0,padding:0,marginBlock:10,minWidth:0}} disabled={disabled}>
       {adding ? <>
         <label>{t('نوع تعهد','Obligation')}

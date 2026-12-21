@@ -7,6 +7,9 @@ import { CloudOutbox } from './CloudOutbox'
 import { discard, drain, enqueue, grant, offlineView, pending, permission, reapply, renew, revoke, type Pending } from '../sync/outbox'
 import { CloudTasks } from './CloudTasks'
 import { DueReminders } from './DueReminders'
+import { DueAlerts } from './DueAlerts'
+import { cloudDueScope } from '../finance/due-alerts'
+import { openDues } from '../sync/cloud-dues'
 import { CloudPlanning } from './CloudPlanning'
 import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
@@ -20,6 +23,19 @@ import './cloud.css'
 type Props = {
   guest: Guest; fresh: () => Promise<Guest>; t: (fa: string, en: string) => string
   price: (value: string) => string
+}
+
+function AccountDueAlerts({access, cloud, expires, t, canEdit}: {
+  access: Access; cloud: CloudData; expires?: number; canEdit: boolean; t: Props['t']
+}) {
+  const slots = useMemo(() => openDues(cloud).map(due =>
+    ({id: due.id, day: due.day, version: cloud.epoch + '/1'})), [cloud])
+  const sessionEnd = access.actor.expiresAt ? Date.parse(access.actor.expiresAt) : Infinity
+  const deadline = Math.min(sessionEnd, expires ?? Infinity)
+  const scope = cloudDueScope(access.actor.userId, access.workspaceId)
+  if (access.actor.deviceId !== cloud.deviceId || access.workspaceId !== cloud.workspaceId ||
+      !access.actor.workspaceIds.includes(access.workspaceId)) return null
+  return <DueAlerts key={scope} scope={scope} slots={slots} expires={deadline} t={t} canEdit={canEdit}/>
 }
 
 export function CloudAccount(props: Props) {
@@ -407,6 +423,9 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             },false)}
             {...{ api, access, cloud, busy, blocked: !!job || (disconnected && !offline), commands, source: guest.space.id,
               run, setCloud, setError, setNotice, t }}/>
+          {commands.includes('SettleDue') && <AccountDueAlerts
+            access={access} cloud={cloud} expires={disconnected ? expires ?? 0 : undefined}
+            canEdit={!busy} t={t}/>}
           <CloudFinance key={'ledger/' + access.actor.userId + '/' + access.workspaceId}
             offline={offline}
             run={action => run(async () => {
