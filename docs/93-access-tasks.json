@@ -372,7 +372,8 @@
     "gate": "",
     "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
     "avoid": "No real password or code, proof generation, routes, navigation, storage, analytics, feature activation or network integration.",
-    "stop": "Stop if proof handling, recovery policy or session mutation is required. Leave guarded client integration to R1.2."
+    "stop": "Stop if proof handling, recovery policy or session mutation is required. Leave guarded client integration to R1.2.",
+    "evidence": "docs/sol/R1.5.md"
   },
   {
     "id": "R1.6",
