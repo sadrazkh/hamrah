@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-60 done · 26 external · 1 optional · 31 ready · 18 waiting
+61 done · 26 external · 1 optional · 30 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -24,7 +24,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
 | `python tools/specs/execution.py --sol I1.5` | Prepare web optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
-| `python tools/specs/execution.py --sol P2.5` | Android · Prepare bilingual project and goal history models | P2.2 |
 | `python tools/specs/execution.py --sol P4.4` | Android · Prepare bilingual selected-move review models | P4.2 |
 | `python tools/specs/execution.py --sol R1.5` | Prepare guarded web closure and cancellation presentation | R1.2 |
 | `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
@@ -153,7 +152,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P2.3 | Sol | done | — | [Pin project and single-source goal invariants](docs/95-domain-tasks.json) |
 | P2.1 | Astra 6.3 | ready | P2.3 | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.4 | Sol | done | — | [Web · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |
-| P2.5 | Sol | ready | — | [Android · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |
+| P2.5 | Sol | done | — | [Android · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |
 | P2.2 | Sol | waiting | P2.1, P2.4, P2.5 | [Build project lists and goal history on both clients](docs/95-domain-tasks.json) |
 | P3.1 | Sol | done | — | [Implement habit slots and focus session transitions](docs/95-domain-tasks.json) |
 | P3.2 | Sol | done | P3.1 | [Implement offline habit check-ins and resumable focus timers](docs/95-domain-tasks.json) |
