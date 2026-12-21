@@ -71,7 +71,8 @@
     "verify": "From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. Compare apksigner verify --print-certs and manifest metadata of each test pair.",
     "rollback": "Retain the prior installation and isolate the rehearsal from publication.",
     "gate": "",
-    "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application."
+    "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application.",
+    "evidence": "deploy/android-upgrade.md documents the verified disposable standard APK pair at codes 40000 and 40001. Real checker rejected a changed certificate and SMS APK. Seven deploy tests, 38 conformance and standard Android test/build/lint passed. Installed update and data preservation remain A2.2."
   },
   {
     "id": "A2.2",

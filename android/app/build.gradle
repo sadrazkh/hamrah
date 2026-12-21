@@ -6,6 +6,15 @@ plugins {
 }
 
 def bankSms = providers.gradleProperty('bankSms').orNull == 'true'
+def rehearsalCode = providers.gradleProperty('rehearsalVersionCode').orNull
+def rehearsalKey = providers.gradleProperty('rehearsalDebugKeystore').orNull
+if (rehearsalCode != null || rehearsalKey != null) {
+    if (bankSms || rehearsalCode == null || !rehearsalCode.isInteger() ||
+            rehearsalCode.toInteger() <= 0 || rehearsalCode.toInteger() > 2_100_000_000 ||
+            rehearsalKey == null || !file(rehearsalKey).isFile()) {
+        throw new GradleException('Upgrade rehearsal requires a positive version code and a disposable standard debug keystore.')
+    }
+}
 android {
     namespace 'hamrah'
     compileSdk 35
@@ -55,6 +64,14 @@ android {
     }
     if (bankSms) {
         buildTypes.debug.applicationIdSuffix '.sms'
+    }
+    if (rehearsalKey != null) {
+        signingConfigs.debug.storeFile = file(rehearsalKey)
+    }
+}
+if (rehearsalCode != null) {
+    androidComponents.onVariants(androidComponents.selector().withBuildType('debug')) { variant ->
+        variant.outputs.each { it.versionCode.set(rehearsalCode.toInteger()) }
     }
 }
 ksp {

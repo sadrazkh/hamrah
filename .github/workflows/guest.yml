@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: tools/conformance/requirements.txt
       - run: python -m pip install -r tools/conformance/requirements.txt
       - run: python tools/specs/check.py
-      - run: python -m unittest discover -s deploy -p 'test_package.py'
+      - run: python -m unittest discover -s deploy
       - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
         run: python deploy/package.py "$GITHUB_REF_NAME" --check
       - run: python -m unittest discover -s tools/conformance -v
@@ -120,6 +120,9 @@ jobs:
       - run: |
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/standard.txt"
           if grep -F 'android.permission.RECEIVE_SMS' "$RUNNER_TEMP/standard.txt"; then exit 1; fi
+      - if: github.ref_type != 'tag'
+        working-directory: .
+        run: python deploy/android_upgrade.py --build-tools "$ANDROID_HOME/build-tools/35.0.0" rehearse --work-root "$RUNNER_TEMP"
       - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
