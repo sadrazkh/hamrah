@@ -154,9 +154,11 @@ export function Privacy({t,space}:{t:Translate;space:string}) {
       </>}
       {(available || gate) && <>
         <label>{gate ? t('رمز محلی، حداقل ۸ نویسه','Local password, minimum 8') : t('رمز فایل، حداقل ۱۲ نویسه','File password, minimum 12')}
-          <input data-testid="privacy-secret" type="password" value={secret} maxLength={gate?128:256} autoComplete="off" onChange={e=>type(e.target.value)}/></label>
+          <input data-testid="privacy-secret" type="password" value={secret} maxLength={gate?128:256}
+            autoComplete="off" disabled={busy} onChange={e=>type(e.target.value)}/></label>
         {needRepeat && <label>{t('تکرار رمز','Repeat password')}
-          <input data-testid="privacy-again" type="password" value={repeat} autoComplete="off" onChange={e=>again(e.target.value)}/></label>}
+          <input data-testid="privacy-again" type="password" value={repeat} autoComplete="off"
+            disabled={busy} onChange={e=>again(e.target.value)}/></label>}
         <button data-testid="privacy-submit" className="primary" disabled={busy || secret.trim().length < (gate?8:12) || (needRepeat && repeat!==secret)}>
           {gate ? enabled ? t('غیرفعال‌کردن قفل','Disable lock') : t('فعال‌کردن قفل','Enable lock') : t('انتخاب پوشه و شروع','Choose folder and start')}
         </button>

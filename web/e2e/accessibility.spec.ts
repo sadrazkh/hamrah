@@ -65,16 +65,25 @@ for (const item of guest.cases) {
     const today = page.getByRole('button', { name: t('امروز', 'Today'), exact: true })
     await today.press('Enter')
     await expect(today).toHaveAttribute('aria-pressed', 'true')
+
+    // The guest review above is offline. Make the separate account focus check
+    // independent of browser timing for an offline session request.
+    await page.route('**/v1/auth/session', route => route.fulfill({ status: 401 }))
+    await context.setOffline(false)
     const account = page.getByRole('button', { name: t('حساب ابری', 'Cloud account') })
     await account.press('Enter')
     const dialog = page.getByRole('dialog', { name: t('حساب ابری', 'Cloud account') })
     const close = dialog.getByRole('button', { name: t('بستن', 'Close') })
     await expect(dialog.getByRole('heading', { name: t('حساب ابری', 'Cloud account') })).toBeFocused()
     await expect(close).toBeEnabled()
+    const user = dialog.getByRole('textbox', { name: t('نام کاربری یا ایمیل قبلی', 'Username or existing email') })
     await page.keyboard.press('Tab')
+    if (await close.evaluate(element => element === document.activeElement)) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(user).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
     await expect(close).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(dialog.getByRole('textbox', { name: t('نام کاربری یا ایمیل قبلی', 'Username or existing email') })).toBeFocused()
     await expectNoClipping(page)
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
