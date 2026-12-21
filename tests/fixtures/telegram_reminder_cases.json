@@ -1,0 +1,112 @@
+{
+  "occurrences": {
+    "timed": {
+      "id": "occurrence-a",
+      "start": "2026-03-21T09:00:00+03:30",
+      "done": false
+    },
+    "moved": {
+      "id": "occurrence-b",
+      "start": "2026-03-21T11:30:00+03:30",
+      "done": false
+    },
+    "dateOnly": {
+      "id": "occurrence-c",
+      "start": null,
+      "done": false
+    },
+    "done": {
+      "id": "occurrence-d",
+      "start": "2026-03-21T09:00:00+03:30",
+      "done": true
+    }
+  },
+  "events": [
+    {
+      "label": "withdrawn consent",
+      "slot": "timed",
+      "at": "2026-03-21T08:50:00+03:30",
+      "chat": {
+        "consent": false,
+        "muted": false
+      },
+      "expect": null
+    },
+    {
+      "label": "muted chat",
+      "slot": "timed",
+      "at": "2026-03-21T08:50:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": true
+      },
+      "expect": null
+    },
+    {
+      "label": "first due",
+      "slot": "timed",
+      "at": "2026-03-21T08:50:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": false
+      },
+      "expect": {
+        "kind": "taskReminder",
+        "occurrence": "occurrence-a"
+      }
+    },
+    {
+      "label": "duplicate evaluation",
+      "slot": "timed",
+      "at": "2026-03-21T08:50:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": false
+      },
+      "expect": null
+    },
+    {
+      "label": "completed",
+      "slot": "done",
+      "at": "2026-03-21T08:50:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": false
+      },
+      "expect": null
+    },
+    {
+      "label": "date only",
+      "slot": "dateOnly",
+      "at": "2026-03-21T08:50:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": false
+      },
+      "expect": null
+    },
+    {
+      "label": "moved slot at old trigger",
+      "slot": "moved",
+      "at": "2026-03-21T09:50:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": false
+      },
+      "expect": null
+    },
+    {
+      "label": "moved slot at new trigger",
+      "slot": "moved",
+      "at": "2026-03-21T11:20:00+03:30",
+      "chat": {
+        "consent": true,
+        "muted": false
+      },
+      "expect": {
+        "kind": "taskReminder",
+        "occurrence": "occurrence-b"
+      }
+    }
+  ]
+}

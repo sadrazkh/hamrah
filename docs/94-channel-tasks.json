@@ -873,7 +873,8 @@
     "gate": "",
     "baseline": "Today caps tasks at eight and unpaid slots at six. There is no scheduled push. This slice prepares T2.4 using synthetic inputs only.",
     "avoid": "No scheduler, bot access, registration, consent policy change or delivery claims.",
-    "stop": "Stop if expected outcomes require operator choices about reminder content or retries."
+    "stop": "Stop if expected outcomes require operator choices about reminder content or retries.",
+    "evidence": "docs/sol/T2.7.md records eight synthetic eligibility observations. Delivery remains T2.4."
   },
   {
     "id": "T3.5",
