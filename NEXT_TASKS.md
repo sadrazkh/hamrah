@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-33 done · 26 external · 1 optional · 53 ready · 23 waiting
+34 done · 26 external · 1 optional · 52 ready · 23 waiting
 
 ## Isolated Sol assignments
 
@@ -52,7 +52,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol S1.3` | Calculate per-template coverage on synthetic bank notices | S1.2 |
 | `python tools/specs/execution.py --sol S2.3` | Validate sanitized package isolation evidence offline | S2.2 |
 | `python tools/specs/execution.py --sol T1.4` | Render standalone onboarding and collision choices from mock states | T1.2 |
-| `python tools/specs/execution.py --sol T2.6` | Specify bounded bilingual schedule and spending pages | T2.4 |
 | `python tools/specs/execution.py --sol T2.7` | Check reminder eligibility and suppression examples offline | T2.4 |
 | `python tools/specs/execution.py --sol T3.5` | Build a compact Mini App presentation with a fake host | T3.2 |
 | `python tools/specs/execution.py --sol T3.6` | Render embedded draft review with a mock action sink | T3.3 |
@@ -145,7 +144,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T2.3 | Astra 6.3 | ready | T2.2, T2.5 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
 | T2.4 | Sol | external | T2.3, T1.3, T2.6, T2.7 | [Add private schedule navigation, financial reports and opt-in reminders](docs/94-channel-tasks.json) |
 | T2.5 | Sol | done | T2.2 | [Add a confirmation transcript oracle for independent and joint review](docs/94-channel-tasks.json) |
-| T2.6 | Sol | ready | T2.2 | [Specify bounded bilingual schedule and spending pages](docs/94-channel-tasks.json) |
+| T2.6 | Sol | done | T2.2 | [Specify bounded bilingual schedule and spending pages](docs/94-channel-tasks.json) |
 | T2.7 | Sol | ready | T2.2 | [Check reminder eligibility and suppression examples offline](docs/94-channel-tasks.json) |
 | T3.1 | Astra 6.3 | ready | T1.1 | [Exchange verified Mini App launch data for a scoped session](docs/94-channel-tasks.json) |
 | T3.2 | Sol | waiting | T3.1, T3.5 | [Build a bilingual Mini App shell and lifecycle](docs/94-channel-tasks.json) |

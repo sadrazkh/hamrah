@@ -1,0 +1,208 @@
+{
+  "zone": "Asia/Tehran",
+  "rows": [
+    {"id":"occurrence-9","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 9","fa-IR":"کار 9"},"accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-4","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 4","fa-IR":"کار 4"},"time":"12:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-8","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 8","fa-IR":"کار 8"},"time":"16:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-2","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 2","fa-IR":"کار 2"},"time":"10:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-7","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 7","fa-IR":"کار 7"},"time":"15:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-3","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 3","fa-IR":"کار 3"},"time":"11:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-6","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 6","fa-IR":"کار 6"},"time":"14:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-5","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 5","fa-IR":"کار 5"},"time":"13:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-1","kind":"task","day":"2026-03-21","state":"open","title":{"en":"Task 1","fa-IR":"کار 1"},"time":"09:00","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-7","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 7","fa-IR":"پرداخت 7"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-3","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 3","fa-IR":"پرداخت 3"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-5","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 5","fa-IR":"پرداخت 5"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-2","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 2","fa-IR":"پرداخت 2"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-6","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 6","fa-IR":"پرداخت 6"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-4","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 4","fa-IR":"پرداخت 4"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-1","kind":"due","day":"2026-03-21","state":"open","title":{"en":"Payment 1","fa-IR":"پرداخت 1"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-10","kind":"task","day":"2026-03-21","state":"done","title":{"en":"Task 10","fa-IR":"کار 10"},"accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-8","kind":"due","day":"2026-03-21","state":"paid","title":{"en":"Payment 8","fa-IR":"پرداخت 8"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"due-9","kind":"due","day":"2026-03-21","state":"cancelled","title":{"en":"Payment 9","fa-IR":"پرداخت 9"},"amountIrr":"101","accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"id":"occurrence-11","kind":"task","day":"2026-03-22","state":"open","title":{"en":"Task 11","fa-IR":"کار 11"},"accountId":"ACCOUNT-PRIVATE-SENTINEL"},
+    {"kind":"journal","id":"journal-private","day":"2026-03-21","body":"JOURNAL-PRIVATE-SENTINEL"}
+  ],
+  "sealedExpenseMovements": [
+    {"kind":"original","id":"entry-original","businessDate":"2026-03-21","expenseIrr":"125000"},
+    {"kind":"reversal","id":"entry-reversal","businessDate":"2026-03-21","recordedAt":"2026-03-22T00:01:00Z","expenseIrr":"-125000","reverses":"entry-original"},
+    {"kind":"correction","id":"entry-corrected","businessDate":"2026-03-21","recordedAt":"2026-03-22T00:01:00Z","expenseIrr":"137501","replaces":"entry-original"},
+    {"kind":"original","id":"entry-following-day","businessDate":"2026-03-22","expenseIrr":"900000"}
+  ],
+  "cases": [
+    {
+      "id": "en-at-midnight",
+      "locale": "en",
+      "instant": "2026-03-20T20:30:00Z",
+      "expected": {
+        "day": "2026-03-21",
+        "summary": [
+          "Today 2026-03-21",
+          "Expenses 13,750.1 toman",
+          "Open tasks 9",
+          "Payments due 7"
+        ],
+        "pages": [
+          {
+            "tasks": [
+              "occurrence-1",
+              "occurrence-2",
+              "occurrence-3",
+              "occurrence-4",
+              "occurrence-5",
+              "occurrence-6",
+              "occurrence-7",
+              "occurrence-8"
+            ],
+            "dues": [
+              "due-1",
+              "due-2",
+              "due-3",
+              "due-4",
+              "due-5",
+              "due-6"
+            ],
+            "lines": [
+              "• 09:00 Task 1",
+              "• 10:00 Task 2",
+              "• 11:00 Task 3",
+              "• 12:00 Task 4",
+              "• 13:00 Task 5",
+              "• 14:00 Task 6",
+              "• 15:00 Task 7",
+              "• 16:00 Task 8",
+              "• Payment 1 · 10.1 toman",
+              "• Payment 2 · 10.1 toman",
+              "• Payment 3 · 10.1 toman",
+              "• Payment 4 · 10.1 toman",
+              "• Payment 5 · 10.1 toman",
+              "• Payment 6 · 10.1 toman"
+            ]
+          },
+          {
+            "tasks": [
+              "occurrence-9"
+            ],
+            "dues": [
+              "due-7"
+            ],
+            "lines": [
+              "• Task 9",
+              "• Payment 7 · 10.1 toman"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-before-midnight",
+      "locale": "en",
+      "instant": "2026-03-20T20:29:59Z",
+      "expected": {
+        "day": "2026-03-20",
+        "summary": [
+          "Today 2026-03-20",
+          "Expenses 0 toman",
+          "Open tasks 0",
+          "Payments due 0"
+        ],
+        "pages": [
+          {
+            "tasks": [],
+            "dues": [],
+            "lines": [
+              "Nothing is scheduled today."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fa-IR-at-midnight",
+      "locale": "fa-IR",
+      "instant": "2026-03-20T20:30:00Z",
+      "expected": {
+        "day": "2026-03-21",
+        "summary": [
+          "امروز 2026-03-21",
+          "هزینه‌ها 13,750.1 تومان",
+          "کارهای باز 9",
+          "پرداخت‌های سررسیدشده 7"
+        ],
+        "pages": [
+          {
+            "tasks": [
+              "occurrence-1",
+              "occurrence-2",
+              "occurrence-3",
+              "occurrence-4",
+              "occurrence-5",
+              "occurrence-6",
+              "occurrence-7",
+              "occurrence-8"
+            ],
+            "dues": [
+              "due-1",
+              "due-2",
+              "due-3",
+              "due-4",
+              "due-5",
+              "due-6"
+            ],
+            "lines": [
+              "• 09:00 کار 1",
+              "• 10:00 کار 2",
+              "• 11:00 کار 3",
+              "• 12:00 کار 4",
+              "• 13:00 کار 5",
+              "• 14:00 کار 6",
+              "• 15:00 کار 7",
+              "• 16:00 کار 8",
+              "• پرداخت 1 · 10.1 تومان",
+              "• پرداخت 2 · 10.1 تومان",
+              "• پرداخت 3 · 10.1 تومان",
+              "• پرداخت 4 · 10.1 تومان",
+              "• پرداخت 5 · 10.1 تومان",
+              "• پرداخت 6 · 10.1 تومان"
+            ]
+          },
+          {
+            "tasks": [
+              "occurrence-9"
+            ],
+            "dues": [
+              "due-7"
+            ],
+            "lines": [
+              "• کار 9",
+              "• پرداخت 7 · 10.1 تومان"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fa-IR-before-midnight",
+      "locale": "fa-IR",
+      "instant": "2026-03-20T20:29:59Z",
+      "expected": {
+        "day": "2026-03-20",
+        "summary": [
+          "امروز 2026-03-20",
+          "هزینه‌ها 0 تومان",
+          "کارهای باز 0",
+          "پرداخت‌های سررسیدشده 0"
+        ],
+        "pages": [
+          {
+            "tasks": [],
+            "dues": [],
+            "lines": [
+              "برای امروز کاری برنامه‌ریزی نشده است."
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

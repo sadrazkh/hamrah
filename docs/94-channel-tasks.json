@@ -843,7 +843,8 @@
     "gate": "",
     "baseline": "Today caps tasks at eight and unpaid slots at six. There is no scheduled push. This slice prepares T2.4 using synthetic inputs only.",
     "avoid": "No registered read changes, delivery, routing, authorization or network.",
-    "stop": "Stop if a page requires unapproved private fields or a new report definition."
+    "stop": "Stop if a page requires unapproved private fields or a new report definition.",
+    "evidence": "docs/sol/T2.6.md records two focused synthetic pagination and privacy tests. Live navigation remains T2.4."
   },
   {
     "id": "T2.7",
