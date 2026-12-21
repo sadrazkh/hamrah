@@ -611,7 +611,8 @@
     "gate": "",
     "baseline": "The savings design requires a Planning goal and a Finance account. This slice is isolated. F4.1 owns production integration and acceptance.",
     "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
-    "stop": "Escalate any rule requiring goal ownership, negative target policy or transaction semantics beyond the approved examples."
+    "stop": "Escalate any rule requiring goal ownership, negative target policy or transaction semantics beyond the approved examples.",
+    "evidence": "docs/sol/F4.3.md records synthetic signed allocations, balanced corrections and rejected mutations. Production integration remains F4.1."
   },
   {
     "id": "F4.1",

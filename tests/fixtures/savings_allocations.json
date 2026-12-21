@@ -1,0 +1,217 @@
+{
+  "goal": {
+    "workspace": "workspace-a",
+    "account": "savings",
+    "target_irr": 1000000,
+    "source": "finance"
+  },
+  "accounts": {
+    "savings": "asset",
+    "cash": "asset",
+    "foreign-savings": "asset",
+    "foreign-cash": "asset"
+  },
+  "steps": [
+    {
+      "name": "First internal transfer",
+      "entry": {
+        "workspace": "workspace-a",
+        "lines": [
+          {
+            "id": "save-1",
+            "account": "savings",
+            "signed_irr": 200000
+          },
+          {
+            "id": "cash-1",
+            "account": "cash",
+            "signed_irr": -200000
+          }
+        ]
+      },
+      "allocation": {
+        "posting": "save-1",
+        "workspace": "workspace-a",
+        "signed_irr": 200000
+      },
+      "expect": {
+        "outcome": "posted",
+        "progress_irr": 200000,
+        "progress_percent": 20,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Second internal transfer",
+      "entry": {
+        "workspace": "workspace-a",
+        "lines": [
+          {
+            "id": "save-2",
+            "account": "savings",
+            "signed_irr": 300000
+          },
+          {
+            "id": "cash-2",
+            "account": "cash",
+            "signed_irr": -300000
+          }
+        ]
+      },
+      "allocation": {
+        "posting": "save-2",
+        "workspace": "workspace-a",
+        "signed_irr": 300000
+      },
+      "expect": {
+        "outcome": "posted",
+        "progress_irr": 500000,
+        "progress_percent": 50,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Repeated allocation would exceed the posting",
+      "allocation": {
+        "posting": "save-2",
+        "workspace": "workspace-a",
+        "signed_irr": 1
+      },
+      "expect": {
+        "outcome": "capacity",
+        "progress_irr": 500000,
+        "progress_percent": 50,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Same workspace but wrong allocation sign",
+      "allocation": {
+        "posting": "save-2",
+        "workspace": "workspace-a",
+        "signed_irr": -1
+      },
+      "expect": {
+        "outcome": "line",
+        "progress_irr": 500000,
+        "progress_percent": 50,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Reverse second transfer",
+      "entry": {
+        "workspace": "workspace-a",
+        "lines": [
+          {
+            "id": "save-3",
+            "account": "savings",
+            "signed_irr": -300000
+          },
+          {
+            "id": "cash-3",
+            "account": "cash",
+            "signed_irr": 300000
+          }
+        ],
+        "reverses": [
+          "save-2",
+          "cash-2"
+        ]
+      },
+      "allocation": {
+        "posting": "save-3",
+        "workspace": "workspace-a",
+        "signed_irr": -300000
+      },
+      "expect": {
+        "outcome": "posted",
+        "progress_irr": 200000,
+        "progress_percent": 20,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Post corrected replacement",
+      "entry": {
+        "workspace": "workspace-a",
+        "lines": [
+          {
+            "id": "save-4",
+            "account": "savings",
+            "signed_irr": 100000
+          },
+          {
+            "id": "cash-4",
+            "account": "cash",
+            "signed_irr": -100000
+          }
+        ]
+      },
+      "allocation": {
+        "posting": "save-4",
+        "workspace": "workspace-a",
+        "signed_irr": 100000
+      },
+      "expect": {
+        "outcome": "posted",
+        "progress_irr": 300000,
+        "progress_percent": 30,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Reject posting from another workspace",
+      "entry": {
+        "workspace": "workspace-b",
+        "lines": [
+          {
+            "id": "save-5",
+            "account": "foreign-savings",
+            "signed_irr": 100000
+          },
+          {
+            "id": "cash-5",
+            "account": "foreign-cash",
+            "signed_irr": -100000
+          }
+        ]
+      },
+      "allocation": {
+        "posting": "save-5",
+        "workspace": "workspace-a",
+        "signed_irr": 100000
+      },
+      "expect": {
+        "outcome": "workspace",
+        "progress_irr": 300000,
+        "progress_percent": 30,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Reject foreign allocation workspace",
+      "allocation": {
+        "posting": "save-4",
+        "workspace": "workspace-b",
+        "signed_irr": 1
+      },
+      "expect": {
+        "outcome": "workspace",
+        "progress_irr": 300000,
+        "progress_percent": 30,
+        "income_irr": 0
+      }
+    },
+    {
+      "name": "Reject manual progress for a finance-backed goal",
+      "manual_irr": 100000,
+      "expect": {
+        "outcome": "manual",
+        "progress_irr": 300000,
+        "progress_percent": 30,
+        "income_irr": 0
+      }
+    }
+  ]
+}
