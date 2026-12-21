@@ -518,7 +518,8 @@
     "gate": "",
     "baseline": "SettleDue records an exact expense only. Principal is outside that command. This slice is isolated. F2.4 owns production integration and acceptance.",
     "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
-    "stop": "Stop before choosing an interest algorithm, rounding convention, database transaction or account mapping."
+    "stop": "Stop before choosing an interest algorithm, rounding convention, database transaction or account mapping.",
+    "evidence": "docs/sol/F2.7.md records eleven synthetic steps, balanced postings, rejection cases and a verified one-rial mutation. Production integration remains F2.4."
   },
   {
     "id": "F2.4",

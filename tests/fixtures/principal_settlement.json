@@ -1,0 +1,79 @@
+[
+  {
+    "id": "receivable",
+    "principalAccount": "claim",
+    "accounts": {
+      "cash": "asset",
+      "claim": "asset"
+    },
+    "steps": [
+      {
+        "id": "lend", "kind": "open", "version": "0", "principalIrr": "2000000",
+        "lines": [{"account":"claim","side":"debit","irr":"2000000"}, {"account":"cash","side":"credit","irr":"2000000"}],
+        "expected": {"result": "posted", "version": "1", "outstandingIrr": "2000000", "cashIrr": "-2000000", "incomeIrr": "0", "expenseIrr": "0", "posted": 1}
+      },
+      {
+        "id": "check", "kind": "pendingCheck", "version": "1", "principalIrr": "500000",
+        "lines": [],
+        "expected": {"result": "pending", "version": "1", "outstandingIrr": "2000000", "cashIrr": "-2000000", "incomeIrr": "0", "expenseIrr": "0", "posted": 1}
+      },
+      {
+        "id": "collect", "kind": "settle", "version": "1", "principalIrr": "500000",
+        "lines": [{"account":"cash","side":"debit","irr":"500000"}, {"account":"claim","side":"credit","irr":"500000"}],
+        "expected": {"result": "posted", "version": "2", "outstandingIrr": "1500000", "cashIrr": "-1500000", "incomeIrr": "0", "expenseIrr": "0", "posted": 2}
+      },
+      {
+        "id": "stale", "kind": "settle", "version": "1", "principalIrr": "1500000",
+        "lines": [],
+        "expected": {"result": "stale", "version": "2", "outstandingIrr": "1500000", "cashIrr": "-1500000", "incomeIrr": "0", "expenseIrr": "0", "posted": 2}
+      },
+      {
+        "id": "over", "kind": "settle", "version": "2", "principalIrr": "1500001",
+        "lines": [],
+        "expected": {"result": "overpayment", "version": "2", "outstandingIrr": "1500000", "cashIrr": "-1500000", "incomeIrr": "0", "expenseIrr": "0", "posted": 2}
+      },
+      {
+        "id": "clear", "kind": "settle", "version": "2", "principalIrr": "1500000",
+        "lines": [{"account":"cash","side":"debit","irr":"1500000"}, {"account":"claim","side":"credit","irr":"1500000"}],
+        "expected": {"result": "posted", "version": "3", "outstandingIrr": "0", "cashIrr": "0", "incomeIrr": "0", "expenseIrr": "0", "posted": 3}
+      },
+      {
+        "id": "undo", "kind": "reverse", "version": "3", "reverses": "clear",
+        "lines": [{"account":"cash","side":"credit","irr":"1500000"}, {"account":"claim","side":"debit","irr":"1500000"}],
+        "expected": {"result": "posted", "version": "4", "outstandingIrr": "1500000", "cashIrr": "-1500000", "incomeIrr": "0", "expenseIrr": "0", "posted": 4}
+      }
+    ]
+  },
+  {
+    "id": "borrowing",
+    "principalAccount": "loan",
+    "accounts": {
+      "cash": "asset",
+      "loan": "liability",
+      "fee-expense": "expense",
+      "interest-expense": "expense"
+    },
+    "steps": [
+      {
+        "id": "borrow", "kind": "open", "version": "0", "principalIrr": "3000000",
+        "lines": [{"account":"cash","side":"debit","irr":"3000000"}, {"account":"loan","side":"credit","irr":"3000000"}],
+        "expected": {"result": "posted", "version": "1", "outstandingIrr": "3000000", "cashIrr": "3000000", "incomeIrr": "0", "expenseIrr": "0", "posted": 1}
+      },
+      {
+        "id": "repay", "kind": "settle", "version": "1", "principalIrr": "1000000", "feeIrr": "2500", "interestIrr": "12000",
+        "lines": [{"account":"loan","side":"debit","irr":"1000000"}, {"account":"fee-expense","side":"debit","irr":"2500"}, {"account":"interest-expense","side":"debit","irr":"12000"}, {"account":"cash","side":"credit","irr":"1014500"}],
+        "expected": {"result": "posted", "version": "2", "outstandingIrr": "2000000", "cashIrr": "1985500", "incomeIrr": "0", "expenseIrr": "14500", "posted": 2}
+      },
+      {
+        "id": "clear", "kind": "settle", "version": "2", "principalIrr": "2000000",
+        "lines": [{"account":"loan","side":"debit","irr":"2000000"}, {"account":"cash","side":"credit","irr":"2000000"}],
+        "expected": {"result": "posted", "version": "3", "outstandingIrr": "0", "cashIrr": "-14500", "incomeIrr": "0", "expenseIrr": "14500", "posted": 3}
+      },
+      {
+        "id": "undo", "kind": "reverse", "version": "3", "reverses": "repay",
+        "lines": [{"account":"loan","side":"credit","irr":"1000000"}, {"account":"fee-expense","side":"credit","irr":"2500"}, {"account":"interest-expense","side":"credit","irr":"12000"}, {"account":"cash","side":"debit","irr":"1014500"}],
+        "expected": {"result": "posted", "version": "4", "outstandingIrr": "1000000", "cashIrr": "1000000", "incomeIrr": "0", "expenseIrr": "0", "posted": 4}
+      }
+    ]
+  }
+]

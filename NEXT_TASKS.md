@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-54 done · 26 external · 1 optional · 36 ready · 19 waiting
+55 done · 26 external · 1 optional · 36 ready · 18 waiting
 
 ## Isolated Sol assignments
 
@@ -20,7 +20,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol D2.5` | Render scoped assistant corrections from bilingual traces | D2.3 |
 | `python tools/specs/execution.py --sol D2.6` | Prepare Android change-review display models from synthetic candidates | D2.4 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
-| `python tools/specs/execution.py --sol F2.7` | Pin loan and receivable settlement arithmetic | F2.4 |
 | `python tools/specs/execution.py --sol F2.8` | Web · Prepare bilingual cancellation and deferral cards | F2.3 |
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
 | `python tools/specs/execution.py --sol F4.4` | Web · Prepare exact savings progress display models | F4.2 |
@@ -113,8 +112,8 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F2.8 | Sol | ready | — | [Web · Prepare bilingual cancellation and deferral cards](docs/95-domain-tasks.json) |
 | F2.9 | Sol | ready | — | [Android · Prepare bilingual cancellation and deferral cards](docs/95-domain-tasks.json) |
 | F2.3 | Astra 6.3 | waiting | F2.6, F2.8, F2.9 | [Cancel future open slots and defer individual dues](docs/95-domain-tasks.json) |
-| F2.7 | Sol | ready | — | [Pin loan and receivable settlement arithmetic](docs/95-domain-tasks.json) |
-| F2.4 | Astra 6.3 | waiting | F2.7 | [Implement receivables, loans and flexible settlement as a separate ledger flow](docs/95-domain-tasks.json) |
+| F2.7 | Sol | done | — | [Pin loan and receivable settlement arithmetic](docs/95-domain-tasks.json) |
+| F2.4 | Astra 6.3 | ready | F2.7 | [Implement receivables, loans and flexible settlement as a separate ledger flow](docs/95-domain-tasks.json) |
 | T1.1 | Astra 6.3 | done | — | [Specify Telegram-only enrollment and recovery transitions](docs/94-channel-tasks.json) |
 | T1.2 | Astra 6.3 | external | T1.1, T1.4 | [Enroll independent private bot users and enforce revocation](docs/94-channel-tasks.json) |
 | T1.3 | Sol | external | T1.2, R3 | [Verify pairing and standalone recovery through the live webhook](docs/94-channel-tasks.json) |
