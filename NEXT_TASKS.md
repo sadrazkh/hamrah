@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-70 done · 26 external · 1 optional · 22 ready · 17 waiting
+71 done · 26 external · 1 optional · 21 ready · 17 waiting
 
 ## Isolated Sol assignments
 
@@ -14,7 +14,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
 | `python tools/specs/execution.py --sol B3.5` | Prepare Android display-only entitlement states | B3.3 |
-| `python tools/specs/execution.py --sol D2.6` | Prepare Android change-review display models from synthetic candidates | D2.4 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol R1.5` | Prepare guarded web closure and cancellation presentation | R1.2 |
@@ -68,7 +67,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D2.3 | Sol | waiting | D2.2, D2.5 | [Expose scoped edits and selection in web review](docs/94-channel-tasks.json) |
 | D2.4 | Sol | waiting | D2.2, D2.6, D2.7 | [Bring command review and optional model previews to Android](docs/94-channel-tasks.json) |
 | D2.5 | Sol | done | D2.1 | [Render scoped assistant corrections from bilingual traces](docs/94-channel-tasks.json) |
-| D2.6 | Sol | ready | D2.1 | [Prepare Android change-review display models from synthetic candidates](docs/94-channel-tasks.json) |
+| D2.6 | Sol | done | D2.1 | [Prepare Android change-review display models from synthetic candidates](docs/94-channel-tasks.json) |
 | D2.7 | Sol | ready | D2.1 | [Prepare one-message disclosure and optional preview states for Android](docs/94-channel-tasks.json) |
 | D3.1 | Sol | done | — | [Extend presentation settings and hide optional panels locally](docs/94-channel-tasks.json) |
 | D3.2 | Sol | waiting | D3.1, D2, D3.3 | [Unify connected Today summaries across clients](docs/94-channel-tasks.json) |

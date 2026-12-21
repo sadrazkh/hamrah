@@ -1202,7 +1202,8 @@
     "gate": "",
     "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web. This slice prepares D2.4 using synthetic inputs only.",
     "avoid": "No Activity wiring, network, authorization, persisted state or ledger changes.",
-    "stop": "Stop if any trace requires a production capability or broader selection contract."
+    "stop": "Stop if any trace requires a production capability or broader selection contract.",
+    "evidence": "docs/sol/D2.6.md"
   },
   {
     "id": "D2.7",
