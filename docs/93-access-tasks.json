@@ -184,7 +184,8 @@
     "gate": "",
     "baseline": "The measurement kit and isolated workload are in reports/device/README.md. Instrumentation APK assembly, a focused Robolectric workload and two worksheet tests passed.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop if instrumentation output or worksheet schema needs changing. Device execution remains A3.1 and A3.2."
+    "stop": "Stop if instrumentation output or worksheet schema needs changing. Device execution remains A3.1 and A3.2.",
+    "evidence": "docs/sol/A3.3.md records five synthetic importer tests and seven passing device toolkit tests. Emulator and device evidence remain A3.1 and A3.2."
   },
   {
     "id": "A3.1",
