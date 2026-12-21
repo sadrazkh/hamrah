@@ -1,0 +1,422 @@
+{
+  "baseline": {
+    "synthetic-quiet": {
+      "engines": [
+        "synthetic-local"
+      ],
+      "repetitions": 1,
+      "typed": [
+        {
+          "case": "fa-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "fa-02",
+          "prediction": {
+            "amountIrr": null,
+            "unit": null,
+            "date": null
+          }
+        },
+        {
+          "case": "en-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "en-02",
+          "prediction": {
+            "amountIrr": 25000,
+            "unit": "toman",
+            "date": "2026-03-21"
+          }
+        }
+      ],
+      "trials": [
+        {
+          "engine": "synthetic-local",
+          "case": "fa-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 250,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-local",
+          "case": "fa-02",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 250,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": null,
+            "unit": null,
+            "date": "2026-03-21"
+          }
+        },
+        {
+          "engine": "synthetic-local",
+          "case": "en-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 250,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-local",
+          "case": "en-02",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 250,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 1,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 2500,
+            "unit": "rial",
+            "date": "2026-03-21"
+          }
+        }
+      ]
+    },
+    "synthetic-noisy": {
+      "engines": [
+        "synthetic-local"
+      ],
+      "repetitions": 1,
+      "typed": [
+        {
+          "case": "fa-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "fa-02",
+          "prediction": {
+            "amountIrr": null,
+            "unit": null,
+            "date": null
+          }
+        },
+        {
+          "case": "en-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "en-02",
+          "prediction": {
+            "amountIrr": 25000,
+            "unit": "toman",
+            "date": "2026-03-21"
+          }
+        }
+      ],
+      "trials": [
+        {
+          "engine": "synthetic-local",
+          "case": "fa-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 350,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-local",
+          "case": "fa-02",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 500,
+          "peakExtraMiB": 38,
+          "costMicrousd": 50,
+          "wordErrors": 0,
+          "referenceWords": 6,
+          "prediction": {
+            "amountIrr": null,
+            "unit": null,
+            "date": "2026-03-21"
+          }
+        },
+        {
+          "engine": "synthetic-local",
+          "case": "en-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 350,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-local",
+          "case": "en-02",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 350,
+          "peakExtraMiB": 38,
+          "costMicrousd": 0,
+          "wordErrors": 1,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 2500,
+            "unit": "rial",
+            "date": "2026-03-21"
+          }
+        }
+      ]
+    }
+  },
+  "candidate": {
+    "synthetic-quiet": {
+      "engines": [
+        "synthetic-hosted"
+      ],
+      "repetitions": 1,
+      "typed": [
+        {
+          "case": "fa-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "fa-02",
+          "prediction": {
+            "amountIrr": null,
+            "unit": null,
+            "date": null
+          }
+        },
+        {
+          "case": "en-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "en-02",
+          "prediction": {
+            "amountIrr": 25000,
+            "unit": "toman",
+            "date": "2026-03-21"
+          }
+        }
+      ],
+      "trials": [
+        {
+          "engine": "synthetic-hosted",
+          "case": "fa-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 625,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-hosted",
+          "case": "fa-02",
+          "repetition": 1,
+          "status": "timeout",
+          "latencyMs": 5000,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": null,
+          "referenceWords": null,
+          "prediction": null
+        },
+        {
+          "engine": "synthetic-hosted",
+          "case": "en-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 625,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-hosted",
+          "case": "en-02",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 625,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 25000,
+            "unit": "toman",
+            "date": "2026-03-21"
+          }
+        }
+      ]
+    },
+    "synthetic-noisy": {
+      "engines": [
+        "synthetic-hosted"
+      ],
+      "repetitions": 1,
+      "typed": [
+        {
+          "case": "fa-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "fa-02",
+          "prediction": {
+            "amountIrr": null,
+            "unit": null,
+            "date": null
+          }
+        },
+        {
+          "case": "en-01",
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "case": "en-02",
+          "prediction": {
+            "amountIrr": 25000,
+            "unit": "toman",
+            "date": "2026-03-21"
+          }
+        }
+      ],
+      "trials": [
+        {
+          "engine": "synthetic-hosted",
+          "case": "fa-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 725,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-hosted",
+          "case": "fa-02",
+          "repetition": 1,
+          "status": "timeout",
+          "latencyMs": 900,
+          "peakExtraMiB": 32,
+          "costMicrousd": 145,
+          "wordErrors": null,
+          "referenceWords": null,
+          "prediction": null
+        },
+        {
+          "engine": "synthetic-hosted",
+          "case": "en-01",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 725,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 12000,
+            "unit": "rial",
+            "date": null
+          }
+        },
+        {
+          "engine": "synthetic-hosted",
+          "case": "en-02",
+          "repetition": 1,
+          "status": "ok",
+          "latencyMs": 725,
+          "peakExtraMiB": 5,
+          "costMicrousd": 2000,
+          "wordErrors": 0,
+          "referenceWords": 8,
+          "prediction": {
+            "amountIrr": 25000,
+            "unit": "toman",
+            "date": "2026-03-21"
+          }
+        }
+      ]
+    }
+  }
+}

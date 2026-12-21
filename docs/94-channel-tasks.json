@@ -967,7 +967,8 @@
     "gate": "",
     "baseline": "On-device Android recognition needs API 31 and a language pack. Hosted audio has synthetic tests. This slice prepares V1.2 using synthetic inputs only.",
     "avoid": "No microphone, engine installation, device measurements, external provider or benchmark claims.",
-    "stop": "Stop if comparison needs changes to score semantics or real trial data."
+    "stop": "Stop if comparison needs changes to score semantics or real trial data.",
+    "evidence": "docs/sol/V1.3.md records three focused cases, 71 passing conformance tests and the example CLI. Device and engine evidence remain V1.2."
   },
   {
     "id": "V2.3",
