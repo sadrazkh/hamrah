@@ -704,7 +704,8 @@
     "gate": "",
     "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop before touching replicas or sending commands. Live cross-device reconciliation remains R3.4."
+    "stop": "Stop before touching replicas or sending commands. Live cross-device reconciliation remains R3.4.",
+    "evidence": "docs/sol/R3.5.md records five synthetic tests for matching web and Android evidence, duplicate effects and pending review. Real recovery remains R3.4."
   },
   {
     "id": "R3.4",
