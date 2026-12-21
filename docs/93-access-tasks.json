@@ -685,16 +685,18 @@
     "refs": [
       "docs/01-product.md",
       "docs/26-security-design.md",
-      "docs/92-telegram.md"
+      "docs/92-telegram.md",
+      "docs/102-entitlements.md"
     ],
     "accept": [
       "Specify server-owned account grants across web, Android and linked Telegram. Distinguish offline behavior, expiration, refunds, unlinking and closure.",
       "No device-owned unlock, billing entry in the personal ledger, sensitive advertising data or loss of user records after expiry."
     ],
-    "verify": "python tools/specs/check.py and review fixtures for guest, paid, expired and revoked states.",
+    "verify": "python tools/specs/check.py and python -m doctest docs/102-entitlements.md and review fixtures for guest, paid, expired and revoked states.",
     "rollback": "Keep all commercial switches disabled.",
     "gate": "",
-    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open."
+    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open.",
+    "evidence": "Executable entitlement policy and 18 synthetic eligibility cases in docs/102-entitlements.md. No billing runtime enabled."
   },
   {
     "id": "B3.2",
@@ -713,7 +715,8 @@
     "refs": [
       "docs/01-product.md",
       "docs/26-security-design.md",
-      "docs/92-telegram.md"
+      "docs/92-telegram.md",
+      "docs/102-entitlements.md"
     ],
     "accept": [
       "Apply an issuer event once, authorize the account on every paid operation and rebuild grants after restoration.",

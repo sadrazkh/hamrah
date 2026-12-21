@@ -1,0 +1,23 @@
+{
+  "columns": ["id", "channel", "principal", "binding", "effectiveState", "now", "online", "eligible"],
+  "cases": [
+    ["guest", "android", "-", "-", "active", 15, true, false],
+    ["start", "web", "A", "-", "active", 10, true, true],
+    ["second-device", "android", "A", "-", "active", 15, true, true],
+    ["linked", "bot", "A", "A", "active", 15, true, true],
+    ["launch", "mini", "A", "A", "active", 15, true, true],
+    ["unlinked", "bot", "A", "-", "active", 15, true, false],
+    ["relinked", "mini", "A", "B", "active", 15, true, false],
+    ["switched", "web", "B", "-", "active", 15, true, false],
+    ["offline", "android", "A", "-", "active", 15, false, false],
+    ["before", "web", "A", "-", "active", 9, true, false],
+    ["cancel-renewal", "web", "A", "-", "nonrenewing", 19, true, true],
+    ["expires", "android", "A", "-", "nonrenewing", 20, true, false],
+    ["expired", "bot", "A", "A", "active", 21, true, false],
+    ["refunded", "web", "A", "-", "refunded", 15, true, false],
+    ["revoked", "android", "A", "-", "revoked", 15, true, false],
+    ["suspended", "bot", "-", "A", "active", 15, true, false],
+    ["restore-pending", "mini", "A", "A", "unknown", 15, true, false],
+    ["no-plan", "android", "A", "-", "free", 15, true, false]
+  ]
+}
