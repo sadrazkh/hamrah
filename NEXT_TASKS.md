@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-77 done · 26 external · 1 optional · 15 ready · 17 waiting
+78 done · 26 external · 1 optional · 15 ready · 16 waiting
 
 ## Isolated Sol assignments
 
@@ -16,7 +16,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol B3.5` | Prepare Android display-only entitlement states | B3.3 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
-| `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
 
 ## Full queue
 
@@ -38,8 +37,8 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | A4.2 | Sol | external | A1.2, A4.1, A4.3 | [Record installed PWA upgrade and accessibility results](docs/93-access-tasks.json) |
 | R1.1 | Astra 6.3 | done | — | [Specify closure proof, revocation journal and erasure ownership](docs/93-access-tasks.json) |
 | R1.5 | Sol | done | R1.1 | [Prepare guarded web closure and cancellation presentation](docs/93-access-tasks.json) |
-| R1.6 | Sol | ready | R1.1 | [Prepare guarded Android closure and cancellation presentation](docs/93-access-tasks.json) |
-| R1.2 | Astra 6.3 | waiting | R1.1, R1.5, R1.6 | [Integrate and review guarded closure and cancellation on both clients](docs/93-access-tasks.json) |
+| R1.6 | Sol | done | R1.1 | [Prepare guarded Android closure and cancellation presentation](docs/93-access-tasks.json) |
+| R1.2 | Astra 6.3 | ready | R1.1, R1.5, R1.6 | [Integrate and review guarded closure and cancellation on both clients](docs/93-access-tasks.json) |
 | R1.3 | Astra 6.3 | ready | R1.1 | [Persist independent closure, cancellation and session revocation evidence](docs/93-access-tasks.json) |
 | R1.4 | Astra 6.3 | waiting | R1.3 | [Add an idempotent, disabled-by-default account erasure worker](docs/93-access-tasks.json) |
 | R2.1 | Astra 6.3 | done | — | [Prepare an isolated base-backup and WAL retention rehearsal](docs/93-access-tasks.json) |

@@ -1,0 +1,17 @@
+<resources>
+    <string name="closure_preview_title">پیش‌نمایش بستن حساب ابری</string>
+    <string name="closure_preview_guest">داده‌های مهمان روی همین دستگاه می‌مانند. حذف داده‌های مهمان اقدام جداگانه‌ای است.</string>
+    <string name="closure_preview_window">تا ۳۰ روز می‌توانید با رمز عبور و کد بازیابی ذخیره‌شده، درخواست بستن حساب را لغو کنید.</string>
+    <string name="closure_preview_disabled">درخواست جدید برای بستن حساب غیرفعال است.</string>
+    <string name="closure_preview_waiting">در انتظار نتیجه.</string>
+    <string name="closure_preview_suspended">فعالیت ابری متوقف شده است.</string>
+    <string name="closure_preview_expired">مهلت لغو پایان یافته است.</string>
+    <string name="closure_preview_unknown">نتیجه مشخص نیست. وضعیت حساب را جداگانه بررسی کنید.</string>
+    <string name="closure_preview_login">درخواست بستن حساب لغو شد. برای استفاده از حساب ابری دوباره وارد شوید.</string>
+    <string name="closure_preview_saved">مدرک بازیابی ذخیره شده است</string>
+    <string name="closure_preview_match">مدرک بازیابی مطابقت دارد</string>
+    <string name="closure_preview_close_confirm">درخواست بستن حساب ابری را تأیید می‌کنم.</string>
+    <string name="closure_preview_cancel_confirm">لغو درخواست بستن حساب را تأیید می‌کنم.</string>
+    <string name="closure_preview_cancel">لغو درخواست بستن حساب</string>
+    <string name="closure_preview_close">درخواست بستن حساب</string>
+</resources>

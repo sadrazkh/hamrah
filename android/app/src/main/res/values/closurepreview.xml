@@ -1,0 +1,17 @@
+<resources>
+    <string name="closure_preview_title">Cloud account closure preview</string>
+    <string name="closure_preview_guest">Guest data stays on this device. Guest deletion is a separate action.</string>
+    <string name="closure_preview_window">You can cancel closure within 30 days using your password and saved recovery code.</string>
+    <string name="closure_preview_disabled">New closure requests are disabled.</string>
+    <string name="closure_preview_waiting">Waiting for a result.</string>
+    <string name="closure_preview_suspended">Cloud activity is stopped.</string>
+    <string name="closure_preview_expired">The cancellation window has ended.</string>
+    <string name="closure_preview_unknown">The result is unknown. Check the account state independently before taking another action.</string>
+    <string name="closure_preview_login">Closure was cancelled. Sign in again to use the cloud account.</string>
+    <string name="closure_preview_saved">Recovery proof saved</string>
+    <string name="closure_preview_match">Recovery proof matches</string>
+    <string name="closure_preview_close_confirm">I confirm the cloud closure request.</string>
+    <string name="closure_preview_cancel_confirm">I confirm cancellation of the closure request.</string>
+    <string name="closure_preview_cancel">Cancel closure</string>
+    <string name="closure_preview_close">Request closure</string>
+</resources>
