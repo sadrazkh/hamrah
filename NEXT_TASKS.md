@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-79 done · 26 external · 1 optional · 14 ready · 16 waiting
+80 done · 26 external · 1 optional · 13 ready · 16 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol B3.5` | Prepare Android display-only entitlement states | B3.3 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 
 ## Full queue
@@ -156,5 +155,5 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | B3.1 | Astra 6.3 | done | — | [Define account-wide entitlement policy and lifecycle fixtures](docs/93-access-tasks.json) |
 | B3.2 | Astra 6.3 | external | B3.1 | [Implement account grant and revocation with a synthetic issuer](docs/93-access-tasks.json) |
 | B3.4 | Sol | done | B3.1 | [Prepare web display-only entitlement states](docs/93-access-tasks.json) |
-| B3.5 | Sol | ready | B3.1 | [Prepare Android display-only entitlement states](docs/93-access-tasks.json) |
+| B3.5 | Sol | done | B3.1 | [Prepare Android display-only entitlement states](docs/93-access-tasks.json) |
 | B3.3 | Sol | waiting | B3.2, R3, T1, B3.4, B3.5 | [Integrate reviewed account grants across clients and Telegram](docs/93-access-tasks.json) |

@@ -1,0 +1,11 @@
+<resources>
+    <string name="grant_preview_title">پیش‌نمایش دسترسی حساب</string>
+    <string name="grant_preview_paid">دسترسی پولی فعال است</string>
+    <string name="grant_preview_expired">مهلت دسترسی پولی پایان یافته است</string>
+    <string name="grant_preview_revoked">دسترسی پولی لغو شده است</string>
+    <string name="grant_preview_offline">وضعیت دسترسی در حالت آفلاین مشخص نیست.</string>
+    <string name="grant_preview_unavailable">وضعیت دسترسی برای این حساب در دسترس نیست.</string>
+    <string name="grant_preview_guest">ادامه به‌عنوان مهمان</string>
+    <string name="grant_preview_records">مشاهدهٔ سوابق موجود</string>
+    <string name="grant_preview_export">خروجی گرفتن از سوابق</string>
+</resources>

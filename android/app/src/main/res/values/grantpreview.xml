@@ -1,0 +1,11 @@
+<resources>
+    <string name="grant_preview_title">Account access preview</string>
+    <string name="grant_preview_paid">Paid access active</string>
+    <string name="grant_preview_expired">Paid access expired</string>
+    <string name="grant_preview_revoked">Paid access revoked</string>
+    <string name="grant_preview_offline">Access status is unknown while offline.</string>
+    <string name="grant_preview_unavailable">Access status is unavailable for this account.</string>
+    <string name="grant_preview_guest">Continue as guest</string>
+    <string name="grant_preview_records">View existing records</string>
+    <string name="grant_preview_export">Export records</string>
+</resources>
