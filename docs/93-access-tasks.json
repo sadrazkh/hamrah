@@ -50,7 +50,8 @@
     "gate": "",
     "baseline": "Image checks and Harbora inputs exist. No VPS acceptance evidence.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop before live requests, proxy configuration or interpreting an incomplete run as a pass."
+    "stop": "Stop before live requests, proxy configuration or interpreting an incomplete run as a pass.",
+    "evidence": "docs/sol/A1.3.md records five synthetic validation cases and the passing deployment suite. Operator HTTPS acceptance remains A1.2."
   },
   {
     "id": "A1.2",

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-29 done · 26 external · 1 optional · 56 ready · 24 waiting
+30 done · 26 external · 1 optional · 55 ready · 24 waiting
 
 ## Isolated Sol assignments
 
@@ -16,7 +16,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol P1.5` | Web · Validate and stage private writing pages in memory | P1.3 |
 | `python tools/specs/execution.py --sol P1.6` | Android · Validate and stage private writing pages in memory | P1.3 |
 | `python tools/specs/execution.py --sol T2.5` | Add a confirmation transcript oracle for independent and joint review | T2.3 |
-| `python tools/specs/execution.py --sol A1.3` | Validate sanitized staging smoke evidence offline | A1.2 |
 | `python tools/specs/execution.py --sol A2.3` | Compare synthetic Android before and after inventories | A2.2 |
 | `python tools/specs/execution.py --sol A3.3` | Import isolated low-memory workload results into the existing worksheet | A3.1 |
 | `python tools/specs/execution.py --sol A4.3` | Validate the bilingual installed PWA acceptance matrix offline | A4.2 |
@@ -73,7 +72,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
 | A1.1 | Sol | done | — | [Automate the staging preflight and migration rehearsal](docs/93-access-tasks.json) |
-| A1.3 | Sol | ready | A1.1 | [Validate sanitized staging smoke evidence offline](docs/93-access-tasks.json) |
+| A1.3 | Sol | done | A1.1 | [Validate sanitized staging smoke evidence offline](docs/93-access-tasks.json) |
 | A1.2 | Sol | external | A1.1, A1.3 | [Capture an operator-run HTTPS staging smoke report](docs/93-access-tasks.json) |
 | A2.1 | Sol | done | — | [Add a repeatable signed upgrade rehearsal using disposable test keys](docs/93-access-tasks.json) |
 | A2.3 | Sol | ready | A2.1 | [Compare synthetic Android before and after inventories](docs/93-access-tasks.json) |
