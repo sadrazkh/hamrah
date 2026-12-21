@@ -1159,7 +1159,8 @@
     "gate": "",
     "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open.",
     "avoid": "No real pricing, issuer, advertising, payment, entitlement decision engine, backend, account wiring or feature switch.",
-    "stop": "Stop if a commercial limit, provider contract or authorization decision is required. B3.2 and B3.3 retain these gates."
+    "stop": "Stop if a commercial limit, provider contract or authorization decision is required. B3.2 and B3.3 retain these gates.",
+    "evidence": "docs/sol/B3.4.md records three focused cases, 146 passing web tests and production build. Live entitlement integration remains B3.3."
   },
   {
     "id": "B3.5",
