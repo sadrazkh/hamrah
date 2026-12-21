@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-32 done · 26 external · 1 optional · 54 ready · 23 waiting
+33 done · 26 external · 1 optional · 53 ready · 23 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol P1.5` | Web · Validate and stage private writing pages in memory | P1.3 |
 | `python tools/specs/execution.py --sol A2.3` | Compare synthetic Android before and after inventories | A2.2 |
 | `python tools/specs/execution.py --sol A3.3` | Import isolated low-memory workload results into the existing worksheet | A3.1 |
 | `python tools/specs/execution.py --sol A4.3` | Validate the bilingual installed PWA acceptance matrix offline | A4.2 |
@@ -173,7 +172,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P1.1 | Astra 6.3 | done | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |
 | P1.2 | Sol | done | — | [Add offline note and dated journal editors](docs/95-domain-tasks.json) |
 | P1.4 | Astra 6.3 | done | P1.1 | [Persist private writing and expose authorized sync and reviewed transfer](docs/95-domain-tasks.json) |
-| P1.5 | Sol | ready | P1.4 | [Web · Validate and stage private writing pages in memory](docs/95-domain-tasks.json) |
+| P1.5 | Sol | done | P1.4 | [Web · Validate and stage private writing pages in memory](docs/95-domain-tasks.json) |
 | P1.6 | Sol | done | P1.4 | [Android · Validate and stage private writing pages in memory](docs/95-domain-tasks.json) |
 | P1.7 | Sol | ready | P1.2, P1.4 | [Web · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
 | P1.8 | Sol | ready | P1.2, P1.4 | [Android · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
