@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-39 done · 26 external · 1 optional · 48 ready · 22 waiting
+40 done · 26 external · 1 optional · 47 ready · 22 waiting
 
 ## Isolated Sol assignments
 
@@ -14,7 +14,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
 | `python tools/specs/execution.py --sol A3.3` | Import isolated low-memory workload results into the existing worksheet | A3.1 |
-| `python tools/specs/execution.py --sol A4.3` | Validate the bilingual installed PWA acceptance matrix offline | A4.2 |
 | `python tools/specs/execution.py --sol B3.4` | Prepare web display-only entitlement states | B3.3 |
 | `python tools/specs/execution.py --sol B3.5` | Prepare Android display-only entitlement states | B3.3 |
 | `python tools/specs/execution.py --sol D1.4` | Pin Jalali future-edit boundaries with synthetic series | D1.1 |
@@ -72,7 +71,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | A3.1 | Sol | external | A3.3 | [Verify the prepared low-memory seed and worksheet on a disposable emulator](docs/93-access-tasks.json) |
 | A3.2 | Sol | external | A2.2, A3.1 | [Measure release responsiveness and background survival](docs/93-access-tasks.json) |
 | A4.1 | Sol | done | — | [Cover bilingual keyboard, screen reader and offline shell regressions](docs/93-access-tasks.json) |
-| A4.3 | Sol | ready | A4.1 | [Validate the bilingual installed PWA acceptance matrix offline](docs/93-access-tasks.json) |
+| A4.3 | Sol | done | A4.1 | [Validate the bilingual installed PWA acceptance matrix offline](docs/93-access-tasks.json) |
 | A4.2 | Sol | external | A1.2, A4.1, A4.3 | [Record installed PWA upgrade and accessibility results](docs/93-access-tasks.json) |
 | R1.1 | Astra 6.3 | done | — | [Specify closure proof, revocation journal and erasure ownership](docs/93-access-tasks.json) |
 | R1.5 | Sol | ready | R1.1 | [Prepare guarded web closure and cancellation presentation](docs/93-access-tasks.json) |

@@ -291,7 +291,8 @@
     "gate": "",
     "baseline": "Browser tests cover simulated wake-ups. Installed PWA acceptance remains open.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop if a real staging origin, browser installation or screen reader is needed. A4.2 retains manual verification."
+    "stop": "Stop if a real staging origin, browser installation or screen reader is needed. A4.2 retains manual verification.",
+    "evidence": "docs/sol/A4.3.md records five synthetic tests and 25 passing deployment tests. Installed PWA acceptance remains A4.2."
   },
   {
     "id": "A4.2",
