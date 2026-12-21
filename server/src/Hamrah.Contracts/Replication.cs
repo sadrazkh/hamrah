@@ -56,7 +56,8 @@ public interface IPlanning
     {
         "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "SetOccurrenceState",
         "MoveOccurrence", "SetReminder", "CreateBlock", "SetBlockLock", "CancelBlock",
-        "ProposeMoves", "ApplyProposal", "TrashTask", "RestoreTask", "PurgeTask"
+        "ProposeMoves", "ApplyProposal", "TrashTask", "RestoreTask", "PurgeTask",
+        "CreateHabit", "CheckInHabit", "StartFocus", "PauseFocus", "ResumeFocus", "StopFocus"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct);

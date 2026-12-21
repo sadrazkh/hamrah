@@ -3687,6 +3687,24 @@
           {
             "$ref": "#/components/schemas/CreateRecurringTask"
           },
+            {
+              "$ref": "#/components/schemas/CreateHabit"
+            },
+            {
+              "$ref": "#/components/schemas/CheckInHabit"
+            },
+            {
+              "$ref": "#/components/schemas/StartFocus"
+            },
+            {
+              "$ref": "#/components/schemas/PauseFocus"
+            },
+            {
+              "$ref": "#/components/schemas/ResumeFocus"
+            },
+            {
+              "$ref": "#/components/schemas/StopFocus"
+            },
           {
             "$ref": "#/components/schemas/MoveOccurrence"
           },
@@ -3747,6 +3765,12 @@
             "RecordPrincipal": "#/components/schemas/RecordPrincipal",
             "CancelEntry": "#/components/schemas/CancelEntry",
             "CreateRecurringTask": "#/components/schemas/CreateRecurringTask",
+              "CreateHabit": "#/components/schemas/CreateHabit",
+              "CheckInHabit": "#/components/schemas/CheckInHabit",
+              "StartFocus": "#/components/schemas/StartFocus",
+              "PauseFocus": "#/components/schemas/PauseFocus",
+              "ResumeFocus": "#/components/schemas/ResumeFocus",
+              "StopFocus": "#/components/schemas/StopFocus",
             "MoveOccurrence": "#/components/schemas/MoveOccurrence",
             "SetReminder": "#/components/schemas/SetReminder",
             "ExtendRecurrence": "#/components/schemas/ExtendRecurrence",
@@ -6535,6 +6559,333 @@
           "payload"
         ]
       },
+        "CreateHabit": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "CreateHabit"
+              ]
+            },
+            "baseVersion": {
+              "type": "null"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "timeZone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "frequency": {
+                  "type": "string",
+                  "enum": [
+                    "daily",
+                    "weekly",
+                    "monthly",
+                    "yearly"
+                  ]
+                },
+                "interval": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                "calendar": {
+                  "type": "string",
+                  "enum": [
+                    "persian",
+                    "gregorian"
+                  ]
+                },
+                "monthPolicy": {
+                  "type": "string",
+                  "enum": [
+                    "clamp",
+                    "skip"
+                  ]
+                },
+                "endsOn": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "anchorDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "daily",
+                    "counted"
+                  ]
+                },
+                "target": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              },
+              "required": [
+                "title",
+                "mode",
+                "anchorDate",
+                "endsOn",
+                "frequency"
+              ],
+              "dependentRequired": {
+                "dueTime": [
+                  "dueDate",
+                  "timeZone"
+                ],
+                "reminderMinutes": [
+                  "dueTime"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
+        "CheckInHabit": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "CheckInHabit"
+              ]
+            },
+            "baseVersion": {
+              "type": "null"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "habitId": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "localDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              },
+              "required": [
+                "habitId",
+                "localDate",
+                "occurredAt"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
+        "StartFocus": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "StartFocus"
+              ]
+            },
+            "baseVersion": {
+              "type": "null"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "at"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
+        "PauseFocus": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "PauseFocus"
+              ]
+            },
+            "baseVersion": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "at"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
+        "ResumeFocus": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "ResumeFocus"
+              ]
+            },
+            "baseVersion": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "at"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
+        "StopFocus": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "StopFocus"
+              ]
+            },
+            "baseVersion": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "at"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
       "CreateRecurringTask": {
         "type": "object",
         "properties": {

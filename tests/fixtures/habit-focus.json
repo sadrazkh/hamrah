@@ -1,0 +1,25 @@
+{
+  "habit": {
+    "title": "Synthetic journal time",
+    "mode": "daily",
+    "frequency": "monthly",
+    "calendar": "gregorian",
+    "monthPolicy": "skip",
+    "anchorDate": "2027-01-31",
+    "endsOn": "2027-05-31",
+    "checks": [
+      {"date":"2027-02-28","at":"2027-02-28T07:00:00Z","result":"habit.slot_missing"},
+      {"date":"2027-03-31","at":"2027-03-30T10:00:00Z","result":"command.invalid"},
+      {"date":"2027-03-31","at":"2027-03-30T21:00:00Z","result":"accepted"},
+      {"date":"2027-03-31","at":"2027-03-31T07:00:00Z","result":"version.changed"}
+    ]
+  },
+  "focus": {
+    "start": "2027-01-01T10:00:00Z",
+    "pause": "2027-01-01T10:04:00Z",
+    "resume": "2027-01-01T10:07:00Z",
+    "stop": "2027-01-01T10:12:00Z",
+    "pausedMilliseconds": "180000",
+    "activeMilliseconds": "540000"
+  }
+}

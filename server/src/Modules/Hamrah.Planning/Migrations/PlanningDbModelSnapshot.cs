@@ -16,7 +16,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218213439_TaskTrash";
+    public override string LastMigrationId => "20261221082724_HabitFocus";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -110,6 +110,140 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                 b.ToTable("calendar_state", "planning", t =>
                     {
                         t.HasCheckConstraint("calendar_positive", "schedule_version > 0");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.FocusSession", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("LastAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_at");
+
+                b.Property<long>("PausedMilliseconds")
+                    .HasColumnType("bigint")
+                    .HasColumnName("paused_milliseconds");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<DateTimeOffset?>("StoppedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("stopped_at");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId")
+                    .IsUnique()
+                    .HasFilter("state IN ('running','paused')");
+
+                b.ToTable("focus_session", "planning", t =>
+                    {
+                        t.HasCheckConstraint("focus_session_state", "version > 0 AND last_at >= started_at AND paused_milliseconds >= 0\nAND paused_milliseconds <= EXTRACT(EPOCH FROM (last_at - started_at)) * 1000\nAND ((state IN ('running','paused') AND stopped_at IS NULL)\n  OR (state = 'stopped' AND stopped_at IS NOT NULL AND stopped_at = last_at))");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Habit", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("mode");
+
+                b.Property<Guid>("RuleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("rule_id");
+
+                b.Property<int>("Target")
+                    .HasColumnType("integer")
+                    .HasColumnName("target");
+
+                b.Property<string>("TimeZone")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("time_zone");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("title");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "RuleId")
+                    .IsUnique();
+
+                b.ToTable("habit", "planning", t =>
+                    {
+                        t.HasCheckConstraint("habit_target", "target BETWEEN 1 AND 10000 AND (mode = 'counted' OR (mode = 'daily' AND target = 1))");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.HabitLog", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("HabitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("habit_id");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date")
+                    .HasColumnName("local_date");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<string>("SlotKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("slot_key");
+
+                b.Property<int>("Value")
+                    .HasColumnType("integer")
+                    .HasColumnName("value");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "HabitId", "LocalDate", "SlotKey")
+                    .IsUnique();
+
+                b.ToTable("habit_log", "planning", t =>
+                    {
+                        t.HasCheckConstraint("habit_log_value", "value BETWEEN 1 AND 10000");
                     });
             });
 
@@ -470,6 +604,24 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("WorkspaceId", "OccurrenceId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Habit", b =>
+            {
+                b.HasOne("Hamrah.Planning.Recurrence", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Planning.Habit", "WorkspaceId", "RuleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.HabitLog", b =>
+            {
+                b.HasOne("Hamrah.Planning.Habit", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "HabitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hamrah.Planning.Occurrence", b =>

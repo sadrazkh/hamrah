@@ -119,6 +119,7 @@ internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbConte
         trash.Property(t => t.Version).IsConcurrencyToken();
         trash.HasIndex(t => t.DeletedAt).HasFilter("bundle IS NOT NULL");
         CalendarModels.Map(builder);
+        HabitFocusModels.Map(builder);
         builder.UseColumnNames();
     }
 }

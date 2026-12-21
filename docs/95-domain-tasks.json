@@ -579,7 +579,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
     "rollback": "Remove command capabilities and retain event history.",
     "gate": "",
-    "baseline": "Habit logs and elapsed focus time are specified independently of tasks."
+    "baseline": "Habit logs and elapsed focus time are specified independently of tasks.",
+    "evidence": "docs/100-habit-focus.md and HabitFocusTests cover version-bound focus transitions and elapsed time, Persian recurrence skips and unique local check-ins. Focused integration passed against disposable PostgreSQL 18, plus specs and 38 conformance. Client UI remains P3.2."
   },
   {
     "id": "P3.2",

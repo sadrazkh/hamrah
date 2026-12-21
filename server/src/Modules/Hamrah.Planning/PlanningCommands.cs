@@ -59,7 +59,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
         var calendar = await db.Set<CalendarState>().AsNoTracking().Where(c => c.WorkspaceId == workspace)
             .ToArrayAsync(ct);
         return [.. rules.Select(Project), .. tasks.Select(Project), .. slots.Select(Project),
-            .. reminders.Select(Project), .. calendar.Select(Project), .. await CalendarImage(workspace, ct)];
+            .. reminders.Select(Project), .. calendar.Select(Project), .. await CalendarImage(workspace, ct),
+            .. await HabitFocusImage(workspace, ct)];
     }
 
     private static Effect Conflict(string kind, Guid id, long version) =>
@@ -75,6 +76,9 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
         try
         {
             var fields = new Fields(command.Payload);
+            if (command.Type is "CreateHabit" or "CheckInHabit" or
+                "StartFocus" or "PauseFocus" or "ResumeFocus" or "StopFocus")
+                return await HabitFocus(workspace, command, fields, ct);
             var result = command.Type switch
             {
                 "CreateTask" or "CreateRecurringTask" => await Create(workspace, command, fields, ct),
@@ -150,7 +154,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
         if (cmd.BaseVersion != rule.Version.ToString()) return Conflict("recurrence", rule.Id, rule.Version);
         var through = f.Date("endsOn");
         if (through <= rule.EndsOn) return new([], "series.not_extended");
-        var task = await db.Set<PlanTask>().SingleAsync(t => t.WorkspaceId == workspace && t.RuleId == rule.Id, ct);
+        var task = await db.Set<PlanTask>().SingleOrDefaultAsync(t => t.WorkspaceId == workspace && t.RuleId == rule.Id, ct);
+        if (task == null) return Missing;
         var changes = new List<Change>();
         foreach (var day in CivilSchedule.Dates(rule, rule.EndsOn, through)) AddSlot(task, day, changes);
         rule.EndsOn = through;
