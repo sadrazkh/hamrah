@@ -1,0 +1,36 @@
+{
+  "id": "R1.1",
+  "edition": 1,
+  "status": "design",
+  "cancelBeforeSeconds": 2592000,
+  "recoveryWindowDays": 14,
+  "journalFields": ["version","sequence","operationId","principalId","cycleId","event","occurredAtUtc","revocationEpoch","sessionIdIfScoped"],
+  "deleteByOwner": {
+    "delivery": "cloud_job bot_update",
+    "sync": "change_payload change_batch device_cursor receipt snapshot_ticket action_history tombstone sync_head",
+    "assistant": "attachment draft_use draft_item capture conversation memory_rule assistant_style",
+    "planning": "reminder proposed_move proposal planned_cost calendar_block occurrence task_tag task_trash task recurrence calendar_state availability goal_progress goal project habit_log habit focus_session note_tag checklist_item note tag",
+    "finance": "settlement installment cheque obligation person payment_due due_slot payment_plan saving_allocation saving_goal budget_category budget posting entry balance_policy payment_method ledger_account category",
+    "billing": "usage_event billing_event subscription",
+    "access": "telegram_pair guest_link guest_session import_item import_session refresh_grant auth_session auth_challenge user_claim user_token passkey recovery_code identity consent_event security_event account_closure preference device membership workspace app_user"
+  },
+  "preserve": {
+    "billing": "plan feature plan_feature",
+    "local": "local_policy bank_hint pending_audio local_alarm replica_state pending_command conflict"
+  },
+  "cases": [
+    {"name":"restore before closure","events":["close"],"head":1,"expect":"blocked"},
+    {"name":"missing journal","events":[],"head":null,"expect":"quarantine"},
+    {"name":"truncated tail","events":["close"],"head":2,"expect":"quarantine"},
+    {"name":"missing middle","events":["close",null,"purged"],"head":3,"expect":"quarantine"},
+    {"name":"lost close acknowledgement","events":["prepare"],"head":1,"expect":"quarantine"},
+    {"name":"login cannot cancel","events":["close","login"],"head":1,"expect":"blocked"},
+    {"name":"invalid proof","events":["close","bad-proof"],"head":1,"expect":"blocked"},
+    {"name":"cancel before expiry then reject purge","events":["close","cancel","cancel","deadline","purge"],"head":2,"expect":"fresh-login"},
+    {"name":"deadline wins","events":["close","deadline","cancel"],"head":1,"expect":"blocked"},
+    {"name":"interrupted purge","events":["close","deadline","purge"],"head":2,"expect":"quarantine"},
+    {"name":"restore after purge and retry twice","events":["close","deadline","purge","purged","retry","retry"],"head":3,"expect":"absent"},
+    {"name":"unverified purge","events":["close","deadline","purge","purged"],"head":4,"expect":"quarantine"},
+    {"name":"session-only revocation","events":["revoke"],"head":1,"expect":"fresh-login"}
+  ]
+}

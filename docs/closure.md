@@ -1,0 +1,54 @@
+# R1.1 · Cloud closure and recovery evidence
+
+Design only. Access owns S08 with O01/Q02. Decisions D-051 and D-053 through D-057 apply. Acceptance covers AC-117, AC-132 and AC-133. The [live experiment](70-suspension.md) stays disabled. This design adds no route, migration, production storage or purge job.
+
+## What the owner can do
+
+The owner can request cloud closure and cancel it within 30 elapsed UTC days. Both clients MUST clearly distinguish three actions. Sign out revokes a session. Delete guest data affects only the selected installation. Cloud closure suspends the entire principal across devices and Telegram. Neither signing in nor signing out cancels closure. Never upload, erase or automatically replay a local queue on any transition.
+
+```text
+- English warning — Save this code outside Hamrah. To cancel before the deadline you need both your password and this code. Your guest data stays on this device.
+- Persian warning — این کد را بیرون از همراه نگه دارید. برای لغو حذف تا پیش از مهلت تعیین‌شده، هم رمز عبور و هم این کد را لازم دارید. داده‌های مهمان روی این دستگاه می‌ماند.
+```
+
+## Proof and serialization
+
+Follow the exact [HTTP contract](20-openapi.json) and [saved-code flow](70-suspension.md), including limits, HTTPS, fresh password, explicit confirmation, secure random code saved before submission, active session and cookie CSRF protection. No Telegram command, support override or email-only cancellation. Never log the code or place it in queues, URLs or backups. Existing username and eligible verified-email paths remain distinct.
+
+Access serializes transitions under the principal lock before locking sessions, pairs and challenges. Read trusted UTC after acquiring the lock. Bind the one-use challenge digest to the closing principal and rotated stamp. On closure revoke every session and grant, fence sync, Telegram, background work and provider dispatch immediately. Reject competing or stale proofs. Return 202 only after durable reconciliation. A lost response requires explicit recovery with the saved code. Never blindly repeat close.
+
+Cancellation requires the same closing cycle, password, matching identifier and unused valid code. Consume it once strictly before both challenge expiry and closed_at + 2,592,000 seconds. Early challenge expiry cannot accelerate erasure. Serialize the decision before releasing the lock. Rotate the stamp again, invalidate old tokens, prohibit revival of old jobs or Telegram authorizations and require fresh sign-in and explicit relinking. Return 204 without a session. Preserve this route if creation is disabled. A cancelled cycle cannot authorize a purge, even after a later close with a new cycle ID.
+
+## Independent record and restore fence
+
+The [contract](closure.json) lists the only allowed journal payload fields. Sequence is globally monotonic, operationId is unique per logical transition, cycleId identifies one suspension and may be absent for standalone session revocations. Record an opaque principal UUID, event version, kind, trusted UTC instant, increasing revocation epoch and optionally a revoked session UUID. No username, email, password, code digest, IP, chat subject, text, payment details or raw request. These identifiers remain sensitive. Restrict read access to recovery, encrypt storage and backups, and separate append credentials from retention administration.
+
+1. Use an independently replicated, append-only store outside the database restore domain. Require authenticated integrity and an independently durable high-water mark with a verified checkpoint and continuous sequence through that mark. Fence writers during restore. Never trust a head supplied by the restored database.
+2. Serialize intent by expected epoch and cycle under the principal lock. Durably append a prepare fence before committing a local mutation, then append the matching outcome after commit. All access and dispatch paths must honor the fence and reject stale grants. Recheck before any external send. The external journal cannot participate in the PostgreSQL transaction. Any uncertain write or missing outcome keeps the principal blocked pending reconciliation. Never infer cancellation from a missing row. Deduplicate identical operation and phase pairs and quarantine conflicting duplicates. A prepared cancellation with a timely verified proof must be resolved before permitting purge.
+3. In isolation stop reads, writes and deliveries. Missing, stale, corrupt, incomplete or divergent evidence blocks reopening. Fold verified events in sequence from the trusted checkpoint. Revoke sessions even if a later cancel exists. Reapply close to an older active row. If the restored challenge or credential version is unavailable, keep access blocked for controlled recovery. Never synthesize proof or resurrect stale credentials. A verified cancellation permits fresh authentication only after identity reconciliation. Never create an absent user from journal data.
+4. Replay purge decisions against restored personal rows, even when the journal already records completion. Verify absence independently. Resolve uncertain financial effects before replay. Rotate restore generation, invalidate all prior sessions, tickets and leases and verify [physical invariants](30-physical-design.md) before reopening. A missing principal or scope discrepancy requires verification against authoritative ownership evidence.
+5. Keep minimal evidence through every open window, unfinished operation and restorable pre-decision image. The encrypted 14-day recovery window includes supporting base backups and WAL that can outlive day 14. Compact only after verified retirement of all affected chains, replicas and restore copies and a verified successor checkpoint. Remove expired personal identifiers. Never use a wall-clock TTL alone.
+
+## Erasure ownership
+
+The inventory in [closure.json](closure.json) covers the physical design and current mapped tables. Names indicate scope, not SQL order. Access locks and verifies exclusive personal ownership under the same transaction. Stop on unknown dependencies, shared workspaces or contradictory membership. Restrict every lookup by principal or verified workspace and composite ID. No broad cascades. Each module writes its own tables through a shared PostgreSQL transaction coordinated by one workflow.
+
+| Owner | Required action |
+|---|---|
+| Delivery and host | Invalidate leases, drop pending reminders, updates, retries and dead letters. Fence in-flight handlers. Purge caches and search projections. |
+| Sync | Remove payloads, receipts, cursors, snapshots, history and tombstones before heads. Ordinary 180-day change retention cannot restore an erased account. |
+| Assistant | Cancel model and speech work, remove temporary objects, attachment copies, drafts and captures before conversations. Preserve the existing one-hour maximum for abandoned audio. |
+| Planning | Remove reminders, links, occurrences, trash, notes, habits and focus records including private text. No extra trash window. |
+| Finance | Remove settlements and dependent postings with their entire scoped ledger, only through a reviewed erasure path. Keep ordinary immutability and balance protections intact. Abort if deletion cannot satisfy constraints. |
+| Billing | Remove personal entitlement and usage history. Preserve shared catalog rows. Resolve provider obligations before activation. |
+| Access | Invalidate [Telegram pairs](92-telegram.md), grants, challenges, identities, guest import mappings, devices and memberships. Remove personal workspaces and user last. Guest originals remain local. |
+
+At or after the deadline, lock again and verify the same uncancelled cycle. Record purge intent before effects. Gate retries by principal, cycle and operation. Roll back partial relational work. Keep recoverable, access-restricted object cleanup references until confirmed removed. Retry missing objects as successful absence. Verify from a separate connection before recording completion. Never restore content to roll back a purge.
+
+Offline replicas cannot be remotely wiped. Stop account access on reconnect and isolate pending edits. Downloads, personal backups, prior Telegram messages, provider copies and already delivered notifications remain outside server erasure guarantees. Request supported provider deletions and track unresolved obligations separately. Cloud data is server-readable under authorized access per [security design](26-security-design.md).
+
+## Verification and release
+
+Run `python docs/check_closure.py` and `python tools/specs/check.py`. The synthetic traces assume a restored active row with revoked sessions. They check a pre-close image, loss of evidence, invalid proof, cancellation just before expiry, exact cutoff, interrupted erasure and repeated purge. The inventory test compares declared owners with the design and EF snapshots. These checks do not exercise PostgreSQL, actual credentials, concurrent processes or backup storage.
+
+R1.2 owns client warnings, R1.3 owns durable evidence and race tests, R1.4 owns the disabled worker. Owner erasure review and the R2 recovery drill precede activation. Pending decisions include independent storage selection, recovery for lost proof and provider retention obligations. Roll back by disabling creation and purge while preserving cancellation and evidence. Monitor aggregate incomplete operations, journal lag and cleanup failures without personal payloads.

@@ -213,7 +213,8 @@
       "docs/70-suspension.md",
       "docs/26-security-design.md",
       "docs/30-physical-design.md",
-      "docs/92-telegram.md"
+      "docs/92-telegram.md",
+      "docs/closure.md"
     ],
     "accept": [
       "Map module owners, dependent rows, external copies, pending jobs and a minimal durable revocation record independent of PITR. Define cancellation and retention boundaries.",
@@ -222,7 +223,8 @@
     "verify": "python tools/specs/check.py and review fixtures for closure, cancellation and repeated purge.",
     "rollback": "Keep creation disabled and retain existing cancellation semantics.",
     "gate": "",
-    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker."
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
+    "evidence": "docs/closure.md defines independent evidence. python docs/check_closure.py verifies inventory and 13 restoration traces. No live erasure."
   },
   {
     "id": "R1.2",
@@ -243,7 +245,8 @@
       "docs/70-suspension.md",
       "docs/26-security-design.md",
       "docs/30-physical-design.md",
-      "docs/92-telegram.md"
+      "docs/92-telegram.md",
+      "docs/closure.md"
     ],
     "accept": [
       "In test mode verify saved recovery proof before confirmation, stop connected work on 202 and require fresh sign-in after cancellation.",
@@ -273,7 +276,8 @@
       "docs/70-suspension.md",
       "docs/26-security-design.md",
       "docs/30-physical-design.md",
-      "docs/92-telegram.md"
+      "docs/92-telegram.md",
+      "docs/closure.md"
     ],
     "accept": [
       "Serialize state changes against the principal. Reconcile durable journal entries idempotently and exclude revoked sessions, Telegram delivery and queued jobs.",
