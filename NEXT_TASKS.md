@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-48 done · 26 external · 1 optional · 40 ready · 21 waiting
+49 done · 26 external · 1 optional · 39 ready · 21 waiting
 
 ## Isolated Sol assignments
 
@@ -30,7 +30,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol F4.5` | Android · Prepare exact savings progress display models | F4.2 |
 | `python tools/specs/execution.py --sol I1.5` | Prepare web optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
-| `python tools/specs/execution.py --sol I2.4` | Model web invalidation coalescing without a hub | I2.2 |
 | `python tools/specs/execution.py --sol I2.5` | Model Android invalidation coalescing without a hub | I2.2 |
 | `python tools/specs/execution.py --sol P2.3` | Pin project and single-source goal invariants | P2.1 |
 | `python tools/specs/execution.py --sol P2.4` | Web · Prepare bilingual project and goal history models | P2.2 |
@@ -149,7 +148,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | I1.3 | Sol | external | I1.2, I1.5, I1.6 | [Integrate and verify native passkey prompts on both associated clients](docs/93-access-tasks.json) |
 | I1.4 | Astra 6.3 | external | I1.1, A1.2 | [Validate deferred email fallback and optional Google linking](docs/93-access-tasks.json) |
 | I2.1 | Astra 6.3 | ready | — | [Add authorized post-commit workspace invalidation hints](docs/93-access-tasks.json) |
-| I2.4 | Sol | ready | — | [Model web invalidation coalescing without a hub](docs/93-access-tasks.json) |
+| I2.4 | Sol | done | — | [Model web invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.5 | Sol | ready | — | [Model Android invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.2 | Sol | waiting | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
 | I2.6 | Sol | done | — | [Summarize synthetic hint delivery and convergence samples](docs/93-access-tasks.json) |

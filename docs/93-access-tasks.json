@@ -966,7 +966,8 @@
     "gate": "",
     "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified.",
     "avoid": "No SignalR dependency, socket, client wiring, persistent state, retry timer, receipt handling or server change.",
-    "stop": "Stop if the documented event shape must change. Authorization remains I2.1 and real subscriptions remain I2.2."
+    "stop": "Stop if the documented event shape must change. Authorization remains I2.1 and real subscriptions remain I2.2.",
+    "evidence": "docs/sol/I2.4.md records six focused cases, 128 passing web tests and production build. Live subscription and authorization remain I2.2 and I2.1."
   },
   {
     "id": "I2.5",
