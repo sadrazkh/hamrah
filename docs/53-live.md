@@ -37,6 +37,8 @@ For manual runs, build the web bundle first and set `HAMRAH_TEST_DATABASE` to a 
 
 The browser runner waits for the initial unauthenticated session response and the editable account username field. It enters the synthetic username and verifies the value before submitting the form.
 
+The connected routines check creates and checks in to a daily habit on Android and pauses a focus session. Web reads the check-in and paused version from the shared workspace, resumes and stops the timer. The final Android read verifies the single date and stopped session. Guest routines do not participate in this exchange.
+
 1. From `web` run `node live/connected.mjs`. Use `HAMRAH_BROWSER=chrome` for an installed Chrome.
 2. Create an empty `stop` file in the fixture directory. Restart the host and update `HAMRAH_FIXTURE`. This separates rate limit windows.
 3. With `HAMRAH_VERIFY_WEB` unset, run `./gradlew --no-daemon :app:testDebugUnitTest --rerun --tests hamrah.LiveConnectionTest` in `android`. Use `gradlew.bat` on Windows.

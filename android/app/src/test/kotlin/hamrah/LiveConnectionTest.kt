@@ -60,10 +60,11 @@ class LiveConnectionTest {
         var dropped = false
         var attempted = 0
         var pushes = 0
+        var routineCommands = false
         val transport = CloudTransport { url, endpoint, body, bearer ->
             if (endpoint == "/v1/guest/chunks") attempted++
             val response = wire.request(url, endpoint, body, bearer)
-            if (endpoint == "/v1/sync/push" && System.getenv("HAMRAH_VERIFY_WEB") != "1") {
+            if (endpoint == "/v1/sync/push" && System.getenv("HAMRAH_VERIFY_WEB") != "1" && !routineCommands) {
                 pushes++
                 throw CloudError("network")
             }
@@ -79,6 +80,9 @@ class LiveConnectionTest {
                 val client = CloudClient(db, storage, transport)
                 if (System.getenv("HAMRAH_VERIFY_WEB") == "1") {
                     val shared = client.login(origin, username, password)
+                    val habit = shared.habits.single { it.title == "Read together" }
+                    assertEquals(1, habit.days.size)
+                    assertEquals("stopped", shared.focus?.state)
                     assertEquals(2, shared.tasks.size)
                     assertTrue("The browser reopened the completed occurrence", shared.tasks.none { it.done })
                     assertEquals(2, shared.expenses.size)
@@ -191,6 +195,14 @@ class LiveConnectionTest {
                 assertTrue(changed.tasks.single().done)
                 assertTrue(changed.revision > recovered.revision)
                 assertEquals(1, changed.expenses.size)
+                routineCommands = true
+                val seeded = reconciled.createHabit(changed, "Read together")
+                val checked = reconciled.checkInHabit(seeded, seeded.habits.single { it.title == "Read together" })
+                assertEquals(1, checked.habits.single().days.size)
+                val running = reconciled.focusAction(checked, "start")
+                assertEquals("running", running.focus?.state)
+                val paused = reconciled.focusAction(running, "pause")
+                assertEquals("paused", paused.focus?.state)
                 assertNull(reconciled.logout().ownerId)
                 assertEquals(1, local.home().purchases.size)
                 assertEquals(1, local.home().tasks.size)

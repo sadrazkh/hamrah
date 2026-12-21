@@ -610,7 +610,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Stop active timers with a recoverable checkpoint and hide controls.",
     "gate": "",
-    "baseline": "Guest Android and web support offline habit check-ins, hidden habits, focus checkpoints and verified HMRB3 archive exchange. See docs/101-android-routines.md and docs/101-web-routines.md. Connected habit and focus reconciliation and its cross-client acceptance remain open."
+    "baseline": "Guest Android and web support offline habit check-ins, hidden habits, focus checkpoints and verified HMRB3 archive exchange. See docs/101-android-routines.md and docs/101-web-routines.md. Connected habit and focus reconciliation and its cross-client acceptance remain open.",
+    "evidence": "Guest and cloud clients verified. Chromium and Android Robolectric round trip against disposable PostgreSQL 18 verifies one Android habit check-in, Android pause, web resume and stop and Android read-back. HMRB3 guest archive exchange passed separately. Offline cloud cache is read-only and guest data remains separate."
   },
   {
     "id": "P4.1",

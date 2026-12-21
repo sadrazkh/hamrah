@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-17 done · 26 external · 1 optional · 16 ready · 23 waiting
+18 done · 26 external · 1 optional · 15 ready · 23 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ Ready means implementation can start within the brief. External indicates a deci
 | P2.1 | Astra 6.3 | ready | — | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.2 | Sol | waiting | P2.1 | [Build project lists and goal history on both clients](docs/95-domain-tasks.json) |
 | P3.1 | Sol | done | — | [Implement habit slots and focus session transitions](docs/95-domain-tasks.json) |
-| P3.2 | Sol | ready | P3.1 | [Implement offline habit check-ins and resumable focus timers](docs/95-domain-tasks.json) |
+| P3.2 | Sol | done | P3.1 | [Implement offline habit check-ins and resumable focus timers](docs/95-domain-tasks.json) |
 | P4.1 | Sol | done | — | [Build deterministic scheduling suggestions from free time](docs/95-domain-tasks.json) |
 | P4.2 | Astra 6.3 | waiting | P4.1, D1.2, D2 | [Review and apply proposed moves against current versions](docs/95-domain-tasks.json) |
 | F3.1 | Astra 6.3 | optional | — | [Optional extension for synchronized budget limits outside the estimate](docs/95-domain-tasks.json) |

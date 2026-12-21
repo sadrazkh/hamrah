@@ -271,6 +271,17 @@ try {
 
     }
   }
+  if (cross) {
+    await field('cloud-routines').click()
+    const habit = field('cloud-habit-row').filter({ hasText: 'Read together' })
+    await expect(habit).toBeVisible()
+    await expect(habit.getByTestId('cloud-habit-checkin')).toBeDisabled()
+    await expect(field('cloud-focus-state')).toHaveAttribute('data-state', 'paused')
+    await field('cloud-focus-resume').click()
+    await expect(field('cloud-focus-state')).toHaveAttribute('data-state', 'running')
+    await field('cloud-focus-stop').click()
+    await expect(field('cloud-focus-state')).toHaveAttribute('data-state', 'stopped')
+  }
   await click('logout')
   await expect(field('cloud-login')).toBeVisible()
   await page.reload()
