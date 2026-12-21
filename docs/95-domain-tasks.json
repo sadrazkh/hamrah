@@ -457,7 +457,8 @@
     "gate": "",
     "baseline": "Cloud cancellation currently closes one open slot. This slice is isolated. F2.3 owns production integration and acceptance.",
     "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
-    "stop": "Stop before calculating recurrence, posting money, choosing a default bulk action or requesting notifications."
+    "stop": "Stop before calculating recurrence, posting money, choosing a default bulk action or requesting notifications.",
+    "evidence": "docs/sol/F2.9.md"
   },
   {
     "id": "F2.3",
