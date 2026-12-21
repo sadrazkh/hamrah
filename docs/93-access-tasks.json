@@ -1049,7 +1049,8 @@
     "gate": "",
     "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop before generating traffic or inventing a performance threshold. I2.3 retains the staging load gate."
+    "stop": "Stop before generating traffic or inventing a performance threshold. I2.3 retains the staging load gate.",
+    "evidence": "docs/sol/I2.6.md records four synthetic tests covering per-instance percentile, convergence and revoked delivery. Staging load evidence remains I2.3."
   },
   {
     "id": "I2.3",

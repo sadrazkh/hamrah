@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-46 done · 26 external · 1 optional · 42 ready · 21 waiting
+47 done · 26 external · 1 optional · 41 ready · 21 waiting
 
 ## Isolated Sol assignments
 
@@ -32,7 +32,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol I2.4` | Model web invalidation coalescing without a hub | I2.2 |
 | `python tools/specs/execution.py --sol I2.5` | Model Android invalidation coalescing without a hub | I2.2 |
-| `python tools/specs/execution.py --sol I2.6` | Summarize synthetic hint delivery and convergence samples | I2.3 |
 | `python tools/specs/execution.py --sol P2.3` | Pin project and single-source goal invariants | P2.1 |
 | `python tools/specs/execution.py --sol P2.4` | Web · Prepare bilingual project and goal history models | P2.2 |
 | `python tools/specs/execution.py --sol P2.5` | Android · Prepare bilingual project and goal history models | P2.2 |
@@ -154,7 +153,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | I2.4 | Sol | ready | — | [Model web invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.5 | Sol | ready | — | [Model Android invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.2 | Sol | waiting | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
-| I2.6 | Sol | ready | — | [Summarize synthetic hint delivery and convergence samples](docs/93-access-tasks.json) |
+| I2.6 | Sol | done | — | [Summarize synthetic hint delivery and convergence samples](docs/93-access-tasks.json) |
 | I2.3 | Astra 6.3 | external | I2.2, A1.2, I2.6 | [Measure reconnect and fan-out under staging load](docs/93-access-tasks.json) |
 | P1.1 | Astra 6.3 | done | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |
 | P1.2 | Sol | done | — | [Add offline note and dated journal editors](docs/95-domain-tasks.json) |
