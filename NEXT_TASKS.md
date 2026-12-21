@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-23 done · 26 external · 1 optional · 15 ready · 19 waiting
+24 done · 26 external · 1 optional · 14 ready · 19 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Ready means implementation can start within the brief. External indicates a deci
 | T3.4 | Sol | external | T3.3, T1.3, A1 | [Accept Mini App launch and resume on Telegram clients](docs/94-channel-tasks.json) |
 | T4.1 | Astra 6.3 | waiting | T2.2, T3.3, V2.2 | [Route consented Telegram voice to the shared transcript preview](docs/94-channel-tasks.json) |
 | T4.2 | Sol | external | T4.1, T2.4, T3.4, V2 | [Compare corrections across all four connected surfaces](docs/94-channel-tasks.json) |
-| I1.1 | Astra 6.3 | ready | — | [Define optional sign-in contracts with synthetic principals](docs/93-access-tasks.json) |
+| I1.1 | Astra 6.3 | done | — | [Define optional sign-in contracts with synthetic principals](docs/93-access-tasks.json) |
 | I1.2 | Astra 6.3 | external | I1.1, A1.2 | [Integrate passkeys with the existing Identity session issuer](docs/93-access-tasks.json) |
 | I1.3 | Sol | external | I1.2 | [Expose passkey enrollment and sign-in on web and Android](docs/93-access-tasks.json) |
 | I1.4 | Astra 6.3 | external | I1.1, A1.2 | [Validate deferred email fallback and optional Google linking](docs/93-access-tasks.json) |

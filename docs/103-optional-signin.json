@@ -1,0 +1,420 @@
+{
+  "version": 1,
+  "enabled": {
+    "passkey": false,
+    "google": false,
+    "emailEnrollment": false,
+    "sms": false
+  },
+  "policy": {
+    "origin": "https://example.invalid",
+    "rp": "example.invalid",
+    "ttlSeconds": 300,
+    "userVerification": "required"
+  },
+  "operations": {
+    "begin": {
+      "method": "POST",
+      "path": "/v1/auth/optional/begin",
+      "request": "OptionalBegin",
+      "responses": {
+        "200": "OptionalOptions",
+        "400": "Problem",
+        "401": "Problem",
+        "403": "Problem",
+        "404": "Problem",
+        "409": "Problem",
+        "429": "Problem"
+      },
+      "checks": [
+        "rate-limit",
+        "web-antiforgery",
+        "provider-enabled",
+        "channel-binding",
+        "management-recent-proof",
+        "bind-purpose"
+      ],
+      "cookieAntiforgery": true
+    },
+    "finish": {
+      "method": "POST",
+      "path": "/v1/auth/optional/finish",
+      "request": "OptionalFinish",
+      "responses": {
+        "200": "LoginResult",
+        "204": null,
+        "400": "Problem",
+        "401": "Problem",
+        "403": "Problem",
+        "404": "Problem",
+        "409": "Problem",
+        "429": "Problem"
+      },
+      "checks": [
+        "rate-limit",
+        "web-antiforgery",
+        "provider-enabled",
+        "channel-binding",
+        "management-recent-proof",
+        "claim-once",
+        "verify-provider",
+        "account-active",
+        "recheck-before-commit"
+      ],
+      "cookieAntiforgery": true
+    },
+    "remove": {
+      "method": "POST",
+      "path": "/v1/auth/optional/remove",
+      "request": "OptionalRemove",
+      "responses": {
+        "204": null,
+        "400": "Problem",
+        "401": "Problem",
+        "403": "Problem",
+        "404": "Problem",
+        "409": "Problem",
+        "429": "Problem"
+      },
+      "checks": [
+        "rate-limit",
+        "web-antiforgery",
+        "provider-enabled",
+        "channel-binding",
+        "active-session",
+        "account-active",
+        "recent-proof",
+        "remaining-method",
+        "recheck-before-commit"
+      ],
+      "cookieAntiforgery": true
+    }
+  },
+  "schemas": {
+    "OptionalBegin": {
+      "type": "object",
+      "required": [
+        "channel",
+        "purpose"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "web",
+            "android"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "register",
+            "login",
+            "linkGoogle",
+            "loginGoogle"
+          ]
+        }
+      }
+    },
+    "OptionalOptions": {
+      "type": "object",
+      "required": [
+        "ceremonyId",
+        "expiresAt",
+        "publicOptions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ceremonyId": {
+          "$ref": "#/components/schemas/Identifier"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publicOptions": {
+          "type": "object",
+          "minProperties": 1
+        }
+      }
+    },
+    "OptionalFinish": {
+      "type": "object",
+      "required": [
+        "channel",
+        "ceremonyId",
+        "response"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "web",
+            "android"
+          ]
+        },
+        "ceremonyId": {
+          "$ref": "#/components/schemas/Identifier"
+        },
+        "response": {
+          "type": "object",
+          "minProperties": 1
+        }
+      }
+    },
+    "OptionalRemove": {
+      "type": "object",
+      "required": [
+        "channel",
+        "methodId",
+        "recentProof"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "enum": [
+            "web",
+            "android"
+          ]
+        },
+        "methodId": {
+          "$ref": "#/components/schemas/Identifier"
+        },
+        "recentProof": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    }
+  },
+  "examples": {
+    "begin": {
+      "ceremonyId": "00000000-0000-4000-8000-000000000005",
+      "expiresAt": "2026-01-01T00:05:00Z",
+      "publicOptions": {
+        "challenge": "synthetic",
+        "userVerification": "required"
+      }
+    },
+    "web": {
+      "sessionId": "00000000-0000-4000-8000-000000000002",
+      "deviceId": "00000000-0000-4000-8000-000000000003",
+      "userId": "00000000-0000-4000-8000-000000000001",
+      "expiresAt": "2026-01-01T12:00:00Z",
+      "workspaceIds": [
+        "00000000-0000-4000-8000-000000000004"
+      ],
+      "channel": "web"
+    },
+    "android": {
+      "sessionId": "00000000-0000-4000-8000-000000000002",
+      "deviceId": "00000000-0000-4000-8000-000000000003",
+      "userId": "00000000-0000-4000-8000-000000000001",
+      "expiresAt": "2026-04-01T00:00:00Z",
+      "workspaceIds": [
+        "00000000-0000-4000-8000-000000000004"
+      ],
+      "channel": "android",
+      "accessToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "refreshToken": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "accessExpiresAt": "2026-01-01T00:10:00Z"
+    },
+    "proof.invalid": {
+      "type": "about:blank",
+      "status": 401,
+      "code": "proof.invalid",
+      "title": "Request declined",
+      "traceId": "synthetic"
+    },
+    "method.unavailable": {
+      "type": "about:blank",
+      "status": 409,
+      "code": "method.unavailable",
+      "title": "Request declined",
+      "traceId": "synthetic"
+    },
+    "method.required": {
+      "type": "about:blank",
+      "status": 409,
+      "code": "method.required",
+      "title": "Request declined",
+      "traceId": "synthetic"
+    },
+    "feature.disabled": {
+      "type": "about:blank",
+      "status": 404,
+      "code": "feature.disabled",
+      "title": "Request declined",
+      "traceId": "synthetic"
+    }
+  },
+  "cases": [
+    {
+      "name": "disabled",
+      "facts": {
+        "enabled": false
+      },
+      "expect": "feature.disabled"
+    },
+    {
+      "name": "registered",
+      "facts": {
+        "purpose": "register"
+      },
+      "expect": "empty"
+    },
+    {
+      "name": "web sign-in",
+      "facts": {},
+      "expect": "web"
+    },
+    {
+      "name": "native sign-in",
+      "facts": {
+        "channel": "android"
+      },
+      "expect": "android"
+    },
+    {
+      "name": "used",
+      "facts": {
+        "used": true
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "elapsed",
+      "facts": {
+        "elapsed": 300
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "origin",
+      "facts": {
+        "origin": "https://other.invalid"
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "rp",
+      "facts": {
+        "rp": "other.invalid"
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "verified",
+      "facts": {
+        "verified": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "present",
+      "facts": {
+        "present": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "channelMatch",
+      "facts": {
+        "channelMatch": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "purposeMatch",
+      "facts": {
+        "purposeMatch": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "owner",
+      "facts": {
+        "owner": "other"
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "active",
+      "facts": {
+        "active": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "unproven registration",
+      "facts": {
+        "purpose": "register",
+        "recent": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "occupied subject",
+      "facts": {
+        "purpose": "linkGoogle",
+        "providerOwner": "other"
+      },
+      "expect": "method.unavailable"
+    },
+    {
+      "name": "same email only",
+      "facts": {
+        "purpose": "loginGoogle",
+        "sameEmail": true,
+        "providerOwner": null
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "fresh Google proof",
+      "facts": {
+        "purpose": "linkGoogle",
+        "providerOwner": null
+      },
+      "expect": "empty"
+    },
+    {
+      "name": "linked Google proof",
+      "facts": {
+        "purpose": "loginGoogle"
+      },
+      "expect": "web"
+    },
+    {
+      "name": "provider nonce",
+      "facts": {
+        "purpose": "loginGoogle",
+        "nonce": false
+      },
+      "expect": "proof.invalid"
+    },
+    {
+      "name": "last method",
+      "facts": {
+        "purpose": "remove",
+        "alternatives": 0
+      },
+      "expect": "method.required"
+    },
+    {
+      "name": "remove after proof",
+      "facts": {
+        "purpose": "remove"
+      },
+      "expect": "empty"
+    },
+    {
+      "name": "stale proof",
+      "facts": {
+        "purpose": "remove",
+        "recent": false
+      },
+      "expect": "proof.invalid"
+    }
+  ]
+}

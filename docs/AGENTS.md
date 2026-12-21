@@ -26,6 +26,8 @@ Read [repository instructions](../AGENTS.md) first. Use the [live queue](../NEXT
 
 - [Telegram enrollment and recovery](telegram-enrollment.md)
 
+- [Optional sign-in contracts](103-optional-signin.md)
+
 ## Updating a spec
 
 1. Use [the spec template](SPEC_TEMPLATE.md) for a new feature. Preserve existing file names and identifiers. Use explicit status, dependencies, scope, non-goals, invariants, examples, acceptance criteria, rollout and open decisions. Assign new stable IDs instead of renumbering history.

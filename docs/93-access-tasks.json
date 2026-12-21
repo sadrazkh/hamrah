@@ -496,7 +496,8 @@
     "refs": [
       "docs/69-username.md",
       "docs/26-security-design.md",
-      "docs/01-product.md"
+      "docs/01-product.md",
+      "docs/103-optional-signin.md"
     ],
     "accept": [
       "Specify passkey registration, user verification, challenge lifecycle, credential removal and recovery for the existing Identity owner and both session types.",
@@ -505,7 +506,8 @@
     "verify": "python tools/specs/check.py and validate example responses against the revised API and policy.",
     "rollback": "Keep optional providers off and preserve username contracts.",
     "gate": "",
-    "baseline": "Username and password remain primary. Verified email enrollment is deferred."
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred.",
+    "evidence": "docs/103-optional-signin.md and python docs/check_optional_signin.py cover 23 synthetic cases with existing response schemas. Providers remain disabled."
   },
   {
     "id": "I1.2",
@@ -524,7 +526,8 @@
     "refs": [
       "docs/69-username.md",
       "docs/26-security-design.md",
-      "docs/01-product.md"
+      "docs/01-product.md",
+      "docs/103-optional-signin.md"
     ],
     "accept": [
       "Validate registered origin and relying party, single-use challenges and owner binding. Preserve configured cookie and Android lifetimes.",
@@ -587,7 +590,8 @@
     "refs": [
       "docs/69-username.md",
       "docs/26-security-design.md",
-      "docs/01-product.md"
+      "docs/01-product.md",
+      "docs/103-optional-signin.md"
     ],
     "accept": [
       "Exercise verified mailbox fallback and independently gated Google login linked to the existing owner through explicit proof.",
