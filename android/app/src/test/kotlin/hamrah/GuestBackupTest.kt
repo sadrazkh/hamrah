@@ -48,6 +48,37 @@ class GuestBackupTest {
         }
     }
 
+    @Test fun plansSurviveCorrectionsAndRejectBrokenLinks() = runBlocking {
+        val db = database()
+        val target = database()
+        try {
+            val store = GuestStore(db)
+            store.home()
+            store.schedule(DuePlan("Rent", DueKind.RENT, 750, "2028-01-31", 3, false))
+            val slots = store.home().dues
+            assertEquals(Outcome.SAVED, store.settle(slots.first(), paymentDay(), "bank", 0, true))
+            assertEquals(Outcome.SAVED, store.cancelDue(slots[1]))
+            val home = store.home()
+            assertEquals(Outcome.SAVED, store.correct(home.purchases.single(), 900, home.policy("bank").version, true))
+            val archive = db.archive()
+            val bytes = seal(archive, secret)
+            assertEquals("HMRB4", bytes.copyOfRange(0, 5).decodeToString())
+            assertTrue(runCatching { unseal(bytes.clone().apply { this[4] = 57 }, secret) }.isFailure)
+            val paid = archive.getJSONArray("dues").getJSONObject(2)
+            for ((field, value) in listOf("paymentId" to newId(), "paymentId" to store.home().purchases.single().id,
+                "id" to slots[1].id, "state" to "open", "number" to 3)) {
+                val bad = JSONObject(archive.toString())
+                bad.getJSONArray("dues").getJSONObject(2).put(field, value)
+                assertTrue(runCatching { RestorePlan.parse(bad).install(target) }.isFailure)
+            }
+            assertEquals(home.purchases.single().id, paid.getString("paymentId"))
+            assertNull(target.guest().workspace())
+            RestorePlan.parse(unseal(bytes, secret)).install(target)
+            assertEquals(db.guest().dues(), target.guest().dues())
+            assertEquals(900L, GuestStore(target).home().purchases.single().amountIrr)
+        } finally { db.close(); target.close() }
+    }
+
     @Test fun portableFile() {
         val path = System.getenv("HAMRAH_BACKUP_TEST")
         assumeTrue(!path.isNullOrBlank())
@@ -58,10 +89,14 @@ class GuestBackupTest {
                 val store = GuestStore(db)
                 store.home()
                 val webFile = File(dir, "web.hmrb").readBytes()
-                assertEquals("HMRB3", webFile.copyOfRange(0, 5).decodeToString())
+                assertEquals("HMRB4", webFile.copyOfRange(0, 5).decodeToString())
                 val received = unseal(webFile, secret)
                 RestorePlan.parse(received).install(db)
                 val home = store.home()
+                assertEquals(3, db.guest().dues().size)
+                assertEquals(2, home.dues.size)
+                assertEquals(db.guest().entries().single { it.kind == "purchase" }.id, home.dues.single { it.number == 1 }.paymentId)
+                assertEquals(3, home.dues.single { it.paymentId == null }.number)
                 assertEquals(2500000L, home.purchases.single().amountIrr)
                 assertEquals("10:15", home.tasks.single().time)
                 assertEquals(Outcome.SAVED, store.correct(home.purchases.single(), 2500001,
@@ -78,7 +113,7 @@ class GuestBackupTest {
                 assertEquals(120000L, focus.getLong("activeMs"))
                 val encoded = seal(archive, secret)
                 File(dir, "android.hmrb").writeBytes(encoded)
-                assertEquals(6, db.guest().postings().size)
+                assertEquals(10, db.guest().postings().size)
                 val bad = JSONObject(archive.toString())
                 val rows = bad.getJSONArray("entries")
                 for (i in 0 until rows.length()) {

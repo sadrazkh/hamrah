@@ -43,7 +43,7 @@ class GuestStore(private val db: GuestDb) {
 
     suspend fun home(): Home = db.withTransaction {
         if (dao.workspace() == null) dao.addWorkspace(Workspace(1, newId()))
-        Home(dao.drafts().map { Review(it.id, it.version, it.data) }, dao.purchases(), dao.agenda(), dao.policies(), dao.dues())
+        Home(dao.drafts().map { Review(it.id, it.version, it.data) }, dao.purchases(), dao.agenda(), dao.policies(), dao.dues().filterNot { it.cancelled })
     }
 
     suspend fun schedule(plan: DuePlan) = db.withTransaction {
@@ -56,7 +56,7 @@ class GuestStore(private val db: GuestDb) {
     }
 
     suspend fun cancelDue(slot: DueSlot, allPending: Boolean = false): Outcome = db.withTransaction {
-        if (slot.paymentId != null || dao.due(slot.id) != slot) return@withTransaction Outcome.STALE
+        if (slot.cancelled || slot.paymentId != null || dao.due(slot.id) != slot) return@withTransaction Outcome.STALE
         if (allPending) dao.cancelPending(slot.planId) else dao.cancelDue(slot.id)
         Outcome.SAVED
     }
@@ -65,7 +65,7 @@ class GuestStore(private val db: GuestDb) {
         slot: DueSlot, day: String, wallet: String, version: Long, acknowledged: Boolean,
     ): Outcome = db.withTransaction {
         require(wallet == "wallet" || wallet == "bank")
-        if (slot.paymentId != null || dao.due(slot.id) != slot || paymentDay() != day)
+        if (slot.cancelled || slot.paymentId != null || dao.due(slot.id) != slot || paymentDay() != day)
             return@withTransaction Outcome.STALE
         val policy = dao.policy(wallet) ?: WalletPolicy(wallet)
         if (policy.version != version) return@withTransaction Outcome.STALE

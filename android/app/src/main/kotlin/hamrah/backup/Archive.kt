@@ -12,6 +12,7 @@ import org.json.JSONObject
 internal const val FILE_LIMIT = 8 * 1024 * 1024
 private val header = "HMRB1".encodeToByteArray()
 private val writingHeader = "HMRB2".encodeToByteArray()
+private val duesHeader = "HMRB4".encodeToByteArray()
 private val routinesHeader = "HMRB3".encodeToByteArray()
 
 // Keep file keys separate from Android Keystore and cloud credentials.
@@ -32,6 +33,7 @@ private fun cipher(mode: Int, prefix: ByteArray, password: String): Cipher {
 
 internal fun seal(payload: JSONObject, password: String): ByteArray {
     val version = when {
+        payload.has("dues") -> duesHeader
         payload.has("routines") -> routinesHeader
         payload.has("writings") -> writingHeader
         else -> header
@@ -47,10 +49,12 @@ internal fun unseal(bytes: ByteArray, password: String): JSONObject {
     val version = bytes.copyOfRange(0, 5)
     val routines = version.contentEquals(routinesHeader)
     val writings = version.contentEquals(writingHeader)
-    require(routines || writings || version.contentEquals(header))
+    val dues = version.contentEquals(duesHeader)
+    require(dues || routines || writings || version.contentEquals(header))
     val raw = cipher(Cipher.DECRYPT_MODE, bytes.copyOfRange(0, 33), password).doFinal(bytes, 33, bytes.size - 33)
     return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString()).also {
-        require(it.has("routines") == routines)
-        if (!routines) require(if (writings) it.getJSONArray("writings").length() > 0 else !it.has("writings"))
+        require(it.has("dues") == dues)
+        if (!dues) require(it.has("routines") == routines)
+        if (!dues && !routines) require(if (writings) it.getJSONArray("writings").length() > 0 else !it.has("writings"))
     }
 }

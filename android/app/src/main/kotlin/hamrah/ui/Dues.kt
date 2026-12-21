@@ -108,7 +108,7 @@ private fun DueCreator(vm: GuestModel, today: String) {
         asciiDigits(date.trim()), if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip)
     val days = remember(plan) { plan.days() }
     Block {
-        Text(t("محلی، بدون همگام‌سازی یا پشتیبان برنامهٔ پرداخت", "Local schedules only, excluded from backup and sync"))
+        Text(t("محلی، با پشتیبان و بدون همگام‌سازی", "Local schedules are included in backups and excluded from sync"))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             DueKind.entries.forEach { option ->
                 FilterChip(kind == option, { kind = option }, label = { Text(option.label(fa)) })

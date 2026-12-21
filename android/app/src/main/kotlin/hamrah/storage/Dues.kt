@@ -31,6 +31,7 @@ data class DuePlan(
 data class DueSlot(
     @PrimaryKey val id: String, val planId: String, val title: String, val kind: DueKind, val amountIrr: Long,
     val day: String, val number: Int, val total: Int, val paymentId: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "0") val cancelled: Boolean = false,
 )
 
 internal fun paymentDay(): String = LocalDate.now(ZoneId.of("Asia/Tehran")).toString()

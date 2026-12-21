@@ -52,8 +52,8 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
       {t('اقساط، چک و اجاره','Installments, checks & rent')}
       {urgent > 0 && <strong> · {urgent} {t('سررسید شده','due')}</strong>}
     </summary>
-    <small>{t('برنامه‌ها فقط در همین مرورگر می‌مانند و پشتیبان‌گیری نمی‌شوند. فقط پرداخت‌های ثبت‌شده به سوابق می‌روند.',
-      'Schedules stay in this browser and are excluded from backups. Only recorded payments enter your history.')}</small>
+    <small>{t('برنامه‌ها محلی‌اند و در پشتیبان ذخیره می‌شوند. فقط پرداخت‌های ثبت‌شده به سوابق می‌روند.',
+      'Local schedules are included in backups. Only recorded payments enter your history.')}</small>
     <DueAlerts key={space.id} scope={guestDueScope(space.id)} slots={alertSlots} t={t} canEdit={!disabled}/>
     <fieldset style={{border:0,padding:0,marginBlock:10,minWidth:0}} disabled={disabled}>
       {adding ? <>

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-21 done · 26 external · 1 optional · 15 ready · 21 waiting
+22 done · 26 external · 1 optional · 15 ready · 20 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -48,8 +48,8 @@ Ready means implementation can start within the brief. External indicates a deci
 | F1.2 | Sol | done | F1.1 | [Schedule generic Android due alerts from committed slots](docs/95-domain-tasks.json) |
 | F1.3 | Sol | done | F1.1 | [Implement PWA due notification fallback and opt-in delivery](docs/95-domain-tasks.json) |
 | F1.4 | Sol | external | F1.2, F1.3, D1.3 | [Verify end-to-end due delivery on both installed clients](docs/95-domain-tasks.json) |
-| F2.1 | Astra 6.3 | ready | — | [Round-trip guest payment plans in encrypted portable backups](docs/95-domain-tasks.json) |
-| F2.2 | Astra 6.3 | waiting | F2.1 | [Preview and import guest schedules with payment links](docs/95-domain-tasks.json) |
+| F2.1 | Astra 6.3 | done | — | [Round-trip guest payment plans in encrypted portable backups](docs/95-domain-tasks.json) |
+| F2.2 | Astra 6.3 | ready | F2.1 | [Preview and import guest schedules with payment links](docs/95-domain-tasks.json) |
 | F2.3 | Astra 6.3 | ready | — | [Cancel future open slots and defer individual dues](docs/95-domain-tasks.json) |
 | F2.4 | Astra 6.3 | ready | — | [Implement receivables, loans and flexible settlement as a separate ledger flow](docs/95-domain-tasks.json) |
 | T1.1 | Astra 6.3 | ready | — | [Specify Telegram-only enrollment and recovery transitions](docs/94-channel-tasks.json) |

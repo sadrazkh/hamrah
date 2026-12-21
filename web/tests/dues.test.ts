@@ -6,6 +6,7 @@ import { uuid7 } from '../src/ids'
 import { schedule, type Plan } from '../src/finance/dues'
 import { connect, execute, read, restoreGuest } from '../src/storage/local'
 import { localDay } from '../src/planning/calendar'
+import { backupDues, seal, unseal, validateBackup } from '../src/storage/backup'
 import { parse } from '../src/assistant/parse'
 
 const plan: Plan = { type: 'rent', title: 'Home', first: '2028-01-31', irr: '12300', count: 3, missing: 'last' }
@@ -38,6 +39,19 @@ test('payment survives cancellation and stale retries, never consumes an unrelat
   await execute(db,after.space,{kind:'cancelDue',id:after.space.dues![0].id})
   const remaining = await read(db)
   assert.equal(remaining.space.dues?.length,1)
+  const snapshot = {id:space.id, accounts:space.accounts, tasks:[], entries:remaining.entries,
+    savedAt:new Date().toISOString(), dues:backupDues(remaining.space)!}
+  const password = 'Synthetic backup password'
+  const file = await seal(snapshot, password)
+  assert.equal(new TextDecoder().decode(file.slice(0,5)), 'HMRB4')
+  const restored = await unseal(file,password)
+  assert.deepEqual(restored.dues, snapshot.dues)
+  await assert.rejects(unseal(file.slice().fill(57,4,5),password))
+  for (const change of [{paymentId:uuid7()}, {state:'open'}, {id:snapshot.dues[0].id}, {number:3}, {irr:'10'}]) {
+    const bad = structuredClone(snapshot)
+    Object.assign(bad.dues.find(d => d.state === 'paid')!, change)
+    assert.throws(() => validateBackup(bad))
+  }
   await execute(db,remaining.space,{kind:'cancelPlan',planId:due.planId})
   const final = await read(db)
   assert.deepEqual(final.space.draft,draft)
@@ -45,6 +59,16 @@ test('payment survives cancellation and stale retries, never consumes an unrelat
   assert.equal(final.entries.length,1)
   assert.equal(final.entries[0].businessDate,payment.day)
   assert.equal(await db.count('postings'),2)
+  db.close()
+  await deleteDB('hamrah-local')
+  const clean = await connect()
+  try {
+    await restoreGuest(clean,restored,(await read(clean)).space)
+    const recovered = await read(clean)
+    assert.deepEqual(backupDues(recovered.space),snapshot.dues)
+    assert.equal(recovered.space.dues?.length,1)
+    await assert.rejects(execute(clean,recovered.space,payment),/stale/)
+  } finally { clean.close() }
 })
 
 test('a guest space with only pending dues is occupied for backup restore', async t => {

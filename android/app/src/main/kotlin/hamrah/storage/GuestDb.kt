@@ -81,9 +81,9 @@ interface GuestDao {
     suspend fun dues(): List<DueSlot>
     @Query("SELECT * FROM due_slot WHERE id = :id") suspend fun due(id: String): DueSlot?
     @Update suspend fun updateDue(row: DueSlot)
-    @Query("DELETE FROM due_slot WHERE id = :id AND paymentId IS NULL")
+    @Query("UPDATE due_slot SET cancelled = 1 WHERE id = :id AND paymentId IS NULL AND cancelled = 0")
     suspend fun cancelDue(id: String): Int
-    @Query("DELETE FROM due_slot WHERE planId = :planId AND paymentId IS NULL")
+    @Query("UPDATE due_slot SET cancelled = 1 WHERE planId = :planId AND paymentId IS NULL AND cancelled = 0")
     suspend fun cancelPending(planId: String): Int
 
     @Upsert suspend fun upsertPolicy(policy: WalletPolicy)
@@ -129,8 +129,8 @@ interface GuestDao {
     entities = [Workspace::class, WalletPolicy::class, DraftRow::class, Consumption::class, Entry::class,
         Posting::class, Task::class, Occurrence::class, DueSlot::class, WritingRow::class, RoutineRow::class],
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
-        androidx.room.AutoMigration(from = 3, to = 4)],
-    version = 4, exportSchema = true
+        androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5)],
+    version = 5, exportSchema = true
 )
 abstract class GuestDb : RoomDatabase() {
     abstract fun guest(): GuestDao

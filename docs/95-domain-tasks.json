@@ -218,7 +218,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable new exports and retain compatible readers plus original files.",
     "gate": "",
-    "baseline": "The portable format excludes schedules."
+    "baseline": "The portable format excludes schedules.",
+    "evidence": "HMRB4 and Room 5 tested with a Web to Android to Web exchange, corrected payments, 98 web tests, 33 browser cases and Android build, tests and lint. Lost historical slots cannot be inferred."
   },
   {
     "id": "F2.2",
@@ -243,7 +244,8 @@
     "refs": [
       "docs/48-guest-import.md",
       "docs/49-client-transfer.md",
-      "docs/86-cloud-dues.md"
+      "docs/86-cloud-dues.md",
+      "docs/57-portable-backup.md"
     ],
     "accept": [
       "Extend explicit import preview with ID maps, duplicate review and dependency ordering. Verify lost-response recovery across both clients.",

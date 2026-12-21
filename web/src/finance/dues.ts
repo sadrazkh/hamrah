@@ -16,6 +16,11 @@ export type Due = Pick<Plan, 'type' | 'title' | 'irr' | 'count'> & {
   number: number
 }
 
+export type ArchivedDue = Due & (
+  | { state: 'open' | 'cancelled'; paymentId?: never }
+  | { state: 'paid'; paymentId: string }
+)
+
 export function schedule(plan: Plan) {
   const {type, title, first, count, irr, missing} = plan
   const amount = money(irr, 'rial')

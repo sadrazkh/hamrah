@@ -5,7 +5,7 @@
 ## User contract
 
 - Export from guest account settings on Android or History on web. A separate password and its repeat must match. Store the file and password safely. Neither support nor account recovery can reconstruct the password. Web uses the browser download location. Android uses the system document picker. A chosen third-party destination has its own retention policy.
-- Include the guest space ID, wallet policies, saved one-time tasks including completion state, expenses and all correction pairs. Exclude [payment schedules](81-payment-review.md), assistant style, unconfirmed draft content, unsaved edits, operation receipts, sync cursors, transfer queues, local session keys and cloud records. A backup does not migrate a pending cloud operation. Finish reconciliation on the original device before starting a new transfer.
+- Include the guest space ID, wallet policies, saved one-time tasks including completion state, expenses, all correction pairs and [guest payment schedules](81-payment-review.md). Exclude assistant style, unconfirmed draft content, unsaved edits, operation receipts, sync cursors, transfer queues, local session keys and cloud records. A backup does not migrate a pending cloud operation. Finish reconciliation on the original device before starting a new transfer.
 - Restore uses a fresh guest destination. Decrypt and validate before showing the timestamp, original purchase count and task count. Require a second action before writing. Recheck destination emptiness inside the transaction. Existing drafts, saved records or account configuration block restoration. No automatic upload, merge, overwrite or deletion. Retain the original installation and file until the restored data is checked.
 - The current export is a point-in-time snapshot. For automatic destinations and screen locks see [Android](65-android-protection.md) and [web](64-browser-protection.md). Password recovery, cloud recovery and automatic rotation remain separate work. The file protects exported content. This does not encrypt the live guest database.
 
@@ -15,7 +15,7 @@ The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do
 
 | Byte range | Contents |
 |---|---|
-| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, or `HMRB3` for guest routines with optional writing |
+| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, or `HMRB4` for payment schedules with optional routines and writing |
 | 5–20 | 16-byte salt |
 | 21–32 | 12-byte IV |
 | 33–end | AES-256-GCM ciphertext followed by its 16-byte tag. Authenticate the first 33 bytes as additional data. |
@@ -30,9 +30,17 @@ Version 2 adds the validated `writings` collection described in [guest notes and
 
 Version 3 adds guest routines. It preserves habit IDs, start dates, hidden state and completed dates. Export checkpoints a running focus timer as paused at the snapshot time, so restoring the file on another device does not count the time between export and restore. Older readers reject version 3. Current readers still accept versions 1 and 2.
 
+## Version 4 · Guest payment plans (F2.1)
+
+Use the lowest compatible header. Version 4 requires a nonempty `dues` array of at most 10,000 rows. Earlier versions reject that field. Unknown headers fail before key derivation. Both manual and scheduled exports use the same snapshot. Restoring does not enable notifications or cloud transfer.
+
+Each slot carries a unique `id`, shared `planId`, `type` (installment, check, rent), nonblank `title` up to 100 UTF-16 units, positive decimal string `irr`, Gregorian `day` (1900–2200), one-based integer `number`, integer `count` up to 120 (one for checks), and `state` (open, cancelled or paid). Plan IDs and slot IDs use the same UUID namespace as other records. Slots in one plan agree on title, amount, kind and count. Dates strictly increase with unique slot numbers. Gaps are allowed because older builds discarded cancellations and web settlements. Never recreate missing slots or infer links from titles or amounts.
+
+Only paid slots require and permit `paymentId`. Each references a distinct original purchase in category other with the exact title and original amount. Corrections change the effective amount while preserving the original link. A replacement, reversal, missing purchase or reused purchase fails validation. Closed slots stay out of reminders and cannot be settled again. Cancellation now retains a hidden record on both clients. Android Room 5 adds a default-false cancellation flag by automatic migration. Web keeps closed records separately in the guest space and assigns new purchases a distinct ID. Older archives retain their original scope.
+
 ## Verification and rollback
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
 - The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
-- The version 3 exchange verifies a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
-- Guest writing and routines use Android Room schema 4 and the existing IndexedDB guest record. There is no server dependency. Rollback may hide the editors while keeping all three archive versions readable and retaining previously downloaded files and installed data.
+- The version 4 exchange verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
+- Retain Android Room schema 5 and the existing IndexedDB guest record. There is no server dependency. Rollback may disable new exports while keeping all four archive versions readable and retaining previously downloaded files and installed data.

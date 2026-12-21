@@ -28,8 +28,9 @@ private fun JSONObject.title() = text("title").also { require(it.isNotBlank() &&
 internal class RestorePlan private constructor(
     private val id: String, val savedAt: String, private val policies: List<WalletPolicy>,
     private val tasks: List<Pair<Task, Occurrence>>, private val entries: List<Pair<Entry, Long>>,
-    private val writings: List<PrivateWriting>, private val routines: Routines?,
+    private val writings: List<PrivateWriting>, private val routines: Routines?, private val dues: List<DueSlot>,
 ) {
+    val dueCount get() = dues.size
     val taskCount get() = tasks.size
     val purchases get() = entries.count { it.first.kind == "purchase" }
     val writingCount get() = writings.size
@@ -44,6 +45,7 @@ internal class RestorePlan private constructor(
             dao.pruneWriting().isEmpty())
         val workspace = Workspace(1, id)
         if (dao.workspace() == null) dao.addWorkspace(workspace) else check(dao.restoreWorkspace(workspace) == 1)
+        if (dues.isNotEmpty()) dao.addDues(dues)
         for (policy in policies) dao.upsertPolicy(policy)
         for (writing in writings) dao.upsertWriting(writing.row())
         routines?.let { dao.upsertRoutines(RoutineRow(id, it.json().toString())) }
@@ -63,10 +65,11 @@ internal class RestorePlan private constructor(
     companion object {
         fun parse(snapshot: JSONObject): RestorePlan {
             val ids = mutableSetOf<String>()
-            fun id(row: JSONObject) = row.text("id").also {
+            fun claim(key: String) = key.also {
                 val uuid = UUID.fromString(it)
                 require(uuid.toString() == it && uuid.variant() == 2 && uuid.version() in listOf(4, 7) && ids.add(it))
             }
+            fun id(row: JSONObject) = claim(row.text("id"))
             val space = id(snapshot)
             val accounts = snapshot.getJSONObject("accounts")
             val policies = wallets.map { name ->
@@ -128,7 +131,39 @@ internal class RestorePlan private constructor(
             val routines = if (snapshot.has("routines")) Routines.read(snapshot.getJSONObject("routines"), ids).also {
                 require(it != Routines() && it.focus?.state != "running")
             } else null
-            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows, routines)
+            val dues = if (snapshot.has("dues")) {
+                val list = snapshot.getJSONArray("dues")
+                require(list.length() in 1..10000)
+                val payments = mutableSetOf<String>()
+                val plans = mutableMapOf<String, MutableList<DueSlot>>()
+                List(list.length()) { index ->
+                    val row = list.getJSONObject(index)
+                    val plan = row.text("planId")
+                    val siblings = plans.getOrPut(plan) { claim(plan); mutableListOf() }
+                    val state = row.text("state")
+                    require(state in listOf("paid", "open", "cancelled"))
+                    require(row.has("paymentId") == (state == "paid"))
+                    val payment = if (state == "paid") row.text("paymentId") else null
+                    val amount = row.text("irr").toLong()
+                    val kind = DueKind.valueOf(row.text("type").uppercase())
+                    val slot = DueSlot(id(row), plan, row.title(), kind, amount, row.day("day"),
+                        row.get("number") as Int, row.get("count") as Int, payment, state == "cancelled")
+                    require(amount > 0 && amount.toString() == row.text("irr") && slot.title.length <= 100 &&
+                        kind.name.lowercase() == row.text("type") && slot.day in "1900-01-01".."2200-12-31" &&
+                        slot.number in 1..slot.total && slot.total in 1..120 && (kind != DueKind.CHECK || slot.total == 1))
+                    if (payment != null) {
+                        val purchase = byId.getValue(payment)
+                        require(payments.add(payment) && purchase.text("kind") == "purchase" &&
+                            purchase.text("category") == "other" && purchase.title() == slot.title &&
+                            purchase.text("irr") == row.text("irr"))
+                    }
+                    require(siblings.all { it.kind == kind && it.title == slot.title && it.amountIrr == amount &&
+                        it.total == slot.total && (it.number - slot.number) * it.day.compareTo(slot.day) > 0 })
+                    siblings.add(slot)
+                    slot
+                }
+            } else emptyList()
+            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows, routines, dues)
         }
     }
 }
@@ -180,12 +215,24 @@ internal suspend fun GuestDb.archive(): JSONObject = withTransaction {
             .put("irr", amount.toString()).put("createdAt", entry.createdAt)
             .put("capturedAt", entry.capturedAt.takeIf { it.isNotBlank() }?.let { OffsetDateTime.parse(it).toInstant().toString() }))
     }
+    val dues = dao.dues().map { slot ->
+        require(!slot.cancelled || slot.paymentId == null)
+        JSONObject().put("id", slot.id).put("planId", slot.planId).put("title", slot.title)
+            .put("irr", slot.amountIrr.toString()).put("type", slot.kind.name.lowercase())
+            .put("day", slot.day).put("number", slot.number).put("count", slot.total)
+            .put("paymentId", slot.paymentId).put("state", when {
+                slot.cancelled -> "cancelled"
+                slot.paymentId != null -> "paid"
+                else -> "open"
+            })
+    }
     val writings = dao.pruneWriting().map { it.writing().json() }
     val space = requireNotNull(dao.workspace()).id
     val now = Instant.now()
     val routines = dao.routineState(space).checkpoint(now.toEpochMilli())
     JSONObject().put("savedAt", now.toString()).put("id", space)
         .put("accounts", policies).put("tasks", tasks).put("entries", rows).also {
+            if (dues.isNotEmpty()) it.put("dues", JSONArray(dues))
             if (writings.isNotEmpty()) it.put("writings", JSONArray(writings))
             if (routines != Routines()) it.put("routines", routines.json())
             RestorePlan.parse(it)

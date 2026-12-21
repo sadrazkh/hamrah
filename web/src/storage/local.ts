@@ -114,7 +114,7 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
     const owner = tx.objectStore('space')
     const before = await owner.get('guest')
     if (!before || before.id !== expected.id || before.version !== expected.version ||
-      before.version !== 1 || before.draft || before.dues?.length ||
+      before.version !== 1 || before.draft || before.dues?.length || before.closedDues?.length ||
       retainedWriting(before.writings ?? []).length || before.routines?.habits.length ||
       before.routines?.focus) throw Error('backup.notEmpty')
     for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
@@ -127,6 +127,11 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
       await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
     }
     await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1,
+      ...(snapshot.dues ? {
+        dues: snapshot.dues.filter(d => d.state === 'open').map(({state, ...slot}) => slot)
+          .sort((a,b) => a.day.localeCompare(b.day)),
+        closedDues: snapshot.dues.filter(d => d.state !== 'open'),
+      } : {}),
       ...(snapshot.writings ? {writings: snapshot.writings} : {}),
       ...(snapshot.routines ? {routines: snapshot.routines} : {})}, 'guest')
     await tx.done
@@ -183,9 +188,12 @@ export async function execute(
         .sort((a,b) => a.day.localeCompare(b.day))
     } else if (command.kind === 'cancelDue') {
       if (!space.dues?.some(d => d.id === command.id)) throw Error('stale')
+      space.closedDues = [...(space.closedDues ?? []), {...space.dues.find(d => d.id === command.id)!, state:'cancelled'}]
       space.dues = space.dues.filter(d => d.id !== command.id)
     } else if (command.kind === 'cancelPlan') {
       if (!space.dues?.some(d => d.planId === command.planId)) throw Error('stale')
+      space.closedDues = [...(space.closedDues ?? []), ...space.dues.filter(d => d.planId === command.planId)
+        .map(d => ({...d, state:'cancelled' as const}))]
       space.dues = space.dues.filter(d => d.planId !== command.planId)
     } else if (command.kind === 'settle') {
       const { id, wallet, day, operationId } = command
@@ -195,7 +203,9 @@ export async function execute(
       const {policy} = assess(space.accounts[wallet], paid(entries, wallet), due.irr)
       if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
       await tx.objectStore('consumed').add({ itemId:id, operationId })
-      await insert({ id, root:id, title:due.title, wallet, category:'other', irr:due.irr,
+      const paymentId = uuid7()
+      space.closedDues = [...(space.closedDues ?? []), {...due, state:'paid', paymentId}]
+      await insert({ id:paymentId, root:paymentId, title:due.title, wallet, category:'other', irr:due.irr,
         businessDate:day, suggestion:null, version:1, kind:'purchase', createdAt, capturedAt:createdAt })
       space.dues = space.dues?.filter(d => d.id !== id)
     } else if (command.kind === 'draft') {
