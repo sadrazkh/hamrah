@@ -551,7 +551,8 @@
     "gate": "",
     "baseline": "PostgreSQL 18 recovery objectives are specified but have no measured drill.",
     "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
-    "stop": "Stop at policy ambiguity. Never authorize reopening or infer actual recovery performance."
+    "stop": "Stop at policy ambiguity. Never authorize reopening or infer actual recovery performance.",
+    "evidence": "docs/sol/R2.3.md records four focused tests for both targets, archive thresholds, convergence evidence and missing journal proof. The operator rehearsal remains R2.2."
   },
   {
     "id": "R2.2",
