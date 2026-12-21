@@ -2,10 +2,12 @@ import type { Draft } from '../assistant/parse'
 import type { Due } from '../finance/dues'
 import { assess, paid, type Account, type Entry, type Wallet } from '../finance/money'
 import { validTask } from '../planning/calendar'
+import type { Routines } from '../storage/routines'
 
 export type Selection = 'both' | 'purchase' | 'task'
 export type Space = {
   writings?: Writing[]
+  routines?: Routines
   id: string
   version: number
   draft?: Draft

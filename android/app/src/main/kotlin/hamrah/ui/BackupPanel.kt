@@ -76,8 +76,8 @@ internal fun BackupPanel(vm: GuestModel) {
             Text(t("پشتیبان و بازیابی", "Backup and restore"))
         }
         if (expanded) {
-            Text(t("فایل شامل کارها، خریدها، نوشته‌ها و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.",
-                "The file includes guest tasks, purchases, writings and account settings. It excludes drafts and cloud data. A lost password cannot be recovered."))
+            Text(t("فایل شامل کارها، خریدها، نوشته‌ها، عادت‌ها، وضعیت تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.",
+                "The file includes guest tasks, purchases, writings, habits, the focus checkpoint and account settings. It excludes drafts and cloud data. A lost password cannot be recovered."))
             val preview = plan
             if (preview == null) {
                 OutlinedButton(onClick = { clear(); result = 0; restoring = !restoring }, enabled = !busy) {
@@ -98,6 +98,8 @@ internal fun BackupPanel(vm: GuestModel) {
                 Text(t("${preview.taskCount} کار و ${preview.purchases} خرید. فقط در فضای مهمان تازه و خالی.",
                     "Tasks · ${preview.taskCount}   Purchases · ${preview.purchases}. Requires a fresh guest space."))
                 if (preview.writingCount > 0) Text(t("نوشته‌ها · ${preview.writingCount}", "Writings · ${preview.writingCount}"))
+                if (preview.habitCount > 0) Text(t("عادت‌ها · ${preview.habitCount}", "Habits · ${preview.habitCount}"))
+                if (preview.hasFocus) Text(t("شامل وضعیت ذخیره‌شدهٔ تمرکز", "Includes the saved focus checkpoint"))
                 Button(onClick = { handle {
                     withContext(Dispatchers.IO) { preview.install(vm.backupDb) }
                     clear()

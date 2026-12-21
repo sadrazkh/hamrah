@@ -9,6 +9,7 @@ import { createDues, type Plan } from '../finance/dues'
 import { localDay } from '../planning/calendar'
 import type { Wallet } from '../finance/money'
 import { retainedWriting, validateWritingList, type Writing } from './writing'
+import { emptyRoutines, validateRoutines, type Routines } from './routines'
 
 type Model = { space: Space; entries: Entry[]; tasks: Task[] }
 type Receipt = { operationId: string; digest: string }
@@ -24,6 +25,19 @@ interface GuestDB extends DBSchema {
 type DB = IDBPDatabase<GuestDB>
 const stores = ['space', 'entries', 'postings', 'tasks', 'occurrences', 'consumed', 'receipts'] as const
 const account = { opening: null, unknown: 'warn', negative: 'warn' } as const
+
+export async function saveRoutines(db: DB, expected: Space, next: Routines) {
+  const validated = validateRoutines(next)
+  const tx = db.transaction('space', 'readwrite')
+  const owner = await tx.store.get('guest')
+  if (!owner || owner.id !== expected.id ||
+      JSON.stringify(owner.routines ?? emptyRoutines) !== JSON.stringify(expected.routines ?? emptyRoutines)) {
+    await tx.done
+    throw Error('routines.changed')
+  }
+  await tx.store.put({...owner, routines: validated}, 'guest')
+  await tx.done
+}
 
 // Keep private writing in the single guest transaction. Cloud operations project supported
 // sources explicitly and never carry this field.
@@ -101,7 +115,8 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
     const before = await owner.get('guest')
     if (!before || before.id !== expected.id || before.version !== expected.version ||
       before.version !== 1 || before.draft || before.dues?.length ||
-      retainedWriting(before.writings ?? []).length) throw Error('backup.notEmpty')
+      retainedWriting(before.writings ?? []).length || before.routines?.habits.length ||
+      before.routines?.focus) throw Error('backup.notEmpty')
     for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
     for (const row of snapshot.entries) {
       await tx.objectStore('entries').add(row)
@@ -112,7 +127,8 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
       await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
     }
     await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1,
-      ...(snapshot.writings ? {writings: snapshot.writings} : {})}, 'guest')
+      ...(snapshot.writings ? {writings: snapshot.writings} : {}),
+      ...(snapshot.routines ? {routines: snapshot.routines} : {})}, 'guest')
     await tx.done
   } catch (e) {
     try { tx.abort() } catch { /* transaction already ended */ }

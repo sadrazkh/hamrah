@@ -15,7 +15,7 @@ The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do
 
 | Byte range | Contents |
 |---|---|
-| 0–4 | ASCII `HMRB1` for the original snapshot, or `HMRB2` when the snapshot contains guest writing |
+| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, or `HMRB3` for guest routines with optional writing |
 | 5–20 | 16-byte salt |
 | 21–32 | 12-byte IV |
 | 33–end | AES-256-GCM ciphertext followed by its 16-byte tag. Authenticate the first 33 bytes as additional data. |
@@ -28,8 +28,11 @@ Each original purchase starts its own chain at version one. Require exactly one 
 
 Version 2 adds the validated `writings` collection described in [guest notes and journal](99-web-private-writing.md). An archive that contains writing requires a reader that supports version 2. Version 1 archives remain readable.
 
+Version 3 adds guest routines. It preserves habit IDs, start dates, hidden state and completed dates. Export checkpoints a running focus timer as paused at the snapshot time, so restoring the file on another device does not count the time between export and restore. Older readers reject version 3. Current readers still accept versions 1 and 2.
+
 ## Verification and rollback
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
 - The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
-- Guest writing uses Android Room schema 3 and the existing IndexedDB guest record. There is no server dependency. Rollback may hide the editor while keeping both archive versions readable and retaining previously downloaded files and installed data.
+- The version 3 exchange verifies a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
+- Guest writing and routines use Android Room schema 4 and the existing IndexedDB guest record. There is no server dependency. Rollback may hide the editors while keeping all three archive versions readable and retaining previously downloaded files and installed data.

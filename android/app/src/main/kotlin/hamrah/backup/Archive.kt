@@ -12,6 +12,7 @@ import org.json.JSONObject
 internal const val FILE_LIMIT = 8 * 1024 * 1024
 private val header = "HMRB1".encodeToByteArray()
 private val writingHeader = "HMRB2".encodeToByteArray()
+private val routinesHeader = "HMRB3".encodeToByteArray()
 
 // Keep file keys separate from Android Keystore and cloud credentials.
 private fun cipher(mode: Int, prefix: ByteArray, password: String): Cipher {
@@ -30,7 +31,11 @@ private fun cipher(mode: Int, prefix: ByteArray, password: String): Cipher {
 }
 
 internal fun seal(payload: JSONObject, password: String): ByteArray {
-    val version = if (payload.has("writings")) writingHeader else header
+    val version = when {
+        payload.has("routines") -> routinesHeader
+        payload.has("writings") -> writingHeader
+        else -> header
+    }
     val prefix = ByteArray(33).also { SecureRandom().nextBytes(it); version.copyInto(it) }
     val raw = payload.toString().encodeToByteArray(throwOnInvalidSequence = true)
     require(raw.size <= FILE_LIMIT - 49)
@@ -40,10 +45,12 @@ internal fun seal(payload: JSONObject, password: String): ByteArray {
 internal fun unseal(bytes: ByteArray, password: String): JSONObject {
     require(bytes.size in 50..FILE_LIMIT)
     val version = bytes.copyOfRange(0, 5)
-    val newer = version.contentEquals(writingHeader)
-    require(newer || version.contentEquals(header))
+    val routines = version.contentEquals(routinesHeader)
+    val writings = version.contentEquals(writingHeader)
+    require(routines || writings || version.contentEquals(header))
     val raw = cipher(Cipher.DECRYPT_MODE, bytes.copyOfRange(0, 33), password).doFinal(bytes, 33, bytes.size - 33)
     return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString()).also {
-        require(if (newer) it.getJSONArray("writings").length() > 0 else !it.has("writings"))
+        require(it.has("routines") == routines)
+        if (!routines) require(if (writings) it.getJSONArray("writings").length() > 0 else !it.has("writings"))
     }
 }

@@ -28,21 +28,25 @@ private fun JSONObject.title() = text("title").also { require(it.isNotBlank() &&
 internal class RestorePlan private constructor(
     private val id: String, val savedAt: String, private val policies: List<WalletPolicy>,
     private val tasks: List<Pair<Task, Occurrence>>, private val entries: List<Pair<Entry, Long>>,
-    private val writings: List<PrivateWriting>,
+    private val writings: List<PrivateWriting>, private val routines: Routines?,
 ) {
     val taskCount get() = tasks.size
     val purchases get() = entries.count { it.first.kind == "purchase" }
     val writingCount get() = writings.size
+    val habitCount get() = routines?.habits?.size ?: 0
+    val hasFocus get() = routines?.focus != null
 
     suspend fun install(db: GuestDb) = db.withTransaction {
         val dao = db.guest()
-        require(dao.dues().isEmpty() && dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
+        require(dao.workspace()?.id?.let { dao.routineState(it) }?.let { it == Routines() } != false &&
+            dao.dues().isEmpty() && dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
             dao.occurrences().isEmpty() && dao.postings().isEmpty() && dao.policies().isEmpty() &&
             dao.pruneWriting().isEmpty())
         val workspace = Workspace(1, id)
         if (dao.workspace() == null) dao.addWorkspace(workspace) else check(dao.restoreWorkspace(workspace) == 1)
         for (policy in policies) dao.upsertPolicy(policy)
         for (writing in writings) dao.upsertWriting(writing.row())
+        routines?.let { dao.upsertRoutines(RoutineRow(id, it.json().toString())) }
         for ((task, slot) in tasks) {
             dao.addTask(task)
             dao.addOccurrence(slot)
@@ -121,7 +125,10 @@ internal class RestorePlan private constructor(
                 id(value)
                 PrivateWriting.read(value)
             }.filter { it.retained() }
-            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows)
+            val routines = if (snapshot.has("routines")) Routines.read(snapshot.getJSONObject("routines"), ids).also {
+                require(it != Routines() && it.focus?.state != "running")
+            } else null
+            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows, routines)
         }
     }
 }
@@ -174,9 +181,13 @@ internal suspend fun GuestDb.archive(): JSONObject = withTransaction {
             .put("capturedAt", entry.capturedAt.takeIf { it.isNotBlank() }?.let { OffsetDateTime.parse(it).toInstant().toString() }))
     }
     val writings = dao.pruneWriting().map { it.writing().json() }
-    JSONObject().put("savedAt", Instant.now().toString()).put("id", requireNotNull(dao.workspace()).id)
+    val space = requireNotNull(dao.workspace()).id
+    val now = Instant.now()
+    val routines = dao.routineState(space).checkpoint(now.toEpochMilli())
+    JSONObject().put("savedAt", now.toString()).put("id", space)
         .put("accounts", policies).put("tasks", tasks).put("entries", rows).also {
             if (writings.isNotEmpty()) it.put("writings", JSONArray(writings))
+            if (routines != Routines()) it.put("routines", routines.json())
             RestorePlan.parse(it)
         }
 }

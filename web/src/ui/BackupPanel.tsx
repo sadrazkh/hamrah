@@ -35,7 +35,7 @@ export function BackupPanel({db, space, t, changed}: Props) {
         const current = await read(db)
         const data = await seal({id: current.space.id, accounts: current.space.accounts,
           savedAt:new Date().toISOString(), tasks:current.tasks, entries:current.entries,
-          writings:current.space.writings},secret)
+          writings:current.space.writings, routines:current.space.routines},secret)
         const link = document.createElement('a')
         const url = URL.createObjectURL(new Blob([data], {type:'application/octet-stream'}))
         link.href = url
@@ -64,8 +64,8 @@ export function BackupPanel({db, space, t, changed}: Props) {
       </button>
     </> : <form onSubmit={e => {e.preventDefault(); void submit()}}>
       <h3>{t('پشتیبان رمزگذاری‌شده', 'Encrypted backup')}</h3>
-        <p>{t('کارها، خریدها و تنظیمات مهمان. سررسید پرداخت‌ها، پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
-        'Guest tasks, purchases and account settings only. Excludes payment schedules, drafts and cloud data. A lost password cannot be recovered.')}</p>
+        <p>{t('فایل شامل کارها، خریدها، نوشته‌ها، عادت‌ها، زمان تمرکز و تنظیمات مهمان است. سررسید پرداخت‌ها، پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
+        'The file includes guest tasks, purchases, writing, habits, focus and account settings. It excludes payment schedules, drafts and cloud data. A lost password cannot be recovered.')}</p>
       {!preview ? <>
         <button type="button" disabled={busy} data-testid="backup-switch" onClick={() => {
           reset(); setMode(mode === 'save' ? 'open' : 'save')
@@ -82,6 +82,8 @@ export function BackupPanel({db, space, t, changed}: Props) {
       </> : <p data-testid="backup-preview">
         {new Date(preview.savedAt).toLocaleString(t('fa-IR','en-US'))} · {preview.tasks.length} {t('کار',preview.tasks.length === 1 ? 'task' : 'tasks')} ·
         {' '}{count} {t('خرید',count === 1 ? 'purchase' : 'purchases')}.{' '}
+        {preview.routines && <>{preview.routines.habits.length} {t('عادت', 'habits')}.{' '}
+          {preview.routines.focus && t('زمان تمرکز ذخیره شده است. ', 'Includes saved focus. ')}</>}
         {t('فقط فضای مهمان تازه و خالی قابل بازیابی است.', 'Requires a fresh, empty guest space.')}
       </p>}
       <button className="primary" data-testid="backup-submit" disabled={busy || (!preview &&

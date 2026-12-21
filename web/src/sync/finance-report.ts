@@ -1,5 +1,5 @@
 import { uuid7 } from '../ids'
-import { localDay } from '../planning/calendar'
+import { localDay, validDay } from '../planning/calendar'
 import { rial, type MoneyCommand } from './cloud-finance'
 import type { CloudData } from './cloud'
 
@@ -20,10 +20,7 @@ export function policiesFor(data: CloudData) {
   return policies
 }
 
-export function validDay(day: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) &&
-    new Date(day).toISOString().slice(0,10) === day && day >= '1900-01-01' && day <= '2200-12-31'
-}
+export { validDay }
 export function policyCommand(policy: Policy, unknown: string, negative: string, opening?: string, date?: string): MoneyCommand {
   if (![unknown, negative].every(v => modes.some(m => m === v)) ||
       (opening === undefined) !== (date === undefined) ||
