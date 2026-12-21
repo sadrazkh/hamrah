@@ -993,7 +993,8 @@
     "gate": "",
     "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified.",
     "avoid": "No SignalR dependency, socket, client wiring, persistent state, retry timer, receipt handling or server change.",
-    "stop": "Stop if the documented event shape must change. Authorization remains I2.1 and real subscriptions remain I2.2."
+    "stop": "Stop if the documented event shape must change. Authorization remains I2.1 and real subscriptions remain I2.2.",
+    "evidence": "docs/sol/I2.5.md records seven focused cases, 118 passing Android tests with two existing skips, debug APK assembly and lint. Live subscription and authorization remain I2.2 and I2.1."
   },
   {
     "id": "I2.2",
