@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-49 done · 26 external · 1 optional · 39 ready · 21 waiting
+50 done · 26 external · 1 optional · 38 ready · 21 waiting
 
 ## Isolated Sol assignments
 
@@ -20,7 +20,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol D2.5` | Render scoped assistant corrections from bilingual traces | D2.3 |
 | `python tools/specs/execution.py --sol D2.6` | Prepare Android change-review display models from synthetic candidates | D2.4 |
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
-| `python tools/specs/execution.py --sol D3.3` | Define a shared Today summary oracle with workspace dates | D3.2 |
 | `python tools/specs/execution.py --sol F2.5` | Pin reviewed payment-plan import dependencies | F2.2 |
 | `python tools/specs/execution.py --sol F2.7` | Pin loan and receivable settlement arithmetic | F2.4 |
 | `python tools/specs/execution.py --sol F2.8` | Web · Prepare bilingual cancellation and deferral cards | F2.3 |
@@ -93,7 +92,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D2.7 | Sol | ready | D2.1 | [Prepare one-message disclosure and optional preview states for Android](docs/94-channel-tasks.json) |
 | D3.1 | Sol | done | — | [Extend presentation settings and hide optional panels locally](docs/94-channel-tasks.json) |
 | D3.2 | Sol | waiting | D3.1, D2, D3.3 | [Unify connected Today summaries across clients](docs/94-channel-tasks.json) |
-| D3.3 | Sol | ready | D3.1 | [Define a shared Today summary oracle with workspace dates](docs/94-channel-tasks.json) |
+| D3.3 | Sol | done | D3.1 | [Define a shared Today summary oracle with workspace dates](docs/94-channel-tasks.json) |
 | V1.1 | Sol | done | — | [Add a repeatable bilingual speech scoring harness](docs/94-channel-tasks.json) |
 | V1.2 | Sol | external | V1.1, A3, A4, V1.3 | [Compare offline and hosted engines on target devices](docs/94-channel-tasks.json) |
 | V1.3 | Sol | ready | V1.1 | [Generate an offline speech comparison report from scored trials](docs/94-channel-tasks.json) |

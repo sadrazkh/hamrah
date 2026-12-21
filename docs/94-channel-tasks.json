@@ -1257,6 +1257,7 @@
     "gate": "",
     "baseline": "Guest summaries show tasks and cloud assistant shows draft counts. Today reads now include open slots. This slice prepares D3.2 using synthetic inputs only.",
     "avoid": "No registered query changes, live accounts, summary delivery, client wiring or financial side effects.",
-    "stop": "Stop if existing projections cannot distinguish an incomplete page or correction chain."
+    "stop": "Stop if existing projections cannot distinguish an incomplete page or correction chain.",
+    "evidence": "docs/sol/D3.3.md records three focused tests covering 11 steps, Tehran midnight, duplicate pages, exact IRR and sign-out. Live summary integration remains D3.2."
   }
 ]

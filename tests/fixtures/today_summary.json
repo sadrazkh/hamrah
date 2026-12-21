@@ -1,0 +1,438 @@
+{
+  "zone": "Asia/Tehran",
+  "workspace": "00000000-0000-4000-8000-000000000001",
+  "priorDay": "2026-03-20",
+  "correction": {
+    "at": "2026-03-20T20:30:01Z",
+    "previousIrr": "9007199254740992"
+  },
+  "unrelatedPrivateData": {
+    "journal": "SYNTHETIC-JOURNAL-EXCLUDED",
+    "paymentCommand": "SettleDue"
+  },
+  "reads": {
+    "prior": {
+      "operationName": "Today",
+      "variables": {
+        "ws": "00000000-0000-4000-8000-000000000001",
+        "day": "2026-03-20",
+        "zone": "Asia/Tehran",
+        "money": true,
+        "after": null
+      },
+      "response": {
+        "data": {
+          "today": {
+            "snapshot": {
+              "workspaceId": "00000000-0000-4000-8000-000000000001",
+              "epoch": "00000000-0000-4000-8000-000000000002",
+              "revision": "17",
+              "asOf": "2026-03-20T20:30:01Z"
+            },
+            "tasks": {
+              "nodes": [
+                {
+                  "occurrenceId": "00000000-0000-4000-8000-000000000010",
+                  "title": "Synthetic 10",
+                  "version": "1",
+                  "state": "open",
+                  "plannedDate": "2026-03-20",
+                  "plannedTime": null,
+                  "timeZone": "Asia/Tehran"
+                },
+                {
+                  "occurrenceId": "00000000-0000-4000-8000-000000000011",
+                  "title": "Synthetic 11",
+                  "version": "1",
+                  "state": "done",
+                  "plannedDate": "2026-03-20",
+                  "plannedTime": null,
+                  "timeZone": "Asia/Tehran"
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              }
+            },
+            "expenses": "9007199254740993",
+            "duePayments": []
+          }
+        }
+      }
+    },
+    "page1": {
+      "operationName": "Today",
+      "variables": {
+        "ws": "00000000-0000-4000-8000-000000000001",
+        "day": "2026-03-21",
+        "zone": "Asia/Tehran",
+        "money": true,
+        "after": null
+      },
+      "response": {
+        "data": {
+          "today": {
+            "snapshot": {
+              "workspaceId": "00000000-0000-4000-8000-000000000001",
+              "epoch": "00000000-0000-4000-8000-000000000002",
+              "revision": "17",
+              "asOf": "2026-03-20T20:30:01Z"
+            },
+            "tasks": {
+              "nodes": [
+                {
+                  "occurrenceId": "00000000-0000-4000-8000-000000000012",
+                  "title": "Synthetic 12",
+                  "version": "1",
+                  "state": "open",
+                  "plannedDate": "2026-03-21",
+                  "plannedTime": null,
+                  "timeZone": "Asia/Tehran"
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": true,
+                "endCursor": "synthetic-cursor"
+              }
+            },
+            "expenses": "0",
+            "duePayments": [
+              {
+                "installmentId": "00000000-0000-4000-8000-000000000100",
+                "version": "2",
+                "dueOn": "2026-03-21",
+                "outstanding": "130001"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "page2": {
+      "operationName": "Today",
+      "variables": {
+        "ws": "00000000-0000-4000-8000-000000000001",
+        "day": "2026-03-21",
+        "zone": "Asia/Tehran",
+        "money": true,
+        "after": "synthetic-cursor"
+      },
+      "response": {
+        "data": {
+          "today": {
+            "snapshot": {
+              "workspaceId": "00000000-0000-4000-8000-000000000001",
+              "epoch": "00000000-0000-4000-8000-000000000002",
+              "revision": "17",
+              "asOf": "2026-03-20T20:30:01Z"
+            },
+            "tasks": {
+              "nodes": [
+                {
+                  "occurrenceId": "00000000-0000-4000-8000-000000000013",
+                  "title": "Synthetic 13",
+                  "version": "1",
+                  "state": "open",
+                  "plannedDate": "2026-03-21",
+                  "plannedTime": null,
+                  "timeZone": "Asia/Tehran"
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              }
+            },
+            "expenses": "0",
+            "duePayments": [
+              {
+                "installmentId": "00000000-0000-4000-8000-000000000100",
+                "version": "2",
+                "dueOn": "2026-03-21",
+                "outstanding": "130001"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "money": {
+      "operationName": "ReviewMoney",
+      "variables": {
+        "ws": "00000000-0000-4000-8000-000000000001",
+        "from": "2026-03-20",
+        "until": "2026-03-22",
+        "after": null
+      },
+      "response": {
+        "data": {
+          "finances": {
+            "snapshot": {
+              "workspaceId": "00000000-0000-4000-8000-000000000001",
+              "epoch": "00000000-0000-4000-8000-000000000002",
+              "revision": "17",
+              "asOf": "2026-03-20T20:30:01Z"
+            },
+            "netExpense": "9007199254740993",
+            "accounts": [],
+            "entries": {
+              "nodes": [
+                {
+                  "entityId": "00000000-0000-4000-8000-000000000020",
+                  "effectiveEntryId": "00000000-0000-4000-8000-000000000023",
+                  "version": "2",
+                  "kind": "expense",
+                  "businessDate": "2026-03-20",
+                  "amount": "9007199254740993",
+                  "occurredAt": "2026-03-20T20:29:59Z",
+                  "description": "Coffee"
+                }
+              ],
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "draft": {
+      "operationName": "ReviewDraft",
+      "variables": {
+        "ws": "00000000-0000-4000-8000-000000000001",
+        "id": "00000000-0000-4000-8000-000000000050"
+      },
+      "response": {
+        "data": {
+          "draft": {
+            "snapshot": {
+              "workspaceId": "00000000-0000-4000-8000-000000000001",
+              "epoch": "00000000-0000-4000-8000-000000000002",
+              "revision": "17",
+              "asOf": "2026-03-20T20:30:01Z"
+            },
+            "id": "00000000-0000-4000-8000-000000000050",
+            "version": "1",
+            "items": [
+              {
+                "id": "00000000-0000-4000-8000-000000000051",
+                "version": "1",
+                "state": "ready",
+                "intent": "task",
+                "preview": "Draft 51",
+                "missing": []
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000052",
+                "version": "1",
+                "state": "incomplete",
+                "intent": "expense",
+                "preview": "Draft 52",
+                "missing": [
+                  {
+                    "field": "amount",
+                    "code": "amount.ambiguous",
+                    "allowFreeText": true,
+                    "choices": []
+                  }
+                ]
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000053",
+                "version": "1",
+                "state": "used",
+                "intent": "task",
+                "preview": "Draft 53",
+                "missing": []
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000054",
+                "version": "1",
+                "state": "dismissed",
+                "intent": "expense",
+                "preview": "Draft 54",
+                "missing": []
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "Previous day is one second from ending",
+      "action": "clock",
+      "at": "2026-03-20T20:29:59Z",
+      "expect": {
+        "day": "2026-03-20",
+        "overdue": 0,
+        "due": 0,
+        "slots": 0,
+        "outstandingIrr": null,
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": null,
+        "periodNetIrr": null,
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Tehran midnight changes the workspace day",
+      "action": "clock",
+      "at": "2026-03-20T20:30:01Z",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 0,
+        "due": 0,
+        "slots": 0,
+        "outstandingIrr": null,
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": null,
+        "periodNetIrr": null,
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Receive first task page",
+      "action": "read",
+      "ref": "page1",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 0,
+        "due": 1,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": "0",
+        "periodNetIrr": null,
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Duplicate task page does not duplicate tasks or money",
+      "action": "read",
+      "ref": "page1",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 0,
+        "due": 1,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": "0",
+        "periodNetIrr": null,
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Finish task pages without repeating outstanding totals",
+      "action": "read",
+      "ref": "page2",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 0,
+        "due": 2,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": "0",
+        "periodNetIrr": null,
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Prior civil day supplies overdue tasks",
+      "action": "read",
+      "ref": "prior",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 1,
+        "due": 2,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": "0",
+        "periodNetIrr": null,
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Use the corrected interval total once",
+      "action": "read",
+      "ref": "money",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 1,
+        "due": 2,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 0,
+        "incompleteDrafts": 0,
+        "todayNetIrr": "0",
+        "periodNetIrr": "9007199254740993",
+        "partial": true,
+        "offline": false
+      }
+    },
+    {
+      "name": "Keep open draft counts independent from task and due counts",
+      "action": "read",
+      "ref": "draft",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 1,
+        "due": 2,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 1,
+        "incompleteDrafts": 1,
+        "todayNetIrr": "0",
+        "periodNetIrr": "9007199254740993",
+        "partial": false,
+        "offline": false
+      }
+    },
+    {
+      "name": "Mark a retained snapshot offline",
+      "action": "offline",
+      "expect": {
+        "day": "2026-03-21",
+        "overdue": 1,
+        "due": 2,
+        "slots": 1,
+        "outstandingIrr": "130001",
+        "readyDrafts": 1,
+        "incompleteDrafts": 1,
+        "todayNetIrr": "0",
+        "periodNetIrr": "9007199254740993",
+        "partial": false,
+        "offline": true
+      }
+    },
+    {
+      "name": "Clear all scoped counts and amounts on sign-out",
+      "action": "signOut",
+      "expect": null
+    },
+    {
+      "name": "Ignore a delayed read after sign-out",
+      "action": "read",
+      "ref": "draft",
+      "expect": null
+    }
+  ]
+}
