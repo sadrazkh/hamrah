@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-76 done · 26 external · 1 optional · 16 ready · 17 waiting
+77 done · 26 external · 1 optional · 15 ready · 17 waiting
 
 ## Isolated Sol assignments
 
@@ -17,7 +17,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
-| `python tools/specs/execution.py --sol T4.3` | Preview per-clip consent and transcript corrections from mock events | T4.1 |
 
 ## Full queue
 
@@ -112,7 +111,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T3.6 | Sol | done | T2.1 | [Render embedded draft review with a mock action sink](docs/94-channel-tasks.json) |
 | T4.1 | Astra 6.3 | waiting | T2.2, T3.3, V2.2, T4.3 | [Route consented Telegram voice to the shared transcript preview](docs/94-channel-tasks.json) |
 | T4.2 | Sol | external | T4.1, T2.4, T3.4, V2, T4.4 | [Compare corrections across all four connected surfaces](docs/94-channel-tasks.json) |
-| T4.3 | Sol | ready | T2.2 | [Preview per-clip consent and transcript corrections from mock events](docs/94-channel-tasks.json) |
+| T4.3 | Sol | done | T2.2 | [Preview per-clip consent and transcript corrections from mock events](docs/94-channel-tasks.json) |
 | T4.4 | Sol | done | T2.1 | [Compare four synthetic review traces with normalized expectations](docs/94-channel-tasks.json) |
 | I1.1 | Astra 6.3 | done | — | [Define optional sign-in contracts with synthetic principals](docs/93-access-tasks.json) |
 | I1.2 | Astra 6.3 | external | I1.1, A1.2 | [Integrate passkeys with the existing Identity session issuer](docs/93-access-tasks.json) |

@@ -1057,7 +1057,8 @@
     "gate": "",
     "baseline": "No Telegram voice adapter exists. This slice prepares T4.1 using synthetic inputs only.",
     "avoid": "No fetching files, decoding, recording, real provider, bot calls or capture commands.",
-    "stop": "Stop if consent scope, provider policy or Telegram file handling must be decided."
+    "stop": "Stop if consent scope, provider policy or Telegram file handling must be decided.",
+    "evidence": "docs/sol/T4.3.md"
   },
   {
     "id": "T4.4",
