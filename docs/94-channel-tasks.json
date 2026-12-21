@@ -998,7 +998,8 @@
     "gate": "",
     "baseline": "Only Android guest capture currently requests on-device recognition. This slice prepares V2.1 using synthetic inputs only.",
     "avoid": "No engine choice, package downloads, permissions, storage writes or provider calls.",
-    "stop": "Stop if the design needs a selected pack size, license or actual device support."
+    "stop": "Stop if the design needs a selected pack size, license or actual device support.",
+    "evidence": "docs/sol/V2.3.md"
   },
   {
     "id": "V2.4",
