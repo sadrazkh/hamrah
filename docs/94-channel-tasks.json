@@ -783,7 +783,8 @@
     "gate": "",
     "baseline": "Access stores a unique confirmed subject for a paired user. This slice prepares T1.2 using synthetic inputs only.",
     "avoid": "No launch verification, live Telegram calls, subject matching or account mutations.",
-    "stop": "Stop if rendering requires a new recovery policy or disclosure of another owner."
+    "stop": "Stop if rendering requires a new recovery policy or disclosure of another owner.",
+    "evidence": "docs/sol/T1.4.md"
   },
   {
     "id": "T2.5",

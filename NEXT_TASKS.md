@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-73 done · 26 external · 1 optional · 19 ready · 17 waiting
+74 done · 26 external · 1 optional · 18 ready · 17 waiting
 
 ## Isolated Sol assignments
 
@@ -18,7 +18,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol R1.5` | Prepare guarded web closure and cancellation presentation | R1.2 |
 | `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
-| `python tools/specs/execution.py --sol T1.4` | Render standalone onboarding and collision choices from mock states | T1.2 |
 | `python tools/specs/execution.py --sol T4.3` | Preview per-clip consent and transcript corrections from mock events | T4.1 |
 | `python tools/specs/execution.py --sol V2.3` | Render offline speech availability and download states from mocks | V2.1 |
 
@@ -99,7 +98,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T1.1 | Astra 6.3 | done | — | [Specify Telegram-only enrollment and recovery transitions](docs/94-channel-tasks.json) |
 | T1.2 | Astra 6.3 | external | T1.1, T1.4 | [Enroll independent private bot users and enforce revocation](docs/94-channel-tasks.json) |
 | T1.3 | Sol | external | T1.2, R3 | [Verify pairing and standalone recovery through the live webhook](docs/94-channel-tasks.json) |
-| T1.4 | Sol | ready | T1.1 | [Render standalone onboarding and collision choices from mock states](docs/94-channel-tasks.json) |
+| T1.4 | Sol | done | T1.1 | [Render standalone onboarding and collision choices from mock states](docs/94-channel-tasks.json) |
 | T2.1 | Sol | done | — | [Define bilingual private draft cards and correction fixtures](docs/94-channel-tasks.json) |
 | T2.2 | Sol | done | T2.1 | [Map private text to capture, revision and dismissal](docs/94-channel-tasks.json) |
 | T2.3 | Astra 6.3 | ready | T2.2, T2.5 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
