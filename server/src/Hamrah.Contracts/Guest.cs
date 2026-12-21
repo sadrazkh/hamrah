@@ -2,7 +2,7 @@ namespace Hamrah.Contracts;
 
 public sealed record GuestItem(Guid SourceId, string Kind, string Version, string Digest);
 public sealed record GuestPreview(Guid WorkspaceId, Guid Epoch, Guid SourceSpaceId, string SourceDigest,
-    GuestItem[] Items, bool IncludePrivate);
+    GuestItem[] Items, bool IncludePrivate, int? WritingVersion = null);
 public sealed record GuestMapping(Guid SourceId, Guid TargetId, string Classification, string TargetVersion);
 public sealed record GuestPlan(Guid ImportId, string ReviewDigest, DateTimeOffset ExpiresAt,
     string Revision, GuestMapping[] Items);

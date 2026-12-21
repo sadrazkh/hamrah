@@ -16,7 +16,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221082724_HabitFocus";
+    public override string LastMigrationId => "20261221133239_PrivateWriting";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -378,6 +378,44 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Planning.PrivateNote", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Bundle")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("bundle");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<long>("MinimumBase")
+                    .HasColumnType("bigint")
+                    .HasColumnName("minimum_base");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("DeletedAt")
+                    .HasFilter("deleted_at IS NOT NULL AND bundle IS NOT NULL");
+
+                b.ToTable("note", "planning", t =>
+                    {
+                        t.HasCheckConstraint("note_lifecycle", "minimum_base BETWEEN 1 AND version AND (deleted_at IS NOT NULL OR bundle IS NOT NULL)");
+                    });
+            });
+
         modelBuilder.Entity("Hamrah.Planning.Proposal", b =>
             {
                 b.Property<Guid>("WorkspaceId")
@@ -510,7 +548,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("recurrence", "planning", t =>
                     {
-                        t.HasCheckConstraint("valid_rule", "version > 0 AND interval_n BETWEEN 1 AND 365 AND anchor_day BETWEEN 1 AND 31\nAND calendar IN ('persian','gregorian') AND frequency IN ('daily','weekly','monthly','yearly')\nAND month_policy IN ('clamp','skip') AND ends_on >= anchor_date");
+                        t.HasCheckConstraint("valid_rule", "version > 0 AND interval_n BETWEEN 1 AND 365 AND anchor_day BETWEEN 1 AND 31\r\nAND calendar IN ('persian','gregorian') AND frequency IN ('daily','weekly','monthly','yearly')\r\nAND month_policy IN ('clamp','skip') AND ends_on >= anchor_date");
                     });
             });
 

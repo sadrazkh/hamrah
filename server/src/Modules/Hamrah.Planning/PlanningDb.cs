@@ -67,6 +67,14 @@ internal sealed record TrashedTask(Guid WorkspaceId, Guid Id)
     public string? Bundle { get; set; }
 }
 
+internal sealed record PrivateNote(Guid WorkspaceId, Guid Id)
+{
+    public long Version { get; set; } = 1;
+    public long MinimumBase { get; set; } = 1;
+    public DateTimeOffset? DeletedAt { get; set; }
+    public string? Bundle { get; set; }
+}
+
 internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbContext(options), IParticipant
 {
     public DbContext Context => this;
@@ -118,6 +126,14 @@ internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbConte
         trash.Property(t => t.Bundle).HasColumnType("jsonb");
         trash.Property(t => t.Version).IsConcurrencyToken();
         trash.HasIndex(t => t.DeletedAt).HasFilter("bundle IS NOT NULL");
+        var note = builder.Entity<PrivateNote>();
+        note.ToTable("note", t => t.HasCheckConstraint("note_lifecycle", """
+            minimum_base BETWEEN 1 AND version AND (deleted_at IS NOT NULL OR bundle IS NOT NULL)
+            """));
+        note.HasKey(t => new { t.WorkspaceId, t.Id });
+        note.Property(t => t.Bundle).HasColumnType("jsonb");
+        note.Property(t => t.Version).IsConcurrencyToken();
+        note.HasIndex(t => t.DeletedAt).HasFilter("deleted_at IS NOT NULL AND bundle IS NOT NULL");
         CalendarModels.Map(builder);
         HabitFocusModels.Map(builder);
         builder.UseColumnNames();

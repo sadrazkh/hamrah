@@ -1,6 +1,6 @@
 # P1.1 · Private writing replication
 
-**Status** — Pre-migration contract and executable reference model. No live endpoint, migration, capability advertisement or transfer change. Planning owns the aggregate. Workflows owns the transaction with Access and Sync under the [workspace lock](08-sync.md). Applies to S05, D-026, D-043, D-053, AC-062, AC-098 and AC-103.
+**Status** — Pre-migration reference model. See [server delivery](105-writing-api.md) for the subsequent P1.4 implementation. Planning owns the aggregate. Workflows owns the transaction with Access and Sync under the [workspace lock](08-sync.md). Applies to S05, D-026, D-043, D-053, AC-062, AC-098 and AC-103.
 
 ## Outcome and privacy
 
@@ -22,4 +22,4 @@ The [command schema](100-writing.schema.json) extends the existing schema 1 comm
 
 Run the [reference replay](../server/tests/Hamrah.Architecture.Tests/WritingContract.cs) with the architecture suite. The four traces cover competing bilingual edits, duplicate delivery, changed operation, stale resolution, denied reads, independent checks, restore one second before expiry, exact expiry and early purge followed by stale edits and create retries. Validate each command against Draft 2020-12 with format checks.
 
-Before enabling P1.3 exchange, implement the Planning migration and ownership maps, transactional authorization and retention, private registered reads, reviewed transfer, client compatibility and end-to-end replay on PostgreSQL including rollback and recovery. The in-memory oracle does not establish database isolation, durable deletion or logging behavior of a running host. To roll back, stop advertising and accepting writing commands while preserving protected heads, markers and unsent drafts.
+P1.4 adds server persistence and a dedicated private REST read. P1.3 still requires client compatibility and paired recovery tests before enabling connected editors. The in-memory oracle does not establish database isolation, durable deletion or logging behavior of a running host. To roll back, stop advertising and accepting writing commands while preserving protected heads, markers and unsent drafts.

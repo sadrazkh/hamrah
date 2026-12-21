@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hamrah commands and data exchange",
-    "version": "0.20.0",
+    "version": "0.21.0",
     "description": "Connected contract. See 42-connected.md through 48-guest-import.md for the server delivery boundary. Registered reads use 21-read.graphql and 22-operations.graphql."
   },
   "x-access": "per-operation",
@@ -2089,6 +2089,121 @@
         }
       }
     },
+    "/v1/sync/writing": {
+      "get": {
+        "operationId": "listPrivateWriting",
+        "summary": "Read the private owner projection at one revision",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": true,
+            "in": "query"
+          },
+          {
+            "name": "after",
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "required": false,
+            "in": "query"
+          },
+          {
+            "name": "Accept-Language",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": false,
+            "in": "header"
+          },
+          {
+            "name": "epoch",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Identifier"
+            }
+          },
+          {
+            "name": "writingVersion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "const": 1
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Counter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Send after and revision together on subsequent pages. Restart on 409.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WritingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "workspace-membership",
+          "object-access",
+          "writing-owner",
+          "current-epoch",
+          "writing-version"
+        ]
+      }
+    },
     "/v1/sync/trash": {
       "get": {
         "operationId": "listTaskTrash",
@@ -3634,6 +3749,465 @@
           "payload"
         ]
       },
+      "Writing_content": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "day": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 30,
+              "pattern": "\\S"
+            },
+            "maxItems": 10
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "day",
+          "tags",
+          "hidden"
+        ]
+      },
+      "Writing_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "Writing_version": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,18}$"
+      },
+      "WritingCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.create"
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/Writing_content"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "\\S"
+                    },
+                    "done": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "text",
+                    "done"
+                  ]
+                },
+                "maxItems": 20
+              }
+            },
+            "required": [
+              "content",
+              "items"
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingEdit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.edit"
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Writing_version"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/Writing_content"
+              }
+            },
+            "required": [
+              "content"
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingResolve": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.resolve"
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Writing_version"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/Writing_content"
+              }
+            },
+            "required": [
+              "content"
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingCheck": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.check"
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Writing_version"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "itemVersion": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,18}$"
+              },
+              "done": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "itemId",
+              "itemVersion",
+              "done"
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingTrash": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.trash"
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Writing_version"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "required": []
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingRestore": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.restore"
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Writing_version"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "required": []
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingPurge": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Writing_id"
+          },
+          "type": {
+            "const": "writing.purge"
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Writing_version"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "required": []
+          }
+        },
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "WritingPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "epoch": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "version": {
+                  "$ref": "#/components/schemas/Counter"
+                },
+                "state": {
+                  "enum": [
+                    "active",
+                    "trashed",
+                    "purged"
+                  ]
+                },
+                "deletedAt": {
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "format": "date-time"
+                },
+                "heads": {},
+                "items": {}
+              },
+              "required": [
+                "id",
+                "version",
+                "state",
+                "deletedAt",
+                "heads",
+                "items"
+              ],
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "active"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "heads": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Writing_content"
+                    },
+                    "maxItems": 16,
+                    "minItems": 1
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "itemId": {
+                          "$ref": "#/components/schemas/Identifier"
+                        },
+                        "version": {
+                          "$ref": "#/components/schemas/Counter"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "done": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "itemId",
+                        "version",
+                        "text",
+                        "done"
+                      ]
+                    },
+                    "maxItems": 20
+                  },
+                  "deletedAt": {
+                    "type": "null"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "heads": {
+                    "type": "null"
+                  },
+                  "items": {
+                    "type": "null"
+                  },
+                  "deletedAt": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "maxItems": 10
+          },
+          "nextAfter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "epoch",
+          "revision",
+          "items",
+          "nextAfter"
+        ]
+      },
       "Command": {
         "oneOf": [
           {
@@ -3687,24 +4261,24 @@
           {
             "$ref": "#/components/schemas/CreateRecurringTask"
           },
-            {
-              "$ref": "#/components/schemas/CreateHabit"
-            },
-            {
-              "$ref": "#/components/schemas/CheckInHabit"
-            },
-            {
-              "$ref": "#/components/schemas/StartFocus"
-            },
-            {
-              "$ref": "#/components/schemas/PauseFocus"
-            },
-            {
-              "$ref": "#/components/schemas/ResumeFocus"
-            },
-            {
-              "$ref": "#/components/schemas/StopFocus"
-            },
+          {
+            "$ref": "#/components/schemas/CreateHabit"
+          },
+          {
+            "$ref": "#/components/schemas/CheckInHabit"
+          },
+          {
+            "$ref": "#/components/schemas/StartFocus"
+          },
+          {
+            "$ref": "#/components/schemas/PauseFocus"
+          },
+          {
+            "$ref": "#/components/schemas/ResumeFocus"
+          },
+          {
+            "$ref": "#/components/schemas/StopFocus"
+          },
           {
             "$ref": "#/components/schemas/MoveOccurrence"
           },
@@ -3743,6 +4317,27 @@
           },
           {
             "$ref": "#/components/schemas/SettleDue"
+          },
+          {
+            "$ref": "#/components/schemas/WritingCreate"
+          },
+          {
+            "$ref": "#/components/schemas/WritingEdit"
+          },
+          {
+            "$ref": "#/components/schemas/WritingResolve"
+          },
+          {
+            "$ref": "#/components/schemas/WritingCheck"
+          },
+          {
+            "$ref": "#/components/schemas/WritingTrash"
+          },
+          {
+            "$ref": "#/components/schemas/WritingRestore"
+          },
+          {
+            "$ref": "#/components/schemas/WritingPurge"
           }
         ],
         "discriminator": {
@@ -3765,12 +4360,12 @@
             "RecordPrincipal": "#/components/schemas/RecordPrincipal",
             "CancelEntry": "#/components/schemas/CancelEntry",
             "CreateRecurringTask": "#/components/schemas/CreateRecurringTask",
-              "CreateHabit": "#/components/schemas/CreateHabit",
-              "CheckInHabit": "#/components/schemas/CheckInHabit",
-              "StartFocus": "#/components/schemas/StartFocus",
-              "PauseFocus": "#/components/schemas/PauseFocus",
-              "ResumeFocus": "#/components/schemas/ResumeFocus",
-              "StopFocus": "#/components/schemas/StopFocus",
+            "CreateHabit": "#/components/schemas/CreateHabit",
+            "CheckInHabit": "#/components/schemas/CheckInHabit",
+            "StartFocus": "#/components/schemas/StartFocus",
+            "PauseFocus": "#/components/schemas/PauseFocus",
+            "ResumeFocus": "#/components/schemas/ResumeFocus",
+            "StopFocus": "#/components/schemas/StopFocus",
             "MoveOccurrence": "#/components/schemas/MoveOccurrence",
             "SetReminder": "#/components/schemas/SetReminder",
             "ExtendRecurrence": "#/components/schemas/ExtendRecurrence",
@@ -3783,7 +4378,14 @@
             "PurgeTask": "#/components/schemas/PurgeTask",
             "ScheduleDues": "#/components/schemas/ScheduleDues",
             "CancelDue": "#/components/schemas/CancelDue",
-            "SettleDue": "#/components/schemas/SettleDue"
+            "SettleDue": "#/components/schemas/SettleDue",
+            "writing.create": "#/components/schemas/WritingCreate",
+            "writing.edit": "#/components/schemas/WritingEdit",
+            "writing.resolve": "#/components/schemas/WritingResolve",
+            "writing.check": "#/components/schemas/WritingCheck",
+            "writing.trash": "#/components/schemas/WritingTrash",
+            "writing.restore": "#/components/schemas/WritingRestore",
+            "writing.purge": "#/components/schemas/WritingPurge"
           }
         }
       },
@@ -3809,6 +4411,9 @@
             },
             "minItems": 1,
             "maxItems": 25
+          },
+          "writingVersion": {
+            "const": 1
           }
         },
         "additionalProperties": false,
@@ -3817,7 +4422,25 @@
           "workspaceId",
           "epoch",
           "commands"
-        ]
+        ],
+        "if": {
+          "properties": {
+            "commands": {
+              "contains": {
+                "properties": {
+                  "type": {
+                    "pattern": "^writing[.]"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "writingVersion"
+          ]
+        }
       },
       "Result": {
         "type": "object",
@@ -4651,6 +5274,9 @@
               "reviewMinutes",
               "kinds"
             ]
+          },
+          "writingVersion": {
+            "const": 1
           }
         },
         "additionalProperties": true,
@@ -5854,6 +6480,9 @@
           },
           "includePrivate": {
             "type": "boolean"
+          },
+          "writingVersion": {
+            "const": 1
           }
         },
         "required": [
@@ -6039,6 +6668,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/RecordIncome"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WritingCreate"
                     }
                   ],
                   "not": {
@@ -6072,8 +6704,25 @@
           "items"
         ],
         "if": {
-          "required": [
-            "balanceReview"
+          "anyOf": [
+            {
+              "required": [
+                "balanceReview"
+              ]
+            },
+            {
+              "properties": {
+                "items": {
+                  "contains": {
+                    "properties": {
+                      "command": {
+                        "$ref": "#/components/schemas/WritingCreate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           ]
         },
         "then": {

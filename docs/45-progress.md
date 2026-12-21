@@ -1,14 +1,17 @@
 # Current product progress
 
-**Approximately 62.5% delivered and 37.5% outstanding** on main after the first alpha. The [phase planner](68-phases.html) and [execution queue](../NEXT_TASKS.md) already deduct the increments below from the original 47 remaining points. Implementation snapshot at `63bd75d`. Do not count the same work again at the next release.
+**Approximately 65.0% delivered and 35.0% outstanding** on main after the first alpha. The [phase planner](68-phases.html) and [execution queue](../NEXT_TASKS.md) already deduct the increments below from the original 47 remaining points. The earlier 62.5-point baseline at `63bd75d` is extended by 2.5 estimated points for P3, P1 and R3. These partial allocations reflect implementation and verification effort. Preserve remaining credit for paired UI, physical devices and recovery drills. Do not count the same work again at the next release.
 
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
+| P3 | 0.75 | P3.1 and P3.2 include guest routines and a paired [Android and web round trip](53-live.md) at c730905. Keep 0.25 for device and scheduling acceptance. |
+| P1 | 1 | Guest editors and [server writing](105-writing-api.md) include conflict heads, checklist state and consent. Reserve one point for P1.3 connected editors and paired conflict resolution. |
+| R3 | 0.75 | [Web](web-restore-generation.md) and [Android](android-restore-review.md) now stage recovery and require review. Keep 1.25 for real restoration and cross-device evidence under R3.4. |
 | F3 | 1 | Recurring category limits in [Android](71-android-budget.md) and [web](72-web-budget.md) show usage and threshold warnings. Limits are local. Cross-device budget synchronization would be additional scope. |
 | D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Both clients can extend a series. Device verification and other series-wide edits remain. |
 | D3 | 0.5 | [Local style and summaries](78-assistant.md) support both languages. More personalized responses and a unified cloud Today view remain. |
-| F1 | 0.75 | In-app [payment review](81-payment-review.md) and [cloud slot replication](86-cloud-dues.md). Background delivery remains. |
-| F2 | 1.25 | Fixed outgoing checks, rent and installments work locally and in connected spaces. Guest schedule transfer, portable backup, flexible settlements and cloud series cancellation remain. |
+| F1 | 0.75 | In-app [payment review](81-payment-review.md) and [cloud slot replication](86-cloud-dues.md). Delivery needs device verification. |
+| F2 | 1.25 | Fixed outgoing checks, rent and installments work locally and in connected spaces. [Portable backup](57-portable-backup.md) includes schedules. Guest schedule transfer, flexible settlements and cloud series cancellation remain. |
 | V2 | 1.5 | [Android dictation](84-voice.md) and [hosted transcription](90-online-voice.md) for connected web and Android. The speech benchmark, hardware validation and other surfaces remain. |
 | T2 | 0.5 | [Private Today report](92-telegram.md) with separate consent. Bot writes, live verification and draft review remain. |
 | T1 | 0.75 | [Telegram account pairing](92-telegram.md) via web and a synthetic private webhook. Live bot setup, Telegram-only onboarding and Mini App authentication remain. |

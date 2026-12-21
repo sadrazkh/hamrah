@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Hamrah.Contracts;
 
-public sealed record Push(int SchemaVersion, Guid WorkspaceId, Guid Epoch, Command[] Commands);
+public sealed record Push(int SchemaVersion, Guid WorkspaceId, Guid Epoch, Command[] Commands, int? WritingVersion = null);
 public sealed record Command(Guid OperationId, Guid EntityId, string Type, string? BaseVersion, JsonElement Payload,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BalanceWarning[]? Warnings = null);
 public sealed record BalanceWarning(Guid AccountId, string PolicyVersion, string ObservedRevision, string Code);
@@ -50,8 +50,21 @@ public interface ITrashRetention
     Task<int> Sweep(CancellationToken ct);
 }
 
+public sealed record WritingPage(WritingRecord[] Items, Guid? NextAfter);
+public sealed record WritingRecord(Guid Id, string Version, string State, DateTimeOffset? DeletedAt,
+    JsonElement[]? Heads, WritingItem[]? Items);
+public sealed record WritingItem(Guid ItemId, string Version, string Text, bool Done);
+
 public interface IPlanning
 {
+    static IReadOnlyList<string> WritingCommands { get; } = Array.AsReadOnly(new[]
+    {
+        "writing.create", "writing.edit", "writing.resolve", "writing.check",
+        "writing.trash", "writing.restore", "writing.purge"
+    });
+    Task<WritingPage> Writing(Guid workspace, Guid? after, CancellationToken ct);
+    Task<Guid[]> ExistingWriting(Guid workspace, Guid[] sources, CancellationToken ct);
+
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
     {
         "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "SetOccurrenceState",

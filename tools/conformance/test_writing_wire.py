@@ -30,3 +30,25 @@ class WritingWireTests(unittest.TestCase):
                     self.assertFalse(validator.is_valid({**command, "operationId": "invalid"}))
                     self.assertFalse(validator.is_valid({**command, "privateBody": "unexpected"}))
         self.assertSetEqual(covered, set(capability["supportedCommands"]))
+
+    def test_push_opt_in_and_private_projection(self):
+        from test_contracts import read, validator
+        fixture = read("tests/fixtures/writing.json")
+        commands = {step["command"]["type"]: step["command"]
+                    for case in fixture["scenarios"] for step in case["steps"] if "command" in step}
+        identifier = commands["writing.create"]["entityId"]
+        envelope = dict(schemaVersion=1, workspaceId=identifier, epoch=identifier,
+                        commands=list(commands.values()))
+        push = validator("Push")
+        push.validate(dict(envelope, writingVersion=1))
+        self.assertFalse(push.is_valid(envelope))
+        self.assertFalse(push.is_valid(dict(envelope, writingVersion=2)))
+        page = validator("WritingPage")
+        record = dict(id=identifier, version="3", state="purged", deletedAt="2026-03-21T00:00:00Z",
+                      heads=None, items=None)
+        result = dict(epoch=identifier, revision="7", items=[record], nextAfter=None)
+        page.validate(result)
+        record["heads"] = [commands["writing.create"]["payload"]["content"]]
+        self.assertFalse(page.is_valid(result))
+        record.update(state="active", deletedAt=None, items=[])
+        page.validate(result)

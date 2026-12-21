@@ -1,10 +1,10 @@
 # Remaining work by dependency and delivery risk
 
-Implementation snapshot at `63bd75d`. See the [execution queue](../NEXT_TASKS.md) and [handoff](../HANDOFF.md). These are suggested priorities for the owner. No phase is assigned. [Open the Persian phase planner](68-phases.html) locally to edit phase numbers, check dependencies, download or reload a JSON plan, and export a spreadsheet. Keep private plans outside the public repository.
+Updated after R3.2, R3.3 and P1.4. See the [execution queue](../NEXT_TASKS.md) and [handoff](../HANDOFF.md). These are suggested priorities for the owner. No phase is assigned. [Open the Persian phase planner](68-phases.html) locally to edit phase numbers, check dependencies, download or reload a JSON plan, and export a spreadsheet. Keep private plans outside the public repository.
 
 ## Reading the list
 
-- The [weighted estimate](45-progress.md) credits 62.5 points and reserves 37.5. The first alpha earned 53. Remaining points already deduct the 9.5 subsequent credits. F3 stays at zero to preserve saved phase IDs. Points measure relative remaining effort and integration risk in that model. They are neither days nor a device acceptance claim.
+- The [weighted estimate](45-progress.md) credits 65 points and reserves 35. The first alpha earned 53. Remaining points already deduct the 12 subsequent credits. F3 stays at zero to preserve saved phase IDs. Points measure relative remaining effort and integration risk in that model. They are neither days nor a device acceptance claim.
 - Priority 0 protects data or enables a representative trial. Priority 1 enables daily use and the main channels. Priority 2 broadens coverage. Priority 3 covers later capture and commercial work.
 - Difficulty is 1 for routine work, 2 for bounded UI work, 3 for a feature with an integration, 4 for complex coordination and 5 for high-risk identity, money, recovery or multi-platform work.
 - Rows use local planning IDs. The source column refers to the [original work graph](37-work-items.json), whose historical prerequisites still apply to acceptance. In particular R1, R2 and R3 map to S08, O01 and Q02 respectively. A1–A4 split the acceptance and staging effort. A3 and A4 together gate full Q01 acceptance. A row can include operational prerequisites within its existing budget.
@@ -18,7 +18,7 @@ Implementation snapshot at `63bd75d`. See the [execution queue](../NEXT_TASKS.md
 | A4 | Installed PWA and accessibility | Q01 | 0 | 3 | 1 | A1 |
 | R1 | Account suspension and purge | S08/O01/Q02 | 0 | 5 | 2 | — |
 | R2 | PostgreSQL restore drill | S08/O01/Q02 | 0 | 5 | 2 | A1, R1 |
-| R3 | Cross-device recovery | S08/O01/Q02 | 0 | 5 | 2 | R2, A3, A4 |
+| R3 | Cross-device recovery | S08/O01/Q02 | 0 | 5 | 1.25 | R2, A3, A4 |
 | D1 | Schedule editor and notification delivery | S05 | 1 | 4 | 0.5 | — |
 | D2 | Connected assistant review | S06 | 1 | 4 | 0.75 | — |
 | D3 | Assistant style and Today | S06 | 1 | 3 | 0.5 | D2 |
@@ -34,9 +34,9 @@ Implementation snapshot at `63bd75d`. See the [execution queue](../NEXT_TASKS.md
 | T4 | Telegram voice and parity | P03 | 2 | 4 | 1 | T2, T3, V2 |
 | I1 | Passkeys and optional login | S02/S03 | 2 | 4 | 1 | A1 |
 | I2 | Live invalidation and scale | S02/S03 | 2 | 4 | 1 | A1 |
-| P1 | Notes and journal | S05 | 2 | 4 | 2 | — |
+| P1 | Notes and journal | S05 | 2 | 4 | 1 | — |
 | P2 | Projects and goals | S05 | 2 | 4 | 2 | — |
-| P3 | Habit and focus tracking | S05 | 2 | 3 | 1 | D1 |
+| P3 | Habit and focus tracking | S05 | 2 | 3 | 0.25 | D1 |
 | P4 | Scheduling suggestions | S05 | 2 | 4 | 1 | D1, D2 |
 | F3 | Local budgets (delivered) | S04 | 2 | 3 | 0 | — |
 | F4 | Savings targets | S04 | 2 | 3 | 1 | P2 |

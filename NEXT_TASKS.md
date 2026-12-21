@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-28 done · 26 external · 1 optional · 12 ready · 17 waiting
+29 done · 26 external · 1 optional · 12 ready · 16 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -74,8 +74,8 @@ Ready means implementation can start within the brief. External indicates a deci
 | I2.3 | Astra 6.3 | external | I2.2, A1.2 | [Measure reconnect and fan-out under staging load](docs/93-access-tasks.json) |
 | P1.1 | Astra 6.3 | done | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |
 | P1.2 | Sol | done | — | [Add offline note and dated journal editors](docs/95-domain-tasks.json) |
-| P1.4 | Astra 6.3 | ready | P1.1 | [Persist private writing and expose authorized sync and reviewed transfer](docs/95-domain-tasks.json) |
-| P1.3 | Astra 6.3 | waiting | P1.1, P1.2, P1.4 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
+| P1.4 | Astra 6.3 | done | P1.1 | [Persist private writing and expose authorized sync and reviewed transfer](docs/95-domain-tasks.json) |
+| P1.3 | Astra 6.3 | ready | P1.1, P1.2, P1.4 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
 | P2.1 | Astra 6.3 | ready | — | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.2 | Sol | waiting | P2.1 | [Build project lists and goal history on both clients](docs/95-domain-tasks.json) |
 | P3.1 | Sol | done | — | [Implement habit slots and focus session transitions](docs/95-domain-tasks.json) |

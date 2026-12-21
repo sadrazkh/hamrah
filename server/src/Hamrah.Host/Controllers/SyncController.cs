@@ -14,19 +14,21 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
     {
         await accounts.Check(await HttpContext.Credentials(), ct);
         return new { supportedSchemas = new[] { 1 }, maxCommands = 25, maxBodyBytes = 262144,
+            writingVersion = 1,
             guestImport = new { maxItems = 250, maxPartItems = 25, reviewMinutes = 15,
-                kinds = new[] { "task", "ledger_account", "category", "entry" } },
+                kinds = new[] { "task", "ledger_account", "category", "entry", "note", "journal" } },
             registeredReads = new[] { "Today", "ReviewMoney", "ReviewDraft", "ReviewSchedule" },
-            supportedCommands = IPlanning.Supported.Concat(IFinance.Supported).Concat(IAssistant.Supported), voiceEnabled = false, liveEnabled = false };
+            supportedCommands = IPlanning.Supported.Concat(IFinance.Supported).Concat(IAssistant.Supported).Concat(IPlanning.WritingCommands), voiceEnabled = false, liveEnabled = false };
     }
 
     [HttpPost("push")]
     public async Task<IActionResult> Push(Push input, CancellationToken ct)
     {
         var credential = await HttpContext.Credentials();
-        if (input.SchemaVersion != 1 || input.Epoch == default || input.Commands is not { Length: >= 1 and <= 25 }
+        if (input.WritingVersion is not (null or 1) || input.SchemaVersion != 1 || input.Epoch == default || input.Commands is not { Length: >= 1 and <= 25 }
             || input.Commands.Any(c => c == null || c.OperationId.Version is not (4 or 7)
-                || c.Payload.ValueKind != JsonValueKind.Object || string.IsNullOrEmpty(c.Type))) throw ApiFault.Invalid;
+                || c.Payload.ValueKind != JsonValueKind.Object || string.IsNullOrEmpty(c.Type)
+                || IPlanning.WritingCommands.Contains(c.Type) && input.WritingVersion != 1)) throw ApiFault.Invalid;
         var results = new List<Outcome>();
         foreach (var command in input.Commands)
         {
@@ -41,6 +43,15 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
     public async Task<IActionResult> Receipt(Guid workspaceId, Guid operationId, CancellationToken ct) =>
         new JsonResult(await replication.Receipt(await HttpContext.Credentials(), workspaceId, operationId, ct),
             Wire.Options);
+
+    [HttpGet("writing")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<object> Writing(Guid workspaceId, Guid epoch, int writingVersion, Guid? after,
+        long? revision, CancellationToken ct)
+    {
+        if (writingVersion != 1 || epoch == default || after.HasValue != revision.HasValue) throw ApiFault.Invalid;
+        return await replication.Writing(await HttpContext.Credentials(), workspaceId, epoch, after, revision, ct);
+    }
 
     [HttpGet("trash")]
     public async Task<TrashPage> Trash(Guid workspaceId, Guid? after, CancellationToken ct) =>

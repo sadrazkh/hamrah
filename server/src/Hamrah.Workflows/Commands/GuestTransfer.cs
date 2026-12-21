@@ -23,7 +23,7 @@ public sealed partial class GuestTransfer(ICommandTransaction transaction, IAcco
 
     public async Task<GuestPlan> Preview(Credential credential, GuestPreview input, CancellationToken ct)
     {
-        if (!Valid(input.WorkspaceId) || !Valid(input.SourceSpaceId) || !Valid(input.Epoch) ||
+        if (input.WritingVersion is not (null or 1) || !Valid(input.WorkspaceId) || !Valid(input.SourceSpaceId) || !Valid(input.Epoch) ||
             input.SourceSpaceId == input.WorkspaceId || input.Items is not { Length: >= 1 and <= 250 } ||
             input.Items.Any(i => i == null || !Valid(i.SourceId) || !Hex(i.Digest) ||
                 !Counter(i.Version, out var version) || version == 0 ||
@@ -46,6 +46,10 @@ public sealed partial class GuestTransfer(ICommandTransaction transaction, IAcco
                 !await assistant.HasCaptures(scope.WorkspaceId, token);
             var taskIds = input.Items.Where(i => i.Kind == "task").Select(i => i.SourceId).ToArray();
             var retired = taskIds.Length == 0 ? [] : await planning.Retired(scope.WorkspaceId, taskIds, token);
+            var privateIds = input.IncludePrivate && input.WritingVersion == 1
+                ? input.Items.Where(i => i.Kind is "note" or "journal").Select(i => i.SourceId).ToArray()
+                : Array.Empty<Guid>();
+            var occupied = privateIds.Length == 0 ? [] : await planning.ExistingWriting(scope.WorkspaceId, privateIds, token);
             var existing = new List<Change>();
             if (input.Items.Any(i => i.Kind == "task"))
                 existing.AddRange(await planning.Snapshot(scope.WorkspaceId, token));
@@ -61,7 +65,9 @@ public sealed partial class GuestTransfer(ICommandTransaction transaction, IAcco
                 index.TryGetValue((item.Kind, target), out var row);
                 var classification = item.Kind switch
                 {
-                    "occurrence" or "journal" or "note" or "draft_item" => "blocked",
+                    "occurrence" or "draft_item" => "blocked",
+                    "note" or "journal" when privateIds.Length == 0 => "blocked",
+                    "note" or "journal" when link != null || occupied.Contains(target) => "conflict",
                     "task" when retired.Contains(target) => "conflict",
                     _ when link == null && row == null => "new",
                     _ when link != null && link.Kind == item.Kind && link.Digest == item.Digest &&

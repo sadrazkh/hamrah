@@ -35,7 +35,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
     public async Task<bool> HasPlans(Guid workspace, CancellationToken ct) =>
         await db.Set<PlanTask>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
         await db.Set<CalendarState>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
-        await db.Set<TrashedTask>().AnyAsync(t => t.WorkspaceId == workspace, ct);
+        await db.Set<TrashedTask>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
+        await db.Set<PrivateNote>().AnyAsync(t => t.WorkspaceId == workspace, ct);
 
     public void DiscardStagedChanges() => db.ChangeTracker.Clear();
 
@@ -76,6 +77,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
         try
         {
             var fields = new Fields(command.Payload);
+            if (IPlanning.WritingCommands.Contains(command.Type))
+                return await WriteNote(workspace, command, ct);
             if (command.Type is "CreateHabit" or "CheckInHabit" or
                 "StartFocus" or "PauseFocus" or "ResumeFocus" or "StopFocus")
                 return await HabitFocus(workspace, command, fields, ct);

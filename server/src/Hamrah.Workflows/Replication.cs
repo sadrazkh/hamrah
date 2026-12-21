@@ -77,6 +77,16 @@ public sealed partial class Replication(ICommandTransaction transaction, IAccoun
         return stream.Append(scope, cmd, new([.. changes], EntityVersion: "1"));
     }
 
+    public Task<object> Writing(Credential credential, Guid workspace, Guid epoch, Guid? after,
+        long? revision, CancellationToken ct) => Execute<object>(credential, workspace, async scope =>
+    {
+        if (scope.Epoch != epoch) throw new ApiFault(409, "sync.epoch_changed");
+        if (revision.HasValue && revision != scope.Revision) throw new ApiFault(409, "sync.snapshot_required");
+        var page = await planning.Writing(workspace, after, ct);
+        return new { epoch, revision = scope.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            page.Items, page.NextAfter };
+    }, ct);
+
     public Task<TrashPage> Trash(Credential credential, Guid workspace, Guid? after, CancellationToken ct)
         => Execute(credential, workspace, _ => planning.Trash(workspace, after, ct), ct);
 

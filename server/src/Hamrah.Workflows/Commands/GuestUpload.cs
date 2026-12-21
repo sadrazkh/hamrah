@@ -12,7 +12,10 @@ public sealed partial class GuestTransfer
             part.Items is not { Length: >= 1 and <= 25 } ||
             part.Items.Any(i => i?.Command == null || i.Command.Payload.ValueKind != JsonValueKind.Object))
             throw Changed;
-        if (part.Items.Any(i => i.Command.Payload.EnumerateObject().Any(p =>
+        // Private content is accepted only in the final transaction, never in the staging store.
+        if (part.Items.Any(i => i.Command.Type == "writing.create"
+            ? !part.Final || !review.Source.IncludePrivate || review.Source.WritingVersion != 1
+            : i.Command.Payload.EnumerateObject().Any(p =>
                 p.Value.ValueKind != JsonValueKind.String &&
                 !(p.Name == "reminderMinutes" && p.Value.ValueKind == JsonValueKind.Number)) ||
             System.Text.Encoding.UTF8.GetByteCount(i.Command.Payload.GetRawText()) > 8192))
@@ -71,7 +74,7 @@ public sealed partial class GuestTransfer
                         !value.TryGetGuid(out var key) || !available.Contains(key) || source[key].Kind != kind) throw Changed;
                 }
             }
-            var effect = item.Kind == "task"
+            var effect = item.Kind is "task" or "note" or "journal"
                 ? await planning.Apply(scope.WorkspaceId, cmd, ct)
                 : await finance.Import(scope, cmd, item.Kind == "category", ct);
             if (effect.Warning is { } warning)
@@ -107,6 +110,10 @@ public sealed partial class GuestTransfer
         return item.Kind switch
         {
             "task" => cmd.Type == "CreateTask",
+            "note" or "journal" => cmd.Type == "writing.create" &&
+                cmd.Payload.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Object &&
+                content.TryGetProperty("day", out var day) &&
+                day.ValueKind == (item.Kind == "note" ? JsonValueKind.Null : JsonValueKind.String),
             "ledger_account" => cmd.Type == "CreateAccount" && kind is "cash" or "bank",
             "category" => cmd.Type == "CreateAccount" && kind is "income" or "expense",
             "entry" => cmd.Type is "RecordExpense" or "RecordIncome",

@@ -48,3 +48,7 @@ The connected routines check creates and checks in to a daily habit on Android a
 ## Delivery and recovery
 
 No database or Room schema change. Roll out the host contract first, then the clients. Preserve guest stores, approved queues, aliases and server keys when rolling back. Keep the compatible host available until pending imports are reconciled. A lost reply is not a reason to create a new purchase. See the [operator handoff](../deploy/README.md) for staging checks.
+
+## R3.2 and R3.3 compatibility run
+
+With web 6316ced, Android b326dad and the P1.4 host on disposable PostgreSQL 18, the Android test client, real Chrome and a second Android client instance completed the paired round trip. This Windows loopback check exercised login, capabilities, snapshot, changes, guest import, receipt reconciliation and routine updates. It did not trigger a physical restore or upload private writing. See [web review](web-restore-generation.md) and [Android review](android-restore-review.md) for injected interruptions. Linux container checks run separately in CI. The P1.4 server additionally requires the [private writing migration](104-writing-storage.md).

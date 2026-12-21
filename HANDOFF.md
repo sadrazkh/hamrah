@@ -1,6 +1,6 @@
 # Hamrah engineering handoff
 
-Historical product snapshot `63bd75d` on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 62.5 delivered and 37.5 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
+Recovery and private writing checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 65 delivered and 35 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
 ## Start a session
 
@@ -14,9 +14,9 @@ python tools/specs/execution.py --ready "Astra 6.3"
 
 ## Parallel work
 
-- Web R3.2 and Android R3.3 can proceed in parallel using [recovery fixtures](docs/restore-generation.md). A local PostgreSQL 18.4 run passed 133 integration and 4 architecture tests. Preserve pending operations for review after a changed epoch. The [backup rehearsal](deploy/backup-rehearsal.md) validates a synthetic archive. R2.2 still requires a timed operator restore.
+- [Web R3.2](docs/web-restore-generation.md) at 6316ced and [Android R3.3](docs/android-restore-review.md) at b326dad cover recovery with synthetic interruption. Real restore evidence remains R3.4. Preserve pending operations for review after a changed epoch. The [backup rehearsal](deploy/backup-rehearsal.md) validates a synthetic archive. R2.2 still requires a timed operator restore.
 - Sol can take R1.2 after reading [closure evidence](docs/closure.md). Keep the screens behind the server capability. No live erasure or automatic account merge. F1.4 remains a device check.
-- Astra can take R1.3 for durable revocation and P1.4 for [private writing persistence](docs/100-writing.md). Coordinate shared workflow, host, migration and schema changes. P1.3 depends on server persistence even though guest editors and the lifecycle oracle exist.
+- Astra can take R1.3 for durable revocation and P1.3 for connected private editors. Apply the [Planning migration](docs/104-writing-storage.md) before serving [writing version 1](docs/105-writing-api.md). Keep private pages outside ordinary replica caches and preserve unsent drafts.
 - The [Telegram enrollment](docs/telegram-enrollment.md), [optional sign-in](docs/103-optional-signin.md) and [account entitlement](docs/102-entitlements.md) contracts are synthetic. They do not enable new sign-in methods or billing. Keep independent owner gates in the live queue.
 - Guest backup HMRB4 and Room 5 ship together at 22f6825. Preserve readers for older archives. Missing historic payment slots cannot be reconstructed. Cloud habit and focus round trips passed the [previous CI run](https://github.com/sadrazkh/hamrah/actions/runs/50789000502) at c730905.
 - Use `python tools/specs/execution.py --ready "Astra 6.3"` to find complex work. These are owner-selected routing labels. The repository cannot switch models. If the requested model is unavailable, continue independent ready work and preserve the review request.

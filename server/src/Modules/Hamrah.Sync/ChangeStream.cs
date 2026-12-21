@@ -54,7 +54,7 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         {
             command.OperationId, command.Type, command.EntityId, command.BaseVersion,
             Payload = command.Payload.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
-                .Select(p => new { p.Name, Value = command.Type is "ProposeMoves" or "ApplyProposal" or "ConfirmDraftItems"
+                .Select(p => new { p.Name, Value = IPlanning.WritingCommands.Contains(command.Type) || command.Type is "ProposeMoves" or "ApplyProposal" or "ConfirmDraftItems"
                     ? Canonical(p.Value) : p.Value })
         });
         if (command.Warnings == null) return Convert.ToHexString(SHA256.HashData(bytes));

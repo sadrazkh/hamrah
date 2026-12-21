@@ -291,6 +291,20 @@
       ],
       "cookieAntiforgery": true
     },
+    "listPrivateWriting": {
+      "method": "GET",
+      "path": "/v1/sync/writing",
+      "checks": [
+        "active-session",
+        "account-active",
+        "workspace-membership",
+        "object-access",
+        "writing-owner",
+        "current-epoch",
+        "writing-version"
+      ],
+      "cookieAntiforgery": false
+    },
     "listTaskTrash": {
       "method": "GET",
       "path": "/v1/sync/trash",

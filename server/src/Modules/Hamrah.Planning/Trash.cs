@@ -9,7 +9,15 @@ internal sealed class TrashRetention(PlanningDb db, TimeProvider clock) : ITrash
     public Task<int> Sweep(CancellationToken ct)
     {
         var cutoff = clock.GetUtcNow().AddDays(-30);
-        return db.Set<TrashedTask>().Where(t => t.DeletedAt <= cutoff && t.Bundle != null)
+        return SweepBoth(cutoff, ct);
+    }
+
+    private async Task<int> SweepBoth(DateTimeOffset cutoff, CancellationToken ct)
+    {
+        var notes = await db.Set<PrivateNote>().Where(t => t.DeletedAt <= cutoff && t.Bundle != null)
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.Bundle, (string?)null)
+                .SetProperty(t => t.Version, t => t.Version + 1), ct);
+        return notes + await db.Set<TrashedTask>().Where(t => t.DeletedAt <= cutoff && t.Bundle != null)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.Bundle, (string?)null), ct);
     }
 }

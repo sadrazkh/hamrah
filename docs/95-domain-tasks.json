@@ -479,6 +479,7 @@
       "P1.1"
     ],
     "paths": [
+      "tools/conformance",
       "docs",
       "tests/fixtures",
       "server/src/Hamrah.Contracts",
@@ -493,7 +494,8 @@
       "docs/12-dictionary.md",
       "docs/26-security-design.md",
       "docs/08-sync.md",
-      "docs/100-writing.md"
+      "docs/100-writing.md",
+      "docs/105-writing-api.md"
     ],
     "accept": [
       "Implement the Planning migration, ownership maps, transactional command and receipt handling and private read projection. Verify denial and competing edits on PostgreSQL 18.",
@@ -502,7 +504,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
     "rollback": "Pause note commands and retain protected revisions and deletion markers.",
     "gate": "",
-    "baseline": "P1.1 provides a pre-migration schema and in-memory oracle only."
+    "baseline": "P1.1 provides a pre-migration schema and in-memory oracle only.",
+    "evidence": "docs/105-writing-api.md and docs/104-writing-storage.md cover the additive Planning migration, seven owner commands, private paging and final-only guest import. Six focused PostgreSQL 18 tests passed. Client conflict UI remains P1.3."
   },
   {
     "id": "P1.3",
@@ -525,7 +528,8 @@
       "docs/08-sync.md",
       "docs/48-guest-import.md",
       "docs/92-telegram.md",
-      "docs/100-writing.md"
+      "docs/100-writing.md",
+      "docs/105-writing-api.md"
     ],
     "accept": [
       "Enable reviewed guest transfer and optional sync. Edit one journal offline on two clients and recover both versions after reconnect.",

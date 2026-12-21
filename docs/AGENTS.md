@@ -38,6 +38,8 @@ Run `python docs/check_closure.py`, `python docs/check_optional_signin.py` and `
 
 - [Android recovery after restore](android-restore-review.md)
 
+- [Private writing sync and reviewed transfer](105-writing-api.md)
+
 ## Updating a spec
 
 1. Use [the spec template](SPEC_TEMPLATE.md) for a new feature. Preserve existing file names and identifiers. Use explicit status, dependencies, scope, non-goals, invariants, examples, acceptance criteria, rollout and open decisions. Assign new stable IDs instead of renumbering history.
