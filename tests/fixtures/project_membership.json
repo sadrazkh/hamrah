@@ -1,0 +1,36 @@
+{
+  "workspaces": {
+    "personal": {
+      "project": {"id": "project-a", "state": "active"},
+      "tasks": [
+        {"id": "unfinished", "state": "open", "project": "project-a"},
+        {"id": "finished", "state": "completed", "project": "project-a"}
+      ],
+      "goals": {
+        "milestone": {"project": "project-a", "source": "manual", "value": 2},
+        "savings": {"project": "project-a", "source": "finance", "value": 2500000}
+      },
+      "history": [{"operation": "milestone-1", "goal": "milestone", "delta": 2}]
+    },
+    "separate": {
+      "project": {"id": "project-a", "state": "active"},
+      "tasks": [{"id": "outside", "state": "open", "project": null}],
+      "goals": {
+        "milestone": {"project": "project-a", "source": "manual", "value": 1}
+      },
+      "history": [{"operation": "milestone-1", "goal": "milestone", "delta": 1}]
+    }
+  },
+  "attempts": [
+    {"kind": "link", "workspace": "separate", "projectWorkspace": "personal",
+     "project": "project-a", "task": "outside", "expect": "scope-mismatch"},
+    {"kind": "manual-progress", "workspace": "personal", "operation": "milestone-1",
+     "goal": "milestone", "delta": 2, "expect": "duplicate"},
+    {"kind": "manual-progress", "workspace": "personal", "operation": "milestone-2",
+     "goal": "savings", "delta": 500000, "expect": "source-mismatch"},
+    {"kind": "archive", "workspace": "personal", "project": "project-a", "expect": "applied"}
+  ],
+  "expectedProgress": {"milestone": 2, "savings": 2500000},
+  "expectedRetainedTasks": {"unfinished": "open", "finished": "completed"},
+  "expectedHistory": [{"operation": "milestone-1", "goal": "milestone", "delta": 2}]
+}

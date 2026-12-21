@@ -1025,7 +1025,8 @@
     "gate": "",
     "baseline": "Projects and goals exist in the design dictionary. This slice is isolated. P2.1 owns production integration and acceptance.",
     "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
-    "stop": "Stop before specifying new endpoints, project cascade rules or Finance ownership."
+    "stop": "Stop before specifying new endpoints, project cascade rules or Finance ownership.",
+    "evidence": "docs/sol/P2.3.md records two focused synthetic cases and a verified failing archive mutation. Production integration remains P2.1."
   },
   {
     "id": "P2.1",
