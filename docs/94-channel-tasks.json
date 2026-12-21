@@ -933,7 +933,8 @@
     "gate": "",
     "baseline": "Web supports review outside Telegram. This slice prepares T3.3 using synthetic inputs only.",
     "avoid": "No network, route registration, session, persisted state, receipt handling or writes.",
-    "stop": "Stop if a callback requires a live identifier or a wire contract decision."
+    "stop": "Stop if a callback requires a live identifier or a wire contract decision.",
+    "evidence": "docs/sol/T3.6.md records four focused tests, 122 passing web unit tests and the production build. Live Mini App integration remains T3.3."
   },
   {
     "id": "V1.3",
