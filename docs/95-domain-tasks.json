@@ -398,7 +398,8 @@
     "gate": "",
     "baseline": "Cloud cancellation currently closes one open slot. This slice is isolated. F2.3 owns production integration and acceptance.",
     "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
-    "stop": "Escalate any unspecified new date-collision rule instead of choosing one."
+    "stop": "Escalate any unspecified new date-collision rule instead of choosing one.",
+    "evidence": "docs/sol/F2.6.md records two synthetic conformance tests and a failing expectation mutation. Production review and writes remain F2.3."
   },
   {
     "id": "F2.8",

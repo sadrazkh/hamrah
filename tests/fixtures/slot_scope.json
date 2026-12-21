@@ -1,0 +1,94 @@
+{
+  "anchor": "2028-01-31",
+  "dates": {
+    "last": [
+      "2028-01-31",
+      "2028-02-29",
+      "2028-03-31",
+      "2028-04-30",
+      "2028-05-31"
+    ],
+    "skip": [
+      "2028-01-31",
+      "2028-03-31",
+      "2028-05-31"
+    ]
+  },
+  "slots": [
+    {
+      "id": "slot-1",
+      "originalDay": "2028-01-31",
+      "dueDay": "2028-01-31",
+      "state": "open",
+      "version": 1,
+      "paymentId": null
+    },
+    {
+      "id": "slot-2",
+      "originalDay": "2028-02-29",
+      "dueDay": "2028-02-29",
+      "state": "paid",
+      "version": 2,
+      "paymentId": "test-payment-february"
+    },
+    {
+      "id": "slot-3",
+      "originalDay": "2028-03-31",
+      "dueDay": "2028-03-31",
+      "state": "open",
+      "version": 1,
+      "paymentId": null
+    },
+    {
+      "id": "slot-4",
+      "originalDay": "2028-04-30",
+      "dueDay": "2028-04-30",
+      "state": "cancelled",
+      "version": 2,
+      "paymentId": null
+    },
+    {
+      "id": "slot-5",
+      "originalDay": "2028-05-31",
+      "dueDay": "2028-05-31",
+      "state": "open",
+      "version": 1,
+      "paymentId": null
+    }
+  ],
+  "deferral": {
+    "id": "slot-3",
+    "to": "2028-04-02",
+    "expectedOriginalDay": "2028-03-31"
+  },
+  "boundary": "2028-02-29",
+  "selection": [
+    [
+      "slot-3",
+      1
+    ],
+    [
+      "slot-5",
+      1
+    ]
+  ],
+  "newlyCancelled": [
+    "slot-3",
+    "slot-5"
+  ],
+  "race": {
+    "id": "slot-5",
+    "version": 2,
+    "paymentId": "test-payment-may",
+    "ledger": [
+      {
+        "id": "test-payment-february",
+        "amountIrr": "250000"
+      },
+      {
+        "id": "test-payment-may",
+        "amountIrr": "250000"
+      }
+    ]
+  }
+}

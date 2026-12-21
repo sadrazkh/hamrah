@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-43 done · 26 external · 1 optional · 45 ready · 21 waiting
+44 done · 26 external · 1 optional · 44 ready · 21 waiting
 
 ## Isolated Sol assignments
 
@@ -22,7 +22,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol D2.7` | Prepare one-message disclosure and optional preview states for Android | D2.4 |
 | `python tools/specs/execution.py --sol D3.3` | Define a shared Today summary oracle with workspace dates | D3.2 |
 | `python tools/specs/execution.py --sol F2.5` | Pin reviewed payment-plan import dependencies | F2.2 |
-| `python tools/specs/execution.py --sol F2.6` | Pin cancellation and deferral review examples | F2.3 |
 | `python tools/specs/execution.py --sol F2.7` | Pin loan and receivable settlement arithmetic | F2.4 |
 | `python tools/specs/execution.py --sol F2.8` | Web · Prepare bilingual cancellation and deferral cards | F2.3 |
 | `python tools/specs/execution.py --sol F2.9` | Android · Prepare bilingual cancellation and deferral cards | F2.3 |
@@ -120,7 +119,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F2.1 | Astra 6.3 | done | — | [Round-trip guest payment plans in encrypted portable backups](docs/95-domain-tasks.json) |
 | F2.5 | Sol | ready | F2.1 | [Pin reviewed payment-plan import dependencies](docs/95-domain-tasks.json) |
 | F2.2 | Astra 6.3 | waiting | F2.1, F2.5 | [Preview and import guest schedules with payment links](docs/95-domain-tasks.json) |
-| F2.6 | Sol | ready | — | [Pin cancellation and deferral review examples](docs/95-domain-tasks.json) |
+| F2.6 | Sol | done | — | [Pin cancellation and deferral review examples](docs/95-domain-tasks.json) |
 | F2.8 | Sol | ready | — | [Web · Prepare bilingual cancellation and deferral cards](docs/95-domain-tasks.json) |
 | F2.9 | Sol | ready | — | [Android · Prepare bilingual cancellation and deferral cards](docs/95-domain-tasks.json) |
 | F2.3 | Astra 6.3 | waiting | F2.6, F2.8, F2.9 | [Cancel future open slots and defer individual dues](docs/95-domain-tasks.json) |
