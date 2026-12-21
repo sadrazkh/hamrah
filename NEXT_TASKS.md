@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-71 done · 26 external · 1 optional · 21 ready · 17 waiting
+72 done · 26 external · 1 optional · 20 ready · 17 waiting
 
 ## Isolated Sol assignments
 
@@ -22,7 +22,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol T1.4` | Render standalone onboarding and collision choices from mock states | T1.2 |
 | `python tools/specs/execution.py --sol T4.3` | Preview per-clip consent and transcript corrections from mock events | T4.1 |
 | `python tools/specs/execution.py --sol V2.3` | Render offline speech availability and download states from mocks | V2.1 |
-| `python tools/specs/execution.py --sol V2.4` | Exercise web speech revocation and delayed responses with mocks | V2.2 |
 
 ## Full queue
 
@@ -78,7 +77,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | V2.1 | Sol | external | V1.2, V2.3 | [Add optional local recognition where the benchmark supports it](docs/94-channel-tasks.json) |
 | V2.2 | Astra 6.3 | external | V1.2, D2, V2.4 | [Prove hosted speech cleanup and editable review end to end](docs/94-channel-tasks.json) |
 | V2.3 | Sol | ready | V1.1 | [Render offline speech availability and download states from mocks](docs/94-channel-tasks.json) |
-| V2.4 | Sol | ready | V1.1 | [Exercise web speech revocation and delayed responses with mocks](docs/94-channel-tasks.json) |
+| V2.4 | Sol | done | V1.1 | [Exercise web speech revocation and delayed responses with mocks](docs/94-channel-tasks.json) |
 | S1.1 | Sol | done | — | [Expand synthetic bank notice classification and false-positive checks](docs/94-channel-tasks.json) |
 | S1.2 | Sol | external | S1.1, A3, A4, S1.3 | [Qualify supported bank templates on held-out examples](docs/94-channel-tasks.json) |
 | S1.3 | Sol | ready | S1.1 | [Calculate per-template coverage on synthetic bank notices](docs/94-channel-tasks.json) |

@@ -1026,7 +1026,8 @@
     "gate": "",
     "baseline": "Android sends five seconds and web up to ten. The synchronous route keeps no persisted audio. This slice prepares V2.2 using synthetic inputs only.",
     "avoid": "No production changes, real microphone, external endpoint, live clips or server retention claims.",
-    "stop": "Stop and record a failing example if existing behavior violates consent or overwrites typed input."
+    "stop": "Stop and record a failing example if existing behavior violates consent or overwrites typed input.",
+    "evidence": "docs/sol/V2.4.md"
   },
   {
     "id": "T4.3",
