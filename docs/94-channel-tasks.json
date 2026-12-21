@@ -1113,7 +1113,8 @@
     "gate": "",
     "baseline": "No bank-specific coverage is certified. This slice prepares S1.2 using synthetic inputs only.",
     "avoid": "No named-bank certification, real notices, sender matching changes, permission requests or parser edits.",
-    "stop": "Stop if the test reveals a false debit. Preserve a minimal synthetic regression case for review."
+    "stop": "Stop if the test reveals a false debit. Preserve a minimal synthetic regression case for review.",
+    "evidence": "docs/sol/S1.3.md"
   },
   {
     "id": "S2.3",

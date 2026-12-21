@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-72 done · 26 external · 1 optional · 20 ready · 17 waiting
+73 done · 26 external · 1 optional · 19 ready · 17 waiting
 
 ## Isolated Sol assignments
 
@@ -18,7 +18,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 | `python tools/specs/execution.py --sol I1.6` | Prepare Android optional sign-in fallback states | I1.3 |
 | `python tools/specs/execution.py --sol R1.5` | Prepare guarded web closure and cancellation presentation | R1.2 |
 | `python tools/specs/execution.py --sol R1.6` | Prepare guarded Android closure and cancellation presentation | R1.2 |
-| `python tools/specs/execution.py --sol S1.3` | Calculate per-template coverage on synthetic bank notices | S1.2 |
 | `python tools/specs/execution.py --sol T1.4` | Render standalone onboarding and collision choices from mock states | T1.2 |
 | `python tools/specs/execution.py --sol T4.3` | Preview per-clip consent and transcript corrections from mock events | T4.1 |
 | `python tools/specs/execution.py --sol V2.3` | Render offline speech availability and download states from mocks | V2.1 |
@@ -80,7 +79,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | V2.4 | Sol | done | V1.1 | [Exercise web speech revocation and delayed responses with mocks](docs/94-channel-tasks.json) |
 | S1.1 | Sol | done | — | [Expand synthetic bank notice classification and false-positive checks](docs/94-channel-tasks.json) |
 | S1.2 | Sol | external | S1.1, A3, A4, S1.3 | [Qualify supported bank templates on held-out examples](docs/94-channel-tasks.json) |
-| S1.3 | Sol | ready | S1.1 | [Calculate per-template coverage on synthetic bank notices](docs/94-channel-tasks.json) |
+| S1.3 | Sol | done | S1.1 | [Calculate per-template coverage on synthetic bank notices](docs/94-channel-tasks.json) |
 | S2.1 | Sol | done | S1.1 | [Make duplicate and account review explicit in the SMS build](docs/94-channel-tasks.json) |
 | S2.2 | Sol | external | S2.1, S1.2, S2.3 | [Verify restricted permission and package isolation on hardware](docs/94-channel-tasks.json) |
 | S2.3 | Sol | done | S2.1 | [Validate sanitized package isolation evidence offline](docs/94-channel-tasks.json) |
