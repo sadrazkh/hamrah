@@ -1,0 +1,16 @@
+<resources>
+    <string name="passkey_preview_title">پیش‌نمایش ورود با کلید عبور</string>
+    <string name="passkey_preview_waiting">در انتظار نتیجهٔ درخواست آزمایشی.</string>
+    <string name="passkey_preview_cancelled">درخواست ورود لغو شد.</string>
+    <string name="passkey_preview_expired">مهلت درخواست ورود تمام شد.</string>
+    <string name="passkey_preview_unknown">قبل از شروع دوباره، وضعیت فعلی را بررسی کنید.</string>
+    <string name="passkey_preview_complete">درخواست آزمایشی تکمیل شد.</string>
+    <string name="passkey_preview_unavailable">ورود با کلید عبور در دسترس نیست.</string>
+    <string name="passkey_preview_device">در این مرحله نمی‌توان روی این دستگاه از کلید عبور استفاده کرد.</string>
+    <string name="passkey_preview_start">ادامه با کلید عبور</string>
+    <string name="passkey_preview_inspect">بررسی وضعیت فعلی</string>
+    <string name="passkey_preview_remove">حذف این روش ورود</string>
+    <string name="passkey_preview_keep">برای حذف این روش، یک روش ورود دیگر باید در دسترس باشد.</string>
+    <string name="passkey_preview_username">ورود با نام کاربری</string>
+    <string name="passkey_preview_local">ادامه به‌صورت محلی</string>
+</resources>

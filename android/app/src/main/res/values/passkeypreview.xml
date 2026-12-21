@@ -1,0 +1,16 @@
+<resources>
+    <string name="passkey_preview_title">Passkey sign-in preview</string>
+    <string name="passkey_preview_waiting">Waiting for the preview prompt.</string>
+    <string name="passkey_preview_cancelled">The prompt was cancelled.</string>
+    <string name="passkey_preview_expired">The sign-in attempt expired.</string>
+    <string name="passkey_preview_unknown">Check the current state before starting again.</string>
+    <string name="passkey_preview_complete">The preview attempt completed.</string>
+    <string name="passkey_preview_unavailable">Passkey sign-in is unavailable.</string>
+    <string name="passkey_preview_device">This device cannot use a passkey for this attempt.</string>
+    <string name="passkey_preview_start">Continue with a passkey</string>
+    <string name="passkey_preview_inspect">Check current state</string>
+    <string name="passkey_preview_remove">Remove this sign-in method</string>
+    <string name="passkey_preview_keep">Removal requires another usable sign-in method.</string>
+    <string name="passkey_preview_username">Sign in with username</string>
+    <string name="passkey_preview_local">Continue locally</string>
+</resources>
