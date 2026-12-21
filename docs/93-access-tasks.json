@@ -330,7 +330,8 @@
     "refs": [
       "docs/30-physical-design.md",
       "docs/70-suspension.md",
-      "deploy/README.md"
+      "deploy/README.md",
+      "deploy/backup-rehearsal.md"
     ],
     "accept": [
       "Verify encrypted daily base backups and continuous WAL in separate storage with a complete chain covering the oldest target in a 14-day window.",
@@ -339,7 +340,8 @@
     "verify": "Operator validates backup and WAL continuity in disposable PostgreSQL 18 and simulates retention without deleting live chains.",
     "rollback": "Disable pruning, retain all known good chains and investigate gaps.",
     "gate": "",
-    "baseline": "PostgreSQL 18 recovery objectives are specified but have no measured drill."
+    "baseline": "PostgreSQL 18 recovery objectives are specified but have no measured drill.",
+    "evidence": "deploy/backup-rehearsal.md documents the PostgreSQL 18.4 base and continuous WAL drill, missing key and gap checks, simulated 14-day coverage and lag. Independent physical storage and timed restore pending."
   },
   {
     "id": "R2.2",
@@ -358,7 +360,8 @@
     "refs": [
       "docs/30-physical-design.md",
       "docs/70-suspension.md",
-      "deploy/README.md"
+      "deploy/README.md",
+      "deploy/backup-rehearsal.md"
     ],
     "accept": [
       "Restore representative synthetic data into isolation. Reconcile cancellations, purges and revocations, verify balanced ledgers and migrations, rotate epochs and invalidate stale tickets before simulated reopening.",

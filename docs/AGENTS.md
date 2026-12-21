@@ -30,6 +30,8 @@ Read [repository instructions](../AGENTS.md) first. Use the [live queue](../NEXT
 
 Run `python docs/check_closure.py`, `python docs/check_optional_signin.py` and `python -m doctest docs/102-entitlements.md` before updating the fixtures. The conformance suite validates the private writing schema against every replay command.
 
+- [PostgreSQL backup rehearsal](../deploy/backup-rehearsal.md)
+
 ## Updating a spec
 
 1. Use [the spec template](SPEC_TEMPLATE.md) for a new feature. Preserve existing file names and identifiers. Use explicit status, dependencies, scope, non-goals, invariants, examples, acceptance criteria, rollout and open decisions. Assign new stable IDs instead of renumbering history.

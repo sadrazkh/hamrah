@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-24 done · 26 external · 1 optional · 14 ready · 19 waiting
+25 done · 26 external · 1 optional · 13 ready · 19 waiting
 
 | ID | Model | State | Start after | Task |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Ready means implementation can start within the brief. External indicates a deci
 | R1.2 | Sol | ready | R1.1 | [Build guarded closure and cancellation screens in both clients](docs/93-access-tasks.json) |
 | R1.3 | Astra 6.3 | ready | R1.1 | [Persist independent closure, cancellation and session revocation evidence](docs/93-access-tasks.json) |
 | R1.4 | Astra 6.3 | waiting | R1.3 | [Add an idempotent, disabled-by-default account erasure worker](docs/93-access-tasks.json) |
-| R2.1 | Astra 6.3 | ready | — | [Prepare an isolated base-backup and WAL retention rehearsal](docs/93-access-tasks.json) |
+| R2.1 | Astra 6.3 | done | — | [Prepare an isolated base-backup and WAL retention rehearsal](docs/93-access-tasks.json) |
 | R2.2 | Astra 6.3 | external | R2.1, A1.2, R1.4 | [Prove point-in-time recovery without reviving closed accounts](docs/93-access-tasks.json) |
 | R3.1 | Astra 6.3 | ready | — | [Implement restore-generation and retention-floor reconciliation fixtures](docs/93-access-tasks.json) |
 | R3.2 | Astra 6.3 | waiting | R3.1 | [Implement reviewed web recovery after a changed epoch](docs/93-access-tasks.json) |
