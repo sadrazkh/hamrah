@@ -10,4 +10,6 @@ The operator should preserve database and key volumes and keep the previous comp
 
 The [server job for `70bb902`](https://github.com/sadrazkh/hamrah/actions/runs/50689855737/job/156414593013) passed the full isolated Docker rehearsal. This closes A1.1. The separate web job failed in that workflow run.
 
+The [workflow for `e53e53f`](https://github.com/sadrazkh/hamrah/actions/runs/50783479038) repeated the server rehearsal successfully. The contract, web, Android, SMS and connected jobs also passed in that run.
+
 The Android, SMS and connected CI jobs share a [pinned Robolectric SDK step](../.github/actions/robolectric-sdk/prepare.sh). It verifies the cached instrumented Android 35 jar, retries public Maven downloads on a cache miss and exposes the verified directory to Gradle. When changing the Robolectric SDK, update the artifact version, digest and cache key together.
