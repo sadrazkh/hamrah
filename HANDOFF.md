@@ -12,11 +12,42 @@ python tools/specs/execution.py --ready Sol
 python tools/specs/execution.py --ready "Astra 6.3"
 ```
 
+## Sol worker
+
+Use one isolated assignment from [NEXT_TASKS](NEXT_TASKS.md#isolated-sol-assignments) per worker. The first recommended parallel batch is P1.5 (web private page validation), P1.6 (Android equivalent) and T2.5 (Telegram confirmation examples). Check the generated list again after each integration. Skip completed rows. Later batches can pair P1.7 with P1.8 for conflict presentation, D2.5 with D2.6 for assistant review and T3.5 with T3.6 for the Mini App. Fixtures can run alongside platform work.
+
+Copy this prompt into a Sol session in a clean checkout. Replace P1.5 with one assigned ID.
+
+```text
+Read AGENTS.md and HANDOFF.md. Act as the isolated worker for P1.5 only.
+Run python tools/specs/execution.py --sol P1.5 from the repository root.
+Stop on any error. Never use --task or --ready to override a failed preflight.
+Read the listed references. Restate allowed files, one failing case and the stop condition.
+Create only the exact files printed. Use synthetic data, deterministic tests and existing dependencies.
+No live services, secrets, production registration, shared edits, permission changes or schema changes.
+Keep Persian and English UI examples isolated. Never log private text or use real accounts.
+Run the printed tests. Report any missing prerequisite, failure or zero-test result, never bypass it.
+Write the specified English delivery note with commands, counts, limits, rollback and next integration ID.
+Review every new file. Stage only the exact printed list and run the printed --check-sol command.
+Return the base commit, task ID, staged paths, test evidence, open risks and review command.
+Leave commits, push, generated indexes and queue evidence to the integrator.
+```
+
+The brief prints verification instructions. Use the repository root unless a platform directory is named. Return to the root for Python project checks. On Windows use `.\gradlew.bat` in android. Use installed project tools only. For missing dependencies report the exact prerequisite. Never alter lockfiles or fetch a replacement package to make the brief pass. Put any localized strings in the delivery note inside fenced examples.
+
 ## Parallel work
 
+- Start from the same reviewed commit. Give each worker a separate Git worktree or clone with its own index and build outputs. For example, from a clean repository run `git worktree add -b sol/p1-5 ../hamrah-sol-p1-5 HEAD` once for P1.5. Use distinct names per worker. If isolated checkouts are unavailable, work sequentially. Do not stash, overwrite or clean someone else's changes.
+- The worker owns only the exact new files in the guarded brief. The integrator owns shared files, tests across surfaces, queue evidence and Git publication. These roles together satisfy the repository delivery instructions. The guard checks file scope and readiness. It cannot verify safe behavior, proof of tests, ignored files or work already committed by a worker. Compare the worker HEAD with the assigned base before accepting any result.
+- In the worker checkout run `python tools/specs/execution.py --check-sol P1.5` with the actual ID, then `git diff --cached --stat` and `git diff --cached`. Review the whole diff including test code, imports, resources and side effects. Reject hidden runtime hooks, storage writes, external calls, real data, weak tests and accidental registration. Verify every acceptance case. Run the relevant suites from AGENTS.md. Keep unresolved work open.
+- Integrate one reviewed task at a time. Recheck readiness on current main. Commit only the reviewed files on its worker branch. In a clean integration checkout use `git cherry-pick --no-commit <reviewed-commit>`, rerun the scope check before metadata edits, run tests again, then record evidence and regenerate as described below. Stop on conflicts or a changed contract. Inspect and commit that task with its queue update, then push without force. No task authorizes a release, tag or deployment.
+- Keep production integration separate. A fixture proves a case only. A preview must remain unreachable from production navigation. Never turn a synthetic report into device, deployment or provider evidence. Refer conflicting requirements and sensitive behavior to Astra.
+
+## Current boundaries
+
 - [Web R3.2](docs/web-restore-generation.md) at 6316ced and [Android R3.3](docs/android-restore-review.md) at b326dad cover recovery with synthetic interruption. Real restore evidence remains R3.4. Preserve pending operations for review after a changed epoch. The [backup rehearsal](deploy/backup-rehearsal.md) validates a synthetic archive. R2.2 still requires a timed operator restore.
-- Sol can take R1.2 after reading [closure evidence](docs/closure.md). Keep the screens behind the server capability. No live erasure or automatic account merge. F1.4 remains a device check.
-- Astra can take R1.3 for durable revocation and P1.3 for connected private editors. Apply the [Planning migration](docs/104-writing-storage.md) before serving [writing version 1](docs/105-writing-api.md). Keep private pages outside ordinary replica caches and preserve unsent drafts.
+- Sol can prepare detached R1.5 and R1.6 views after reading [closure evidence](docs/closure.md). Astra owns R1.2 integration behind the server capability. No live erasure or automatic account merge. F1.4 remains a device check.
+- Astra can take R1.3 for durable revocation and review P1.3 after P1.5 through P1.8 for connected private editors. Apply the [Planning migration](docs/104-writing-storage.md) before serving [writing version 1](docs/105-writing-api.md). Keep private pages outside ordinary replica caches and preserve unsent drafts.
 - The [Telegram enrollment](docs/telegram-enrollment.md), [optional sign-in](docs/103-optional-signin.md) and [account entitlement](docs/102-entitlements.md) contracts are synthetic. They do not enable new sign-in methods or billing. Keep independent owner gates in the live queue.
 - Guest backup HMRB4 and Room 5 ship together at 22f6825. Preserve readers for older archives. Missing historic payment slots cannot be reconstructed. Cloud habit and focus round trips passed the [previous CI run](https://github.com/sadrazkh/hamrah/actions/runs/50789000502) at c730905.
 - Use `python tools/specs/execution.py --ready "Astra 6.3"` to find complex work. These are owner-selected routing labels. The repository cannot switch models. If the requested model is unavailable, continue independent ready work and preserve the review request.
@@ -34,7 +65,7 @@ python tools/specs/execution.py --ready "Astra 6.3"
 ## Update the queue
 
 1. The source files are [access and operations](docs/93-access-tasks.json), [channels and assistant](docs/94-channel-tasks.json) and [domain and clients](docs/95-domain-tasks.json). Search by stable ID. The [original work graph](docs/37-work-items.json) and offline work browser preserve historical acceptance IDs. Current slices refine them.
-2. Check `baseline` against code and read `refs`. Claim one ready slice and coordinate file ownership within `paths`. Always include affected tests, specs and queue metadata. If additional product paths are necessary, narrow and record them first. Preserve unrelated work. Start with a failing example and check every `accept` condition, `verify` and `rollback`.
+2. For integration tasks, check `baseline` against code and read `refs`. Claim one ready slice and coordinate file ownership within `paths`. Always include affected tests, specs and queue metadata. If additional product paths are necessary, narrow and record them first. Preserve unrelated work. Start with a failing example and check every `accept` condition, `verify` and `rollback`.
 3. A dotted `needs` entry blocks on that exact slice. A bare ID blocks on the entire parent including its parent gates. Synthetic work can precede live acceptance. A nonempty `gate` requires external evidence. Clear it only after recording the resolution. A separate `activation` condition governs real enablement even after code completion. R1.4 stays disabled through the R2 recovery drill. F3.1 requires new scope approval.
 4. Only after verification add an `evidence` string with a test/report reference, observed result and remaining limits. Leave incomplete work open. Keep any activation restriction visible. Regenerate with `python tools/specs/check.py --refresh`. Update the estimate, phase rows and Persian progress display together only when justified. Never award points by counting slices.
 5. Run `python tools/specs/check.py` and `python -m unittest discover -s tools/conformance -v` plus affected suites from AGENTS.md. Inspect staged changes, commit and push each coherent section. Record CI status, rollback, migration requirements and untested cases. Do not tag, deploy or publish tester artifacts without a separate request.

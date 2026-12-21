@@ -1,9 +1,38 @@
 [
   {
+    "id": "D1.4",
+    "title": "Pin Jalali future-edit boundaries with synthetic series",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures/series_scope.json",
+      "tools/conformance/test_series_scope.py",
+      "docs/sol/D1.4.md"
+    ],
+    "refs": [
+      "docs/44-planning.md",
+      "docs/77-series.md",
+      "docs/08-sync.md"
+    ],
+    "accept": [
+      "Compare independently tabulated dates from 1403-06-31 through month 8 under last-day and skip. Verify that a later valid 31st retains the original anchor.",
+      "Include a completed occurrence, one override and a stale series version. Assert exact affected IDs, unchanged exceptions and no reminder on a date-only item.",
+      "Record synthetic examples, test command and result, and the remaining D1.1 integration checks in docs/sol/D1.4.md."
+    ],
+    "verify": "Run python -m unittest discover -s tools/conformance -p test_series_scope.py -v and the full conformance suite. Mutate one expected result and confirm the test fails before restoring it. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated D1.4 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Extension preserves the existing horizon and overrides but cannot change future frequency. This slice is isolated. D1.1 owns production integration and acceptance.",
+    "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
+    "stop": "Stop if calendar conversion or scope semantics conflict with the approved schedule docs. Do not invent a timezone fallback."
+  },
+  {
     "id": "D1.1",
     "title": "Version future-series edits in Planning",
     "model": "Astra 6.3",
-    "needs": [],
+    "needs": [
+      "D1.4"
+    ],
     "paths": [
       "docs",
       "tests/fixtures",
@@ -28,11 +57,67 @@
     "baseline": "Extension preserves the existing horizon and overrides but cannot change future frequency."
   },
   {
+    "id": "D1.5",
+    "title": "Web · Prepare bilingual recurrence preview models",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "web/src/seriesPreview.ts",
+      "web/tests/seriesPreview.test.ts",
+      "docs/sol/D1.5.md"
+    ],
+    "refs": [
+      "docs/73-web-planning.md",
+      "docs/74-android-planning.md",
+      "docs/77-series.md"
+    ],
+    "accept": [
+      "Map synthetic before and after rows to Persian and English labels. Show a single occurrence by default and require explicit selection of future scope.",
+      "Test 09:00 to 10:00 with default 09:50 alert, explicit off, override and a date-only edit. A changed preview version disables confirmation.",
+      "Record synthetic examples, test command and result, and the remaining D1.2 integration checks in docs/sol/D1.5.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/seriesPreview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated D1.5 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Individual moves and extension exist in connected editors. This slice is isolated. D1.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before deriving future dates, scheduling alerts or changing commands. Use supplied preview rows only."
+  },
+  {
+    "id": "D1.6",
+    "title": "Android · Prepare bilingual recurrence preview models",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/SeriesPreview.kt",
+      "android/app/src/test/kotlin/hamrah/SeriesPreviewTest.kt",
+      "docs/sol/D1.6.md"
+    ],
+    "refs": [
+      "docs/73-web-planning.md",
+      "docs/74-android-planning.md",
+      "docs/77-series.md"
+    ],
+    "accept": [
+      "Map synthetic before and after rows to Persian and English labels. Show a single occurrence by default and require explicit selection of future scope.",
+      "Test 09:00 to 10:00 with default 09:50 alert, explicit off, override and a date-only edit. A changed preview version disables confirmation.",
+      "Record synthetic examples, test command and result, and the remaining D1.2 integration checks in docs/sol/D1.6.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.SeriesPreviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated D1.6 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Individual moves and extension exist in connected editors. This slice is isolated. D1.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before deriving future dates, scheduling alerts or changing commands. Use supplied preview rows only."
+  },
+  {
     "id": "D1.2",
     "title": "Expose scope preview and reconcile changed reminders",
     "model": "Sol",
     "needs": [
-      "D1.1"
+      "D1.1",
+      "D1.5",
+      "D1.6"
     ],
     "paths": [
       "docs",
@@ -222,11 +307,42 @@
     "evidence": "HMRB4 and Room 5 tested with a Web to Android to Web exchange, corrected payments, 98 web tests, 33 browser cases and Android build, tests and lint. Lost historical slots cannot be inferred."
   },
   {
+    "id": "F2.5",
+    "title": "Pin reviewed payment-plan import dependencies",
+    "model": "Sol",
+    "needs": [
+      "F2.1"
+    ],
+    "paths": [
+      "tests/fixtures/plan_import.json",
+      "tools/conformance/test_plan_import.py",
+      "docs/sol/F2.5.md"
+    ],
+    "refs": [
+      "docs/48-guest-import.md",
+      "docs/49-client-transfer.md",
+      "docs/86-cloud-dues.md",
+      "docs/57-portable-backup.md"
+    ],
+    "accept": [
+      "Build synthetic manifests with two open rent slots, one cancelled slot and one paid installment referencing an existing expense root. Verify dependency order and preserve source IDs on retry.",
+      "Reject a missing payment root, a second mapping for one source and an invalid slot. Assert that an interrupted review leaves the source intact.",
+      "Record synthetic examples, test command and result, and the remaining F2.2 integration checks in docs/sol/F2.5.md."
+    ],
+    "verify": "Run python -m unittest discover -s tools/conformance -p test_plan_import.py -v and the full conformance suite. Mutate one expected result and confirm the test fails before restoring it. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F2.5 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Existing guest import and connected scheduling are independent. This slice is isolated. F2.2 owns production integration and acceptance.",
+    "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
+    "stop": "Stop before deciding new wire IDs, digest versions or automatic linking policy."
+  },
+  {
     "id": "F2.2",
     "title": "Preview and import guest schedules with payment links",
     "model": "Astra 6.3",
     "needs": [
-      "F2.1"
+      "F2.1",
+      "F2.5"
     ],
     "paths": [
       "docs",
@@ -257,10 +373,95 @@
     "baseline": "Existing guest import and connected scheduling are independent."
   },
   {
+    "id": "F2.6",
+    "title": "Pin cancellation and deferral review examples",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures/slot_scope.json",
+      "tools/conformance/test_slot_scope.py",
+      "docs/sol/F2.6.md"
+    ],
+    "refs": [
+      "docs/86-cloud-dues.md",
+      "docs/87-web-cloud-dues.md",
+      "docs/88-android-cloud-dues.md"
+    ],
+    "accept": [
+      "Tabulate a Jan 31 plan under last and skip policies. Verify independent deferral retains original date and explicit future cancellation selects only remaining open slots.",
+      "Change one open slot to paid after preview and assert rejection of the old selection with no change to links or ledger totals.",
+      "Record synthetic examples, test command and result, and the remaining F2.3 integration checks in docs/sol/F2.6.md."
+    ],
+    "verify": "Run python -m unittest discover -s tools/conformance -p test_slot_scope.py -v and the full conformance suite. Mutate one expected result and confirm the test fails before restoring it. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F2.6 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Cloud cancellation currently closes one open slot. This slice is isolated. F2.3 owns production integration and acceptance.",
+    "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
+    "stop": "Escalate any unspecified new date-collision rule instead of choosing one."
+  },
+  {
+    "id": "F2.8",
+    "title": "Web · Prepare bilingual cancellation and deferral cards",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "web/src/dueScopePreview.ts",
+      "web/tests/dueScopePreview.test.ts",
+      "docs/sol/F2.8.md"
+    ],
+    "refs": [
+      "docs/86-cloud-dues.md",
+      "docs/87-web-cloud-dues.md",
+      "docs/88-android-cloud-dues.md"
+    ],
+    "accept": [
+      "Render synthetic open, paid and cancelled installments into a Persian and English review model. Preserve original and proposed due dates. Exclude closed rows from the selectable set.",
+      "Test one open slot, empty selection, explicit series scope and a changed paid version. Disable a stale preview without clearing any sibling.",
+      "Record synthetic examples, test command and result, and the remaining F2.3 integration checks in docs/sol/F2.8.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/dueScopePreview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F2.8 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Cloud cancellation currently closes one open slot. This slice is isolated. F2.3 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before calculating recurrence, posting money, choosing a default bulk action or requesting notifications."
+  },
+  {
+    "id": "F2.9",
+    "title": "Android · Prepare bilingual cancellation and deferral cards",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/DueScopePreview.kt",
+      "android/app/src/test/kotlin/hamrah/DueScopePreviewTest.kt",
+      "docs/sol/F2.9.md"
+    ],
+    "refs": [
+      "docs/86-cloud-dues.md",
+      "docs/87-web-cloud-dues.md",
+      "docs/88-android-cloud-dues.md"
+    ],
+    "accept": [
+      "Render synthetic open, paid and cancelled installments into a Persian and English review model. Preserve original and proposed due dates. Exclude closed rows from the selectable set.",
+      "Test one open slot, empty selection, explicit series scope and a changed paid version. Disable a stale preview without clearing any sibling.",
+      "Record synthetic examples, test command and result, and the remaining F2.3 integration checks in docs/sol/F2.9.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.DueScopePreviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F2.9 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Cloud cancellation currently closes one open slot. This slice is isolated. F2.3 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before calculating recurrence, posting money, choosing a default bulk action or requesting notifications."
+  },
+  {
     "id": "F2.3",
     "title": "Cancel future open slots and defer individual dues",
     "model": "Astra 6.3",
-    "needs": [],
+    "needs": [
+      "F2.6",
+      "F2.8",
+      "F2.9"
+    ],
     "paths": [
       "docs",
       "tests/fixtures",
@@ -289,10 +490,40 @@
     "baseline": "Cloud cancellation currently closes one open slot."
   },
   {
+    "id": "F2.7",
+    "title": "Pin loan and receivable settlement arithmetic",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures/principal_settlement.json",
+      "tools/conformance/test_principal_settlement.py",
+      "docs/sol/F2.7.md"
+    ],
+    "refs": [
+      "docs/09-ledger.md",
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/86-cloud-dues.md"
+    ],
+    "accept": [
+      "Tabulate whole-IRR balanced lines for a 2000000 receivable, collection of 500000 and final clearance. Include a separate borrowing with explicit fee and interest and verify principal exclusion from income and expense.",
+      "Verify reversal restores outstanding principal. Reject overpayment by one rial and stale versions. Pending checks have no posted effect.",
+      "Record synthetic examples, test command and result, and the remaining F2.4 integration checks in docs/sol/F2.7.md."
+    ],
+    "verify": "Run python -m unittest discover -s tools/conformance -p test_principal_settlement.py -v and the full conformance suite. Mutate one expected result and confirm the test fails before restoring it. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F2.7 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "SettleDue records an exact expense only. Principal is outside that command. This slice is isolated. F2.4 owns production integration and acceptance.",
+    "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
+    "stop": "Stop before choosing an interest algorithm, rounding convention, database transaction or account mapping."
+  },
+  {
     "id": "F2.4",
     "title": "Implement receivables, loans and flexible settlement as a separate ledger flow",
     "model": "Astra 6.3",
-    "needs": [],
+    "needs": [
+      "F2.7"
+    ],
     "paths": [
       "docs",
       "tests/fixtures",
@@ -353,11 +584,39 @@
     "baseline": "Local category budgets and warnings are fully credited."
   },
   {
+    "id": "F4.3",
+    "title": "Pin signed allocation and correction examples",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures/savings_allocations.json",
+      "tools/conformance/test_savings_allocations.py",
+      "docs/sol/F4.3.md"
+    ],
+    "refs": [
+      "docs/09-ledger.md",
+      "docs/12-dictionary.md",
+      "docs/11-domain.md"
+    ],
+    "accept": [
+      "Use a 1000000 IRR target and posted allocations of 200000 and 300000. Check progress after reversing the second and replacing it with 100000. Assert transfer income stays zero.",
+      "Reject a repeated allocation beyond the line amount and a mismatched workspace. Assert no manual increment on a finance-backed goal.",
+      "Record synthetic examples, test command and result, and the remaining F4.1 integration checks in docs/sol/F4.3.md."
+    ],
+    "verify": "Run python -m unittest discover -s tools/conformance -p test_savings_allocations.py -v and the full conformance suite. Mutate one expected result and confirm the test fails before restoring it. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F4.3 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "The savings design requires a Planning goal and a Finance account. This slice is isolated. F4.1 owns production integration and acceptance.",
+    "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
+    "stop": "Escalate any rule requiring goal ownership, negative target policy or transaction semantics beyond the approved examples."
+  },
+  {
     "id": "F4.1",
     "title": "Compute goal progress from posted savings allocations",
     "model": "Astra 6.3",
     "needs": [
-      "P2.1"
+      "P2.1",
+      "F4.3"
     ],
     "paths": [
       "docs",
@@ -383,12 +642,68 @@
     "baseline": "The savings design requires a Planning goal and a Finance account."
   },
   {
+    "id": "F4.4",
+    "title": "Web · Prepare exact savings progress display models",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "web/src/savingsPreview.ts",
+      "web/tests/savingsPreview.test.ts",
+      "docs/sol/F4.4.md"
+    ],
+    "refs": [
+      "docs/63-reports.md",
+      "docs/12-dictionary.md",
+      "docs/09-ledger.md"
+    ],
+    "accept": [
+      "Format supplied integer rial targets and posted progress in both locales. A 1000000 target and 300000 progress leave 700000 IRR or 70000 toman. Cover hidden and reached states.",
+      "Test an odd rial amount and values above 9007199254740991 without binary floating-point conversion. A stale allocation disables confirmation and preserves the preview.",
+      "Record synthetic examples, test command and result, and the remaining F4.2 integration checks in docs/sol/F4.4.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/savingsPreview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F4.4 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Reports have no savings allocation flow. This slice is isolated. F4.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before allocating, converting currencies, computing net ledger totals or binding to a goal. Reuse existing currency display policy."
+  },
+  {
+    "id": "F4.5",
+    "title": "Android · Prepare exact savings progress display models",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/SavingsPreview.kt",
+      "android/app/src/test/kotlin/hamrah/SavingsPreviewTest.kt",
+      "docs/sol/F4.5.md"
+    ],
+    "refs": [
+      "docs/63-reports.md",
+      "docs/12-dictionary.md",
+      "docs/09-ledger.md"
+    ],
+    "accept": [
+      "Format supplied integer rial targets and posted progress in both locales. A 1000000 target and 300000 progress leave 700000 IRR or 70000 toman. Cover hidden and reached states.",
+      "Test an odd rial amount and values above 9007199254740991 without binary floating-point conversion. A stale allocation disables confirmation and preserves the preview.",
+      "Record synthetic examples, test command and result, and the remaining F4.2 integration checks in docs/sol/F4.5.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.SavingsPreviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated F4.5 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Reports have no savings allocation flow. This slice is isolated. F4.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before allocating, converting currencies, computing net ledger totals or binding to a goal. Reuse existing currency display policy."
+  },
+  {
     "id": "F4.2",
     "title": "Display savings targets and reviewed allocations on both clients",
     "model": "Sol",
     "needs": [
       "F4.1",
-      "P2.2"
+      "P2.2",
+      "F4.4",
+      "F4.5"
     ],
     "paths": [
       "docs",
@@ -508,13 +823,151 @@
     "evidence": "docs/105-writing-api.md and docs/104-writing-storage.md cover the additive Planning migration, seven owner commands, private paging and final-only guest import. Six focused PostgreSQL 18 tests passed. Client conflict UI remains P1.3."
   },
   {
+    "id": "P1.5",
+    "title": "Web · Validate and stage private writing pages in memory",
+    "model": "Sol",
+    "needs": [
+      "P1.4"
+    ],
+    "paths": [
+      "web/src/writingPageReview.ts",
+      "web/tests/writingPageReview.test.ts",
+      "docs/sol/P1.5.md"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/48-guest-import.md",
+      "docs/92-telegram.md",
+      "docs/100-writing.md",
+      "docs/105-writing-api.md",
+      "docs/104-writing-storage.md",
+      "docs/20-openapi.json"
+    ],
+    "accept": [
+      "Use synthetic writingVersion 1 responses for ten rows and one final row. Check epoch, decimal revision, nextAfter and unique IDs. Publish a candidate only after the final page. Reject a missing capability, changed revision or repeated cursor.",
+      "Test active heads including day null, trash and retired metadata without bodies, and a 409 reset with an untouched draft. Diagnostics must never include titles, body text or tags.",
+      "Record synthetic examples, test command and result, and the remaining P1.3 integration checks in docs/sol/P1.5.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/writingPageReview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P1.5 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Guest and connected records use separate storage. This slice is isolated. P1.3 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop if a wire field conflicts with the approved API or any implementation would store private content, dispatch commands or publish a partial image."
+  },
+  {
+    "id": "P1.6",
+    "title": "Android · Validate and stage private writing pages in memory",
+    "model": "Sol",
+    "needs": [
+      "P1.4"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/WritingPageReview.kt",
+      "android/app/src/test/kotlin/hamrah/WritingPageReviewTest.kt",
+      "docs/sol/P1.6.md"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/48-guest-import.md",
+      "docs/92-telegram.md",
+      "docs/100-writing.md",
+      "docs/105-writing-api.md",
+      "docs/104-writing-storage.md",
+      "docs/20-openapi.json"
+    ],
+    "accept": [
+      "Use synthetic writingVersion 1 responses for ten rows and one final row. Check epoch, decimal revision, nextAfter and unique IDs. Publish a candidate only after the final page. Reject a missing capability, changed revision or repeated cursor.",
+      "Test active heads including day null, trash and retired metadata without bodies, and a 409 reset with an untouched draft. Diagnostics must never include titles, body text or tags.",
+      "Record synthetic examples, test command and result, and the remaining P1.3 integration checks in docs/sol/P1.6.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.WritingPageReviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P1.6 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Guest and connected records use separate storage. This slice is isolated. P1.3 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop if a wire field conflicts with the approved API or any implementation would store private content, dispatch commands or publish a partial image."
+  },
+  {
+    "id": "P1.7",
+    "title": "Web · Prepare private conflict editor presentation",
+    "model": "Sol",
+    "needs": [
+      "P1.2",
+      "P1.4"
+    ],
+    "paths": [
+      "web/src/writingConflictPreview.ts",
+      "web/tests/writingConflictPreview.test.ts",
+      "docs/sol/P1.7.md"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/48-guest-import.md",
+      "docs/92-telegram.md",
+      "docs/100-writing.md",
+      "docs/105-writing-api.md",
+      "docs/99-web-private-writing.md",
+      "tests/fixtures/writing.json"
+    ],
+    "accept": [
+      "Build a bilingual editor-only model for two synthetic heads, one Persian and one English. Keep both versions separately selectable and the unsent draft unchanged. No automatic winning head.",
+      "Test refusal of stale merge and expiry, closed or locked editor redaction, and one independently toggled checklist item. A cancelled review keeps the draft.",
+      "Record synthetic examples, test command and result, and the remaining P1.3 integration checks in docs/sol/P1.7.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/writingConflictPreview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P1.7 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Guest and connected records use separate storage. This slice is isolated. P1.3 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before creating a merge command or storing private text. Never send editor content to Today, Telegram, logs or assistant."
+  },
+  {
+    "id": "P1.8",
+    "title": "Android · Prepare private conflict editor presentation",
+    "model": "Sol",
+    "needs": [
+      "P1.2",
+      "P1.4"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/WritingConflictPreview.kt",
+      "android/app/src/test/kotlin/hamrah/WritingConflictPreviewTest.kt",
+      "docs/sol/P1.8.md"
+    ],
+    "refs": [
+      "docs/08-sync.md",
+      "docs/48-guest-import.md",
+      "docs/92-telegram.md",
+      "docs/100-writing.md",
+      "docs/105-writing-api.md",
+      "docs/99-web-private-writing.md",
+      "tests/fixtures/writing.json"
+    ],
+    "accept": [
+      "Build a bilingual editor-only model for two synthetic heads, one Persian and one English. Keep both versions separately selectable and the unsent draft unchanged. No automatic winning head.",
+      "Test refusal of stale merge and expiry, closed or locked editor redaction, and one independently toggled checklist item. A cancelled review keeps the draft.",
+      "Record synthetic examples, test command and result, and the remaining P1.3 integration checks in docs/sol/P1.8.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.WritingConflictPreviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P1.8 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Guest and connected records use separate storage. This slice is isolated. P1.3 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before creating a merge command or storing private text. Never send editor content to Today, Telegram, logs or assistant."
+  },
+  {
     "id": "P1.3",
     "title": "Resolve private text conflicts in both clients",
     "model": "Astra 6.3",
     "needs": [
       "P1.1",
       "P1.2",
-      "P1.4"
+      "P1.4",
+      "P1.5",
+      "P1.6",
+      "P1.7",
+      "P1.8"
     ],
     "paths": [
       "docs",
@@ -541,10 +994,39 @@
     "baseline": "Guest and connected records use separate storage."
   },
   {
+    "id": "P2.3",
+    "title": "Pin project and single-source goal invariants",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "tests/fixtures/project_membership.json",
+      "tools/conformance/test_project_membership.py",
+      "docs/sol/P2.3.md"
+    ],
+    "refs": [
+      "docs/11-domain.md",
+      "docs/12-dictionary.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Create two synthetic workspaces, a project with an open task and a completed task, a manual milestone and a finance-backed goal. Assert archive retains completed work and history.",
+      "Reject a cross-space link, duplicate progress operation and manual progress on the finance-backed goal. Check unchanged prior values.",
+      "Record synthetic examples, test command and result, and the remaining P2.1 integration checks in docs/sol/P2.3.md."
+    ],
+    "verify": "Run python -m unittest discover -s tools/conformance -p test_project_membership.py -v and the full conformance suite. Mutate one expected result and confirm the test fails before restoring it. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P2.3 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Projects and goals exist in the design dictionary. This slice is isolated. P2.1 owns production integration and acceptance.",
+    "avoid": "Only synthetic vectors and independent assertions. Do not edit runtime code, canonical schemas, APIs, migrations or shared test helpers.",
+    "stop": "Stop before specifying new endpoints, project cascade rules or Finance ownership."
+  },
+  {
     "id": "P2.1",
     "title": "Add project membership and single-source goals to Planning",
     "model": "Astra 6.3",
-    "needs": [],
+    "needs": [
+      "P2.3"
+    ],
     "paths": [
       "docs",
       "tests/fixtures",
@@ -569,11 +1051,71 @@
     "baseline": "Projects and goals exist in the design dictionary."
   },
   {
+    "id": "P2.4",
+    "title": "Web · Prepare bilingual project and goal history models",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "web/src/projectHistoryPreview.ts",
+      "web/tests/projectHistoryPreview.test.ts",
+      "docs/sol/P2.4.md"
+    ],
+    "refs": [
+      "docs/02-experience.md",
+      "docs/57-portable-backup.md",
+      "docs/08-sync.md",
+      "docs/11-domain.md",
+      "docs/12-dictionary.md"
+    ],
+    "accept": [
+      "Show synthetic open and archived projects in Persian and English. Keep completed tasks and milestone dates visible on explicit history review. Preserve IDs and distinguish visibility from archival.",
+      "Test hidden and empty states, a stale archived link with its pending task retained, and manual input disabled for a finance-backed goal.",
+      "Record synthetic examples, test command and result, and the remaining P2.2 integration checks in docs/sol/P2.4.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/projectHistoryPreview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P2.4 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "The current editor focuses on individual and recurring tasks. This slice is isolated. P2.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before settling project schema, changing storage, calculating finance progress or wiring task edits."
+  },
+  {
+    "id": "P2.5",
+    "title": "Android · Prepare bilingual project and goal history models",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/ProjectHistoryPreview.kt",
+      "android/app/src/test/kotlin/hamrah/ProjectHistoryPreviewTest.kt",
+      "docs/sol/P2.5.md"
+    ],
+    "refs": [
+      "docs/02-experience.md",
+      "docs/57-portable-backup.md",
+      "docs/08-sync.md",
+      "docs/11-domain.md",
+      "docs/12-dictionary.md"
+    ],
+    "accept": [
+      "Show synthetic open and archived projects in Persian and English. Keep completed tasks and milestone dates visible on explicit history review. Preserve IDs and distinguish visibility from archival.",
+      "Test hidden and empty states, a stale archived link with its pending task retained, and manual input disabled for a finance-backed goal.",
+      "Record synthetic examples, test command and result, and the remaining P2.2 integration checks in docs/sol/P2.5.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.ProjectHistoryPreviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P2.5 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "The current editor focuses on individual and recurring tasks. This slice is isolated. P2.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before settling project schema, changing storage, calculating finance progress or wiring task edits."
+  },
+  {
     "id": "P2.2",
     "title": "Build project lists and goal history on both clients",
     "model": "Sol",
     "needs": [
-      "P2.1"
+      "P2.1",
+      "P2.4",
+      "P2.5"
     ],
     "paths": [
       "docs",
@@ -686,13 +1228,73 @@
     "evidence": "docs/44-planning.md and the shared bilingual free-time fixture cover the pure deterministic Kotlin and TypeScript planners. Standard Android 93 tests, build and lint, web 91 units, production build and 38 conformance passed. Reviewed application remains P4.2."
   },
   {
+    "id": "P4.3",
+    "title": "Web · Prepare bilingual selected-move review models",
+    "model": "Sol",
+    "needs": [
+      "P4.1"
+    ],
+    "paths": [
+      "web/src/moveReviewPreview.ts",
+      "web/tests/moveReviewPreview.test.ts",
+      "docs/sol/P4.3.md"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/82-joint.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Map two synthetic candidate moves to old and new times, scope and reminder labels. Select exactly one and show only its impact. Preserve the sibling on decline.",
+      "Test stale calendar version, conflicting slot, no alert and no selection. Disable confirmation on invalid input. Do not alter the original schedule.",
+      "Record synthetic examples, test command and result, and the remaining P4.2 integration checks in docs/sol/P4.3.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/moveReviewPreview.test.ts and npm run build. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P4.3 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Proposal review exists for tasks and purchases. This slice is isolated. P4.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before calculating availability, binding an assistant proposal or enqueuing a command."
+  },
+  {
+    "id": "P4.4",
+    "title": "Android · Prepare bilingual selected-move review models",
+    "model": "Sol",
+    "needs": [
+      "P4.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/MoveReviewPreview.kt",
+      "android/app/src/test/kotlin/hamrah/MoveReviewPreviewTest.kt",
+      "docs/sol/P4.4.md"
+    ],
+    "refs": [
+      "docs/46-assistant.md",
+      "docs/82-joint.md",
+      "docs/44-planning.md"
+    ],
+    "accept": [
+      "Map two synthetic candidate moves to old and new times, scope and reminder labels. Select exactly one and show only its impact. Preserve the sibling on decline.",
+      "Test stale calendar version, conflicting slot, no alert and no selection. Disable confirmation on invalid input. Do not alter the original schedule.",
+      "Record synthetic examples, test command and result, and the remaining P4.2 integration checks in docs/sol/P4.4.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.MoveReviewPreviewTest and ./gradlew :app:assembleDebug. Run python tools/specs/check.py at the root.",
+    "rollback": "Revert only the isolated P4.4 files. No persistent state or route changes.",
+    "gate": "",
+    "baseline": "Proposal review exists for tasks and purchases. This slice is isolated. P4.2 owns production integration and acceptance.",
+    "avoid": "Build an isolated pure function and tests. No shared types, navigation, persistence, platform services, credentials, network calls or production wiring. Treat all synthetic inputs as local test data.",
+    "stop": "Stop before calculating availability, binding an assistant proposal or enqueuing a command."
+  },
+  {
     "id": "P4.2",
     "title": "Review and apply proposed moves against current versions",
     "model": "Astra 6.3",
     "needs": [
       "P4.1",
       "D1.2",
-      "D2"
+      "D2",
+      "P4.3",
+      "P4.4"
     ],
     "paths": [
       "docs",

@@ -29,7 +29,8 @@
     "title": "Enroll independent private bot users and enforce revocation",
     "model": "Astra 6.3",
     "needs": [
-      "T1.1"
+      "T1.1",
+      "T1.4"
     ],
     "paths": [
       "server/src/Modules/Hamrah.Access",
@@ -137,7 +138,8 @@
     "title": "Authorize exact payment and task confirmations with replay protection",
     "model": "Astra 6.3",
     "needs": [
-      "T2.2"
+      "T2.2",
+      "T2.5"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -167,7 +169,9 @@
     "model": "Sol",
     "needs": [
       "T2.3",
-      "T1.3"
+      "T1.3",
+      "T2.6",
+      "T2.7"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -222,7 +226,8 @@
     "title": "Build a bilingual Mini App shell and lifecycle",
     "model": "Sol",
     "needs": [
-      "T3.1"
+      "T3.1",
+      "T3.5"
     ],
     "paths": [
       "web/src",
@@ -249,7 +254,8 @@
     "model": "Sol",
     "needs": [
       "T3.2",
-      "T1.2"
+      "T1.2",
+      "T3.6"
     ],
     "paths": [
       "web/src",
@@ -328,7 +334,8 @@
     "needs": [
       "V1.1",
       "A3",
-      "A4"
+      "A4",
+      "V1.3"
     ],
     "paths": [
       "reports",
@@ -353,7 +360,8 @@
     "title": "Add optional local recognition where the benchmark supports it",
     "model": "Sol",
     "needs": [
-      "V1.2"
+      "V1.2",
+      "V2.3"
     ],
     "paths": [
       "android/app/src/main/kotlin/hamrah",
@@ -383,7 +391,8 @@
     "model": "Astra 6.3",
     "needs": [
       "V1.2",
-      "D2"
+      "D2",
+      "V2.4"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -416,7 +425,8 @@
     "needs": [
       "T2.2",
       "T3.3",
-      "V2.2"
+      "V2.2",
+      "T4.3"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -447,7 +457,8 @@
       "T4.1",
       "T2.4",
       "T3.4",
-      "V2"
+      "V2",
+      "T4.4"
     ],
     "paths": [
       "tests/fixtures",
@@ -500,7 +511,8 @@
     "needs": [
       "S1.1",
       "A3",
-      "A4"
+      "A4",
+      "S1.3"
     ],
     "paths": [
       "android/app/src/test",
@@ -555,7 +567,8 @@
     "model": "Sol",
     "needs": [
       "S2.1",
-      "S1.2"
+      "S1.2",
+      "S2.3"
     ],
     "paths": [
       "reports",
@@ -633,7 +646,8 @@
     "title": "Expose scoped edits and selection in web review",
     "model": "Sol",
     "needs": [
-      "D2.2"
+      "D2.2",
+      "D2.5"
     ],
     "paths": [
       "web/src",
@@ -660,7 +674,9 @@
     "title": "Bring command review and optional model previews to Android",
     "model": "Sol",
     "needs": [
-      "D2.2"
+      "D2.2",
+      "D2.6",
+      "D2.7"
     ],
     "paths": [
       "android/app/src/main/kotlin/hamrah",
@@ -714,7 +730,8 @@
     "model": "Sol",
     "needs": [
       "D3.1",
-      "D2"
+      "D2",
+      "D3.3"
     ],
     "paths": [
       "android/app/src/main/kotlin/hamrah",
@@ -737,5 +754,503 @@
     "rollback": "Restore prior local summaries without changing the registered query contract.",
     "gate": "",
     "baseline": "Guest summaries show tasks and cloud assistant shows draft counts. Today reads now include open slots."
+  },
+  {
+    "id": "T1.4",
+    "title": "Render standalone onboarding and collision choices from mock states",
+    "model": "Sol",
+    "needs": [
+      "T1.1"
+    ],
+    "paths": [
+      "web/src/ui/preview/enrollment-cards.tsx",
+      "web/tests/enrollment-cards.test.ts",
+      "docs/sol/T1.4.md"
+    ],
+    "refs": [
+      "tests/fixtures/cloud/telegram-enrollment.json",
+      "docs/92-telegram.md",
+      "docs/26-security-design.md",
+      "docs/telegram-enrollment.md"
+    ],
+    "accept": [
+      "Render English and Persian start, separate account, occupied destination, missing recovery method and suspended cards for the enrollment traces.",
+      "Verify server-rendered markup for both directions. A suspended subject sees no actions. The sole-method state offers no unlink. Labels never reveal another account.",
+      "Record test inputs, results and limits for T1.2 in docs/sol/T1.4.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/enrollment-cards.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated T1.4 files and keep T1.2 pending.",
+    "gate": "",
+    "baseline": "Access stores a unique confirmed subject for a paired user. This slice prepares T1.2 using synthetic inputs only.",
+    "avoid": "No launch verification, live Telegram calls, subject matching or account mutations.",
+    "stop": "Stop if rendering requires a new recovery policy or disclosure of another owner."
+  },
+  {
+    "id": "T2.5",
+    "title": "Add a confirmation transcript oracle for independent and joint review",
+    "model": "Sol",
+    "needs": [
+      "T2.2"
+    ],
+    "paths": [
+      "tests/fixtures/telegram_confirmation.json",
+      "tools/conformance/test_telegram_confirmation.py",
+      "docs/sol/T2.5.md"
+    ],
+    "refs": [
+      "tests/fixtures/cloud/telegram-drafts.json",
+      "docs/92-telegram.md",
+      "docs/46-assistant.md",
+      "docs/09-ledger.md"
+    ],
+    "accept": [
+      "Extend coverage in a separate synthetic bilingual trace set with two same-value purchases under distinct IDs, separate tasks and a warning that changes after wallet selection.",
+      "Check expected selection, displayed version, warning acknowledgment, sibling preservation and receipt counts for a repeated action. A changed wallet requires new review.",
+      "Record test inputs, results and limits for T2.3 in docs/sol/T2.5.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_telegram_confirmation.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated T2.5 files and keep T2.3 pending.",
+    "gate": "",
+    "baseline": "ConfirmDraftItems already binds selected versions and financial targets for connected users. This slice prepares T2.3 using synthetic inputs only.",
+    "avoid": "No authorization implementation, callback token logic, real IDs or Telegram deployment.",
+    "stop": "Stop if traces need a new ledger rule or a new wire command."
+  },
+  {
+    "id": "T2.6",
+    "title": "Specify bounded bilingual schedule and spending pages",
+    "model": "Sol",
+    "needs": [
+      "T2.2"
+    ],
+    "paths": [
+      "tests/fixtures/telegram_report_pages.json",
+      "tools/conformance/test_telegram_report_pages.py",
+      "docs/sol/T2.6.md"
+    ],
+    "refs": [
+      "docs/47-reads.md",
+      "docs/92-telegram.md",
+      "docs/76-device-reminders.md"
+    ],
+    "accept": [
+      "Build a pure fixture renderer for nine synthetic tasks, seven unpaid slots, one expense correction and an unrelated journal entry on a Tehran day boundary.",
+      "Verify adjacent pages have no gaps or duplicate IDs, corrected totals count once, hidden content never appears and empty results have localized copy.",
+      "Record test inputs, results and limits for T2.4 in docs/sol/T2.6.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_telegram_report_pages.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated T2.6 files and keep T2.4 pending.",
+    "gate": "",
+    "baseline": "Today caps tasks at eight and unpaid slots at six. There is no scheduled push. This slice prepares T2.4 using synthetic inputs only.",
+    "avoid": "No registered read changes, delivery, routing, authorization or network.",
+    "stop": "Stop if a page requires unapproved private fields or a new report definition."
+  },
+  {
+    "id": "T2.7",
+    "title": "Check reminder eligibility and suppression examples offline",
+    "model": "Sol",
+    "needs": [
+      "T2.2"
+    ],
+    "paths": [
+      "tests/fixtures/telegram_reminder_cases.json",
+      "tools/conformance/test_telegram_reminder_cases.py",
+      "docs/sol/T2.7.md"
+    ],
+    "refs": [
+      "docs/76-device-reminders.md",
+      "docs/92-telegram.md",
+      "docs/47-reads.md"
+    ],
+    "accept": [
+      "Model a single timed occurrence ten minutes before start, a date-only item, a moved occurrence, a completion, a muted chat and withdrawn consent with synthetic times.",
+      "Verify repeated evaluation of a delivered occurrence yields no second reminder. Preserve separate occurrence keys and exclude financial posting and journal text from every output.",
+      "Record test inputs, results and limits for T2.4 in docs/sol/T2.7.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_telegram_reminder_cases.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated T2.7 files and keep T2.4 pending.",
+    "gate": "",
+    "baseline": "Today caps tasks at eight and unpaid slots at six. There is no scheduled push. This slice prepares T2.4 using synthetic inputs only.",
+    "avoid": "No scheduler, bot access, registration, consent policy change or delivery claims.",
+    "stop": "Stop if expected outcomes require operator choices about reminder content or retries."
+  },
+  {
+    "id": "T3.5",
+    "title": "Build a compact Mini App presentation with a fake host",
+    "model": "Sol",
+    "needs": [
+      "T1.1"
+    ],
+    "paths": [
+      "web/src/ui/preview/mini-shell.tsx",
+      "web/tests/mini-shell.test.ts",
+      "docs/sol/T3.5.md"
+    ],
+    "refs": [
+      "docs/50-web-connected.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Build an unmounted RTL and LTR React shell driven by synthetic Today, calendar, account and report props. Include unavailable, expired and empty states.",
+      "Use static markup tests for both locales and a fake host reducer for back, close, narrow resize and resume. Expiry or a subject change clears every displayed selection.",
+      "Record test inputs, results and limits for T3.2 in docs/sol/T3.5.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/mini-shell.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated T3.5 files and keep T3.2 pending.",
+    "gate": "",
+    "baseline": "Web has a pairing panel but no authenticated Mini App surface. This slice prepares T3.2 using synthetic inputs only.",
+    "avoid": "No Telegram SDK, app route, launch parsing, session logic, browser storage or real customer data.",
+    "stop": "Stop if layout needs host trust decisions or a new connected API."
+  },
+  {
+    "id": "T3.6",
+    "title": "Render embedded draft review with a mock action sink",
+    "model": "Sol",
+    "needs": [
+      "T2.1"
+    ],
+    "paths": [
+      "web/src/ui/preview/mini-draft-review.tsx",
+      "web/tests/mini-draft-review.test.ts",
+      "docs/sol/T3.6.md"
+    ],
+    "refs": [
+      "tests/fixtures/cloud/telegram-drafts.json",
+      "docs/92-telegram.md",
+      "docs/46-assistant.md",
+      "docs/56-ledger-clients.md"
+    ],
+    "accept": [
+      "Render the unresolved amount and ready task independently. Display explicit units, selected wallet, version, cancellation and free-text revision in both languages.",
+      "Check static markup and a pure event reducer for unit selection, sibling retention, stale revision, interrupted confirmation and changed subject. Never emit an approval on render or resume.",
+      "Record test inputs, results and limits for T3.3 in docs/sol/T3.6.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/mini-draft-review.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated T3.6 files and keep T3.3 pending.",
+    "gate": "",
+    "baseline": "Web supports review outside Telegram. This slice prepares T3.3 using synthetic inputs only.",
+    "avoid": "No network, route registration, session, persisted state, receipt handling or writes.",
+    "stop": "Stop if a callback requires a live identifier or a wire contract decision."
+  },
+  {
+    "id": "V1.3",
+    "title": "Generate an offline speech comparison report from scored trials",
+    "model": "Sol",
+    "needs": [
+      "V1.1"
+    ],
+    "paths": [
+      "tests/fixtures/speech_comparison.json",
+      "tools/conformance/test_speech_comparison.py",
+      "tools/conformance/speech_comparison.py",
+      "docs/sol/V1.3.md"
+    ],
+    "refs": [
+      "tests/fixtures/speech-scores.json",
+      "docs/05-evaluation.md",
+      "docs/84-voice.md",
+      "docs/90-online-voice.md",
+      "tools/conformance/speech_score.py",
+      "tests/fixtures/speech-corpus.json"
+    ],
+    "accept": [
+      "Use the existing speech scorer with synthetic baseline and candidate sheets. Summarize field accuracy, failures, p95, memory and cost per usable result by locale and test condition.",
+      "Check missing or incompatible trial groups, zero usable results and a timeout. Assert deterministic aggregate output without transcript text or engine endorsement.",
+      "Record test inputs, results and limits for V1.2 in docs/sol/V1.3.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_speech_comparison.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated V1.3 files and keep V1.2 pending.",
+    "gate": "",
+    "baseline": "On-device Android recognition needs API 31 and a language pack. Hosted audio has synthetic tests. This slice prepares V1.2 using synthetic inputs only.",
+    "avoid": "No microphone, engine installation, device measurements, external provider or benchmark claims.",
+    "stop": "Stop if comparison needs changes to score semantics or real trial data."
+  },
+  {
+    "id": "V2.3",
+    "title": "Render offline speech availability and download states from mocks",
+    "model": "Sol",
+    "needs": [
+      "V1.1"
+    ],
+    "paths": [
+      "web/src/ui/preview/voice-pack-preview.tsx",
+      "web/tests/voice-pack-preview.test.ts",
+      "docs/sol/V2.3.md"
+    ],
+    "refs": [
+      "docs/84-voice.md",
+      "docs/05-evaluation.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Create an unmounted bilingual component for unavailable Persian service, insufficient storage, interrupted download, cancelled download and offline-ready states using synthetic sizes.",
+      "Check accessible labels and button availability with static markup. A pure reducer preserves typed text through cancellation and airplane mode and never selects hosted recognition.",
+      "Record test inputs, results and limits for V2.1 in docs/sol/V2.3.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/voice-pack-preview.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated V2.3 files and keep V2.1 pending.",
+    "gate": "",
+    "baseline": "Only Android guest capture currently requests on-device recognition. This slice prepares V2.1 using synthetic inputs only.",
+    "avoid": "No engine choice, package downloads, permissions, storage writes or provider calls.",
+    "stop": "Stop if the design needs a selected pack size, license or actual device support."
+  },
+  {
+    "id": "V2.4",
+    "title": "Exercise web speech revocation and delayed responses with mocks",
+    "model": "Sol",
+    "needs": [
+      "V1.1"
+    ],
+    "paths": [
+      "web/e2e/speech-review-interruption.spec.ts",
+      "docs/sol/V2.4.md"
+    ],
+    "refs": [
+      "web/e2e/online-voice.spec.ts",
+      "docs/05-evaluation.md",
+      "docs/84-voice.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Use Playwright with fake recorder and intercepted endpoints. Cancel before upload and close the editor while an approved request is delayed. Return a late synthetic transcript.",
+      "Assert zero uploads before consent, at most one approved upload, released tracks, preserved typed text and no automatic capture or ledger write.",
+      "Record test inputs, results and limits for V2.2 in docs/sol/V2.4.md."
+    ],
+    "verify": "From web run npm run build then npm run test:e2e -- speech-review-interruption.spec.ts and npm run test:e2e.",
+    "rollback": "Revert only the isolated V2.4 files and keep V2.2 pending.",
+    "gate": "",
+    "baseline": "Android sends five seconds and web up to ten. The synchronous route keeps no persisted audio. This slice prepares V2.2 using synthetic inputs only.",
+    "avoid": "No production changes, real microphone, external endpoint, live clips or server retention claims.",
+    "stop": "Stop and record a failing example if existing behavior violates consent or overwrites typed input."
+  },
+  {
+    "id": "T4.3",
+    "title": "Preview per-clip consent and transcript corrections from mock events",
+    "model": "Sol",
+    "needs": [
+      "T2.2"
+    ],
+    "paths": [
+      "web/src/ui/preview/telegram-voice-preview.tsx",
+      "web/tests/telegram-voice-preview.test.ts",
+      "docs/sol/T4.3.md"
+    ],
+    "refs": [
+      "docs/90-online-voice.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Show one synthetic private clip, provider disclosure, Telegram retention notice and an editable bilingual transcript preview. Use fake clip references only.",
+      "Test static markup and event transitions for replacement, cancellation, oversize, unsupported input and a delayed transcript for another clip. Only explicit insertion yields editable text.",
+      "Record test inputs, results and limits for T4.1 in docs/sol/T4.3.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/telegram-voice-preview.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated T4.3 files and keep T4.1 pending.",
+    "gate": "",
+    "baseline": "No Telegram voice adapter exists. This slice prepares T4.1 using synthetic inputs only.",
+    "avoid": "No fetching files, decoding, recording, real provider, bot calls or capture commands.",
+    "stop": "Stop if consent scope, provider policy or Telegram file handling must be decided."
+  },
+  {
+    "id": "T4.4",
+    "title": "Compare four synthetic review traces with normalized expectations",
+    "model": "Sol",
+    "needs": [
+      "T2.1"
+    ],
+    "paths": [
+      "tests/fixtures/channel_parity.json",
+      "tools/conformance/test_channel_parity.py",
+      "docs/sol/T4.4.md"
+    ],
+    "refs": [
+      "docs/53-live.md",
+      "docs/92-telegram.md",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Define synthetic Android, web, bot and Mini App outcomes for a mixed task and expense, a corrected price and one unpaid slot. Normalize only channel-specific labels and IDs.",
+      "Reject a different whole-IRR total, wrong reminder time, repeated receipt effect, missing sibling or disappeared open slot. Mark every comparison synthetic.",
+      "Record test inputs, results and limits for T4.2 in docs/sol/T4.4.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_channel_parity.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated T4.4 files and keep T4.2 pending.",
+    "gate": "",
+    "baseline": "The existing connected test exercises web and Android. This slice prepares T4.2 using synthetic inputs only.",
+    "avoid": "No claims about deployed channel parity, production adapters, credentials or operator reports.",
+    "stop": "Stop if shared semantics cannot be inferred from approved draft and ledger examples."
+  },
+  {
+    "id": "S1.3",
+    "title": "Calculate per-template coverage on synthetic bank notices",
+    "model": "Sol",
+    "needs": [
+      "S1.1"
+    ],
+    "paths": [
+      "android/app/src/test/kotlin/hamrah/BankCoverageMatrixTest.kt",
+      "docs/sol/S1.3.md"
+    ],
+    "refs": [
+      "android/app/src/test/kotlin/hamrah/BankMessageTest.kt",
+      "docs/85-sms.md",
+      "docs/91-bank-receiver.md"
+    ],
+    "accept": [
+      "Add a test-only confusion matrix around classifyBankNotice with invented debit, credit, balance-only, ambiguous-unit, multiline and interrupted examples using both numeral sets.",
+      "Check all four confusion counts by synthetic template and prove a false debit disqualifies a template. Include only aggregate counts in test diagnostics.",
+      "Record test inputs, results and limits for S1.2 in docs/sol/S1.3.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.BankCoverageMatrixTest then ./gradlew :app:testDebugUnitTest :app:lintDebug.",
+    "rollback": "Revert only the isolated S1.3 files and keep S1.2 pending.",
+    "gate": "",
+    "baseline": "No bank-specific coverage is certified. This slice prepares S1.2 using synthetic inputs only.",
+    "avoid": "No named-bank certification, real notices, sender matching changes, permission requests or parser edits.",
+    "stop": "Stop if the test reveals a false debit. Preserve a minimal synthetic regression case for review."
+  },
+  {
+    "id": "S2.3",
+    "title": "Validate sanitized package isolation evidence offline",
+    "model": "Sol",
+    "needs": [
+      "S2.1"
+    ],
+    "paths": [
+      "tests/fixtures/sms_package_evidence.json",
+      "tools/conformance/test_sms_package_evidence.py",
+      "docs/sol/S2.3.md"
+    ],
+    "refs": [
+      "docs/91-bank-receiver.md",
+      "docs/66-prerelease.md"
+    ],
+    "accept": [
+      "Define a closed synthetic evidence shape for ordinary and experimental package IDs, permission sets, build type, installer status and revocation results.",
+      "Reject swapped IDs, SMS permission on ordinary builds, missing denial evidence and unexpected raw sender or message fields. Separate blocked from untested grants.",
+      "Record test inputs, results and limits for S2.2 in docs/sol/S2.3.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_sms_package_evidence.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated S2.3 files and keep S2.2 pending.",
+    "gate": "",
+    "baseline": "Separate debug APK uses the .sms suffix. Permission availability is unproven. This slice prepares S2.2 using synthetic inputs only.",
+    "avoid": "No APK publishing, permission grants, installer changes, device access or hardware certification.",
+    "stop": "Stop if verification would require real device identifiers, notices or signing material."
+  },
+  {
+    "id": "D2.5",
+    "title": "Render scoped assistant corrections from bilingual traces",
+    "model": "Sol",
+    "needs": [
+      "D2.1"
+    ],
+    "paths": [
+      "web/src/ui/preview/assistant-change-review.tsx",
+      "web/tests/assistant-change-review.test.ts",
+      "docs/sol/D2.5.md"
+    ],
+    "refs": [
+      "tests/fixtures/cloud/assistant-changes.json",
+      "docs/46-assistant.md",
+      "docs/89-structured.md",
+      "docs/82-joint.md"
+    ],
+    "accept": [
+      "Build an unmounted React review for duplicate titles, missing time, draft dismissal and posted expense correction. Show before and after, original day, unit and warning.",
+      "Check static markup and selection reducer against both locales, two selected candidates, a third choice, stale versions and a workspace reset. Preserve unrelated drafts.",
+      "Record test inputs, results and limits for D2.3 in docs/sol/D2.5.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/assistant-change-review.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated D2.5 files and keep D2.3 pending.",
+    "gate": "",
+    "baseline": "Web can preview mixed suggestions and approve a pair. This slice prepares D2.3 using synthetic inputs only.",
+    "avoid": "No new command types, confirmation API, app mount, ledger logic or client storage.",
+    "stop": "Stop if presentation requires changing the provisional selection cap or confirmation semantics."
+  },
+  {
+    "id": "D2.6",
+    "title": "Prepare Android change-review display models from synthetic candidates",
+    "model": "Sol",
+    "needs": [
+      "D2.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/preview/AssistantChangePreview.kt",
+      "android/app/src/test/kotlin/hamrah/AssistantChangePreviewTest.kt",
+      "docs/sol/D2.6.md"
+    ],
+    "refs": [
+      "tests/fixtures/cloud/assistant-changes.json",
+      "docs/46-assistant.md",
+      "docs/89-structured.md",
+      "docs/83-model.md"
+    ],
+    "accept": [
+      "Implement isolated pure Kotlin presentation models for duplicate target selection, missing time, draft dismissal, warning and before/after amount on the original business day.",
+      "Test English and Persian display labels, known unit, two-item selection, stale version reset, cancellation and changed workspace without emitting commands.",
+      "Record test inputs, results and limits for D2.4 in docs/sol/D2.6.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.AssistantChangePreviewTest then ./gradlew :app:testDebugUnitTest :app:lintDebug.",
+    "rollback": "Revert only the isolated D2.6 files and keep D2.4 pending.",
+    "gate": "",
+    "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web. This slice prepares D2.4 using synthetic inputs only.",
+    "avoid": "No Activity wiring, network, authorization, persisted state or ledger changes.",
+    "stop": "Stop if any trace requires a production capability or broader selection contract."
+  },
+  {
+    "id": "D2.7",
+    "title": "Prepare one-message disclosure and optional preview states for Android",
+    "model": "Sol",
+    "needs": [
+      "D2.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/preview/ClassifierDisclosure.kt",
+      "android/app/src/test/kotlin/hamrah/ClassifierDisclosureTest.kt",
+      "docs/sol/D2.7.md"
+    ],
+    "refs": [
+      "docs/83-model.md",
+      "docs/46-assistant.md",
+      "docs/89-structured.md"
+    ],
+    "accept": [
+      "Build an isolated Kotlin state model for explicit disclosure, synthetic suggestion, user correction, rejection, timeout and foreground loss with one typed message.",
+      "Verify consent expires on edits, late suggestions cannot replace newer text, unsupported and offline modes keep typing, and preview cannot itself approve a record.",
+      "Record test inputs, results and limits for D2.4 in docs/sol/D2.7.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.ClassifierDisclosureTest then ./gradlew :app:testDebugUnitTest :app:lintDebug.",
+    "rollback": "Revert only the isolated D2.7 files and keep D2.4 pending.",
+    "gate": "",
+    "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web. This slice prepares D2.4 using synthetic inputs only.",
+    "avoid": "No model selection, credentials, actual transport, telemetry, guest uploads or Compose wiring.",
+    "stop": "Stop if provider data access or a new consent policy is required."
+  },
+  {
+    "id": "D3.3",
+    "title": "Define a shared Today summary oracle with workspace dates",
+    "model": "Sol",
+    "needs": [
+      "D3.1"
+    ],
+    "paths": [
+      "tests/fixtures/today_summary.json",
+      "tools/conformance/test_today_summary.py",
+      "docs/sol/D3.3.md"
+    ],
+    "refs": [
+      "docs/47-reads.md",
+      "docs/78-assistant.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Use synthetic paginated registered-read shapes for overdue and due tasks, outstanding slots, open drafts and a corrected purchase straddling Tehran midnight.",
+      "Check separate counts, exact net IRR after correction, duplicate-page suppression, partial and offline indicators and cleared sign-out. Assert no journal fields or payment commands.",
+      "Record test inputs, results and limits for D3.2 in docs/sol/D3.3.md."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_today_summary.py -v and python -m unittest discover -s tools/conformance -v.",
+    "rollback": "Revert only the isolated D3.3 files and keep D3.2 pending.",
+    "gate": "",
+    "baseline": "Guest summaries show tasks and cloud assistant shows draft counts. Today reads now include open slots. This slice prepares D3.2 using synthetic inputs only.",
+    "avoid": "No registered query changes, live accounts, summary delivery, client wiring or financial side effects.",
+    "stop": "Stop if existing projections cannot distinguish an incomplete page or correction chain."
   }
 ]

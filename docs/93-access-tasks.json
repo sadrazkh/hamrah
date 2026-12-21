@@ -25,11 +25,40 @@
     "evidence": "deploy/preflight.md records the passing A1.1 Docker rehearsal at 70bb902, GitHub Actions run 50689855737 server job 156414593013. Clean and upgrade PostgreSQL 18 migrations, readiness, missing and invalid configuration, key persistence and outage checks passed. Live Harbora remains A1.2."
   },
   {
+    "id": "A1.3",
+    "title": "Validate sanitized staging smoke evidence offline",
+    "model": "Sol",
+    "needs": [
+      "A1.1"
+    ],
+    "paths": [
+      "deploy/staging_report.py",
+      "deploy/test_staging_report.py",
+      "docs/sol/A1.3.md"
+    ],
+    "refs": [
+      "deploy/preflight.md",
+      "deploy/README.md",
+      "docs/53-live.md"
+    ],
+    "accept": [
+      "Define a strict report reader with commit, readiness 204, root PWA, trusted proxy, API cache and failure-routing flags plus Android and web login, refresh, edit and logout results.",
+      "Accept a complete synthetic run. Reject a missing channel, guest upload, HTML on API failure, enabled integrations or extra secret-bearing keys without echoing values."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_staging_report.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated A1.3 files. Preserve all existing data and the A1.2 gate.",
+    "gate": "",
+    "baseline": "Image checks and Harbora inputs exist. No VPS acceptance evidence.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop before live requests, proxy configuration or interpreting an incomplete run as a pass."
+  },
+  {
     "id": "A1.2",
     "title": "Capture an operator-run HTTPS staging smoke report",
     "model": "Sol",
     "needs": [
-      "A1.1"
+      "A1.1",
+      "A1.3"
     ],
     "paths": [
       "deploy",
@@ -75,11 +104,40 @@
     "evidence": "deploy/android-upgrade.md documents the verified disposable standard APK pair at codes 40000 and 40001. Real checker rejected a changed certificate and SMS APK. Seven deploy tests, 38 conformance and standard Android test/build/lint passed. Installed update and data preservation remain A2.2."
   },
   {
+    "id": "A2.3",
+    "title": "Compare synthetic Android before and after inventories",
+    "model": "Sol",
+    "needs": [
+      "A2.1"
+    ],
+    "paths": [
+      "deploy/upgrade_inventory.py",
+      "deploy/test_upgrade_inventory.py",
+      "docs/sol/A2.3.md"
+    ],
+    "refs": [
+      "deploy/android-upgrade.md",
+      "docs/57-portable-backup.md",
+      "docs/60-android-queue.md"
+    ],
+    "accept": [
+      "Compare aggregate Room counts, setting flags and opaque synthetic pending operation sets before install and after restart. Fail equal counts with changed IDs.",
+      "Test unchanged signing identity at codes 40000 and 40001, mismatched signer and distinct SMS package. Mark incompatible pairs as separate-target backup checks, never in-place successes."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_upgrade_inventory.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated A2.3 files. Preserve all existing data and the A2.2 gate.",
+    "gate": "",
+    "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop at package or signer ambiguity. Leave installation and real migration evidence to A2.2."
+  },
+  {
     "id": "A2.2",
     "title": "Verify in-place migrations and document the incompatible-alpha path",
     "model": "Sol",
     "needs": [
-      "A2.1"
+      "A2.1",
+      "A2.3"
     ],
     "paths": [
       "android/app/src/androidTest",
@@ -101,10 +159,38 @@
     "baseline": "The alpha used an ephemeral debug identity. SMS is a separate application."
   },
   {
-    "id": "A3.1",
-    "title": "Prepare the low-memory seed and reproducible measurement sheet",
+    "id": "A3.3",
+    "title": "Import isolated low-memory workload results into the existing worksheet",
     "model": "Sol",
     "needs": [],
+    "paths": [
+      "reports/device/measurement_import.py",
+      "reports/device/test_measurement_import.py",
+      "docs/sol/A3.3.md"
+    ],
+    "refs": [
+      "reports/device/README.md",
+      "reports/device/measurement.py",
+      "android/app/src/androidTest/kotlin/hamrah/LowMemoryWorkspaceTest.kt"
+    ],
+    "accept": [
+      "Read only the five-column HamrahA3 payloads from one synthetic run. Merge 50 alternating fa-IR and en command attempts with 20 separately supplied cold-launch attempts using measurement.validate.",
+      "Test missing attempt 50, duplicate attempt 1, reversed language, crash with blank duration and rejection of arbitrary log text. Never zero-fill a missing launch or conflate seed time with launch time."
+    ],
+    "verify": "From root run python -m unittest discover -s reports/device -p test_measurement_import.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated A3.3 files. Preserve all existing data and the A3.1 gate.",
+    "gate": "",
+    "baseline": "The measurement kit and isolated workload are in reports/device/README.md. Instrumentation APK assembly, a focused Robolectric workload and two worksheet tests passed.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop if instrumentation output or worksheet schema needs changing. Device execution remains A3.1 and A3.2."
+  },
+  {
+    "id": "A3.1",
+    "title": "Verify the prepared low-memory seed and worksheet on a disposable emulator",
+    "model": "Sol",
+    "needs": [
+      "A3.3"
+    ],
     "paths": [
       "android/app/src/androidTest",
       "reports"
@@ -177,12 +263,42 @@
     "evidence": "docs/64-browser-protection.md and web/e2e/accessibility.spec.ts. Production build, 87 web units and 24 Chrome E2E cases passed. Final focused run passed 3 cases. Installed PWA, actual zoom and manual assistive technology remain A4.2."
   },
   {
+    "id": "A4.3",
+    "title": "Validate the bilingual installed PWA acceptance matrix offline",
+    "model": "Sol",
+    "needs": [
+      "A4.1"
+    ],
+    "paths": [
+      "deploy/installed_pwa_report.py",
+      "deploy/test_installed_pwa_report.py",
+      "docs/sol/A4.3.md"
+    ],
+    "refs": [
+      "docs/62-web-background.md",
+      "docs/64-browser-protection.md",
+      "docs/75-web-reminders.md",
+      "web/e2e/accessibility.spec.ts"
+    ],
+    "accept": [
+      "Require synthetic before and after service-worker versions, standalone flag, OS and browser class, language, offline capture, pending edit count, reconnect result and assistive technology outcome.",
+      "Cover both languages, revoked folder access, denied notifications and restart. Missing observations, tab-only mode, lost pending edits and false success after storage failure must block acceptance."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_installed_pwa_report.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated A4.3 files. Preserve all existing data and the A4.2 gate.",
+    "gate": "",
+    "baseline": "Browser tests cover simulated wake-ups. Installed PWA acceptance remains open.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop if a real staging origin, browser installation or screen reader is needed. A4.2 retains manual verification."
+  },
+  {
     "id": "A4.2",
     "title": "Record installed PWA upgrade and accessibility results",
     "model": "Sol",
     "needs": [
       "A1.2",
-      "A4.1"
+      "A4.1",
+      "A4.3"
     ],
     "paths": [
       "reports"
@@ -227,11 +343,71 @@
     "evidence": "docs/closure.md defines independent evidence. python docs/check_closure.py verifies inventory and 13 restoration traces. No live erasure."
   },
   {
-    "id": "R1.2",
-    "title": "Build guarded closure and cancellation screens in both clients",
+    "id": "R1.5",
+    "title": "Prepare guarded web closure and cancellation presentation",
     "model": "Sol",
     "needs": [
       "R1.1"
+    ],
+    "paths": [
+      "web/src/ui/ClosurePreview.tsx",
+      "web/tests/ClosurePreview.test.ts",
+      "docs/sol/R1.5.md"
+    ],
+    "refs": [
+      "docs/closure.md",
+      "docs/70-suspension.md",
+      "docs/20-openapi.json"
+    ],
+    "accept": [
+      "Build a detached bilingual view and testable state reducer. Use only synthetic proof-saved and proof-match booleans. Require both plus explicit confirmation. Disable repeat submit while awaiting a result.",
+      "Test disabled creation with cancellation still available, lost response with no retry, 202 stopping connected actions and 204 requiring fresh login. Distinguish guest deletion and the 30-day deadline."
+    ],
+    "verify": "From web run node --import tsx --test tests/ClosurePreview.test.ts and npm run build. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated R1.5 files. Preserve all existing data and the R1.2 gate.",
+    "gate": "",
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
+    "avoid": "No real password or code, proof generation, routes, navigation, storage, analytics, feature activation or network integration.",
+    "stop": "Stop if proof handling, recovery policy or session mutation is required. Leave guarded client integration to R1.2."
+  },
+  {
+    "id": "R1.6",
+    "title": "Prepare guarded Android closure and cancellation presentation",
+    "model": "Sol",
+    "needs": [
+      "R1.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/ui/account/ClosurePreview.kt",
+      "android/app/src/test/kotlin/hamrah/ClosurePreviewTest.kt",
+      "android/app/src/main/res/values/closurepreview.xml",
+      "android/app/src/main/res/values-fa/closurepreview.xml",
+      "docs/sol/R1.6.md"
+    ],
+    "refs": [
+      "docs/closure.md",
+      "docs/70-suspension.md",
+      "docs/20-openapi.json"
+    ],
+    "accept": [
+      "Build a detached bilingual view and testable state reducer. Use only synthetic proof-saved and proof-match booleans. Require both plus explicit confirmation. Disable repeat submit while awaiting a result.",
+      "Test disabled creation with cancellation still available, lost response with no retry, 202 stopping connected actions and 204 requiring fresh login. Distinguish guest deletion and the 30-day deadline."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.ClosurePreviewTest :app:assembleDebug :app:lintDebug. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated R1.6 files. Preserve all existing data and the R1.2 gate.",
+    "gate": "",
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
+    "avoid": "No real password or code, proof generation, routes, navigation, storage, analytics, feature activation or network integration.",
+    "stop": "Stop if proof handling, recovery policy or session mutation is required. Leave guarded client integration to R1.2."
+  },
+  {
+    "id": "R1.2",
+    "title": "Integrate and review guarded closure and cancellation on both clients",
+    "model": "Astra 6.3",
+    "needs": [
+      "R1.1",
+      "R1.5",
+      "R1.6"
     ],
     "paths": [
       "web/src",
@@ -250,7 +426,8 @@
     ],
     "accept": [
       "In test mode verify saved recovery proof before confirmation, stop connected work on 202 and require fresh sign-in after cancellation.",
-      "Lost response never triggers automatic replay. Preserve guest data and exclude proofs from logs, storage and backups."
+      "Lost response never triggers automatic replay. Preserve guest data and exclude proofs from logs, storage and backups.",
+      "Wire the detached screens to test-only account flows. Review session fencing, transient proof handling and denial paths before any exposure."
     ],
     "verify": "From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug.",
     "rollback": "Disable new requests while preserving cancellation throughout all pending windows.",
@@ -344,13 +521,43 @@
     "evidence": "deploy/backup-rehearsal.md documents the PostgreSQL 18.4 base and continuous WAL drill, missing key and gap checks, simulated 14-day coverage and lag. Independent physical storage and timed restore pending."
   },
   {
+    "id": "R2.3",
+    "title": "Check simulated recovery timing and quarantine reports offline",
+    "model": "Sol",
+    "needs": [
+      "R2.1",
+      "R1.1"
+    ],
+    "paths": [
+      "deploy/restore_evidence.py",
+      "deploy/test_restore_evidence.py",
+      "docs/sol/R2.3.md"
+    ],
+    "refs": [
+      "deploy/backup-rehearsal.md",
+      "docs/30-physical-design.md",
+      "docs/closure.md"
+    ],
+    "accept": [
+      "Validate separate oldest and recent targets, UTC timestamps, chain status, reconciliation counts, balanced totals, epoch rotation and invalidation results. Missing journal proof always blocks readiness.",
+      "Exercise elapsed recovery of 14399, 14400 and 14401 seconds and loss of 899, 900 and 901 seconds. Report archive alert and breach separately from elapsed RTO, reject negative intervals and missing targets."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_restore_evidence.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated R2.3 files. Preserve all existing data and the R2.2 gate.",
+    "gate": "",
+    "baseline": "PostgreSQL 18 recovery objectives are specified but have no measured drill.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop at policy ambiguity. Never authorize reopening or infer actual recovery performance."
+  },
+  {
     "id": "R2.2",
     "title": "Prove point-in-time recovery without reviving closed accounts",
     "model": "Astra 6.3",
     "needs": [
       "R2.1",
       "A1.2",
-      "R1.4"
+      "R1.4",
+      "R2.3"
     ],
     "paths": [
       "deploy",
@@ -467,6 +674,35 @@
     "evidence": "docs/android-restore-review.md covers restart and receipt review. 102 Android tests passed, 2 conditional skips, both debug APKs and lint passed. Hardware process death and Linux integration remain separate."
   },
   {
+    "id": "R3.5",
+    "title": "Compare redacted cross-client restore traces without a live server",
+    "model": "Sol",
+    "needs": [
+      "R3.2",
+      "R3.3"
+    ],
+    "paths": [
+      "deploy/paired_recovery_report.py",
+      "deploy/test_paired_recovery_report.py",
+      "docs/sol/R3.5.md"
+    ],
+    "refs": [
+      "docs/restore-generation.md",
+      "docs/web-restore-generation.md",
+      "docs/android-restore-review.md"
+    ],
+    "accept": [
+      "Check synthetic paired Android and web observations of a lost response, one accepted 2500000 IRR payment, restored epoch, pending offline edit and final matching ledger totals.",
+      "Fail duplicate effects, missing review for an uncertain operation, stale-session success or guest backup advancing a cloud cursor. Reject mismatched scopes and incomplete client evidence."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_paired_recovery_report.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated R3.5 files. Preserve all existing data and the R3.4 gate.",
+    "gate": "",
+    "baseline": "Connected tests cover interrupted imports and receipts. Portable guest exports do not recover cloud data.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop before touching replicas or sending commands. Live cross-device reconciliation remains R3.4."
+  },
+  {
     "id": "R3.4",
     "title": "Demonstrate cross-device recovery against a restored copy",
     "model": "Astra 6.3",
@@ -475,7 +711,8 @@
       "R3.3",
       "R2.2",
       "A3.2",
-      "A4.2"
+      "A4.2",
+      "R3.5"
     ],
     "paths": [
       "reports",
@@ -553,11 +790,69 @@
     "baseline": "Username and password remain primary. Verified email enrollment is deferred."
   },
   {
-    "id": "I1.3",
-    "title": "Expose passkey enrollment and sign-in on web and Android",
+    "id": "I1.5",
+    "title": "Prepare web optional sign-in fallback states",
     "model": "Sol",
     "needs": [
-      "I1.2"
+      "I1.1"
+    ],
+    "paths": [
+      "web/src/ui/PasskeyPreview.tsx",
+      "web/tests/PasskeyPreview.test.ts",
+      "docs/sol/I1.5.md"
+    ],
+    "refs": [
+      "docs/103-optional-signin.md",
+      "docs/69-username.md"
+    ],
+    "accept": [
+      "Render bilingual detached sign-in and method-management states using synthetic capability flags and callbacks. Keep username login and local entry available.",
+      "Test absent capability, cancelled prompt, unavailable device, expired challenge and disabled removal of the final method. A lost completion must not start another prompt."
+    ],
+    "verify": "From web run node --import tsx --test tests/PasskeyPreview.test.ts and npm run build. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated I1.5 files. Preserve all existing data and the I1.3 gate.",
+    "gate": "",
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred.",
+    "avoid": "No platform authentication calls, new dependencies, assertions, domains, email, Google, network or product navigation.",
+    "stop": "Stop before designing identity policy or connecting a real prompt. I1.2 and I1.3 retain domain and device review."
+  },
+  {
+    "id": "I1.6",
+    "title": "Prepare Android optional sign-in fallback states",
+    "model": "Sol",
+    "needs": [
+      "I1.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/ui/account/PasskeyPreview.kt",
+      "android/app/src/test/kotlin/hamrah/PasskeyPreviewTest.kt",
+      "android/app/src/main/res/values/passkeypreview.xml",
+      "android/app/src/main/res/values-fa/passkeypreview.xml",
+      "docs/sol/I1.6.md"
+    ],
+    "refs": [
+      "docs/103-optional-signin.md",
+      "docs/69-username.md"
+    ],
+    "accept": [
+      "Render bilingual detached sign-in and method-management states using synthetic capability flags and callbacks. Keep username login and local entry available.",
+      "Test absent capability, cancelled prompt, unavailable device, expired challenge and disabled removal of the final method. A lost completion must not start another prompt."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.PasskeyPreviewTest :app:assembleDebug :app:lintDebug. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated I1.6 files. Preserve all existing data and the I1.3 gate.",
+    "gate": "",
+    "baseline": "Username and password remain primary. Verified email enrollment is deferred.",
+    "avoid": "No platform authentication calls, new dependencies, assertions, domains, email, Google, network or product navigation.",
+    "stop": "Stop before designing identity policy or connecting a real prompt. I1.2 and I1.3 retain domain and device review."
+  },
+  {
+    "id": "I1.3",
+    "title": "Integrate and verify native passkey prompts on both associated clients",
+    "model": "Sol",
+    "needs": [
+      "I1.2",
+      "I1.5",
+      "I1.6"
     ],
     "paths": [
       "web/src",
@@ -642,11 +937,65 @@
     "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified."
   },
   {
+    "id": "I2.4",
+    "title": "Model web invalidation coalescing without a hub",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "web/src/sync/HintCoalescer.ts",
+      "web/tests/HintCoalescer.test.ts",
+      "docs/sol/I2.4.md"
+    ],
+    "refs": [
+      "docs/19-api-contracts.md",
+      "docs/08-sync.md",
+      "docs/55-web-sync.md"
+    ],
+    "accept": [
+      "Build a pure pull scheduler using synthetic subscription generation, workspace, epoch and revision. Coalesce 84, 83 and 84 at durable cursor 81 into one pull from 81. Allow one follow-up during an in-flight pull.",
+      "Test logout, account switch, late callbacks, another workspace, changed epoch, reconnect without hints and revisions above 9007199254740991. Never acknowledge or advance a cursor from a hint."
+    ],
+    "verify": "From web run node --import tsx --test tests/HintCoalescer.test.ts and npm run build. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated I2.4 files. Preserve all existing data and the I2.2 gate.",
+    "gate": "",
+    "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified.",
+    "avoid": "No SignalR dependency, socket, client wiring, persistent state, retry timer, receipt handling or server change.",
+    "stop": "Stop if the documented event shape must change. Authorization remains I2.1 and real subscriptions remain I2.2."
+  },
+  {
+    "id": "I2.5",
+    "title": "Model Android invalidation coalescing without a hub",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/sync/HintCoalescer.kt",
+      "android/app/src/test/kotlin/hamrah/HintCoalescerTest.kt",
+      "docs/sol/I2.5.md"
+    ],
+    "refs": [
+      "docs/19-api-contracts.md",
+      "docs/08-sync.md",
+      "docs/54-android-sync.md"
+    ],
+    "accept": [
+      "Build a pure pull scheduler using synthetic subscription generation, workspace, epoch and revision. Coalesce 84, 83 and 84 at durable cursor 81 into one pull from 81. Allow one follow-up during an in-flight pull.",
+      "Test logout, account switch, late callbacks, another workspace, changed epoch, reconnect without hints and revisions above 9007199254740991. Never acknowledge or advance a cursor from a hint."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.HintCoalescerTest :app:assembleDebug :app:lintDebug. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated I2.5 files. Preserve all existing data and the I2.2 gate.",
+    "gate": "",
+    "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified.",
+    "avoid": "No SignalR dependency, socket, client wiring, persistent state, retry timer, receipt handling or server change.",
+    "stop": "Stop if the documented event shape must change. Authorization remains I2.1 and real subscriptions remain I2.2."
+  },
+  {
     "id": "I2.2",
-    "title": "Consume hints through existing client pulls",
+    "title": "Integrate both hint schedulers with authorized subscriptions and existing pulls",
     "model": "Sol",
     "needs": [
-      "I2.1"
+      "I2.1",
+      "I2.4",
+      "I2.5"
     ],
     "paths": [
       "web/src",
@@ -671,12 +1020,39 @@
     "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified."
   },
   {
+    "id": "I2.6",
+    "title": "Summarize synthetic hint delivery and convergence samples",
+    "model": "Sol",
+    "needs": [],
+    "paths": [
+      "deploy/hint_load_report.py",
+      "deploy/test_hint_load_report.py",
+      "docs/sol/I2.6.md"
+    ],
+    "refs": [
+      "docs/19-api-contracts.md",
+      "docs/54-android-sync.md",
+      "docs/55-web-sync.md"
+    ],
+    "accept": [
+      "Compute nearest-rank p95 for delivered samples only and separate dropped, duplicate, reconnect and final convergence counts per synthetic instance.",
+      "Test one missed hint recovered by pull, a rolling restart and an empty sample. Flag revoked delivery and divergent final revisions even when latency is low."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_hint_load_report.py -v using in-memory synthetic samples. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated I2.6 files. Preserve all existing data and the I2.3 gate.",
+    "gate": "",
+    "baseline": "Visible clients refresh by pulling. The SignalR change hint is specified.",
+    "avoid": "No network, device access, credentials, raw logs, deployment, runtime changes or fabricated acceptance evidence.",
+    "stop": "Stop before generating traffic or inventing a performance threshold. I2.3 retains the staging load gate."
+  },
+  {
     "id": "I2.3",
     "title": "Measure reconnect and fan-out under staging load",
     "model": "Astra 6.3",
     "needs": [
       "I2.2",
-      "A1.2"
+      "A1.2",
+      "I2.6"
     ],
     "paths": [
       "deploy",
@@ -750,13 +1126,71 @@
     "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open."
   },
   {
+    "id": "B3.4",
+    "title": "Prepare web display-only entitlement states",
+    "model": "Sol",
+    "needs": [
+      "B3.1"
+    ],
+    "paths": [
+      "web/src/ui/GrantPreview.tsx",
+      "web/tests/GrantPreview.test.ts",
+      "docs/sol/B3.4.md"
+    ],
+    "refs": [
+      "docs/102-entitlements.md",
+      "docs/102-entitlements.json"
+    ],
+    "accept": [
+      "Build detached bilingual display states from already evaluated synthetic capability outcomes. Preserve guest entry, existing records and export affordances.",
+      "Test paid, expired, unknown offline, revoked and switched-owner views. No retained paid label on switch or offline authorization. No automatic retry of metered work."
+    ],
+    "verify": "From web run node --import tsx --test tests/GrantPreview.test.ts and npm run build. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated B3.4 files. Preserve all existing data and the B3.3 gate.",
+    "gate": "",
+    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open.",
+    "avoid": "No real pricing, issuer, advertising, payment, entitlement decision engine, backend, account wiring or feature switch.",
+    "stop": "Stop if a commercial limit, provider contract or authorization decision is required. B3.2 and B3.3 retain these gates."
+  },
+  {
+    "id": "B3.5",
+    "title": "Prepare Android display-only entitlement states",
+    "model": "Sol",
+    "needs": [
+      "B3.1"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/ui/account/GrantPreview.kt",
+      "android/app/src/test/kotlin/hamrah/GrantPreviewTest.kt",
+      "android/app/src/main/res/values/grantpreview.xml",
+      "android/app/src/main/res/values-fa/grantpreview.xml",
+      "docs/sol/B3.5.md"
+    ],
+    "refs": [
+      "docs/102-entitlements.md",
+      "docs/102-entitlements.json"
+    ],
+    "accept": [
+      "Build detached bilingual display states from already evaluated synthetic capability outcomes. Preserve guest entry, existing records and export affordances.",
+      "Test paid, expired, unknown offline, revoked and switched-owner views. No retained paid label on switch or offline authorization. No automatic retry of metered work."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.GrantPreviewTest :app:assembleDebug :app:lintDebug. Run python tools/specs/check.py.",
+    "rollback": "Revert only the isolated B3.5 files. Preserve all existing data and the B3.3 gate.",
+    "gate": "",
+    "baseline": "Account-level entitlements are a product decision. Commercial packaging remains open.",
+    "avoid": "No real pricing, issuer, advertising, payment, entitlement decision engine, backend, account wiring or feature switch.",
+    "stop": "Stop if a commercial limit, provider contract or authorization decision is required. B3.2 and B3.3 retain these gates."
+  },
+  {
     "id": "B3.3",
-    "title": "Reflect server grants consistently on clients and Telegram",
+    "title": "Integrate reviewed account grants across clients and Telegram",
     "model": "Sol",
     "needs": [
       "B3.2",
       "R3",
-      "T1"
+      "T1",
+      "B3.4",
+      "B3.5"
     ],
     "paths": [
       "web/src",
