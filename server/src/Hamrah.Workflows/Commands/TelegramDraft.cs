@@ -7,12 +7,14 @@ namespace Hamrah.Workflows;
 public sealed partial class Replication
 {
     public async Task<string?> TelegramDraft(ITelegram links, long subject, long message, long sent, string text,
-        CancellationToken ct)
+        bool confirmations, CancellationToken ct)
     {
         text = text.Trim();
         if (text.Length is 0 or > 2000 || text.Contains('\0')) return null;
         var action = text.StartsWith('/') ? text.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries) : null;
-        if (action != null && action[0] is not ("/dismiss" or "/edit" or "/ria" or "/tom")) return null;
+        var review = action != null && action[0] is "/review" or "/both" or "/approve" or "/ack" or "/options" or "/choose";
+        if (review && !confirmations || !review && action != null && action[0] is not ("/dismiss" or "/edit" or "/ria" or "/tom"))
+            return null;
 
         string? reply = null;
         await transaction.Execute(async token =>
@@ -20,6 +22,9 @@ public sealed partial class Replication
             var session = await links.TakeDraft(subject, message, sent, token);
             if (session == null) return;
             var (owner, cards) = session;
+            var scope = await stream.Open(owner.Workspace, owner.Member, Guid.Empty, token);
+            cards = cards.Where(c => c.Workspace == owner.Workspace && c.Member == owner.Member &&
+                c.Epoch == scope.Epoch).ToArray();
             var en = owner.Locale == "en";
             var at = DateTimeOffset.FromUnixTimeSeconds(sent);
             var operation = Guid.CreateVersion7();
@@ -36,15 +41,27 @@ public sealed partial class Replication
             else
             {
                 if (action.Length < 2 || !Guid.TryParseExact(action[1], "N", out var handle)) return;
-                var card = cards.SingleOrDefault(x => x.Token == handle);
+                if (review && action.Length != 2) return;
+                if (action[0] is "/approve" or "/ack")
+                {
+                    reply = await ConfirmCard(links, scope, cards, handle, action[0] == "/ack", en, token);
+                    return;
+                }
+                var card = cards.SingleOrDefault(x => action[0] == "/choose"
+                    ? x.Choices?.Any(o => o.Token == handle) == true : x.Token == handle);
                 if (card == null || at >= card.Expires) return;
+                if (review && !card.CanConfirm) return;
+                if (action[0] is "/review" or "/both" or "/options")
+                {
+                    reply = await ReviewCard(links, scope, cards, card, action[0], en, token);
+                    return;
+                }
                 var edit = CardCommand(action, card, operation);
                 if (edit == null) return;
                 command = edit;
-                cards = cards.Where(x => x.Token != handle).ToArray();
+                cards = cards.Where(x => x.Token != card.Token).ToArray();
             }
 
-            var scope = await stream.Open(owner.Workspace, owner.Member, Guid.Empty, token);
             var effect = await assistant.Edit(owner.Workspace, "telegram", command,
                 await finance.Choices(owner.Workspace, token), token);
             stream.Append(scope, command, effect);
@@ -69,10 +86,14 @@ public sealed partial class Replication
             {
                 var value = change.Value!.Value;
                 var card = new TelegramDraftCard(Guid.NewGuid(), change.Id, change.Version,
-                    value.GetProperty("intent").GetString()!, at.AddMinutes(10));
+                    value.GetProperty("intent").GetString()!, at.AddMinutes(10),
+                    owner.Workspace, owner.Member, scope.Epoch, confirmations);
                 next.Add(card);
-                lines.Add(RenderDraft(card, value.GetProperty("payload"), en));
+                lines.Add(RenderDraft(card, value.GetProperty("payload"), en) +
+                    (confirmations ? $"\n/review {card.Token:N}" +
+                        (card.Intent == "RecordExpense" ? $"\n/options {card.Token:N}" : "") : ""));
             }
+            if (confirmations && next.Count == 2) lines.Add($"/both {next[^1].Token:N}");
             links.StoreDraftCards([.. next]);
             reply = string.Join("\n\n", lines);
         }, ct);
@@ -81,6 +102,12 @@ public sealed partial class Replication
 
     private static Command? CardCommand(string[] action, TelegramDraftCard card, Guid operation)
     {
+        if (action is ["/choose", var choice])
+        {
+            var option = card.Choices!.Single(o => o.Token == Guid.ParseExact(choice, "N"));
+            return new(operation, card.Item, "ReviseDraftItem", card.Version,
+                JsonSerializer.SerializeToElement(new { field = option.Field, mode = "choice", value = option.Value }));
+        }
         if (action is ["/dismiss", _]) return new(operation, card.Item, "DismissDraftItem", card.Version,
             JsonSerializer.SerializeToElement(new { }));
         string field, value;
@@ -113,13 +140,13 @@ public sealed partial class Replication
             return $"{(en ? "Expense draft" : "پیش‌نویس هزینه")}\n{amount}\n" +
                 $"/ria {handle} <{(en ? "rials" : "ریال")}>\n/tom {handle} <{(en ? "tomans" : "تومان")}>\n" +
                 $"/edit {handle} amount <{(en ? "amount and unit" : "مبلغ و واحد")}>\n{dismiss}\n" +
-                (en ? "Review account, category and final approval in Hamrah." : "حساب، دسته و تأیید نهایی را در همراه بررسی کنید.");
+                (card.CanConfirm ? "" : en ? "Review account, category and final approval in Hamrah." : "حساب، دسته و تأیید نهایی را در همراه بررسی کنید.");
         }
         var title = payload.GetProperty("title").GetString()!;
         var label = string.Concat(title.EnumerateRunes().Where(r => !Rune.IsControl(r) &&
             r.Value is not (>= 0x202a and <= 0x202e or >= 0x2066 and <= 0x2069)).Take(100));
         return $"{(en ? "Task draft" : "پیش‌نویس کار")}\n• {label}\n" +
             $"/edit {handle} title <{(en ? "title" : "عنوان")}>\n{dismiss}\n" +
-            (en ? "Final approval in Hamrah." : "تأیید نهایی در همراه.");
+            (card.CanConfirm ? "" : en ? "Final approval in Hamrah." : "تأیید نهایی در همراه.");
     }
 }

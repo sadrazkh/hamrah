@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Hamrah.Contracts;
+using Hamrah.Persistence;
+using Hamrah.Workflows;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Hamrah.Integration.Tests;
@@ -101,8 +105,10 @@ public sealed partial class DatabaseTests
         Assert.False((await http.GetFromJsonAsync<JsonElement>("telegram/link")).GetProperty("linked").GetBoolean());
     }
 
-    [Fact]
-    public async Task PrivateTelegramDraftsRequireIndependentConsentAndExactCards()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrivateTelegramDraftsRequireIndependentConsentAndExactCards(bool confirmations)
     {
         await using var app = await StartHost();
         var key = Guid.NewGuid().ToString("N");
@@ -141,7 +147,7 @@ public sealed partial class DatabaseTests
         Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/confirm", proof)).StatusCode);
         var consent = new { subject, password, enabled = true };
         Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync("telegram/today", consent)).StatusCode);
-        await book.Open("bank", "100000");
+        var wallet = await book.Open("bank", "100000");
         await book.Open("expense");
         Task<HttpResponseMessage> Draft(string text, long member, long messageId, long offset = 1, bool forward = false)
         {
@@ -163,6 +169,81 @@ public sealed partial class DatabaseTests
         Assert.True((await http.GetFromJsonAsync<JsonElement>("telegram/link")).GetProperty("drafts").GetBoolean());
         Assert.Equal(HttpStatusCode.NoContent, (await Draft(capture, id, 12, -600)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Draft(capture, id, 13, forward: true)).StatusCode);
+        if (confirmations)
+        {
+            app.Configuration["Telegram:ConfirmationsEnabled"] = "true";
+            long current = 13;
+            async Task<string> Send(string message)
+            {
+                var response = await Draft(message, id, ++current);
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("text").GetString()!;
+            }
+            static string Line(string reply, string command) => reply.Split('\n')
+                .First(line => line.StartsWith(command + " ", StringComparison.Ordinal));
+            static string Handle(string reply, string command) => Line(reply, command).Split(' ')[1];
+            async Task<long> Receipts() => (long)(await Sql("SELECT count(*) FROM sync.receipt WHERE workspace_id=$1", space))!;
+            async Task<long> Tasks() => (long)(await Sql("SELECT count(*) FROM planning.task WHERE workspace_id=$1", space))!;
+            var first = await Send(capture);
+            var task = first.Split('\n').Single(line => line.StartsWith("/edit ") && line.Contains(" title ")).Split(' ')[1];
+            var preview = await Send("/review " + task);
+            Assert.Contains("Call Sara", preview);
+            var approve = Line(preview, "/approve");
+            Assert.Equal(HttpStatusCode.NoContent, (await Draft(approve, id + 1, current + 1)).StatusCode);
+            var before = await Receipts();
+            var success = await Send(approve);
+            Assert.Equal(success, await Send(approve));
+            Assert.Equal(before + 1, await Receipts());
+            Assert.Equal(1L, await Tasks());
+            var corrected = await Send("/ria " + Handle(first, "/ria") + " 120000");
+            var changed = Line(await Send(Line(corrected, "/review")), "/approve");
+            var latest = await Send("/ria " + Handle(corrected, "/ria") + " 125000");
+            Assert.Equal(HttpStatusCode.NoContent, (await Draft(changed, id, ++current)).StatusCode);
+            var charge = Line(await Send(Line(latest, "/review")), "/approve");
+            var warning = Line(await Send(charge), "/ack");
+            Assert.Equal(warning, Line(await Send(charge), "/ack"));
+            Assert.Equal(100000m, await book.Balance(wallet));
+            Assert.Equal(success, await Send(warning));
+            Assert.Equal(success, await Send(charge));
+            Assert.Equal(-25000m, await book.Balance(wallet));
+
+            var next = await Send("Spent 125000 rials. Call Sara tomorrow at 9 am.");
+            var both = await Send(Line(next, "/both"));
+            Assert.Contains("125000 IRR", both);
+            Assert.Contains("Call Sara", both);
+            var oldAck = Line(await Send(Line(both, "/approve")), "/ack");
+            var cash = await book.Open("cash");
+            var options = await Send(Line(next, "/options"));
+            var chooseCash = options.Split("cash\n")[1].Split('\n')[0];
+            var switched = await Send(chooseCash);
+            Assert.Equal(HttpStatusCode.NoContent, (await Draft(oldAck, id, ++current)).StatusCode);
+            var updated = await Send(Line(switched, "/both"));
+            Assert.Contains("cash", updated);
+            var ack = Line(await Send(Line(updated, "/approve")), "/ack");
+            await Sql("UPDATE access.app_user SET state='closing', closed_at=now() WHERE id IN (SELECT user_id FROM access.telegram_pair WHERE subject=$1)", id);
+            Assert.Equal(HttpStatusCode.NoContent, (await Draft(ack, id, ++current)).StatusCode);
+            await Sql("UPDATE access.app_user SET state='active', closed_at=NULL WHERE id IN (SELECT user_id FROM access.telegram_pair WHERE subject=$1)", id);
+            before = await Receipts();
+            await using (var lifetime = root.CreateAsyncScope())
+            {
+                var services = lifetime.ServiceProvider;
+                var sync = services.GetServices<IParticipant>().Single(p => p.Order == 20).Context;
+                sync.SavedChanges += (_, _) => throw new IOException("Synthetic failure after the sync flush");
+                await Assert.ThrowsAsync<IOException>(() => services.GetRequiredService<Replication>()
+                    .TelegramDraft(services.GetRequiredService<ITelegram>(), id, current + 1,
+                        DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 1, ack, true, default));
+            }
+            Assert.Equal(before, await Receipts());
+            Assert.Equal(0m, await book.Balance(cash));
+            Assert.Equal(1L, await Tasks());
+            Assert.Equal(success, await Send(ack));
+            Assert.Equal(success, await Send(ack));
+            Assert.Equal(before + 1, await Receipts());
+            Assert.Equal(-125000m, await book.Balance(cash));
+            Assert.Equal(-25000m, await book.Balance(wallet));
+            Assert.Equal(2L, await Tasks());
+            return;
+        }
         var previews = await Task.WhenAll(Draft(capture, id, 14), Draft(capture, id, 14));
         Assert.Single(previews, r => r.StatusCode == HttpStatusCode.NoContent);
         var draft = await previews.Single(r => r.StatusCode == HttpStatusCode.OK).Content.ReadFromJsonAsync<JsonElement>();

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-85 done · 26 external · 1 optional · 11 ready · 15 waiting
+86 done · 26 external · 1 optional · 10 ready · 15 waiting
 
 ## Isolated Sol assignments
 
@@ -97,7 +97,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T1.4 | Sol | done | T1.1 | [Render standalone onboarding and collision choices from mock states](docs/94-channel-tasks.json) |
 | T2.1 | Sol | done | — | [Define bilingual private draft cards and correction fixtures](docs/94-channel-tasks.json) |
 | T2.2 | Sol | done | T2.1 | [Map private text to capture, revision and dismissal](docs/94-channel-tasks.json) |
-| T2.3 | Astra 6.3 | ready | T2.2, T2.5 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
+| T2.3 | Astra 6.3 | done | T2.2, T2.5 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
 | T2.4 | Sol | external | T2.3, T1.3, T2.6, T2.7 | [Add private schedule navigation, financial reports and opt-in reminders](docs/94-channel-tasks.json) |
 | T2.5 | Sol | done | T2.2 | [Add a confirmation transcript oracle for independent and joint review](docs/94-channel-tasks.json) |
 | T2.6 | Sol | done | T2.2 | [Specify bounded bilingual schedule and spending pages](docs/94-channel-tasks.json) |

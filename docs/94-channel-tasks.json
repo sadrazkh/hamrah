@@ -161,7 +161,8 @@
     "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
     "rollback": "Disable write actions, expire outstanding choices and preserve confirmed receipts and ledger history.",
     "gate": "",
-    "baseline": "ConfirmDraftItems already binds selected versions and financial targets for connected users."
+    "baseline": "ConfirmDraftItems already binds selected versions and financial targets for connected users.",
+    "evidence": "docs/92-telegram.md covers default-off confirmations, review expiry and rollback. Three PostgreSQL 18 Telegram HTTP tests passed with synthetic messages including independent and joint actions, switched wallets, warnings, replay, suspension and transactional failure. Real Telegram delivery, legacy card fixtures and large workspace performance remain unverified."
   },
   {
     "id": "T2.4",

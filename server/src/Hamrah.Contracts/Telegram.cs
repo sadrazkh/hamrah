@@ -3,7 +3,12 @@ namespace Hamrah.Contracts;
 public sealed record TelegramState(string? Subject, bool Linked, bool Today = false, bool Drafts = false);
 public sealed record TelegramConsent(string Subject, string Password, bool Enabled);
 public sealed record TelegramOwner(Guid Workspace, Guid Member, string Zone, string Locale);
-public sealed record TelegramDraftCard(Guid Token, Guid Item, string Version, string Intent, DateTimeOffset Expires);
+public sealed record TelegramDraftCard(Guid Token, Guid Item, string Version, string Intent, DateTimeOffset Expires,
+    Guid Workspace = default, Guid Member = default, Guid Epoch = default, bool CanConfirm = false,
+    TelegramReview? Review = null, TelegramChoice[]? Choices = null);
+public sealed record TelegramReview(Guid Token, Command Command, Guid? Sibling,
+    Guid? Acknowledge = null, Command? Retry = null);
+public sealed record TelegramChoice(Guid Token, string Field, Guid Value);
 public sealed record TelegramDraftSession(TelegramOwner Owner, TelegramDraftCard[] Cards);
 public sealed record TelegramProof(string Subject, string Code, string Password);
 public sealed record TelegramDisconnect(string Subject, string Password);

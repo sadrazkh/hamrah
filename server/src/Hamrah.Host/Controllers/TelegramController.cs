@@ -99,7 +99,8 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
             Get(msg, "date") is not { ValueKind: JsonValueKind.Number } date || !date.TryGetInt64(out var sent))
             return NoContent();
         var response = text is "/today" or "امروز" ? await reads.TelegramToday(links, subject, messageId, sent, ct)
-            : DraftsEnabled ? await replication.TelegramDraft(links, subject, messageId, sent, text, ct) : null;
+            : DraftsEnabled ? await replication.TelegramDraft(links, subject, messageId, sent, text,
+                config.GetValue<bool>("Telegram:ConfirmationsEnabled"), ct) : null;
         return response == null ? NoContent() : Reply(response);
 
         IActionResult Reply(string message) => Ok(new
