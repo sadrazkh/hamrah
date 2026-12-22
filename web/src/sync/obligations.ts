@@ -45,14 +45,65 @@ export function obligationDraft(fields:Record<string,string>,row?:Debt,now=new D
   return {...base,type:row?'SettleObligation':'OpenObligation',payload}
 }
 
-export function obligationSaved(data:CloudData,id:string,operation:string,version:string|undefined,outcome:Outcome){
+// Compare the immutable facts of the reviewed operation, even after losing its response.
+// Include the operation ID so identical amounts in separate reviews have different fingerprints.
+async function fingerprint(operation:string,id:string,version:string,fields:unknown[]) {
+  const bytes=new TextEncoder().encode(JSON.stringify(['obligation-v1',operation,id,version,...fields]))
+  const digest=await crypto.subtle.digest('SHA-256',bytes)
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')
+}
+
+export function obligationProof(data:CloudData,draft:MoneyCommand){
+  const {entityId:id,operationId,type,payload:p}=draft
+  const version=String(BigInt(draft.baseVersion??'0')+1n)
+  const open=type==='OpenObligation'
+  const debt=obligations(data).find(x=>x.id===id&&x.version===draft.baseVersion)
+  if(!open&&!debt) throw Error('finance.stale')
+  const reverse=type==='ReverseObligation'
+  const original=debt?.reversible.find(x=>x.entryId===p.entryId)
+  if(reverse&&!original) throw Error('finance.stale')
+  const action=open?(p.kind==='borrowing'?'borrow':'lend'):reverse?'reversal':debt?.borrowing?'repay':'collect'
+  const source=reverse?original!:p
+  function category(key:string){
+    if(!p[key]) return null
+    const account=data.rows.get('category/'+p[key+'CategoryId'])?.value?.accountId
+    if(!account) throw Error('finance.stale')
+    return account
+  }
+  return fingerprint(operationId,id,version,[action,source.accountId,source.amount,source.method??'cash',
+    source.fee??'0',source.interest??'0',p.entryId,open?p.title:null,category('fee'),category('interest')])
+}
+
+export async function obligationSaved(data:CloudData,id:string,operation:string,version:string|undefined,
+    outcome:Outcome,proof?:string){
   const row=data.rows.get('obligation/'+id)
-  if(!version||!row||!outcome.resultIds?.includes(id)||outcome.entityVersion!==version||BigInt(row.version)<BigInt(version)) return false
-  return [...data.rows.values()].some(r=>r.kind==='obligation_allocation'&&r.value?.obligationId===id&&
-    r.value.obligationVersion===version&&outcome.resultIds?.includes(r.id)&&
-    outcome.resultIds.includes(String(r.value.entryId))&&
-    data.rows.get('entry/'+String(r.value.entryId))?.value?.operationId===operation&&
-    data.rows.get('entry/'+String(r.value.entryId))?.value?.kind===r.value.action)
+  const ids=outcome.resultIds
+  if(!proof||!version||!row?.value||row.value.currency!=='IRR'||!ids?.includes(id)||
+    outcome.entityVersion!==version||BigInt(row.version)<BigInt(version)) return false
+  const rows=[...data.rows.values()]
+  const matches=rows.filter(r=>r.kind==='obligation_allocation'&&r.value?.obligationId===id&&
+    r.value.obligationVersion===version)
+  if(matches.length!==1||!ids.includes(matches[0].id)) return false
+  const x=matches[0].value!
+  const entry=data.rows.get('entry/'+String(x.entryId))?.value
+  if(typeof x.entryId!=='string'||!ids.includes(x.entryId)||entry?.operationId!==operation||
+    entry.kind!==x.action||(entry.reversesId??null)!==(x.reversesId??null)) return false
+  const open=x.action==='borrow'||x.action==='lend'
+  if(open&&(row.value.kind!==(x.action==='borrow'?'borrowing':'receivable')||
+    row.value.amount!==x.amount||!ids.includes(String(row.value.principalAccountId)))) return false
+  // Repayment charges are ordered fee then interest, after the principal line.
+  let lineNo=1
+  function category(amount:unknown){
+    if(x.action!=='repay'||amount==='0') return null
+    lineNo++
+    const lines=rows.filter(r=>r.kind==='posting'&&r.value?.entryId===x.entryId&&r.value?.lineNo===lineNo)
+    const line=lines[0]
+    if(lines.length!==1||!ids!.includes(line.id)||line.value?.side!=='debit'||line.value.amount!==amount)
+      return false
+    return line.value.accountId
+  }
+  return proof===await fingerprint(operation,id,version,[x.action,x.accountId,x.amount,x.method,
+    x.fee,x.interest,x.reversesId,open?row.value.title:null,category(x.fee),category(x.interest)])
 }
 
 export function obligationWarning(data:CloudData,draft:MoneyCommand,accountId:string){

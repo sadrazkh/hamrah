@@ -1,4 +1,4 @@
-import { obligationCommands, obligationSaved, obligationWarning } from './obligations'
+import { obligationCommands, obligationProof, obligationSaved, obligationWarning } from './obligations'
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { dueSaved } from './cloud-dues'
@@ -78,7 +78,7 @@ export function command(type: string, fields: Record<string, string>, entry?: En
 export type LocalPayment = { draft: MoneyCommand; summary: string; revision: string }
 export type Recovery = 'confirmed' | 'unresolved' | 'conflict'
 export type FinanceReview = { operationId:string; entityId:string; state:Recovery; epoch:string; revision:string }
-type Intent = { baseRevision?: string; recovery?: FinanceReview; operationId: string; epoch: string; entityId: string; kind: string; local?: LocalPayment; version?: string; due?: string; reviewed?: string }
+type Intent = { obligationProof?: string; baseRevision?: string; recovery?: FinanceReview; operationId: string; epoch: string; entityId: string; kind: string; local?: LocalPayment; version?: string; due?: string; reviewed?: string }
 interface Pending extends DBSchema { writes: { key: string; value: Intent } }
 const open = () => openDB<Pending>('hamrah-ledger-operations', 1, {
   upgrade(db) { db.createObjectStore('writes') },
@@ -121,6 +121,7 @@ export async function postFinance(api: Api, access: Access, data: CloudData, sou
   const obligation = obligationCommands.includes(draft.type)
   const due = ['ScheduleDues','SettleDue','CancelDue','DeferDue','CancelFutureDues'].includes(draft.type) ? draft.type : undefined
   const intent: Intent = { baseRevision:data.revision, operationId: draft.operationId, entityId: draft.entityId,
+    obligationProof: obligation ? await obligationProof(data,draft) : undefined,
     due, kind: obligation ? 'obligation' : due ? 'due_slot' : draft.type === 'CreateAccount' ? 'ledger_account' : draft.type === 'SetBalancePolicy' ? 'balance_policy' : 'entry',
     reviewed: due === 'CancelFutureDues' ? draft.payload.reviewed : undefined,
     version: obligation ? String(BigInt(draft.baseVersion??'0')+1n) : (due || draft.type === 'SetBalancePolicy') && draft.baseVersion ? String(BigInt(draft.baseVersion) + 1n) : undefined, epoch: data.epoch }
@@ -158,12 +159,13 @@ export async function resolveFinance(api:Api, access:Access, shown:FinanceReview
 async function reconcile(access: Access, intent: Intent, replica: CloudData, outcome: Outcome, draft?: MoneyCommand) {
   if (replica.workspaceId !== access.workspaceId || replica.deviceId !== access.actor.deviceId)
     throw Error('finance.pending')
-  if (replica.epoch !== intent.epoch || outcome.status === 'missing') {
+  if (replica.epoch !== intent.epoch || outcome.status === 'missing' ||
+      (intent.kind==='obligation' && !intent.obligationProof)) {
     const row = replica.rows.get(intent.kind + '/' + intent.entityId)
     const matches = outcome.status === 'accepted' && outcome.operationId === intent.operationId &&
       outcome.entityId === intent.entityId && outcome.epoch === intent.epoch && !!outcome.revision &&
       /^[1-9]\d*$/.test(outcome.revision) && BigInt(outcome.revision) > BigInt(intent.baseRevision ?? 0)
-    const durable = intent.kind==='obligation' ? obligationSaved(replica,intent.entityId,intent.operationId,intent.version,outcome) :
+    const durable = intent.kind==='obligation' ? await obligationSaved(replica,intent.entityId,intent.operationId,intent.version,outcome,intent.obligationProof) :
       intent.due ? dueSaved(intent.due, intent.entityId, outcome, replica, intent.version, intent.reviewed) :
       intent.kind === 'entry' ? row?.value?.operationId === intent.operationId :
       intent.kind === 'ledger_account' && !!row && row.version === outcome.entityVersion
@@ -187,7 +189,7 @@ async function reconcile(access: Access, intent: Intent, replica: CloudData, out
       const superseded=intent.due==='DeferDue' && !!intent.version && outcome.entityVersion===intent.version &&
         !!currentVersion && BigInt(currentVersion)>BigInt(intent.version)
       if (outcome.entityId !== intent.entityId || outcome.epoch !== intent.epoch ||
-          (intent.kind==='obligation' && !obligationSaved(replica,intent.entityId,intent.operationId,intent.version,outcome)) ||
+          (intent.kind==='obligation' && !await obligationSaved(replica,intent.entityId,intent.operationId,intent.version,outcome,intent.obligationProof)) ||
           (intent.due && !superseded && !dueSaved(intent.due,intent.entityId,outcome,replica,intent.version,intent.reviewed)) ||
           !outcome.revision || BigInt(outcome.revision) < 1n || BigInt(outcome.revision) > BigInt(replica.revision) ||
           !replica.rows.has(intent.kind + '/' + intent.entityId)) throw Error('finance.pending')

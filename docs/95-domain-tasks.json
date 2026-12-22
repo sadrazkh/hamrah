@@ -563,7 +563,7 @@
     "rollback": "Disable obligation writes and retain allocation history. Correct committed entries only by reversal.",
     "gate": "",
     "baseline": "SettleDue records an exact expense only. Principal is outside that command.",
-    "evidence": "Shared synthetic fixture followed by dedicated principal accounts, reviewed settlements, charge pairs, reversals and client receipt evidence. Migration 20261222110525_ObligationHistory. Three focused PostgreSQL 18 tests passed including fourth-line rollback. Integrated client runs passed 192 web units, build, 37 browser scenarios and 172 Android tests with two conditional skips, debug APKs and lint. See docs/43-finance.md. Live device and release excluded."
+    "evidence": "Shared synthetic fixture followed by dedicated principal accounts, reviewed settlements, charge pairs, reversals and client receipt evidence. Migration 20261222110525_ObligationHistory. Three focused PostgreSQL 18 tests passed including fourth-line rollback. Integrated client runs passed 192 web units, build, 37 browser scenarios and 172 Android tests with two conditional skips, debug APKs and lint. See docs/43-finance.md. Live device and release excluded. Receipt follow-up compares the reviewed operation fingerprint on normal and recovered responses. A mismatched principal failed the regression before the fix. 196 web tests and 37 Chrome scenarios passed with typecheck and build. Legacy intents require review."
   },
   {
     "id": "F3.1",

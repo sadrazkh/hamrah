@@ -84,6 +84,12 @@ Open the connected ledger and expand Receivables and loans. Choose a direction a
 
 Both clients use the existing online confirmation flow. Web waits for advertised commands. Android refreshes its replica to projection 8 without discarding pending intents and checks server support before submission. A matching receipt needs the allocation version, ledger entry, operation and result IDs. Missing evidence is not permission to resend. See [web tests](../web/tests/obligations.test.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/CloudObligationTest.kt). Client and server suites use synthetic records. Live connected device acceptance remains separate.
 
+#### Web recovery evidence
+
+Before dispatch, the web client includes a versioned SHA-256 fingerprint in its existing per-workspace IndexedDB intent. The fingerprint covers the operation, obligation, expected version, direction, wallet, principal, method, fee, interest, reversal target, opening title and repayment charge accounts. A reversal takes its reviewed amounts and method from the selected original allocation. Only the fingerprint and existing correlation metadata persist in the intent. The fingerprint supports comparison and offers no confidentiality guarantee.
+
+Both normal confirmation and receipt recovery reconstruct the same evidence from a unique allocation, its ledger entry and any repayment charge postings. Later changes to outstanding principal do not invalidate historical proof. For example, a receipt identifying the right operation and entry for a reviewed 1,000 IRR loan still fails if the allocation contains 999 IRR. An inconsistent result in the current epoch keeps the pending operation for another read. Older intents without a fingerprint require explicit review. Never resend during recovery. No database or wire migration is needed. On rollback, keep pending operations isolated until verification is available again.
+
 ## F4.1 · Savings backed by effective postings
 
 Apply Finance migration `20261222110956_SavingAllocations` after ObligationHistory and refresh the grants above. Workflows resolves the goal through Planning under the existing workspace head lock. Finance uses the same ID as the Planning goal, scoped by workspace. This implements the dictionary's one-to-one binding without a second goal identifier. Only active finance goals with a positive whole IRR target can bind to a cash or bank account. Manual progress stays unavailable.
