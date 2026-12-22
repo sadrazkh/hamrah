@@ -1272,7 +1272,7 @@
   },
   {
     "id": "D3.4",
-    "title": "Web Â· Present the detached bilingual Today summary",
+    "title": "Web · Present the detached bilingual Today summary",
     "model": "Sol",
     "needs": [
       "D3.3"
@@ -1298,7 +1298,8 @@
     "gate": "",
     "baseline": "D3.3 pins cross-channel summaries with synthetic data. This slice presents an already projected snapshot in isolation before D3.2 connects real reads.",
     "avoid": "No shared type or query changes, routes, navigation, Compose wiring, network, storage, session policy, ledger arithmetic, mutation actions, journal text or production installation.",
-    "stop": "Stop if displaying the summary requires a new projection, a policy for signed-out or stale records, or any production integration."
+    "stop": "Stop if displaying the summary requires a new projection, a policy for signed-out or stale records, or any production integration.",
+    "evidence": "docs/sol/D3.4.md"
   },
   {
     "id": "D3.5",

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-81 done · 26 external · 1 optional · 14 ready · 16 waiting
+82 done · 26 external · 1 optional · 13 ready · 16 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,6 @@ Pick one row per worker in a separate clean checkout. Read the [worker instructi
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol D3.4` | Web Â· Present the detached bilingual Today summary | Independent |
 | `python tools/specs/execution.py --sol D3.5` | Android Â· Present the detached bilingual Today summary | Independent |
 
 ## Full queue
@@ -64,7 +63,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D3.1 | Sol | done | — | [Extend presentation settings and hide optional panels locally](docs/94-channel-tasks.json) |
 | D3.2 | Sol | waiting | D3.1, D2, D3.3 | [Unify connected Today summaries across clients](docs/94-channel-tasks.json) |
 | D3.3 | Sol | done | D3.1 | [Define a shared Today summary oracle with workspace dates](docs/94-channel-tasks.json) |
-| D3.4 | Sol | ready | D3.3 | [Web Â· Present the detached bilingual Today summary](docs/94-channel-tasks.json) |
+| D3.4 | Sol | done | D3.3 | [Web · Present the detached bilingual Today summary](docs/94-channel-tasks.json) |
 | D3.5 | Sol | ready | D3.3 | [Android Â· Present the detached bilingual Today summary](docs/94-channel-tasks.json) |
 | V1.1 | Sol | done | — | [Add a repeatable bilingual speech scoring harness](docs/94-channel-tasks.json) |
 | V1.2 | Sol | external | V1.1, A3, A4, V1.3 | [Compare offline and hosted engines on target devices](docs/94-channel-tasks.json) |
