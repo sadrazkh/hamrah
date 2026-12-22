@@ -80,7 +80,7 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
     val error = when {
         receipt == null -> "task.rejected"
         receipt.str("status") == "conflict" || receipt.str("code") in
-            setOf("target.missing", "calendar.changed", "trash.expired", "occurrence.completed",
+            setOf("target.missing", "series.review_changed", "series.boundary_missing", "calendar.changed", "trash.expired", "occurrence.completed",
                 "habit.slot_missing", "focus.overlap", "focus.transition_invalid") -> "task.conflict"
         receipt.str("code") in setOf("task.active_blocks", "block.deadline") -> "task.blocked"
         receipt.str("code") in setOf("draft.rephrase", "draft.invalid") -> "input.invalid"
@@ -124,6 +124,7 @@ internal fun CloudSession.matchesTask(intent: JSONObject, id: String, version: S
             task.str("title") == payload.str("title") && task.str("dueDate") == payload.str("dueDate") &&
             task.str("dueTime") == payload.str("dueTime") &&
             (task.str("ruleId") != null) == (intent.str("type") == "CreateRecurringTask")
+        APPLY_SERIES -> replica.matchesFuture(id, version, payload)
         "ExtendRecurrence" -> replica.visible("recurrence")[id]?.let {
             it.str("_version") == version && it.str("endsOn") == payload.str("endsOn")
         } == true

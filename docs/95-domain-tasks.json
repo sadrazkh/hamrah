@@ -143,7 +143,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Hide the new scope selector and preserve queued receipts.",
     "gate": "",
-    "baseline": "Individual moves and extension exist in connected editors."
+    "baseline": "Individual moves and extension exist in connected editors.",
+    "evidence": "Connected scope editors on Android and web with occurrence default, explicit future review, reminder effects, stale fencing and receipt-based recovery. Isolated verification passed 196 web and 39 Chrome tests with the build, and 176 Android tests with two conditional skips plus lint. See docs/web-series-scope.md and docs/android-series-scope.md. Installed delivery remains D1.3."
   },
   {
     "id": "D1.3",

@@ -37,7 +37,7 @@ internal fun TaskTools(vm: AccountModel, row: CloudTask, fa: Boolean, enabled: B
         }
     }
     moving?.let { task ->
-        MoveDialog(task, fa, enabled && task == row, { moving = null }) { date, time ->
+        MoveDialog(vm, task, fa, enabled && task == row, { moving = null }) { date, time ->
             moving = null
             vm.moveSelected(task, date, time)
         }
@@ -52,17 +52,38 @@ internal fun TaskTools(vm: AccountModel, row: CloudTask, fa: Boolean, enabled: B
 }
 
 @Composable
-private fun MoveDialog(task: CloudTask, fa: Boolean, enabled: Boolean, close: () -> Unit,
+private fun MoveDialog(vm: AccountModel, task: CloudTask, fa: Boolean, enabled: Boolean, close: () -> Unit,
                        confirm: (String, String?) -> Unit) {
     var day by remember(task) { mutableStateOf(task.date) }
     var time by remember(task) { mutableStateOf(task.time.orEmpty()) }
     val target = task.moveTarget(day, time)
+    val session = vm.state
+    val online = session != null && !vm.deferWrites && session.edits.isEmpty() && task.series != null
+    var template by remember(task, online) { mutableStateOf<hamrah.sync.FutureTemplate?>(null) }
+    var future by remember(task, online) { mutableStateOf(false) }
+    LaunchedEffect(task, online) {
+        if (online && session != null) {
+            try { template = vm.seriesOptions(session, task) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { /* Older servers and offline clients retain individual moves. */ }
+        }
+    }
+    if (future && template != null && session != null) {
+        FutureDialog(vm, session, task, requireNotNull(template), fa, enabled, close) { future = false }
+        return
+    }
     AlertDialog(
         onDismissRequest = close,
         title = { Text(stringResource(R.string.cloud_move)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(task.title, fontWeight = FontWeight.Bold)
+                if (template != null) {
+                    Text(if (fa) "فقط این نوبت" else "This occurrence only")
+                    TextButton(onClick = { future = true }, enabled = enabled) {
+                        Text(if (fa) "این نوبت و نوبت‌های آینده" else "This and future occurrences")
+                    }
+                }
                 Text(stringResource(R.string.cloud_move_note, task.timeZone ?: "Asia/Tehran"))
                 OutlinedTextField(day, { if (it.length <= 10) day = it }, singleLine = true,
                     textStyle = TextStyle(textDirection = TextDirection.Ltr),

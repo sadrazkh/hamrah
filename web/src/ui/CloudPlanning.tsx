@@ -3,6 +3,7 @@ import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
 import { taskCommand, intentKey, planRequest, series, extendSeries, type Schedule, type PlanCommand } from '../sync/planning'
 import { CloudProjects } from './CloudProjects'
+import { CloudSeriesScope } from './CloudSeriesScope'
 import { CloudAssistant } from './CloudAssistant'
 import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
@@ -13,6 +14,7 @@ type Props = {
   setNotice:(s:string)=>void; setError:(s:string)=>void
   t:(fa:string,en:string)=>string;price:(amount:string)=>string
 }
+export type SeriesScopeProps = Props & {disabled:boolean;send:Send}
 export type Send = (command:PlanCommand,success:()=>void,warn?:(o:Outcome,data:CloudData)=>void)=>void
 
 export function CloudPlanning(props:Props) {
@@ -67,6 +69,7 @@ export function CloudPlanning(props:Props) {
     {commands.includes('CreateTask') && <button className="subtle" disabled={disabled} data-testid="plan-new"
       onClick={()=>create(!creating)}>{creating?t('بستن فرم','Close editor'):t('کار جدید','New task')}</button>}
     {creating && <TaskEditor {...{t,disabled,commands}} send={request} close={()=>create(false)}/>}
+    {!creating && <CloudSeriesScope {...props} disabled={disabled} send={request}/>}
     {!creating && commands.includes('ExtendRecurrence') && <SeriesEditor {...{cloud,t,disabled}} send={request}/>}
     {!creating && commands.includes('SetReminder') && <ReminderEditor {...{cloud,t,disabled}} send={request}/>}
   </section>

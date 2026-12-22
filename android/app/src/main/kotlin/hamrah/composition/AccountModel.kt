@@ -14,6 +14,7 @@ import hamrah.sync.CloudError
 import hamrah.sync.CloudState
 import hamrah.sync.QueuedEdit
 import hamrah.sync.CloudTask
+import hamrah.sync.futureOptions
 import hamrah.sync.CloudTrashItem
 import hamrah.sync.financeProblem
 import kotlinx.coroutines.CancellationException
@@ -226,6 +227,8 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
             setTaskDone(task, done, deferWrites)
         }
     }
+
+    suspend fun seriesOptions(session: CloudState, row: CloudTask) = client.futureOptions(session, row)
 
     fun prepare(money: Boolean, tasks: Boolean, plans: Boolean = false) {
         if (state?.taskPending == false && state?.finance?.pending == false) run { preview(money, tasks, plans) }

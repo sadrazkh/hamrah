@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-101 done · 25 external · 1 optional · 5 ready · 6 waiting
+102 done · 25 external · 1 optional · 5 ready · 5 waiting
 
 ## Isolated Sol assignments
 
@@ -51,7 +51,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D1.1 | Astra 6.3 | done | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
 | D1.5 | Sol | done | — | [Web · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.6 | Sol | done | — | [Android · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
-| D1.2 | Sol | ready | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |
+| D1.2 | Sol | done | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |
 | D1.3 | Sol | external | D1.2 | [Validate schedule alarms and installed PWA limits](docs/95-domain-tasks.json) |
 | D2.1 | Sol | done | — | [Define bilingual edit, delete and multi-selection traces](docs/94-channel-tasks.json) |
 | D2.2 | Astra 6.3 | done | D2.1 | [Implement version-bound change proposals and confirmation](docs/94-channel-tasks.json) |
@@ -142,7 +142,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P4.1 | Sol | done | — | [Build deterministic scheduling suggestions from free time](docs/95-domain-tasks.json) |
 | P4.3 | Sol | done | P4.1 | [Web · Prepare bilingual selected-move review models](docs/95-domain-tasks.json) |
 | P4.4 | Sol | done | P4.1 | [Android · Prepare bilingual selected-move review models](docs/95-domain-tasks.json) |
-| P4.2 | Astra 6.3 | waiting | P4.1, D1.2, D2, P4.3, P4.4 | [Review and apply proposed moves against current versions](docs/95-domain-tasks.json) |
+| P4.2 | Astra 6.3 | ready | P4.1, D1.2, D2, P4.3, P4.4 | [Review and apply proposed moves against current versions](docs/95-domain-tasks.json) |
 | F3.1 | Astra 6.3 | optional | — | [Optional extension for synchronized budget limits outside the estimate](docs/95-domain-tasks.json) |
 | F4.3 | Sol | done | — | [Pin signed allocation and correction examples](docs/95-domain-tasks.json) |
 | F4.1 | Astra 6.3 | done | P2.1, F4.3 | [Compute goal progress from posted savings allocations](docs/95-domain-tasks.json) |

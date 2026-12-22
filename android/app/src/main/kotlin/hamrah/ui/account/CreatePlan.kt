@@ -11,7 +11,7 @@ import hamrah.composition.AccountModel
 import hamrah.sync.*
 
 @Composable
-private fun ReminderInput(value: String, fa: Boolean, change: (String) -> Unit) {
+internal fun ReminderInput(value: String, fa: Boolean, change: (String) -> Unit) {
     OutlinedTextField(value, change, singleLine = true,
         label = { Text(if (fa) "یادآوری، دقیقه قبل" else "Reminder, minutes before") })
     Text(if (fa) "از ۰ تا ۱۰۰۸۰ دقیقه یا -۱ برای خاموش. اعلان گوشی را از تنظیمات حریم خصوصی فعال کنید."
