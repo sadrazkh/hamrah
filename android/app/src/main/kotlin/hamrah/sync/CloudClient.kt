@@ -24,7 +24,9 @@ class CloudClient(
 ) {
     constructor(context: Context, db: GuestDb) : this(db, SealedStorage(context.applicationContext), UrlTransport())
 
-    internal suspend fun run(block: suspend CloudSession.() -> CloudState) = withContext(Dispatchers.IO) {
+    internal suspend fun run(block: suspend CloudSession.() -> CloudState) = inspect(block)
+
+    internal suspend fun <T> inspect(block: suspend CloudSession.() -> T): T = withContext(Dispatchers.IO) {
         connectionLock.withLock {
             val root = try { storage.read()?.let(::JSONObject) ?: JSONObject() }
             catch (_: Exception) { throw CloudError("storage") }
@@ -239,6 +241,12 @@ internal class CloudSession(
             if (e is CloudError && e.code == "storage") throw e
             throw CloudError("access.denied")
         }
+    }
+
+    // One explicit disclosure authorizes one request. Never retry a provider POST after 401.
+    fun suggestOnce(body: JSONObject, active: () -> Boolean): JSONObject {
+        if (!active()) throw CancellationException()
+        return transport.request(origin, "/v1/assistant/suggest", body, session.getString("accessToken"))
     }
 
     fun api(path: String, body: JSONObject? = null): JSONObject {

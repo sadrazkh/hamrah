@@ -198,6 +198,10 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
     if (intent.str("epoch") != epoch) return holdAfterRestore(intent, command, receipt)
     val error = when {
         receipt == null -> "finance.conflict"
+        receipt.str("status") == "accepted" && command.str("type") == CONFIRM_CHANGES -> {
+            if (!replica.matchesChangeReceipt(command, receipt, epoch, revision)) throw CloudError("finance.pending")
+            null
+        }
         receipt.str("status") == "accepted" -> {
             val entity = command.getString("entityId")
             val kind = when (command.str("type")) {
@@ -238,7 +242,8 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         receipt.str("status") == "needsConfirmation" -> {
             val warning = receipt.getJSONObject("warning")
             val account = warning.str("accountId")
-            if ((command.str("type") != "ConfirmDraftItems" || replica.matchesDraftWarning(command, account)) &&
+            if ((command.str("type") != CONFIRM_CHANGES || replica.matchesChangeWarning(command, account)) &&
+                (command.str("type") != "ConfirmDraftItems" || replica.matchesDraftWarning(command, account)) &&
                 (command.str("type") !in obligationCommands || replica.matchesObligationWarning(command, account)) &&
                 (command.str("type") !in dueCommands || command.str("type") == "SettleDue" &&
                     command.getJSONObject("payload").str("accountId") == account &&

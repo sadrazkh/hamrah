@@ -23,19 +23,26 @@ internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState,
             val presentation = assistantPresentation(scope)
             AssistantStyle(fa, session.drafts.count { it.ready }, session.drafts.count { !it.ready },
                 presentation, scope)
-            var text by remember(scope) { mutableStateOf("") }
+            val composer = scope + "/" + session.closureSessionId
+            val text = vm.composer(composer)
             var captured by remember(scope) { mutableStateOf(false) }
             if (captured) Text(assistantReply(presentation, fa, AssistantReply.REVIEW))
             Text(if (fa) "متن برای ساخت پیش‌نویس به سرور همراه ارسال می‌شود. بدون تأیید شما کار یا هزینه ثبت نمی‌شود."
                 else "Send text to the Hamrah server to create suggestions. Tasks and expenses require approval.")
-            OutlinedTextField(text, { if (it.length <= 4000) text = it }, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(text, { if (it.length <= 4000) vm.compose(composer, it) }, modifier = Modifier.fillMaxWidth(),
                 enabled = !vm.busy, maxLines = 5, label = { Text(if (fa) "کار یا هزینه" else "Task or expense") })
             Button(enabled = enabled && text.isNotBlank(), onClick = {
                 captured = false
-                vm.run(onSuccess = { text = ""; captured = true }) { captureText(session, text, fa) }
+                vm.run(onSuccess = { vm.compose(composer, ""); captured = true }) { captureText(session, text, fa) }
             }) { Text(if (fa) "ارسال برای پیش‌نمایش" else "Send for preview") }
             if (!presentation.hideTools) key(scope, fa) {
-                OnlineVoice(vm, session, fa, enabled, text) { text = it }
+                OnlineVoice(vm, session, fa, enabled, text) { vm.compose(composer, it) }
+                key(composer, text, session.revision, enabled) {
+                    ModelSuggestion(vm, session, fa, enabled, text) { vm.compose(composer, it) }
+                }
+                key(composer, session.revision, session.finance.epoch) {
+                    ChangeReview(vm, session, fa, enabled)
+                }
             }
         }
     }

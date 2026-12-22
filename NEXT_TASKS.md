@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-99 done · 25 external · 1 optional · 6 ready · 7 waiting
+100 done · 25 external · 1 optional · 5 ready · 7 waiting
 
 ## Isolated Sol assignments
 
@@ -56,7 +56,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D2.1 | Sol | done | — | [Define bilingual edit, delete and multi-selection traces](docs/94-channel-tasks.json) |
 | D2.2 | Astra 6.3 | done | D2.1 | [Implement version-bound change proposals and confirmation](docs/94-channel-tasks.json) |
 | D2.3 | Sol | ready | D2.2, D2.5 | [Expose scoped edits and selection in web review](docs/94-channel-tasks.json) |
-| D2.4 | Sol | ready | D2.2, D2.6, D2.7 | [Bring command review and optional model previews to Android](docs/94-channel-tasks.json) |
+| D2.4 | Sol | done | D2.2, D2.6, D2.7 | [Bring command review and optional model previews to Android](docs/94-channel-tasks.json) |
 | D2.5 | Sol | done | D2.1 | [Render scoped assistant corrections from bilingual traces](docs/94-channel-tasks.json) |
 | D2.6 | Sol | done | D2.1 | [Prepare Android change-review display models from synthetic candidates](docs/94-channel-tasks.json) |
 | D2.7 | Sol | done | D2.1 | [Prepare one-message disclosure and optional preview states for Android](docs/94-channel-tasks.json) |

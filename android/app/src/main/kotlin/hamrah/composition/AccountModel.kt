@@ -26,6 +26,21 @@ import kotlinx.coroutines.withContext
 /** Lives in GuestModel but never writes guest data or starts a transfer on login. */
 internal class AccountModel(app: Application, private val db: GuestDb, private val scope: CoroutineScope) {
     private val client = CloudClient(app, db)
+    // A disconnected composer is never carried across cloud accounts or written to saved state.
+    private var composerScope = ""
+    var assistantText by mutableStateOf("")
+        private set
+    fun composer(key: String) = if (key == composerScope) assistantText else ""
+    fun compose(key: String, text: String) {
+        composerScope = key
+        assistantText = text
+    }
+
+    suspend fun <T> inspectAssistant(action: suspend CloudClient.() -> T): T {
+        if (busy || deferWrites) throw CloudError("network")
+        return client.action()
+    }
+
     val testBuild = app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     var closureResult by mutableStateOf<hamrah.ui.account.ClosurePreviewModel.Phase?>(null)
         private set

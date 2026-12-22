@@ -701,7 +701,8 @@
     "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug.",
     "rollback": "Disable new review controls and external suggestions independently.",
     "gate": "",
-    "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web."
+    "baseline": "CloudAssistant supports paired review. Structured external suggestions are documented for web.",
+    "evidence": "Connected Android change preview, explicit selection and warning review, and optional one-message model disclosure with independent confirmation. 176 Android tests passed, two conditional cases skipped and lint passed without errors. See docs/android-assistant-review.md. Physical device verification remains open."
   },
   {
     "id": "D3.1",
