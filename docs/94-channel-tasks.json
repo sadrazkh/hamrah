@@ -673,7 +673,8 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Hide extended controls and retain the current pair review.",
     "gate": "",
-    "baseline": "Web can preview mixed suggestions and approve a pair."
+    "baseline": "Web can preview mixed suggestions and approve a pair.",
+    "evidence": "Gated connected web editing of versioned suggestions, separate preview and confirmation, selected subsets, warning retry and older-server fallback. Passed production build, 198 unit and 40 mocked Chrome scenarios. See docs/web-assistant-changes.md."
   },
   {
     "id": "D2.4",

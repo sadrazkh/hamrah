@@ -30,11 +30,14 @@ export function CloudPlanning(props:Props) {
       try {
         const {outcome,replica,confirmed}=await planRequest(api,access,cloud,source,cmd)
         setCloud(replica)
-        if (confirmed) {
+        if (confirmed && cmd?.type==='ConfirmAssistantChanges' && outcome.entityVersion!=='1') {
+          setError(t('نتیجه را در فهرست به‌روز بررسی کن.','Check the refreshed list for the result.'))
+        } else if (confirmed) {
           if (success) success()
           else { create(false); reset(n=>n+1) }
           setNotice(t('تغییر در حساب ثبت شد.','Saved to your account.'))
-        } else if (cmd && warn && outcome.status==='needsConfirmation') warn(outcome,replica)
+        } else if (cmd?.type==='PreviewAssistantChanges' && warn && outcome.status==='preview') warn(outcome,replica)
+        else if (cmd && warn && outcome.status==='needsConfirmation') warn(outcome,replica)
         else setError(outcome.code==='draft.rephrase'
           ? t('جمله را کوتاه‌تر و روشن‌تر بنویس.','Try a shorter, clearer sentence.')
           : t('ثبت نشد. اطلاعات، تاریخ‌ها و نسخهٔ فعلی را بررسی کن.','Not saved. Check dates, details and current versions.'))

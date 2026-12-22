@@ -59,6 +59,11 @@ export async function planRequest(api:Api,access:Access,cloud:CloudData,source:s
   const intent:Intent=cmd ? {epoch:cloud.epoch,revision:cloud.revision,
     operationId:cmd.operationId,entityId:cmd.entityId} : JSON.parse(pending!)
   if (intent.epoch!==cloud.epoch || !/^[a-f0-9-]{36}$/.test(intent.operationId)) throw Error('plan.epoch')
+  // The assistant preview saves only a receipt. A lost preview can be requested again without a write marker.
+  if (cmd?.type==='PreviewAssistantChanges') {
+    const {outcome,replica}=await pushOne(api,access,cloud,source,cmd)
+    return {outcome,replica,confirmed:false}
+  }
   if (cmd) localStorage.setItem(key,JSON.stringify(intent))
   let outcome:Outcome, replica:CloudData
   if (cmd) {

@@ -1,13 +1,15 @@
 import { AssistantStyle, assistantReply, useAssistantStyle } from './AssistantStyle'
 import { TextModel } from './TextModel'
 import { OnlineVoice } from './OnlineVoice'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { uuid7 } from '../ids'
 import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
 import { type Access, type CloudData } from '../sync/cloud'
 import { ledger, rial } from '../sync/cloud-finance'
 import type { PlanCommand } from '../sync/planning'
 import type { Send } from './CloudPlanning'
+
+const AssistantChanges=lazy(()=>import('./AssistantChanges'))
 
 type Props={cloud:CloudData;access:Access;t:(fa:string,en:string)=>string;price:(s:string)=>string;send:Send
   disabled:boolean;commands:readonly string[];setError:(message:string)=>void
@@ -52,6 +54,8 @@ function ScopedAssistant(props:Props & {scope:string}){
         <TextModel t={t} disabled={disabled} text={text} accept={type}/>
         <OnlineVoice t={t} disabled={disabled} text={text} accept={type}/>
       </>}
+      {props.commands.includes('PreviewAssistantChanges') && props.commands.includes('ConfirmAssistantChanges') &&
+        <Suspense fallback={null}><AssistantChanges key={JSON.stringify([cloud.epoch,cloud.revision,t('fa','en')])} {...props}/></Suspense>}
       {groups.map(group=><Group key={group[0].captureId} {...props} completion={()=>setNotice('saved')}
         clarification={assistantReply(settings.p,t,'clarify')} group={group} accounts={accounts}/>)}
     </section>}
