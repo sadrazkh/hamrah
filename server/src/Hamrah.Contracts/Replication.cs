@@ -41,12 +41,13 @@ public interface IFinance
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
     {
         "CreateAccount", "SetBalancePolicy", "RecordExpense", "RecordIncome", "Transfer",
-        "OpenObligation", "SettleObligation", "ReverseObligation",
+        "BindSavingGoal", "AllocateSaving", "OpenObligation", "SettleObligation", "ReverseObligation",
         "RecordPrincipal", "CorrectEntry", "CancelEntry", "ScheduleDues", "CancelDue", "CancelFutureDues", "DeferDue", "SettleDue"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<bool> HasAccounts(Guid workspace, CancellationToken ct);
     Task<Effect> Import(Scope scope, Command command, bool category, CancellationToken ct);
+    Task<Effect> Savings(Scope scope, Command command, GoalReference? goal, CancellationToken ct);
     Task<MoneyChoices> Choices(Guid workspace, CancellationToken ct);
     Task<Effect> Apply(Scope scope, Command command, bool reviewed, CancellationToken ct);
 }

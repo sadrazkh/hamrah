@@ -653,7 +653,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
     "rollback": "Disable allocation commands and preserve postings.",
     "gate": "",
-    "baseline": "The savings design requires a Planning goal and a Finance account."
+    "baseline": "The savings design requires a Planning goal and a Finance account.",
+    "evidence": "BindSavingGoal and AllocateSaving, signed line capacity under the workspace lock, append-only reversal offsets and explicit replacement review. Migration 20261222110956_SavingAllocations. Final combined PostgreSQL 18 suite passed 168 integration and 4 architecture tests including concurrency and post-save rollback. See docs/43-finance.md. Client controls are separate."
   },
   {
     "id": "F4.4",

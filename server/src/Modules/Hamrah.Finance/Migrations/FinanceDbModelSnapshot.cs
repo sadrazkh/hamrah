@@ -16,7 +16,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222110525_ObligationHistory";
+    public override string LastMigrationId => "20261222110956_SavingAllocations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -70,7 +70,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("ledger_account", "finance", t =>
                     {
-                        t.HasCheckConstraint("account_type", "currency = 'IRR' AND length(name) BETWEEN 1 AND 120 AND\n((class = 'asset' AND kind IN ('bank','cash','receivable')) OR\n(class = 'liability' AND kind = 'payable') OR (class IN ('expense','income') AND kind = 'category') OR\n(class = 'equity' AND kind = 'opening'))");
+                        t.HasCheckConstraint("account_type", "currency = 'IRR' AND length(name) BETWEEN 1 AND 120 AND\r\n((class = 'asset' AND kind IN ('bank','cash','receivable')) OR\r\n(class = 'liability' AND kind = 'payable') OR (class IN ('expense','income') AND kind = 'category') OR\r\n(class = 'equity' AND kind = 'opening'))");
                     });
             });
 
@@ -245,7 +245,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("due_slot", "finance", t =>
                     {
-                        t.HasCheckConstraint("due_valid", "kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)\nAND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120\nAND length(title) BETWEEN 1 AND 100 AND NOT (cancelled AND payment_id IS NOT NULL)\nAND ((original_day IS NULL AND version = CASE WHEN cancelled OR payment_id IS NOT NULL THEN 2 ELSE 1 END)\n    OR (original_day IS NOT NULL AND original_day < due_day\n        AND version >= CASE WHEN cancelled OR payment_id IS NOT NULL THEN 3 ELSE 2 END))");
+                        t.HasCheckConstraint("due_valid", "kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)\r\nAND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120\r\nAND length(title) BETWEEN 1 AND 100 AND NOT (cancelled AND payment_id IS NOT NULL)\r\nAND ((original_day IS NULL AND version = CASE WHEN cancelled OR payment_id IS NOT NULL THEN 2 ELSE 1 END)\r\n    OR (original_day IS NOT NULL AND original_day < due_day\r\n        AND version >= CASE WHEN cancelled OR payment_id IS NOT NULL THEN 3 ELSE 2 END))");
                     });
             });
 
@@ -332,7 +332,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("entry", "finance", t =>
                     {
-                        t.HasCheckConstraint("entry_shape", "(kind = 'reversal' AND ordinal = 1 AND reverses_id IS NOT NULL AND root_entry_id IS NULL\n  AND replaces_id IS NULL AND chain_version IS NULL) OR\n(kind IN ('opening','expense','income','transfer','lend','collect','borrow','repay')\n  AND reverses_id IS NULL AND root_entry_id IS NOT NULL AND chain_version IS NOT NULL AND\n  ((ordinal = 1 AND replaces_id IS NULL AND root_entry_id = id AND chain_version = 1) OR\n   (ordinal = 2 AND replaces_id IS NOT NULL AND root_entry_id <> id AND chain_version > 1)))");
+                        t.HasCheckConstraint("entry_shape", "(kind = 'reversal' AND ordinal = 1 AND reverses_id IS NOT NULL AND root_entry_id IS NULL\r\n  AND replaces_id IS NULL AND chain_version IS NULL) OR\r\n(kind IN ('opening','expense','income','transfer','lend','collect','borrow','repay')\r\n  AND reverses_id IS NULL AND root_entry_id IS NOT NULL AND chain_version IS NOT NULL AND\r\n  ((ordinal = 1 AND replaces_id IS NULL AND root_entry_id = id AND chain_version = 1) OR\r\n   (ordinal = 2 AND replaces_id IS NOT NULL AND root_entry_id <> id AND chain_version > 1)))");
                     });
             });
 
@@ -445,7 +445,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("balance_policy", "finance", t =>
                     {
-                        t.HasCheckConstraint("valid_policy", "version > 0 AND unknown_policy IN ('allow','warn','block') AND negative_policy IN ('allow','warn','block')\nAND ((opening_state='unknown' AND opening_date IS NULL AND opening_entry_id IS NULL) OR\n     (opening_state='zero' AND opening_date IS NOT NULL AND opening_entry_id IS NULL) OR\n     (opening_state='posted' AND opening_date IS NOT NULL AND opening_entry_id IS NOT NULL))");
+                        t.HasCheckConstraint("valid_policy", "version > 0 AND unknown_policy IN ('allow','warn','block') AND negative_policy IN ('allow','warn','block')\r\nAND ((opening_state='unknown' AND opening_date IS NULL AND opening_entry_id IS NULL) OR\r\n     (opening_state='zero' AND opening_date IS NOT NULL AND opening_entry_id IS NULL) OR\r\n     (opening_state='posted' AND opening_date IS NOT NULL AND opening_entry_id IS NOT NULL))");
                     });
             });
 
@@ -494,6 +494,82 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                 b.ToTable("posting", "finance", t =>
                     {
                         t.HasCheckConstraint("positive_irr", "amount_irr > 0 AND line_no > 0 AND side IN ('debit','credit')");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.SavingAllocation", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long>("AmountIrr")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount_irr");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("PostingId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("posting_id");
+
+                b.Property<Guid>("SavingId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("saving_id");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "SavingId");
+
+                b.HasIndex("WorkspaceId", "PostingId", "SavingId")
+                    .IsUnique();
+
+                b.ToTable("saving_allocation", "finance", t =>
+                    {
+                        t.HasCheckConstraint("signed_allocation", "amount_irr <> 0");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.SavingGoal", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<long>("TargetIrr")
+                    .HasColumnType("bigint")
+                    .HasColumnName("target_irr");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "AccountId");
+
+                b.ToTable("saving_goal", "finance", t =>
+                    {
+                        t.HasCheckConstraint("positive_target", "target_irr > 0 AND version > 0");
                     });
             });
 
@@ -592,6 +668,30 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                 b.HasOne("Hamrah.Finance.Entry", null)
                     .WithMany()
                     .HasForeignKey("WorkspaceId", "EntryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.SavingAllocation", b =>
+            {
+                b.HasOne("Hamrah.Finance.Posting", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "PostingId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Hamrah.Finance.SavingGoal", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "SavingId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.SavingGoal", b =>
+            {
+                b.HasOne("Hamrah.Finance.Account", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "AccountId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

@@ -45,6 +45,8 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## Current boundaries
 
+- [F4.1 savings](docs/43-finance.md) follows ObligationHistory with SavingAllocations. Allocate explicitly after replacement. Disable new savings writes for rollback and keep reversal offsets. Integrated server verification covered 168 PostgreSQL tests and 4 architecture tests.
+
 - [F2.4 obligations](docs/43-finance.md) require ObligationHistory and updated runtime grants. Preserve dedicated subaccounts and use explicit cleared checks only. Android projection 8 and web receipt checks are online-only. Never replay a payment on a missing response.
 
 - [Web R3.2](docs/web-restore-generation.md) at 6316ced and [Android R3.3](docs/android-restore-review.md) at b326dad cover recovery with synthetic interruption. Real restore evidence remains R3.4. Preserve pending operations for review after a changed epoch. The [backup rehearsal](deploy/backup-rehearsal.md) validates a synthetic archive. R2.2 still requires a timed operator restore.

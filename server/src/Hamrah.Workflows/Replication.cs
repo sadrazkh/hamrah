@@ -43,7 +43,9 @@ public sealed partial class Replication(ICommandTransaction transaction, IAccoun
                 if (review == null || receipt!.Epoch != scope.Epoch || review.ObservedRevision != scope.Revision.ToString())
                     return stream.Append(scope, command, new([], "series.review_changed"));
             }
-            var effect = IFinance.Supported.Contains(command.Type)
+            var effect = command.Type is "BindSavingGoal" or "AllocateSaving"
+                ? await finance.Savings(scope, command, await planning.FindGoal(workspace, command.EntityId, ct), ct)
+                : IFinance.Supported.Contains(command.Type)
                 ? await finance.Apply(scope, command, reviewed, ct)
                 : command.Warnings != null ? new Effect([], "command.invalid")
                 : await planning.Apply(workspace, command, ct, review);

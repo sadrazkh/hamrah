@@ -4639,6 +4639,12 @@
           {
             "$ref": "#/components/schemas/RecordIncome"
           },
+            {
+              "$ref": "#/components/schemas/BindSavingGoal"
+            },
+            {
+              "$ref": "#/components/schemas/AllocateSaving"
+            },
           {
             "$ref": "#/components/schemas/OpenObligation"
           },
@@ -4782,6 +4788,8 @@
             "CreateAccount": "#/components/schemas/CreateAccount",
             "SetBalancePolicy": "#/components/schemas/SetBalancePolicy",
             "RecordIncome": "#/components/schemas/RecordIncome",
+              "BindSavingGoal": "#/components/schemas/BindSavingGoal",
+              "AllocateSaving": "#/components/schemas/AllocateSaving",
             "OpenObligation": "#/components/schemas/OpenObligation",
             "SettleObligation": "#/components/schemas/SettleObligation",
             "ReverseObligation": "#/components/schemas/ReverseObligation",
@@ -7615,6 +7623,96 @@
           "payload"
         ]
       },
+        "BindSavingGoal": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "BindSavingGoal"
+              ]
+            },
+            "baseVersion": {
+              "type": "null"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "accountId": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "goalVersion": {
+                  "$ref": "#/components/schemas/Counter"
+                }
+              },
+              "required": [
+                "accountId",
+                "goalVersion"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
+        "AllocateSaving": {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "entityId": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "AllocateSaving"
+              ]
+            },
+            "baseVersion": {
+              "$ref": "#/components/schemas/Counter"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "postingId": {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?[1-9][0-9]{0,18}$",
+                  "description": "Signed IRR. Absolute amount must fit a positive Int64 and remaining line capacity."
+                }
+              },
+              "required": [
+                "postingId",
+                "amount"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "entityId",
+            "type",
+            "baseVersion",
+            "payload"
+          ]
+        },
       "OpenObligation": {
         "type": "object",
         "properties": {

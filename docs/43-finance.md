@@ -52,6 +52,8 @@ GRANT UPDATE ON finance.balance_policy TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE (version, payment_id, cancelled, due_day, original_day) ON finance.due_slot TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE (version, outstanding, state) ON finance.obligation TO hamrah_runtime;
 GRANT SELECT, INSERT ON finance.obligation_allocation TO hamrah_runtime;
+GRANT SELECT, INSERT, UPDATE (version) ON finance.saving_goal TO hamrah_runtime;
+GRANT SELECT, INSERT ON finance.saving_allocation TO hamrah_runtime;
 GRANT EXECUTE ON FUNCTION finance.post_document(jsonb,jsonb) TO hamrah_runtime;
 ```
 
@@ -80,3 +82,14 @@ Apply Finance migration `20261222110525_ObligationHistory` and the runtime grant
 Open the connected ledger and expand Receivables and loans. Choose a direction and wallet before reviewing principal. For settlement choose cash or a confirmed cleared check and enter only the principal being applied. Review charges separately. Undo active settlements before reversing an opening. A loan payment is not an expense-only installment. Always inspect the reviewed wallet and balance warning before confirming.
 
 Both clients use the existing online confirmation flow. Web waits for advertised commands. Android refreshes its replica to projection 8 without discarding pending intents and checks server support before submission. A matching receipt needs the allocation version, ledger entry, operation and result IDs. Missing evidence is not permission to resend. See [web tests](../web/tests/obligations.test.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/CloudObligationTest.kt). Client and server suites use synthetic records. Live connected device acceptance remains separate.
+
+## F4.1 · Savings backed by effective postings
+
+Apply Finance migration `20261222110956_SavingAllocations` after ObligationHistory and refresh the grants above. Workflows resolves the goal through Planning under the existing workspace head lock. Finance uses the same ID as the Planning goal, scoped by workspace. This implements the dictionary's one-to-one binding without a second goal identifier. Only active finance goals with a positive whole IRR target can bind to a cash or bank account. Manual progress stays unavailable.
+
+- Send `BindSavingGoal` with null base, goal ID as entityId and string fields accountId and goalVersion. The target comes from Planning. The initial saving version is 1.
+- Send `AllocateSaving` against the current saving version with postingId and signed decimal amount as strings. Use positive debits and negative credits. Allocate once per goal per line. Multiple goals may split a line up to its absolute amount. The workspace lock serializes validation, reversal, allocation and receipt creation. Never grant UPDATE on immutable postings.
+- Replica rows `saving_goal` include goalId, accountId, target and signed progress in IRR. Immutable `saving_allocation` rows include savingId, postingId and amount. Rebuild progress by summing signed allocations. No synthetic income, automatic clamping or manual increments. Opening balances, reversed lines and reversal documents cannot receive manual allocations.
+- A cancellation or correction offsets every affected allocation on the matching reversal line inside the ledger transaction. Review the replacement and allocate explicitly. The old split may exceed its new capacity. Archived targets still receive compensating reversals.
+
+[PostgreSQL coverage](../server/tests/Hamrah.Integration.Tests/SavingsTests.cs) exercises scope, both signs, concurrent capacity, retries and failure after saving changes but before commit. See [fixture replay](sol/F4.3.md). To roll back, disable new binding and allocation commands while retaining the reversal hook, history and projections. Downgrade refuses existing goals. Client controls for savings are outside this server change.

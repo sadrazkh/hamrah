@@ -119,6 +119,8 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
         await db.Database.ExecuteSqlAsync($"SELECT finance.post_document({header}::jsonb,{lines}::jsonb)", ct);
         changes.Add(Project(document.Header));
         changes.AddRange(document.Lines.Select(Project));
+        if (document.Header.ReversesId is Guid original)
+            await ReverseSavings(document, original, changes, ct);
     }
 
     private static Change Project(Entry e) => Wire.Upsert("entry", e.Id, 1, new
@@ -157,6 +159,6 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
         var dues = await db.Dues.AsNoTracking().Where(d => d.WorkspaceId == workspace)
             .OrderBy(d => d.DueDay).ThenBy(d => d.Id).ToListAsync(ct);
         return [.. await ObligationImage(workspace, ct), .. dues.Select(Project), .. accounts.Select(Project), .. categories.Select(Project), .. policies.Select(Project),
-            .. entries.Select(Project), .. lines.Select(Project)];
+            .. entries.Select(Project), .. lines.Select(Project), .. await SavingImage(workspace, ct)];
     }
 }

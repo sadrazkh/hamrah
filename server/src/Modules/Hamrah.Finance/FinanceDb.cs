@@ -115,6 +115,19 @@ internal sealed partial class FinanceDb(DbContextOptions<FinanceDb> options) : D
         entry.HasOne<Entry>().WithOne().HasForeignKey<Entry>(x => new { x.WorkspaceId, x.ReplacesId });
         entry.HasOne<Entry>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.RootEntryId });
 
+        var saving = builder.Entity<SavingGoal>();
+        saving.ToTable("saving_goal", t => t.HasCheckConstraint("positive_target", "target_irr > 0 AND version > 0"));
+        saving.HasKey(x => new { x.WorkspaceId, x.Id });
+        saving.HasOne<Account>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.AccountId });
+        saving.Property(x => x.Version).IsConcurrencyToken();
+
+        var allocation = builder.Entity<SavingAllocation>();
+        allocation.ToTable("saving_allocation", t => t.HasCheckConstraint("signed_allocation", "amount_irr <> 0"));
+        allocation.HasKey(x => new { x.WorkspaceId, x.Id });
+        allocation.HasOne<SavingGoal>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.SavingId });
+        allocation.HasOne<Posting>().WithMany().HasForeignKey(x => new { x.WorkspaceId, x.PostingId });
+        allocation.HasIndex(x => new { x.WorkspaceId, x.PostingId, x.SavingId }).IsUnique();
+
         var line = builder.Entity<Posting>();
         line.ToTable("posting", t => t.HasCheckConstraint("positive_irr",
             "amount_irr > 0 AND line_no > 0 AND side IN ('debit','credit')"));
