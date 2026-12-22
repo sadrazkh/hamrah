@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 internal fun Context.cloudConnectivity(): Flow<Boolean> = callbackFlow {
@@ -47,23 +48,27 @@ internal suspend fun runForegroundSync(
     offline: () -> Unit,
     refresh: suspend () -> Boolean,
     wait: suspend (Long) -> Unit = { delay(it) },
+    subscribe: suspend () -> Unit = {},
 ) {
     connectivity.distinctUntilChanged().collectLatest { available ->
         if (!available) {
             offline()
             return@collectLatest
         }
-        var retry = 10_000L
-        while (currentCoroutineContext().isActive) {
-            val interval = if (refresh()) {
-                retry = 10_000L
-                60_000L
-            } else {
-                val next = retry
-                retry = (retry * 2).coerceAtMost(300_000L)
-                next
+        kotlinx.coroutines.coroutineScope {
+            launch { subscribe() }
+            var retry = 10_000L
+            while (currentCoroutineContext().isActive) {
+                val interval = if (refresh()) {
+                    retry = 10_000L
+                    60_000L
+                } else {
+                    val next = retry
+                    retry = (retry * 2).coerceAtMost(300_000L)
+                    next
+                }
+                wait(interval + Random.nextLong(2_001))
             }
-            wait(interval + Random.nextLong(2_001))
         }
     }
 }

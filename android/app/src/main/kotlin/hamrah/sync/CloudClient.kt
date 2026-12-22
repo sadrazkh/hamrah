@@ -102,8 +102,10 @@ class CloudClient(
     suspend fun background(expected: CloudState, canContinue: () -> Boolean = { true }) =
         foreground(expected.copy(trash = null), canContinue)
 
-    internal suspend fun foreground(expected: CloudState, canContinue: () -> Boolean = { true }) = run {
+    internal suspend fun foreground(expected: CloudState, canContinue: () -> Boolean = { true },
+                                    hintSession: String? = null) = run {
         val current = state()
+        if (hintSession != null && current.closureSessionId != hintSession) return@run current
         if (current.ownerId != null && current.ownerId == expected.ownerId &&
             current.origin == expected.origin && current.workspaceId == expected.workspaceId &&
             !current.hasQueue && current.finance.review == null && canContinue()) {

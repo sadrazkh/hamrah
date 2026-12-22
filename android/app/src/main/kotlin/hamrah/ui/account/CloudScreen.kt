@@ -44,10 +44,11 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
     val owner = LocalLifecycleOwner.current
     val context = LocalContext.current.applicationContext
     val active = signedIn && !reviewing && session?.finance?.review == null
-    LaunchedEffect(vm, owner, session?.ownerId, session?.origin, session?.workspaceId, active) {
+    LaunchedEffect(vm, owner, session?.ownerId, session?.origin, session?.workspaceId, session?.closureSessionId, active) {
         if (active) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                runForegroundSync(context.cloudConnectivity(), vm::disconnected, vm::poll)
+                runForegroundSync(context.cloudConnectivity(), vm::disconnected, vm::poll,
+                    subscribe = { if (session != null) vm.hints(session) })
             }
         }
     }

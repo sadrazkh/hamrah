@@ -14,6 +14,11 @@ import hamrah.sync.CloudError
 import hamrah.sync.CloudState
 import hamrah.sync.QueuedEdit
 import hamrah.sync.CloudTask
+import hamrah.sync.acceptsHints
+import hamrah.sync.authorizeHints
+import hamrah.sync.runWorkspaceHints
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import hamrah.sync.futureOptions
 import hamrah.sync.CloudTrashItem
 import hamrah.sync.financeProblem
@@ -160,13 +165,25 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
         syncStatus = R.string.cloud_sync_offline
     }
 
-    suspend fun poll(): Boolean {
+    private val foregroundLock = Mutex()
+
+    suspend fun hints(expected: CloudState) = runWorkspaceHints(expected, { state },
+        authorize = { client.authorizeHints(expected) }, refresh = { pollFor(expected) })
+
+    suspend fun poll(): Boolean = pollFor(null)
+
+    private suspend fun pollFor(subscription: CloudState?): Boolean = foregroundLock.withLock {
+        pollLocked(subscription)
+    }
+
+    private suspend fun pollLocked(subscription: CloudState?): Boolean {
         while (busy) delay(200)
         val expected = state ?: return true
+        if (subscription != null && !expected.acceptsHints(subscription)) return false
         if (expected.ownerId == null || expected.hasQueue || expected.finance.review != null) return true
         val generation = actionGeneration
         return try {
-            val fresh = client.foreground(expected)
+            val fresh = client.foreground(expected, hintSession = subscription?.closureSessionId)
             if (generation == actionGeneration) {
                 deferWrites = false
                 if (notice == R.string.edit_queued && fresh.edits.isEmpty()) notice = 0

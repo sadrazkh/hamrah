@@ -11,6 +11,7 @@ import hamrah.storage.Occurrence
 import hamrah.storage.Posting
 import hamrah.storage.Task
 import hamrah.sync.CloudClient
+import hamrah.sync.authorizeHints
 import hamrah.sync.CloudError
 import hamrah.sync.CloudStorage
 import hamrah.sync.CloudTransport
@@ -42,6 +43,7 @@ class CloudClientTest {
     private val calls = mutableListOf<String>()
     private val authBodies = mutableListOf<JSONObject>()
     private var saved: String? = null
+    private var liveEnabled = false
     private var offline = false
     private var committed = false
     private var loseReply = false
@@ -143,7 +145,7 @@ class CloudClientTest {
                 assertEquals(JSONObject(saved!!).getJSONObject("replica").getString("cursor"), body!!.getString("cursor"))
                 response
             }
-            "capabilities" -> response.put("supportedSchemas", JSONArray().put(1))
+            "capabilities" -> response.put("liveEnabled", liveEnabled).put("supportedSchemas", JSONArray().put(1))
                 .put("guestImport", JSONObject().put("maxItems", 250).put("maxPartItems", 25))
             "guest/preview" -> {
                 assertFalse(body.toString().contains("Local copy"))
@@ -501,6 +503,26 @@ class CloudClientTest {
         assertEquals("inspect", proposal.reason)
         assertFalse(client().refresh().tasks.single().done)
         assertEquals(1, calls.count { it == "sync/push" })
+    }
+
+    @Test fun hintCapabilityAndSameAccountSessionFence() = runBlocking {
+        val first = signIn()
+        calls.clear()
+        assertNull(client().authorizeHints(first))
+        assertEquals(listOf("capabilities"), calls)
+        liveEnabled = true
+        val access = requireNotNull(client().authorizeHints(first))
+        val bearer = JSONObject(requireNotNull(saved)).getJSONObject("session").getString("accessToken")
+        assertEquals("Bearer $bearer", access.request().header("Authorization"))
+        calls.clear()
+        val replaced = JSONObject(requireNotNull(saved))
+        replaced.getJSONObject("session").put("sessionId", id())
+        saved = replaced.toString()
+        assertNull(client().authorizeHints(first))
+        client().foreground(first, hintSession = first.closureSessionId)
+        assertTrue(calls.isEmpty())
+        client().foreground(client().restore())
+        assertEquals(listOf("sync/changes", "sync/ack"), calls)
     }
 
     @Test fun foregroundPullFollowsIdentityAndNeverUploadsOrResumesGuestPlans() = runBlocking {
