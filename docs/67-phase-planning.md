@@ -1,10 +1,10 @@
 # Remaining work by dependency and delivery risk
 
-Updated after R3.2, R3.3 and P1.4. See the [execution queue](../NEXT_TASKS.md) and [handoff](../HANDOFF.md). These are suggested priorities for the owner. No phase is assigned. [Open the Persian phase planner](68-phases.html) locally to edit phase numbers, check dependencies, download or reload a JSON plan, and export a spreadsheet. Keep private plans outside the public repository.
+Updated after the P1.3 paired acceptance run. See the [execution queue](../NEXT_TASKS.md) and [handoff](../HANDOFF.md). These are suggested priorities for the owner. No phase is assigned. [Open the Persian phase planner](68-phases.html) locally to edit phase numbers, check dependencies, download or reload a JSON plan, and export a spreadsheet. Keep private plans outside the public repository.
 
 ## Reading the list
 
-- The [weighted estimate](45-progress.md) credits 65 points and reserves 35. The first alpha earned 53. Remaining points already deduct the 12 subsequent credits. F3 stays at zero to preserve saved phase IDs. Points measure relative remaining effort and integration risk in that model. They are neither days nor a device acceptance claim.
+- The [weighted estimate](45-progress.md) credits 66 points and reserves 34. The first alpha earned 53. Remaining points already deduct the 13 subsequent credits. Each of P1 and F3 stays at zero to preserve saved phase IDs. Points measure relative remaining effort and integration risk in that model. They are neither days nor a device acceptance claim.
 - Priority 0 protects data or enables a representative trial. Priority 1 enables daily use and the main channels. Priority 2 broadens coverage. Priority 3 covers later capture and commercial work.
 - Difficulty is 1 for routine work, 2 for bounded UI work, 3 for a feature with an integration, 4 for complex coordination and 5 for high-risk identity, money, recovery or multi-platform work.
 - Rows use local planning IDs. The source column refers to the [original work graph](37-work-items.json), whose historical prerequisites still apply to acceptance. In particular R1, R2 and R3 map to S08, O01 and Q02 respectively. A1–A4 split the acceptance and staging effort. A3 and A4 together gate full Q01 acceptance. A row can include operational prerequisites within its existing budget.
@@ -34,7 +34,7 @@ Updated after R3.2, R3.3 and P1.4. See the [execution queue](../NEXT_TASKS.md) a
 | T4 | Telegram voice and parity | P03 | 2 | 4 | 1 | T2, T3, V2 |
 | I1 | Passkeys and optional login | S02/S03 | 2 | 4 | 1 | A1 |
 | I2 | Live invalidation and scale | S02/S03 | 2 | 4 | 1 | A1 |
-| P1 | Notes and journal | S05 | 2 | 4 | 1 | — |
+| P1 | Notes and journal (delivered) | S05 | 2 | 4 | 0 | — |
 | P2 | Projects and goals | S05 | 2 | 4 | 2 | — |
 | P3 | Habit and focus tracking | S05 | 2 | 3 | 0.25 | D1 |
 | P4 | Scheduling suggestions | S05 | 2 | 4 | 1 | D1, D2 |

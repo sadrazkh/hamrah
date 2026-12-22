@@ -1,23 +1,23 @@
 # Current product progress
 
-**Approximately 65.0% delivered and 35.0% outstanding** on main after the first alpha. The [phase planner](68-phases.html) and [execution queue](../NEXT_TASKS.md) already deduct the increments below from the original 47 remaining points. The earlier 62.5-point baseline at `63bd75d` is extended by 2.5 estimated points for P3, P1 and R3. These partial allocations reflect implementation and verification effort. Preserve remaining credit for paired UI, physical devices and recovery drills. Do not count the same work again at the next release.
+**Approximately 66.0% delivered and 34.0% outstanding** on main after the first alpha. The [phase planner](68-phases.html) and [execution queue](../NEXT_TASKS.md) already deduct the increments below from the original 47 remaining points. The 65-point estimate gains the last reserved P1 point after paired private editing passed at `839fb33`. Other partial releases retain their existing budgets. These partial allocations reflect implementation and verification effort. Preserve remaining credit for paired UI, physical devices and recovery drills. Do not count the same work again at the next release.
 
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
 | P3 | 0.75 | P3.1 and P3.2 include guest routines and a paired [Android and web round trip](53-live.md) at c730905. Keep 0.25 for device and scheduling acceptance. |
-| P1 | 1 | Guest editors and [server writing](105-writing-api.md) include conflict heads, checklist state and consent. Reserve one point for P1.3 connected editors and paired conflict resolution. |
+| P1 | 2 | Guest editors and [server writing](105-writing-api.md) include conflict heads, checklist state and consent. The paired loopback test recovered both offline versions, resolved the conflict and rejected stale replacement. No physical device claim. |
 | R3 | 0.75 | [Web](web-restore-generation.md) and [Android](android-restore-review.md) now stage recovery and require review. Keep 1.25 for real restoration and cross-device evidence under R3.4. |
 | F3 | 1 | Recurring category limits in [Android](71-android-budget.md) and [web](72-web-budget.md) show usage and threshold warnings. Limits are local. Cross-device budget synchronization would be additional scope. |
-| D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Both clients can extend a series. Device verification and other series-wide edits remain. |
+| D1 | 0.5 | Recurring entry and individual overrides, [web reminders](75-web-reminders.md) and [optional Android notifications](76-device-reminders.md). Both clients can extend a series. [Future edits](77-series.md) passed server tests. Client review and physical device checks remain. |
 | D3 | 0.5 | [Local style and summaries](78-assistant.md) support both languages. More personalized responses and a unified cloud Today view remain. |
 | F1 | 0.75 | In-app [payment review](81-payment-review.md) and [cloud slot replication](86-cloud-dues.md). Delivery needs device verification. |
-| F2 | 1.25 | Fixed outgoing checks, rent and installments work locally and in connected spaces. [Portable backup](57-portable-backup.md) includes schedules. Guest schedule transfer, flexible settlements and cloud series cancellation remain. |
+| F2 | 1.25 | Fixed outgoing checks, rent and installments work locally and in connected spaces. [Portable backup](57-portable-backup.md) includes schedules. [Guest schedule transfer](49-client-transfer.md), deferral and reviewed cancellation passed locally. Flexible principal settlements remain. |
 | V2 | 1.5 | [Android dictation](84-voice.md) and [hosted transcription](90-online-voice.md) for connected web and Android. The speech benchmark, hardware validation and other surfaces remain. |
-| T2 | 0.5 | [Private Today report](92-telegram.md) with separate consent. Bot writes, live verification and draft review remain. |
+| T2 | 0.5 | [Private Today report](92-telegram.md) with separate consent. Reviewed writes passed synthetic webhook tests and stay disabled pending live verification. |
 | T1 | 0.75 | [Telegram account pairing](92-telegram.md) via web and a synthetic private webhook. Live bot setup, Telegram-only onboarding and Mini App authentication remain. |
 | S2 | 0.75 | [Separate receiver build](91-bank-receiver.md). Device grants, delivery and distribution validation remain. |
 | S1 | 0.75 | [Pasted debit text](85-sms.md) parser and manual review. More message formats and false positive testing remain. |
-| D2 | 1.25 | [Mixed model suggestions](89-structured.md) are available on web with opt-in. Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. Broader intents, batch editing and deletion commands remain. |
+| D2 | 1.25 | [Mixed model suggestions](89-structured.md) are available on web with opt-in. Both clients review connected task and expense drafts independently or together. Planned payments and day-after-tomorrow commands have shared tests. [Versioned changes](96-assistant-changes.md) passed server checks. Client editing and deletion controls remain. |
 | R1 | 0 | [Reversible suspension](70-suspension.md) is server-only and disabled by default. Keep the original estimate until client recovery and safe erasure are verified. |
 
 [Username access](69-username.md) simplifies enrollment and does not increase feature credit. The [connected sequence](53-live.md) exercises the changes on synthetic records. No real device, external mail or production deployment is implied.

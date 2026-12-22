@@ -1,6 +1,6 @@
 # Hamrah engineering handoff
 
-Recovery and private writing checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 65 delivered and 35 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
+Recovery and private writing checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
 ## Start a session
 
@@ -64,7 +64,7 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## D2.2, F2.2 and P1.3 verification
 
-A locked restore and disposable PostgreSQL 18 run passed 157 integration tests and four architecture tests. Guest plan tests dropped a committed reply in each client. The first combined browser attempts reached the session-check limit. Wait one full window between browser passes as documented in [writing acceptance](docs/105-writing-api.md). The clean repeat passed, including timer state and both offline journal versions. No migration or external activation in this batch. The browser stores drafts separately without app-level encryption. Check main CI before staging.
+A locked restore and disposable PostgreSQL 18 run passed 157 integration tests and four architecture tests. Guest plan tests dropped a committed reply in each client. The first combined browser attempts reached the session-check limit. Wait one full window between browser passes as documented in [writing acceptance](docs/105-writing-api.md). The clean repeat passed, including timer state and both offline journal versions. The separate synthetic portable backup round trip also passed. No migration or external activation in this batch. The browser stores drafts separately without app-level encryption. Check main CI before staging.
 
 ## Combined verification for F2.3, T2.3 and D1.1
 
