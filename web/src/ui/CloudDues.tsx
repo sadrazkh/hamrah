@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { schedule, type Plan } from '../finance/dues'
 import { digits } from '../finance/money'
-import { localDay } from '../planning/calendar'
-import { dueAction, openDues, scheduleDues } from '../sync/cloud-dues'
+import { localDay, validDay } from '../planning/calendar'
+import { dueAction, dueRevision, futureSlots, openDues, scheduleDues } from '../sync/cloud-dues'
 import { rial, type MoneyCommand } from '../sync/cloud-finance'
 import type { CloudData } from '../sync/cloud'
 
 type Account={id:string;name:string}
-type Props={cloud:CloudData;t:(fa:string,en:string)=>string;price:(s:string)=>string;disabled:boolean
+type Props={commands:readonly string[];cloud:CloudData;t:(fa:string,en:string)=>string;price:(s:string)=>string;disabled:boolean
   wallets:Account[];categories:Account[];review:(d:MoneyCommand,s:string)=>void}
 
-export function CloudDues({cloud,t,price,disabled,wallets,categories,review}:Props){
+export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,review}:Props){
   const today=localDay(new Date(),'Asia/Tehran')
   const [kind,choose]=useState<Plan['type']>('installment')
   const [first,date]=useState(today)
@@ -22,6 +22,7 @@ export function CloudDues({cloud,t,price,disabled,wallets,categories,review}:Pro
   const [accountId,account]=useState('')
   const [categoryId,category]=useState('')
   const [limit,more]=useState(8)
+  const [later,setLater]=useState({id:'',day:''})
   const source=wallets.find(w=>w.id===accountId)
   const target=categories.find(c=>c.id===categoryId)
   const rows=openDues(cloud)
@@ -65,8 +66,24 @@ export function CloudDues({cloud,t,price,disabled,wallets,categories,review}:Pro
         {(!categories.length||!wallets.length) && <small>{t('ابتدا حساب و دستهٔ هزینه بساز.','Create a wallet and expense category first.')}</small>}
         {rows.slice(0,limit).map(slot=>{
           const description=[labels[slot.kind],slot.title,slot.index,slot.day,price(slot.amount)].join(' · ')
+          const affected=futureSlots(rows,slot)
+          const day=later.id===slot.id?later.day:''
           return <section className="cloud-stack" key={slot.id}>
             <strong dir="auto">{description}</strong>
+            {slot.originalDay && <small>{t('تاریخ اولیه','Original date')} · {slot.originalDay}</small>}
+            {commands.includes('DeferDue') && <>
+              <label>{t('تاریخ جدید پس از سررسید','Later date')}
+                <input type="date" value={day} max="2200-12-31" onChange={e=>setLater({id:slot.id,day:e.target.value})}/>
+              </label>
+              <button type="button" className="subtle" disabled={!validDay(day)||day<=slot.day}
+                onClick={()=>review(dueRevision(cloud,slot.id,'defer',day),
+                  t('تعویق','Defer')+' · '+description+' → '+day)}>{t('بررسی تعویق','Review deferral')}</button>
+            </>}
+            {commands.includes('CancelFutureDues') && affected.length>1 &&
+              <button type="button" className="subtle" onClick={()=>review(dueRevision(cloud,slot.id,'future'),
+                [t('لغو این نوبت و نوبت‌های باز بعدی','Cancel this and later open occurrences'),description,
+                  affected.length,...affected.map(x=>'#'+x.number+' '+x.day)].join(' · '))}>
+                {t('بررسی لغو این نوبت و نوبت‌های باز بعدی','Review cancellation of this and later open occurrences')}</button>}
             <button type="button" className="subtle" disabled={!source||!target} onClick={()=>{
               const now=new Date()
               review(dueAction(cloud,slot.id,{accountId,categoryId},now),

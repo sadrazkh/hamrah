@@ -136,7 +136,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
     {!form && !settings && !review && !offline && ['ScheduleDues','SettleDue','CancelDue'].every(c=>commands.includes(c)) &&
-      <CloudDues key={cloud.workspaceId+'/'+cloud.epoch} {...{cloud,disabled,t,price,wallets}}
+      <CloudDues key={cloud.workspaceId+'/'+cloud.epoch} {...{cloud,disabled,t,price,wallets,commands}}
         categories={categories.filter(c=>c.kind==='expense')}
         review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
     <button className="subtle" data-testid="finance-report" aria-expanded={reportOpen}

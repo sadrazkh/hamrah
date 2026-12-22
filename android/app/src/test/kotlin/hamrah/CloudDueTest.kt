@@ -35,4 +35,26 @@ class CloudDueTest {
         row.put("state","cancelled").remove("paymentId")
         assertTrue(db.matchesDue(cancel,receipt))
     }
+
+    @Test fun reviewedOpenNumbersSurviveDateReorderingAndExcludeTerminalRows() {
+        fun row(n: Int, day: String) = JSONObject().put("kind","rent").put("state","open").put("title","Home")
+            .put("_version","1").put("dueDay",day).put("amount","200").put("number",n).put("total",3).put("planId","a")
+        val first = row(1,"2028-05-01").put("_version","2").put("originalDay","2028-01-31")
+        val third = row(3,"2028-03-31")
+        val db = JSONObject().put("due_slot",JSONObject().put("a",first)
+            .put("b",row(2,"2028-02-29").put("state","paid")).put("c",third))
+        val dues = db.openDues()
+        val due = dues.last()
+        assertEquals("2",dueCommand(due,"bank","cat").getString("baseVersion"))
+        assertNull(due.deferReview(due.day,false))
+        val defer = due.deferReview("2028-05-02",false)!!.first
+        assertEquals("2028-05-02",defer.getJSONObject("payload").getString("dueDay"))
+        val future = due.futureReview(dues,true)!!.first
+        assertEquals("1:2,3:1",future.getJSONObject("payload").getString("reviewed"))
+        val receipt = JSONObject().put("entityVersion","3").put("resultIds",JSONArray().put("a").put("c"))
+        first.put("state","cancelled").put("_version","3")
+        assertFalse(db.matchesDue(future,receipt))
+        third.put("state","cancelled").put("_version","2")
+        assertTrue(db.matchesDue(future,receipt))
+    }
 }

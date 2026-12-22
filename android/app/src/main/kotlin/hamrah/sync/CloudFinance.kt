@@ -210,8 +210,12 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision ||
                 replica.optJSONObject(kind)?.has(entity) != true) throw CloudError("finance.pending")
             if (kind == "due_slot") {
-                if (!replica.matchesDue(command, receipt)) throw CloudError("finance.pending")
-                null
+                if (replica.matchesDue(command, receipt)) null
+                else if (command.str("type") == "DeferDue" &&
+                    receipt.optLong("entityVersion") == command.getLong("baseVersion") + 1 &&
+                    (replica.visible(kind)[entity]?.optLong("_version") ?: 0) > receipt.getLong("entityVersion"))
+                    "finance.conflict" // A later edit superseded the accepted date before receipt recovery.
+                else throw CloudError("finance.pending")
             } else if (kind == "capture") {
                 val rows = replica.visible("draft_item")
                 val selected = command.getJSONObject("payload").getJSONArray("items").objects()

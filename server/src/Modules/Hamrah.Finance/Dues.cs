@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Hamrah.Contracts;
+using Microsoft.EntityFrameworkCore;
 
 namespace Hamrah.Finance;
 
@@ -8,9 +9,9 @@ internal sealed partial class Ledger
 {
     private static Change Project(DueSlot row) => Wire.Upsert("due_slot", row.Id, row.Version, new
     {
-        row.PlanId, row.Kind, row.Title, row.DueDay, row.Number, row.Total, row.PaymentId,
+        row.PlanId, row.Kind, row.Title, row.DueDay, row.OriginalDay, row.Number, row.Total, row.PaymentId,
         amount = row.AmountIrr.ToString(CultureInfo.InvariantCulture), currency = "IRR",
-        state = row.Version == 1 ? "open" : row.PaymentId.HasValue ? "paid" : "cancelled"
+        state = row.Cancelled ? "cancelled" : row.PaymentId.HasValue ? "paid" : "open"
     });
 
     private async Task<Effect> Dues(Scope scope, Command cmd, Fields fields, bool reviewed, CancellationToken ct)
@@ -45,13 +46,43 @@ internal sealed partial class Ledger
         }
 
         if (existing == null) return Invalid;
-        if (existing.Version != 1 || cmd.BaseVersion != "1")
-            return new([], "due.changed", new("due_slot", existing.Id, existing.Version.ToString()));
-        if (cmd.Type == "CancelDue")
+        string Version() => existing.Version.ToString(CultureInfo.InvariantCulture);
+        Effect Changed() => new([], "due.changed", new("due_slot", existing.Id, Version()));
+        if (existing.Cancelled || existing.PaymentId.HasValue || cmd.BaseVersion != Version()) return Changed();
+
+        if (cmd.Type == "DeferDue")
         {
-            fields.Only();
-            existing.Version = 2;
-            return new([Project(existing)], EntityVersion: "2");
+            fields.Only("dueDay");
+            if (!DateOnly.TryParseExact(fields.Get("dueDay"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var day) || day <= existing.DueDay || day.Year > 2200) return Invalid;
+            existing.OriginalDay ??= existing.DueDay;
+            existing.DueDay = day;
+            existing.Version++;
+            return new([Project(existing)], EntityVersion: Version());
+        }
+        if (cmd.Type is "CancelDue" or "CancelFutureDues")
+        {
+            DueSlot[] targets = [existing];
+            if (cmd.Type == "CancelFutureDues")
+            {
+                fields.Only("scope", "reviewed");
+                if (fields.Get("scope") != "future") return Invalid;
+                var reviewedSet = fields.Text("reviewed", 2880);
+                // The workspace head is locked. Compare the entire reviewed suffix before mutating any row.
+                targets = await db.Dues.Where(x => x.WorkspaceId == scope.WorkspaceId && x.PlanId == existing.PlanId
+                    && x.Number >= existing.Number && !x.Cancelled && x.PaymentId == null)
+                    .OrderBy(x => x.Number).ToArrayAsync(ct);
+                var actual = string.Join(",", targets.Select(x => FormattableString.Invariant($"{x.Number}:{x.Version}")));
+                if (reviewedSet != actual) return Changed();
+            }
+            else fields.Only();
+
+            foreach (var target in targets)
+            {
+                target.Cancelled = true;
+                target.Version++;
+            }
+            return new(targets.Select(Project).ToArray(), EntityVersion: Version());
         }
 
         fields.Only("accountId", "categoryId", "currency", "amount", "occurredAt", "timeZone");
@@ -69,7 +100,7 @@ internal sealed partial class Ledger
         var posted = await Record(scope, expense, new Fields(expense.Payload), reviewed, ct);
         if (posted.Error != null || posted.Warning != null) return posted;
         existing.PaymentId = expense.EntityId;
-        existing.Version = 2;
-        return new([Project(existing), .. posted.Changes], EntityVersion: "2");
+        existing.Version++;
+        return new([Project(existing), .. posted.Changes], EntityVersion: Version());
     }
 }

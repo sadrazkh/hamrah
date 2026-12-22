@@ -33,7 +33,7 @@ public interface IFinance
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
     {
         "CreateAccount", "SetBalancePolicy", "RecordExpense", "RecordIncome", "Transfer",
-        "RecordPrincipal", "CorrectEntry", "CancelEntry", "ScheduleDues", "CancelDue", "SettleDue"
+        "RecordPrincipal", "CorrectEntry", "CancelEntry", "ScheduleDues", "CancelDue", "CancelFutureDues", "DeferDue", "SettleDue"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<bool> HasAccounts(Guid workspace, CancellationToken ct);

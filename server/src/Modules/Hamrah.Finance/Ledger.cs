@@ -86,9 +86,9 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
         try
         {
             var fields = new Fields(command.Payload);
-            var update = command.Type is "SetBalancePolicy" or "CorrectEntry" or "CancelEntry" or "SettleDue" or "CancelDue";
+            var update = command.Type is "SetBalancePolicy" or "CorrectEntry" or "CancelEntry" or "SettleDue" or "CancelDue" or "CancelFutureDues" or "DeferDue";
             if (update != (command.BaseVersion != null)) return Invalid;
-            if (command.Type is "ScheduleDues" or "SettleDue" or "CancelDue")
+            if (command.Type is "ScheduleDues" or "SettleDue" or "CancelDue" or "CancelFutureDues" or "DeferDue")
                 return await Dues(scope, command, fields, reviewed, ct);
             if (command.Type is "SetBalancePolicy" or "CreateAccount")
                 return command.Warnings != null ? Invalid : await Configure(scope.WorkspaceId, command, fields, ct, categoryId);

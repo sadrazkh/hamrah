@@ -49,7 +49,7 @@ GRANT USAGE ON SCHEMA finance TO hamrah_runtime;
 GRANT SELECT ON ALL TABLES IN SCHEMA finance TO hamrah_runtime;
 GRANT INSERT ON finance.ledger_account, finance.category, finance.balance_policy TO hamrah_runtime;
 GRANT UPDATE ON finance.balance_policy TO hamrah_runtime;
-GRANT SELECT, INSERT, UPDATE (version, payment_id) ON finance.due_slot TO hamrah_runtime;
+GRANT SELECT, INSERT, UPDATE (version, payment_id, cancelled, due_day, original_day) ON finance.due_slot TO hamrah_runtime;
 GRANT EXECUTE ON FUNCTION finance.post_document(jsonb,jsonb) TO hamrah_runtime;
 ```
 

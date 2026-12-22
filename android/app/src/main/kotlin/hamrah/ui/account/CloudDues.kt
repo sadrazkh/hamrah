@@ -65,6 +65,19 @@ internal fun CloudDues(vm: AccountModel, session: CloudState, fa: Boolean, enabl
         } else if (slot != null) {
             val text = "${slot.title} · ${slot.day} · ${price(slot.amount.toBigInteger(),fa)}"
             Text(text)
+            slot.originalDay?.let { Text(t("تاریخ اولیه","Original date") + " · $it") }
+            var later by remember(slot) { mutableStateOf("") }
+            OutlinedTextField(later, { later = asciiDigits(it).take(11) }, singleLine = true,
+                label = { Text(t("تاریخ جدید پس از سررسید","Later date") + " YYYY-MM-DD") })
+            val defer = slot.deferReview(later, fa)
+            TextButton(enabled = defer != null, onClick = {
+                defer?.let { review = it.first to "${it.second} · $text → $later" }
+            }) { Text(t("بررسی تعویق","Review deferral")) }
+            slot.futureReview(ledger.dues, fa)?.let { future ->
+                TextButton(onClick = { review = future.first to "$text\n${future.second}" }) {
+                    Text(t("بررسی لغو این نوبت و نوبت‌های باز بعدی","Review cancellation of this and later open occurrences"))
+                }
+            }
             val categories = ledger.categories.filter { it.kind == "expense" }
             var wallet by remember { mutableStateOf("") }
             var category by remember { mutableStateOf("") }

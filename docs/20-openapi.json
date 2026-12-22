@@ -4316,6 +4316,12 @@
             "$ref": "#/components/schemas/CancelDue"
           },
           {
+            "$ref": "#/components/schemas/DeferDue"
+          },
+          {
+            "$ref": "#/components/schemas/CancelFutureDues"
+          },
+          {
             "$ref": "#/components/schemas/SettleDue"
           },
           {
@@ -4378,6 +4384,8 @@
             "PurgeTask": "#/components/schemas/PurgeTask",
             "ScheduleDues": "#/components/schemas/ScheduleDues",
             "CancelDue": "#/components/schemas/CancelDue",
+            "DeferDue": "#/components/schemas/DeferDue",
+            "CancelFutureDues": "#/components/schemas/CancelFutureDues",
             "SettleDue": "#/components/schemas/SettleDue",
             "writing.create": "#/components/schemas/WritingCreate",
             "writing.edit": "#/components/schemas/WritingEdit",
@@ -8530,15 +8538,106 @@
           },
           "baseVersion": {
             "type": "string",
-            "enum": [
-              "1"
-            ]
+            "pattern": "^[1-9][0-9]{0,18}$"
           },
           "payload": {
             "type": "object",
             "additionalProperties": false,
             "properties": {},
             "required": []
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "DeferDue": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DeferDue"
+            ]
+          },
+          "baseVersion": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "dueDay": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "dueDay"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "CancelFutureDues": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CancelFutureDues"
+            ]
+          },
+          "baseVersion": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "future"
+                ]
+              },
+              "reviewed": {
+                "type": "string",
+                "maxLength": 2880,
+                "pattern": "^[1-9][0-9]{0,2}:[1-9][0-9]{0,18}(,[1-9][0-9]{0,2}:[1-9][0-9]{0,18}){0,119}$",
+                "description": "Every open slot from the selected number onward, as number:version pairs ordered by number."
+              }
+            },
+            "required": [
+              "scope",
+              "reviewed"
+            ]
           }
         },
         "additionalProperties": false,
@@ -8567,9 +8666,7 @@
           },
           "baseVersion": {
             "type": "string",
-            "enum": [
-              "1"
-            ]
+            "pattern": "^[1-9][0-9]{0,18}$"
           },
           "payload": {
             "type": "object",
@@ -8680,6 +8777,10 @@
           },
           "paymentId": {
             "$ref": "#/components/schemas/Identifier"
+          },
+          "originalDay": {
+            "type": "string",
+            "format": "date"
           }
         },
         "required": [

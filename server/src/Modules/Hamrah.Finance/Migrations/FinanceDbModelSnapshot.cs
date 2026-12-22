@@ -16,7 +16,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220102034_PaymentSlots";
+    public override string LastMigrationId => "20261222080702_DueRevisions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -119,6 +119,10 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint")
                     .HasColumnName("amount_irr");
 
+                b.Property<bool>("Cancelled")
+                    .HasColumnType("boolean")
+                    .HasColumnName("cancelled");
+
                 b.Property<DateOnly>("DueDay")
                     .HasColumnType("date")
                     .HasColumnName("due_day");
@@ -131,6 +135,10 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                 b.Property<int>("Number")
                     .HasColumnType("integer")
                     .HasColumnName("number");
+
+                b.Property<DateOnly?>("OriginalDay")
+                    .HasColumnType("date")
+                    .HasColumnName("original_day");
 
                 b.Property<Guid?>("PaymentId")
                     .HasColumnType("uuid")
@@ -166,7 +174,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("due_slot", "finance", t =>
                     {
-                        t.HasCheckConstraint("due_valid", "kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)\nAND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120\nAND length(title) BETWEEN 1 AND 100 AND version IN (1,2)\nAND (payment_id IS NULL OR version = 2)");
+                        t.HasCheckConstraint("due_valid", "kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)\nAND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120\nAND length(title) BETWEEN 1 AND 100 AND NOT (cancelled AND payment_id IS NOT NULL)\nAND ((original_day IS NULL AND version = CASE WHEN cancelled OR payment_id IS NOT NULL THEN 2 ELSE 1 END)\n    OR (original_day IS NOT NULL AND original_day < due_day\n        AND version >= CASE WHEN cancelled OR payment_id IS NOT NULL THEN 3 ELSE 2 END))");
                     });
             });
 

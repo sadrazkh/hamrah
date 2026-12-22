@@ -19,6 +19,9 @@ internal sealed record DueSlot(Guid WorkspaceId, Guid Id, Guid PlanId, string Ki
 {
     public long Version { get; set; } = 1;
     public Guid? PaymentId { get; set; }
+    public bool Cancelled { get; set; }
+    public DateOnly? OriginalDay { get; set; }
+    public DateOnly DueDay { get; set; } = DueDay;
 }
 
 internal sealed record Account(Guid WorkspaceId, Guid Id, string Name, string Class, string Kind,
@@ -57,8 +60,10 @@ internal sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext
         due.ToTable("due_slot", t => t.HasCheckConstraint("due_valid", """
             kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)
             AND amount_irr > 0 AND number BETWEEN 1 AND total AND total BETWEEN 1 AND 120
-            AND length(title) BETWEEN 1 AND 100 AND version IN (1,2)
-            AND (payment_id IS NULL OR version = 2)
+            AND length(title) BETWEEN 1 AND 100 AND NOT (cancelled AND payment_id IS NOT NULL)
+            AND ((original_day IS NULL AND version = CASE WHEN cancelled OR payment_id IS NOT NULL THEN 2 ELSE 1 END)
+                OR (original_day IS NOT NULL AND original_day < due_day
+                    AND version >= CASE WHEN cancelled OR payment_id IS NOT NULL THEN 3 ELSE 2 END))
             """));
         due.HasKey(x => new { x.WorkspaceId, x.Id });
         due.HasIndex(x => new { x.WorkspaceId, x.PlanId, x.Number }).IsUnique();
