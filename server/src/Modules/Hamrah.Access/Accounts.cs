@@ -69,11 +69,11 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
         var destination = input.Email;
         await transaction.Execute(async token =>
         {
-            var user = await users.FindByEmailAsync(normalized);
+            var user = await LockUser(normalized, token);
             if (user != null) fence.Check(user);
             if (user?.Email != null) destination = user.Email;
             db.Add(new Challenge(Guid.CreateVersion7(), input.Purpose, Binding(normalized, input.Purpose, code, user),
-                Now.AddMinutes(15)));
+                Now.AddMinutes(15)) { OwnerId = user?.Id });
             await db.Set<Challenge>().Where(x => x.ExpiresAt < Now).ExecuteDeleteAsync(token);
         }, ct);
         // Deliver the same response and mail shape even for an ineligible address.
@@ -103,6 +103,8 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
                 user = new AppUser { Id = id, UserName = id.ToString(), Email = input.Email,
                     EmailConfirmed = true, CreatedAt = now };
                 await CreateOwner(user, input.Password, token);
+                await db.Set<Challenge>().Where(c => c.BindingDigest == digest)
+                    .ExecuteUpdateAsync(set => set.SetProperty(c => c.OwnerId, id), token);
                 return;
             }
 

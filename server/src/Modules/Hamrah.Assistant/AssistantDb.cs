@@ -10,6 +10,7 @@ public static class Registration
     public static void AddAssistant(this IServiceCollection services)
     {
         services.Register<AssistantDb>("assistant");
+        services.AddScoped<IAssistantErasure, AssistantErasure>();
         services.AddScoped<IAssistant, Drafts>();
         services.AddHttpClient<TextModel>(c =>
         {

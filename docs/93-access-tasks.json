@@ -502,7 +502,8 @@
     "rollback": "Stop the worker, preserve the erasure record and resolve incomplete jobs. Purged content cannot be restored as rollback.",
     "gate": "",
     "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
-    "activation": "Owner erasure review and successful R2 drill required before enabling real deletion."
+    "activation": "Owner erasure review and successful R2 drill required before enabling real deletion.",
+    "evidence": "Synthetic-only ErasureWorker and per-module cleanup. Access ClosureWork then Finance ScopedErasure. Two independent PostgreSQL 18 runs passed the boundary cases including one microsecond before cutoff, competing cancellation, interrupted verification, rollback, shared ownership and repeat cleanup. Full run passed 172 integration and 4 architecture tests. See docs/closure.md. No live registration, production grants, operator approval or R2 drill."
   },
   {
     "id": "R2.1",

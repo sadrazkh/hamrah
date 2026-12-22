@@ -46,7 +46,8 @@ Use a dedicated non-owner web role. Grant access only after migration. Keep sche
 
 ```sql
 GRANT USAGE ON SCHEMA finance TO hamrah_runtime;
-GRANT SELECT ON ALL TABLES IN SCHEMA finance TO hamrah_runtime;
+GRANT SELECT ON finance.ledger_account, finance.category, finance.balance_policy,
+    finance.entry, finance.posting TO hamrah_runtime;
 GRANT INSERT ON finance.ledger_account, finance.category, finance.balance_policy TO hamrah_runtime;
 GRANT UPDATE ON finance.balance_policy TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE (version, payment_id, cancelled, due_day, original_day) ON finance.due_slot TO hamrah_runtime;
@@ -57,7 +58,7 @@ GRANT SELECT, INSERT ON finance.saving_allocation TO hamrah_runtime;
 GRANT EXECUTE ON FUNCTION finance.post_document(jsonb,jsonb) TO hamrah_runtime;
 ```
 
-Do not grant direct entry or posting writes through inherited privileges or blanket grants. The definer function uses schema-qualified references, a fixed search path and no public execute grant. See [PostgreSQL function security](https://www.postgresql.org/docs/18/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY). Disable connected writes before rollback. Retain the schema, command receipts and pending queues. Rolling down the migration destroys financial history.
+Keep the [erasure scope](closure.md#r14--isolated-account-erasure) private. Neither the scope table nor the erasure functions belong in runtime grants. Do not grant direct entry or posting writes through inherited privileges or blanket grants. The definer function uses schema-qualified references, a fixed search path and no public execute grant. See [PostgreSQL function security](https://www.postgresql.org/docs/18/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY). Disable connected writes before rollback. Retain the schema, command receipts and pending queues. Rolling down the migration destroys financial history.
 
 ## Evidence
 

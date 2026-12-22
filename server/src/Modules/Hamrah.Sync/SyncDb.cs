@@ -11,6 +11,7 @@ public static class Registration
     {
         services.Register<SyncDb>("sync");
         services.AddDataProtection();
+        services.AddScoped<ISyncErasure, SyncErasure>();
         services.AddScoped<IStream, ChangeStream>();
         services.AddScoped<ISyncCommands, SyncCommands>();
     }

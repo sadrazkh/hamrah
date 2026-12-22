@@ -15,6 +15,7 @@ public static class Registration
         services.AddScoped<ClosureFence>();
         services.AddScoped<ICommitObserver>(sp => sp.GetRequiredService<ClosureFence>());
         services.AddScoped<IClosureRecovery, ClosureRecovery>();
+        services.AddScoped<IClosureErasure, ClosureErasure>();
         services.AddScoped<IAccounts, Accounts>();
         services.AddScoped<ITelegram, Accounts>();
         services.AddScoped<IAccountSuspension, Accounts>();
@@ -65,8 +66,11 @@ internal sealed record Grant(Guid Id, Guid SessionId, string Digest, DateTimeOff
 {
     public DateTimeOffset? UsedAt { get; set; }
 }
+internal sealed record ClosureWork(Guid PrincipalId, Guid CycleId, Guid OperationId, Guid[] Workspaces, string TransactionId);
+
 internal sealed record Challenge(Guid Id, string Purpose, string BindingDigest, DateTimeOffset ExpiresAt)
 {
+    public Guid? OwnerId { get; set; }
     public DateTimeOffset? UsedAt { get; set; }
 }
 
@@ -172,7 +176,12 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
         grant.ToTable("refresh_grant");
         grant.HasIndex(g => g.Digest).IsUnique();
         grant.HasOne<Session>().WithMany().HasForeignKey(g => g.SessionId);
+        var work = builder.Entity<ClosureWork>();
+        work.ToTable("closure_work");
+        work.HasKey(w => w.PrincipalId);
+        work.Property(w => w.PrincipalId).ValueGeneratedNever();
         var challenge = builder.Entity<Challenge>();
+        challenge.HasIndex(c => c.OwnerId);
         challenge.ToTable("auth_challenge");
         challenge.HasIndex(c => c.BindingDigest).IsUnique();
         challenge.HasIndex(c => c.ExpiresAt);

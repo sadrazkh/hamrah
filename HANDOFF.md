@@ -45,6 +45,8 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## Current boundaries
 
+- [R1.4](docs/closure.md) is synthetic only. Apply ClosureWork before ScopedErasure. Preserve the journal and temporary worklist across failed verification. No endpoint, production grant or scheduler. PostgreSQL 18 passed 172 integration and 4 architecture tests including the second boundary run. The owner review and R2 drill remain external.
+
 - [F4.1 savings](docs/43-finance.md) follows ObligationHistory with SavingAllocations. Allocate explicitly after replacement. Disable new savings writes for rollback and keep reversal offsets. Integrated server verification covered 168 PostgreSQL tests and 4 architecture tests.
 
 - [F2.4 obligations](docs/43-finance.md) require ObligationHistory and updated runtime grants. Preserve dedicated subaccounts and use explicit cleared checks only. Android projection 8 and web receipt checks are online-only. Never replay a payment on a missing response.

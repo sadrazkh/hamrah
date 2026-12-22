@@ -10,6 +10,7 @@ public static class Registration
     public static void AddFinance(this IServiceCollection services)
     {
         services.Register<FinanceDb>("finance");
+        services.AddScoped<IFinanceErasure, FinanceErasure>();
         services.AddScoped<IFinance, Ledger>();
     }
 }

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-96 done · 26 external · 1 optional · 7 ready · 8 waiting
+97 done · 26 external · 1 optional · 6 ready · 8 waiting
 
 ## Isolated Sol assignments
 
@@ -38,7 +38,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | R1.6 | Sol | done | R1.1 | [Prepare guarded Android closure and cancellation presentation](docs/93-access-tasks.json) |
 | R1.2 | Astra 6.3 | done | R1.1, R1.5, R1.6 | [Integrate and review guarded closure and cancellation on both clients](docs/93-access-tasks.json) |
 | R1.3 | Astra 6.3 | done | R1.1 | [Persist independent closure, cancellation and session revocation evidence](docs/93-access-tasks.json) |
-| R1.4 | Astra 6.3 | ready | R1.3 | [Add an idempotent, disabled-by-default account erasure worker](docs/93-access-tasks.json) |
+| R1.4 | Astra 6.3 | done | R1.3 | [Add an idempotent, disabled-by-default account erasure worker](docs/93-access-tasks.json) |
 | R2.1 | Astra 6.3 | done | — | [Prepare an isolated base-backup and WAL retention rehearsal](docs/93-access-tasks.json) |
 | R2.3 | Sol | done | R2.1, R1.1 | [Check simulated recovery timing and quarantine reports offline](docs/93-access-tasks.json) |
 | R2.2 | Astra 6.3 | external | R2.1, A1.2, R1.4, R2.3 | [Prove point-in-time recovery without reviving closed accounts](docs/93-access-tasks.json) |

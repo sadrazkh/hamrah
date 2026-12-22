@@ -10,6 +10,7 @@ public static class Registration
     public static void AddPlanning(this IServiceCollection services)
     {
         services.Register<PlanningDb>("planning");
+        services.AddScoped<IPlanningErasure, PlanningErasure>();
         services.AddScoped<IPlanning, PlanningCommands>();
         services.AddScoped<ITrashRetention, TrashRetention>();
     }

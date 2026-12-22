@@ -19,6 +19,7 @@ internal sealed class ClosureFence(IClosureJournal? journal = null) : ICommitObs
     }
 
     private static bool Matches(AppUser user, ClosureRecord row) =>
+        row.Event is not ("prepare.purge" or "purge") &&
         user.RevocationEpoch == row.RevocationEpoch && user.EvidenceOperation == row.OperationId &&
         (row.Event is "close" or "prepare.close"
             ? user.State == "closing" && user.ClosedAt != null && user.ClosureCycle == row.CycleId

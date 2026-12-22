@@ -46,7 +46,7 @@ internal sealed partial class Accounts : IAccountSuspension
             user.ClosedAt = now;
             if (!(await users.UpdateSecurityStampAsync(user)).Succeeded) throw ApiFault.Unauthorized;
             var digest = Binding(UndoPurpose, user.Id.ToString(), input.Code, user);
-            db.Add(new Challenge(Guid.CreateVersion7(), UndoPurpose, digest, now.AddDays(30)));
+            db.Add(new Challenge(Guid.CreateVersion7(), UndoPurpose, digest, now.AddDays(30)) { OwnerId = user.Id });
             await db.Set<Session>().Where(s => s.UserId == user.Id && s.RevokedAt == null)
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, now), token);
             suspended = true;

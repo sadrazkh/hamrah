@@ -1,6 +1,6 @@
 # R1 · Reversible cloud account suspension
 
-Status · Experimental server support only. This is the first part of S08. New suspension requests are disabled by default. Keep the feature off outside isolated tests pending client recovery UX, independent restoration safeguards and an erasure review. No irreversible purge, deletion worker, email delivery, Telegram adapter or user interface is included.
+Status · Isolated server and [client experiments](closure-clients.md). Creation is disabled by default. The [R1.4 worker](closure.md#r14--isolated-account-erasure) is available only to synthetic test composition. No deployed scheduler or production journal is enabled.
 
 ## Contract and ownership
 
@@ -15,12 +15,12 @@ Status · Experimental server support only. This is the first part of S08. New s
 
 - Lock the principal before sessions, verify the credential, set state to `closing`, record the suspension time in `closed_at`, rotate the security stamp, store only a principal- and stamp-bound challenge digest and revoke all sessions atomically. Refresh grants depend on active sessions. A suspended principal cannot log in, refresh, reset by email, access a workspace or receive new sessions.
 - Require the time to be strictly before both the suspension timestamp plus 30 days and the challenge expiry. Cancel exactly once under the principal lock. Set state to `active`, clear the timestamp and rotate the stamp again. Keep previous sessions revoked. Background work must reauthorize. Offline replicas cannot detect a server change until reconnection.
-- Apply Access migration `20261222110550_ClosureEvidence` before using this host. It adds a cycle, operation marker and revocation epoch to the principal. No personal data is purged. After the deadline the account stays inaccessible. Losing the password or recovery code has no automatic fallback in this experiment. Prioritize a recovery path and explicit client warnings before enabling real accounts.
+- Apply Access migration `20261222110550_ClosureEvidence` before using this host. It adds a cycle, operation marker and revocation epoch to the principal. The default host does not purge personal data. After the deadline the account stays inaccessible. Losing the password or recovery code has no automatic fallback in this experiment. Prioritize a recovery path and explicit client warnings before enabling real accounts.
 - To roll back, disable new requests and keep the cancellation route available throughout all outstanding windows. A downgrade without that route can strand suspended users. The [R1.3 evidence fence](closure.md) is tested with isolated files. Do not reopen restored data until an independent production journal, revocation replay, erasure reconciliation and recovery drill are verified.
 
 ## Acceptance
 
-[Integration tests](../server/tests/Hamrah.Integration.Tests/Retention/SuspensionTests.cs) cover disabled registration of a closure, missing antiforgery proof, wrong password, revocation across both transports, racing cancellations, one-use codes, the 30-day cutoff, retained workspace identity and username-only recovery without mail. Verify with a disposable PostgreSQL 18 database using the [repository test instructions](../AGENTS.md). Device recovery, actual purge and restore drills remain open.
+[Integration tests](../server/tests/Hamrah.Integration.Tests/Retention/SuspensionTests.cs) cover disabled registration of a closure, missing antiforgery proof, wrong password, revocation across both transports, racing cancellations, one-use codes, the 30-day cutoff, retained workspace identity and username-only recovery without mail. Verify with a disposable PostgreSQL 18 database using the [repository test instructions](../AGENTS.md). Device recovery, operational erasure review and restore drills remain open.
 
 ## R1.3 · Operational boundaries
 

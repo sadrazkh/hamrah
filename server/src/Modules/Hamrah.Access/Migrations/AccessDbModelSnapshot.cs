@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222110550_ClosureEvidence";
+    public override string LastMigrationId => "20261222133107_ClosureWork";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -169,6 +169,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
 
+                b.Property<Guid?>("OwnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_id");
+
                 b.Property<string>("Purpose")
                     .IsRequired()
                     .HasColumnType("text")
@@ -185,7 +189,38 @@ partial class AccessDbModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ExpiresAt");
 
+                b.HasIndex("OwnerId");
+
                 b.ToTable("auth_challenge", "access");
+            });
+
+        modelBuilder.Entity("Hamrah.Access.ClosureWork", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<Guid>("CycleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("cycle_id");
+
+                b.Property<Guid>("OperationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("operation_id");
+
+                b.Property<string>("TransactionId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("transaction_id");
+
+                b.PrimitiveCollection<Guid[]>("Workspaces")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("workspaces");
+
+                b.HasKey("PrincipalId");
+
+                b.ToTable("closure_work", "access");
             });
 
         modelBuilder.Entity("Hamrah.Access.Device", b =>

@@ -97,11 +97,13 @@ public sealed class FileClosureJournal : IClosureJournal
             var last = rows.LastOrDefault(r => r.PrincipalId == record.PrincipalId);
             if (preparing)
             {
-                if (last?.Event.StartsWith("prepare.", StringComparison.Ordinal) == true ||
+                if (last?.Event == "purge" || last?.Event.StartsWith("prepare.", StringComparison.Ordinal) == true ||
                     record.RevocationEpoch != (last?.RevocationEpoch ?? 0) + 1 ||
                     !(record.Event switch
                     {
                         "prepare.close" => record.CycleId != null && last?.Event != "close",
+                        "prepare.purge" => last?.Event == "close" && last.CycleId == record.CycleId &&
+                            record.OccurredAtUtc >= last.OccurredAtUtc.AddDays(30),
                         "prepare.cancel" => last?.Event == "close" && last.CycleId == record.CycleId,
                         "prepare.revoke" => record.CycleId == null && last?.Event != "close",
                         _ => false
