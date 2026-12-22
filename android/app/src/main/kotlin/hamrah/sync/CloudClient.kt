@@ -249,7 +249,7 @@ internal class CloudSession(
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
             taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows(),
-            habits = replica.habitRows(), focus = replica.currentFocus())
+            habits = replica.habitRows(), focus = replica.currentFocus(), writing = privateView())
     }
 
     private fun validate(page: JSONObject) {

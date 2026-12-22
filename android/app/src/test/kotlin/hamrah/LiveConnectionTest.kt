@@ -80,6 +80,27 @@ class LiveConnectionTest {
                 val client = CloudClient(db, storage, transport)
                 if (System.getenv("HAMRAH_VERIFY_WEB") == "1") {
                     val shared = client.login(origin, username, password)
+                    if (System.getenv("HAMRAH_WRITING")=="1") {
+                        val current = client.privateAction(shared,PrivateAction.Read)
+                        val pending = JSONObject(File(dir,"synthetic-draft.json").readText())
+                        val localEdit = client.privateAction(current,PrivateAction.Save(pending))
+                        val joined = client.privateAction(localEdit,PrivateAction.Send(pending.getString("operationId")))
+                        val row = requireNotNull(joined.writing).records.single()
+                        val versions = row.getJSONArray("heads").objects().map { it.getString("body") }
+                        assertEquals(setOf("Browser offline","Android offline"),versions.toSet())
+                        val stale = writingDraft(row,0,"Old review")
+                        val reviewed = writingDraft(row,1,"Both retained in review")
+                        client.privateAction(joined,PrivateAction.Save(stale))
+                        client.privateAction(joined,PrivateAction.Save(reviewed))
+                        val done = client.privateAction(joined,PrivateAction.Send(reviewed.getString("operationId")))
+                        assertEquals(1,requireNotNull(done.writing).records.single().getJSONArray("heads").length())
+                        try {
+                            client.privateAction(done,PrivateAction.Send(stale.getString("operationId")))
+                            fail("A stale merge must be rejected")
+                        } catch (_: CloudError) {
+                            assertEquals(1,requireNotNull(client.restore().writing).pending.size)
+                        }
+                    }
                     val habit = shared.habits.single { it.title == "Read together" }
                     assertEquals(1, habit.days.size)
                     assertEquals("stopped", shared.focus?.state)
@@ -232,7 +253,23 @@ class LiveConnectionTest {
                 assertEquals("running", running.focus?.state)
                 val paused = reconciled.focusAction(running, "pause")
                 assertEquals("paused", paused.focus?.state)
+                if (System.getenv("HAMRAH_WRITING")=="1") {
+                    val entry = hamrah.storage.PrivateWriting(java.util.UUID.randomUUID().toString(),
+                        "Shared journal","Original","2026-03-16",hidden=true)
+                    db.guest().upsertWriting(entry.row())
+                    val empty = reconciled.privateAction(paused,PrivateAction.Read)
+                    assertTrue(requireNotNull(empty.writing).records.isEmpty())
+                    val preview = reconciled.privateAction(empty,PrivateAction.Copy(entry.id,false))
+                    val copied = reconciled.privateAction(preview,PrivateAction.Copy(entry.id,true))
+                    val row = requireNotNull(copied.writing).records.single()
+                    val offline = CloudClient(db,storage,CloudTransport { _,_,_,_ -> error("Offline") })
+                    val saved = offline.privateAction(copied,PrivateAction.Save(writingDraft(row,0,"Android offline")))
+                    File(dir,"synthetic-draft.json").writeText(requireNotNull(saved.writing).pending.single().toString())
+                    assertEquals(1,db.guest().writings().size)
+                    assertFalse(storage.read()!!.let { JSONObject(it).getJSONObject("replica").toString() }.contains("Shared journal"))
+                }
                 assertNull(reconciled.logout().ownerId)
+                assertNull(reconciled.restore().writing)
                 assertEquals(1, local.home().purchases.size)
                 assertEquals(1, local.home().tasks.size)
             }

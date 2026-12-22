@@ -1,3 +1,4 @@
+import { CloudWriting } from './CloudWriting'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TelegramLink } from './TelegramLink'
@@ -413,6 +414,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               'While offline access is valid, the browser may pull changes and send task edits with the app closed. App lock pauses this.')}</small>
           </>}
           {offline && <p role="status" data-testid="cloud-offline">{t('آفلاین · دادهٔ ذخیره‌شده', 'Offline · saved copy')}</p>}
+          {commands.includes('writing.edit') && (!disconnected || offline) && <CloudWriting key={[access.actor.sessionId,access.workspaceId,cloud.epoch].join('/')} {...{api,access,cloud,guest,fresh,offline,busy,expires,t,run}}/>}
           <CloudOutbox cloud={cloud} items={outbox} busy={busy || !!job} offline={disconnected} t={t}
             decide={(item,keep) => void run(async () => {
               try {

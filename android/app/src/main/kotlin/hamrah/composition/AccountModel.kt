@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import hamrah.R
 import hamrah.storage.GuestDb
 import hamrah.sync.CloudClient
+import hamrah.sync.privateAction
+import hamrah.storage.readWriting
 import hamrah.sync.CloudError
 import hamrah.sync.CloudState
 import hamrah.sync.QueuedEdit
@@ -22,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Lives in GuestModel but never writes guest data or starts a transfer on login. */
-internal class AccountModel(app: Application, db: GuestDb, private val scope: CoroutineScope) {
+internal class AccountModel(app: Application, private val db: GuestDb, private val scope: CoroutineScope) {
     private val client = CloudClient(app, db)
     var state by mutableStateOf<CloudState?>(null)
         private set
@@ -42,6 +44,8 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         private set
     var overrides by mutableStateOf<Map<String, String>>(emptyMap())
         private set
+
+    suspend fun guestWriting() = db.readWriting().filter { it.trashedAt==null }
 
     fun chooseMode(mode: String) {
         if (!busy) reviewMode = mode

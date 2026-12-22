@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-89 done · 26 external · 1 optional · 10 ready · 12 waiting
+90 done · 26 external · 1 optional · 9 ready · 12 waiting
 
 ## Isolated Sol assignments
 
@@ -131,7 +131,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P1.6 | Sol | done | P1.4 | [Android · Validate and stage private writing pages in memory](docs/95-domain-tasks.json) |
 | P1.7 | Sol | done | P1.2, P1.4 | [Web · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
 | P1.8 | Sol | done | P1.2, P1.4 | [Android · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
-| P1.3 | Astra 6.3 | ready | P1.1, P1.2, P1.4, P1.5, P1.6, P1.7, P1.8 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
+| P1.3 | Astra 6.3 | done | P1.1, P1.2, P1.4, P1.5, P1.6, P1.7, P1.8 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
 | P2.3 | Sol | done | — | [Pin project and single-source goal invariants](docs/95-domain-tasks.json) |
 | P2.1 | Astra 6.3 | ready | P2.3 | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.4 | Sol | done | — | [Web · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |

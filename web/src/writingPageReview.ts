@@ -1,6 +1,6 @@
-type Head = { title: string; body: string; day: string | null; tags: string[]; hidden: boolean }
+export type Head = { title: string; body: string; day: string | null; tags: string[]; hidden: boolean }
 type ChecklistItem = { itemId: string; version: string; text: string; done: boolean }
-type WritingRecord = { id: string; version: string } & (
+export type WritingRecord = { id: string; version: string } & (
   | { state: 'active'; deletedAt: null; heads: Head[]; items: ChecklistItem[] }
   | { state: 'trashed' | 'purged'; deletedAt: string; heads: null; items: null }
 )

@@ -1,6 +1,6 @@
 # P1.4 · Authorized private writing exchange
 
-Server contract 0.21.0 under D-026, D-042, D-043 and AC-146. See [storage and retention](104-writing-storage.md), [wire schemas](20-openapi.json), [authorization](27-access-policy.json) and [lifecycle examples](../tests/fixtures/writing.json). This adds no automatic guest import. P1.3 owns client activation.
+Server contract 0.21.0 under D-026, D-042, D-043 and AC-146. See [storage and retention](104-writing-storage.md), [wire schemas](20-openapi.json), [authorization](27-access-policy.json) and [lifecycle examples](../tests/fixtures/writing.json). This adds no automatic guest import. P1.3 exposes an optional private panel on both clients.
 
 ## Sync
 
@@ -19,3 +19,17 @@ All private creates must fit the final part, at most 25 commands and 262144 requ
 ## Acceptance and rollback
 
 [Transfer and HTTP tests](../server/tests/Hamrah.Integration.Tests/WritingTransferTests.cs) exercise explicit consent, wrong version, rollback, stale approval, replay, owner checks, read restart and exclusion of bodies from receipts and public changes. Local evidence on disposable PostgreSQL 18.4 covers 139 integration and four architecture tests. After adding a row lock for restore versus expiry, all six focused writing tests passed again in Release. The 43 conformance tests include version opt-in and body-free retired records. Apply the additive Planning migration before starting the host. For rollback stop accepting writing traffic, keep the table and protected drafts, and return to the previous compatible host. Do not run a destructive downgrade.
+
+## P1.3 · Client review
+
+Open Cloud private writing in the signed-in workspace. Refresh online before going offline. On web first opt in to offline access for this browser. In either client expand an entry and edit its body. Save draft explicitly before navigating away. This stores a new immutable local command with the observed version and operation ID. The separate upload button requires a live connection. Multiple heads appear in the same expanded review. Choose the head whose date, title, tags and visibility should survive, edit its body and confirm replacement of all heads. Checklist items are displayed without mutation. Compare stale local drafts manually and discard them individually only after recovering any unsent text.
+
+The private panel stages complete validated pages. A rejected or interrupted series leaves the last complete page intact. Refresh restarts from the first page. Neither client uses the public replica to infer deletion. The Android session stores its view in Keystore-sealed local storage with a 30-minute view deadline bounded by the session lifetime. Logout drops the session view. Web uses a dedicated IndexedDB page keyed by owner, workspace, epoch and session only with the ordinary offline grant. Expired and revoked grants deny offline reads. IndexedDB is browser profile storage without application-level encryption. Grant expiry does not guarantee physical erasure. Use a trusted browser profile.
+
+Saved drafts live separately from ordinary synchronization and guest backups. Both clients bind them to owner, workspace and epoch. Android also binds origin and web uses the browser origin. Sign-out preserves drafts but hides the editor. An epoch change isolates previous drafts and prevents automatic replay. Manual recovery across restore generations remains a separate operator concern. Neither Today, Telegram, voice nor assistant routes receive these records. Disable the panel and withdraw writing capabilities to roll back. Retain the protected storage and private draft database for recovery.
+
+Copy a selected guest entry performs one separately reviewed private import. The first request contains a digest and metadata. No title, body, date, tag or checklist text leaves the installation before confirmation. The clients assign checklist identifiers once per review, reject an altered source and require an unchanged new target ID. Recheck status before submitting the final part. A lost reply can be recovered in the same review. After closing the review refresh the private panel and inspect before starting over. Existing source IDs are never silently overwritten. A successful copy leaves the guest unchanged.
+
+## Paired acceptance
+
+Run the [local fixture](53-live.md) with HAMRAH_WRITING=1 for both Android passes. After the normal browser pass allow one full 60-second session-check window to elapse. Before the second Android pass run `node e2e/paired-writing.mjs` from web with the same temporary fixture directory. Android imports a synthetic journal after explicit review, then saves a draft through a transport that refuses requests. The browser edits the original offline and sends it after reconnect. The second Android pass sends its saved version, checks both competing bodies, resolves and rejects a stale merge while retaining that draft. Only synthetic draft JSON crosses the test process boundary. Never supply real accounts. See [browser unit tests](../web/tests/private-exchange.test.ts) for stale resolution retention, expired access and text-free previews.

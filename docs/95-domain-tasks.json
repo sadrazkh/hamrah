@@ -1010,7 +1010,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable note sync and keep unsent drafts available for local review.",
     "gate": "",
-    "baseline": "Guest and connected records use separate storage."
+    "baseline": "Guest and connected records use separate storage.",
+    "evidence": "docs/105-writing-api.md records the paired procedure. A fresh loopback run passed Android guest review, two offline journal edits, browser reconnect, both heads, explicit resolution and retention of a rejected stale merge. Web passed 188 unit and 36 browser cases. Android passed 167 default tests plus separate connected tests. Web storage relies on browser profile protection. Physical devices and cross-epoch draft recovery remain unverified."
   },
   {
     "id": "P2.3",

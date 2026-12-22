@@ -5,7 +5,7 @@ import java.time.Instant
 import java.util.UUID
 
 // GuestDigests.cs uses ordinal object keys, unchanged array order and exact Int32 settings.
-private fun canonical(value: Any?): String = when (value) {
+internal fun canonical(value: Any?): String = when (value) {
     null, is Boolean, is Int -> value.toString()
     is String -> buildString {
         append('"')
@@ -27,7 +27,7 @@ private fun canonical(value: Any?): String = when (value) {
     else -> throw IllegalArgumentException("Expected a guest command scalar")
 }
 
-private fun digest(value: Any): String = MessageDigest.getInstance("SHA-256")
+internal fun digest(value: Any): String = MessageDigest.getInstance("SHA-256")
     .digest(canonical(value).encodeToByteArray(throwOnInvalidSequence = true))
     .joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
 
