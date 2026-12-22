@@ -154,6 +154,35 @@ class LiveConnectionTest {
                 }
                 val local = GuestStore(db)
                 local.home()
+                if (System.getenv("HAMRAH_PLAN_IMPORT") == "1") {
+                    local.schedule(hamrah.storage.DuePlan("House", hamrah.storage.DueKind.RENT, 123000,
+                        "2024-01-31", 3, false))
+                    val slots = db.guest().dues().sortedBy { it.number }
+                    assertEquals(Outcome.SAVED, local.settle(slots.first(), hamrah.storage.paymentDay(), "wallet", 0, true))
+                    assertEquals(Outcome.SAVED, local.cancelDue(slots.last()))
+                    val source = db.guest().dues()
+                    val account = client.login(origin, "rent_" + runId.take(16), password, create = true)
+                    assertFalse(account.hasQueue)
+                    assertEquals(0, attempted)
+                    val review = client.preview(includePlans = true)
+                    assertEquals(4, review.review.size)
+                    val waiting = client.approve(review.review.associate { it.id to "create" }, "transfer")
+                    assertEquals("balance.unknown", waiting.warning?.code)
+                    try {
+                        client.confirmWarning()
+                        fail("Expected dropped reply")
+                    } catch (e: CloudError) { assertEquals("network", e.code) }
+                    assertTrue(dropped)
+                    val reopened = CloudClient(db, storage, transport)
+                    assertTrue(reopened.restore().pending)
+                    val result = reopened.resume()
+                    assertTrue(result.completed)
+                    assertEquals(slots[1].id, result.finance.dues.single().id)
+                    assertEquals(123000L, result.expenses.single().amountIrr)
+                    assertEquals(source, db.guest().dues())
+                    assertEquals(2, attempted)
+                    return@runBlocking
+                }
                 val now = OffsetDateTime.parse("2026-12-17T14:10:00+03:30").atZoneSameInstant(ZoneId.of("Asia/Tehran"))
                 val capture = suggest("Spent 250 on coffee. Call Sara tomorrow at 9 am.", now)
                 val draft = Review(local.open(capture), 1, capture.copy(amount = 2500000))

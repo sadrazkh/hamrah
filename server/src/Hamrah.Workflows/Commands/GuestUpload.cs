@@ -18,7 +18,7 @@ public sealed partial class GuestTransfer
             : i.Command.Payload.EnumerateObject().Any(p =>
                 p.Value.ValueKind != JsonValueKind.String &&
                 !(p.Name == "reminderMinutes" && p.Value.ValueKind == JsonValueKind.Number)) ||
-            System.Text.Encoding.UTF8.GetByteCount(i.Command.Payload.GetRawText()) > 8192))
+            System.Text.Encoding.UTF8.GetByteCount(i.Command.Payload.GetRawText()) > (i.Command.Type == "ImportDuePlan" ? 16384 : 8192)))
             throw ApiFault.Invalid;
         if (part.BalanceReview != null && !part.Final) throw Changed;
         // Transport proof is excluded so a lost final response remains replayable after key rotation.
@@ -58,9 +58,11 @@ public sealed partial class GuestTransfer
         if (consent != null && (consent.PartDigest != digest || consent.Count is < 1 or > 250)) throw Changed;
         var warnings = new List<(Guid SourceId, BalanceWarning Warning)>();
         var byId = pending.ToDictionary(u => u.SourceId);
-        var available = review.Approval.Decisions.Where(d => d.Action == "link").Select(d => d.SourceId).ToHashSet();
+        var linked = review.Approval.Decisions.Where(d => d.Action == "link").Select(d => d.SourceId).ToHashSet();
+        var available = new HashSet<Guid>();
         foreach (var item in review.Source.Items)
         {
+            if (linked.Contains(item.SourceId)) available.Add(item.SourceId);
             if (!byId.TryGetValue(item.SourceId, out var upload)) continue;
             var cmd = upload.Command;
             if (await stream.Lookup(scope, cmd.OperationId, null, ct) != null) throw Changed;
@@ -91,6 +93,10 @@ public sealed partial class GuestTransfer
                 if (effect.Warning != null) throw Changed;
             }
             if (effect.Error != null || effect.Changes.Length == 0) throw Changed;
+            if (item.Kind == "due_plan")
+                foreach (var slot in effect.Changes)
+                    if (slot.Value!.Value.TryGetProperty("paymentId", out var value) &&
+                        (!available.Contains(value.GetGuid()) || source[value.GetGuid()].Kind != "entry")) throw Changed;
             stream.Append(scope, cmd, effect);
             scope = scope with { Revision = checked(scope.Revision + 1) };
             store.Add(new GuestLink(scope.WorkspaceId, review.Source.SourceSpaceId, item.SourceId,
@@ -109,6 +115,7 @@ public sealed partial class GuestTransfer
             ? value.GetString() : null;
         return item.Kind switch
         {
+            "due_plan" => cmd.Type == "ImportDuePlan",
             "task" => cmd.Type == "CreateTask",
             "note" or "journal" => cmd.Type == "writing.create" &&
                 cmd.Payload.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Object &&

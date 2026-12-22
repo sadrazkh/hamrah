@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-88 done · 26 external · 1 optional · 11 ready · 12 waiting
+89 done · 26 external · 1 optional · 10 ready · 12 waiting
 
 ## Isolated Sol assignments
 
@@ -84,7 +84,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F1.4 | Sol | external | F1.2, F1.3, D1.3 | [Verify end-to-end due delivery on both installed clients](docs/95-domain-tasks.json) |
 | F2.1 | Astra 6.3 | done | — | [Round-trip guest payment plans in encrypted portable backups](docs/95-domain-tasks.json) |
 | F2.5 | Sol | done | F2.1 | [Pin reviewed payment-plan import dependencies](docs/95-domain-tasks.json) |
-| F2.2 | Astra 6.3 | ready | F2.1, F2.5 | [Preview and import guest schedules with payment links](docs/95-domain-tasks.json) |
+| F2.2 | Astra 6.3 | done | F2.1, F2.5 | [Preview and import guest schedules with payment links](docs/95-domain-tasks.json) |
 | F2.6 | Sol | done | — | [Pin cancellation and deferral review examples](docs/95-domain-tasks.json) |
 | F2.8 | Sol | done | — | [Web · Prepare bilingual cancellation and deferral cards](docs/95-domain-tasks.json) |
 | F2.9 | Sol | done | — | [Android · Prepare bilingual cancellation and deferral cards](docs/95-domain-tasks.json) |

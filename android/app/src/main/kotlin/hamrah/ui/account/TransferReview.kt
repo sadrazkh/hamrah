@@ -25,6 +25,7 @@ internal fun SelectSources(vm: AccountModel, home: Home) {
     var expanded by remember { mutableStateOf(false) }
     val tasks = home.tasks.count { !it.done }
     val money = home.purchases.size
+    var includePlans by remember { mutableStateOf(false) }
     var includeTasks by remember(tasks) { mutableStateOf(false) }
     var includeMoney by remember(money) { mutableStateOf(false) }
     if (!expanded) {
@@ -38,14 +39,20 @@ internal fun SelectSources(vm: AccountModel, home: Home) {
         Text(stringResource(R.string.cloud_scope), color = Muted)
         SourceOption(R.string.cloud_tasks, tasks, includeTasks, !vm.busy) { includeTasks = it }
         SourceOption(R.string.cloud_money, money, includeMoney, !vm.busy) { includeMoney = it }
+        Row(Modifier.fillMaxWidth().toggleable(includePlans, !vm.busy, Role.Checkbox) { includePlans = it }
+            .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(includePlans, null, enabled = !vm.busy)
+            Text(stringResource(R.string.import_due_plans), Modifier.padding(horizontal = 10.dp))
+        }
         Text(stringResource(R.string.cloud_consent), color = Muted, fontSize = 14.sp)
-        Button(onClick = { vm.prepare(includeMoney, includeTasks) },
-            enabled = !vm.busy && (includeMoney || includeTasks), modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { vm.prepare(includeMoney, includeTasks, includePlans) },
+            enabled = !vm.busy && (includeMoney || includeTasks || includePlans), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.cloud_preview))
         }
         TextButton(onClick = {
             expanded = false
             includeTasks = false
+            includePlans = false
             includeMoney = false
             vm.clearMessages()
         }, enabled = !vm.busy) { Text(stringResource(R.string.cancel)) }
@@ -68,7 +75,7 @@ internal fun suggested(item: ReviewItem) = when (item.classification) {
 }
 
 internal fun missingDependencies(items: List<ReviewItem>, choices: Map<String, String>): Boolean =
-    items.any { item -> item.kind == "entry" && choices[item.id] == "create" &&
+    items.any { item -> item.kind in setOf("entry", "due_plan") && choices[item.id] == "create" &&
         item.references.any { choices[it] !in setOf("create", "link") } }
 
 private fun policyLabel(policy: String) = when (policy) {
@@ -88,6 +95,7 @@ private fun ItemSummary(item: ReviewItem, fa: Boolean) {
         "ledger_account" -> R.string.cloud_wallet
         "category" -> R.string.cloud_category
         "entry" -> R.string.expense
+        "due_plan" -> R.string.import_plan
         else -> R.string.task
     }
     Text(stringResource(type), color = Muted, fontSize = 13.sp)
@@ -95,6 +103,14 @@ private fun ItemSummary(item: ReviewItem, fa: Boolean) {
     item.amountIrr?.let { Text(price(it.toBigInteger(), fa), color = Pine, fontSize = 19.sp) }
     item.date?.takeIf { it.isNotBlank() }?.let {
         Text(listOfNotNull(formatDay(it, fa), item.time).joinToString(" · "), color = Muted)
+    }
+    item.slots.forEachIndexed { index, slot ->
+        val state = when (slot[2]) {
+            "paid" -> if (fa) "پرداخت‌شده" else "Paid"
+            "cancelled" -> if (fa) "لغوشده" else "Cancelled"
+            else -> if (fa) "باز" else "Open"
+        }
+        Text(listOfNotNull((index + 1).toString(), formatDay(slot[1], fa), state, slot.getOrNull(3)).joinToString(" · "))
     }
     if (item.kind == "ledger_account") {
         Text(stringResource(R.string.cloud_rules,

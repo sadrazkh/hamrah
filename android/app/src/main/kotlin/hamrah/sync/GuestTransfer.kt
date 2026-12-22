@@ -49,6 +49,7 @@ class GuestManifest(private val scope: GuestScope, commands: List<GuestCommand>)
     private val rows = commands.map { it.copy(payload = it.payload.toMap()) }
     private val kinds = rows.associate { row ->
         row.entityId to when (row.type) {
+            "ImportDuePlan" -> "due_plan"
             "CreateTask" -> "task"
             "CreateAccount" -> when (row.payload["kind"]) {
                 "cash", "bank" -> "ledger_account"
@@ -71,6 +72,7 @@ class GuestManifest(private val scope: GuestScope, commands: List<GuestCommand>)
         val items = rows.map { row ->
             require(validId(row.operationId) && validId(row.entityId) && row.version > 0)
             val allowed = when (row.type) {
+                "ImportDuePlan" -> setOf("kind", "title", "amount", "currency", "slots")
                 "CreateTask" -> setOf("title", "dueDate", "dueTime", "timeZone", "reminderMinutes")
                 "CreateAccount" -> setOf("name", "kind", "currency", "openingAmount", "openingDate",
                     "unknownPolicy", "negativePolicy")
@@ -111,6 +113,13 @@ class GuestManifest(private val scope: GuestScope, commands: List<GuestCommand>)
                 }
                 "create" -> {
                     require(mapping.classification == "new" && mapping.targetVersion == "0")
+                    if (kinds[id] == "due_plan") {
+                        val slots = row.payload.getValue("slots").toString().split(",")
+                        for (slot in slots) {
+                            val parts = slot.split(":")
+                            if (parts[2] == "paid") require(parts[3] in available && kinds[parts[3]] == "entry")
+                        }
+                    }
                     if (kinds[id] == "entry") {
                         fun needs(field: String, kind: String) {
                             val ref = requireNotNull(row.payload[field] as? String)
@@ -129,7 +138,7 @@ class GuestManifest(private val scope: GuestScope, commands: List<GuestCommand>)
         }
         val header = mapOf("importId" to plan.importId, "reviewDigest" to plan.reviewDigest)
         val approval = canonical(header + mapOf("sourceDigest" to sourceDigest, "mode" to mode, "decisions" to decisions))
-        val parts = uploads.chunked(25)
+        val parts = uploads.chunked(if ("due_plan" in kinds.values) 10 else 25)
         return GuestUpload(approval) { live, status, time ->
             require(scope == live.scope.copy(revision = scope.revision))
             require(status.importId == plan.importId && status.mappings == mappings)

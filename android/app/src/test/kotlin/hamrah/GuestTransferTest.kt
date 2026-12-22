@@ -119,4 +119,35 @@ class GuestTransferTest {
         assertNull(upload.nextChunk(GuestManifest(scope.copy(revision = 26), tasks), completed, review.expiresAt))
         assertNull(upload.nextChunk(live, staged, now))
     }
+
+    @Test fun reviewedPlanRequiresExpenseAndReconcilesAfterLostFinalResponse() {
+        val expense = rows.last { it.type == "RecordExpense" }
+        val slot = id()
+        val planId = id()
+        val command = GuestCommand(id(), planId, "ImportDuePlan", mapOf(
+            "kind" to "rent", "title" to "Private rent", "currency" to "IRR",
+            "amount" to expense.payload["amount"], "slots" to "$slot:2028-01-31:paid:${expense.entityId}"))
+        val source = GuestManifest(scope, rows + command)
+        assertFalse(source.previewJson.contains(slot))
+        assertFalse(source.previewJson.contains("Private rent"))
+        val review = plan(rows + command)
+        val decisions = create + (planId to "create")
+        assertThrows(IllegalArgumentException::class.java) {
+            source.approve(source, review, "merge", decisions + (expense.entityId to "skip"), now)
+        }
+        val upload = source.approve(source, review, "transfer", decisions, now)
+        val status = GuestStatus(review.importId, "approved", "0", review.items)
+        val part = upload.nextChunk(source, status, now)
+        assertEquals(part, upload.nextChunk(source, status, now))
+        assertNull(upload.nextChunk(source, status.copy(state = "completed", nextPart = "1"), now))
+        val label = JSONObject().put("id",planId).put("kind","due_plan").put("classification","new")
+            .put("label","Private rent").put("slots",command.payload["slots"])
+        val item = JSONObject().put("labels",JSONArray().put(label)).reviewItems().single()
+        val receipt = JSONObject().put("entityVersion","1").put("resultIds",JSONArray().put(slot))
+        val remote = JSONObject().put("planId",planId).put("number",1).put("total",1).put("state","paid")
+        val data = JSONObject().put("due_slot",JSONObject().put(slot,remote))
+        assertFalse(data.matchesImportedPlan(item,receipt))
+        remote.put("paymentId",expense.entityId)
+        assertTrue(data.matchesImportedPlan(item,receipt))
+    }
 }

@@ -15,12 +15,12 @@ private fun JSONObject.status(plan: GuestPlan): GuestStatus {
     return status
 }
 
-internal suspend fun CloudSession.prepare(money: Boolean, tasks: Boolean) {
+internal suspend fun CloudSession.prepare(money: Boolean, tasks: Boolean, plans: Boolean = false) {
     if (taskIntent != null) throw CloudError("task.pending")
     if (financeIntent != null) throw CloudError("finance.pending")
     if (outbox.length() != 0) throw CloudError("edit.busy")
     require(queue == null)
-    if (!money && !tasks) throw CloudError("empty")
+    if (!money && !tasks && !plans) throw CloudError("empty")
     refreshReplica()
     val caps = api("capabilities")
     val supported = caps.getJSONArray("supportedSchemas")
@@ -28,7 +28,11 @@ internal suspend fun CloudSession.prepare(money: Boolean, tasks: Boolean) {
     if ((0 until supported.length()).none { supported.getInt(it) == 1 } ||
         limits.optInt("maxPartItems") < 25) throw CloudError("unsupported")
 
-    val q = JSONObject().put("tasks", tasks).put("money", money).put("epoch", epoch)
+    if (plans) {
+        val kinds = limits.optJSONArray("kinds") ?: throw CloudError("unsupported")
+        if ((0 until kinds.length()).none { kinds.getString(it) == "due_plan" }) throw CloudError("unsupported")
+    }
+    val q = JSONObject().put("plans", plans).put("tasks", tasks).put("money", money).put("epoch", epoch)
     val selection = db.selection(owner, workspace, epoch, revision, aliases, q, initial = true)
     if (selection.rows.size > limits.optInt("maxItems")) throw CloudError("too_many")
     val preview = selection.manifest.previewJson
@@ -83,7 +87,7 @@ internal suspend fun CloudSession.submit(
     if (status.state == "preview") status = api("guest/approve", approval).status(plan)
     var count = 0
     while (status.state != "completed") {
-        require(count++ < 10)
+        require(count++ < 25)
         val part = JSONObject(requireNotNull(uploader.nextChunk(current(q), status, Instant.now())))
         if (part.getBoolean("final")) q.str("balanceReview")?.let { part.put("balanceReview", it) }
         status = try {
@@ -114,6 +118,7 @@ private fun CloudSession.reconcile(q: JSONObject): CloudState {
     refreshReplica()
     require(epoch == q.getString("epoch"))
     val operations = q.getJSONObject("operations")
+    val plans = q.reviewItems().filter { it.kind == "due_plan" }.associateBy { it.id }
     for (decision in q.getJSONObject("approval").getJSONArray("decisions").objects()) {
         if (decision.getString("action") != "create") continue
         val operation = identifier(operations.getString(decision.getString("sourceId")))
@@ -121,6 +126,9 @@ private fun CloudSession.reconcile(q: JSONObject): CloudState {
         require(receipt.getString("operationId") == operation && receipt.getString("epoch") == epoch &&
             receipt.getString("entityId") == decision.getString("targetId") &&
             receipt.getString("status") == "accepted" && receipt.getString("revision").toLong() <= revision)
+        plans[decision.getString("sourceId")]?.let { plan ->
+            require(replica.matchesImportedPlan(plan, receipt))
+        }
     }
     queue = null
     save()
@@ -147,4 +155,16 @@ internal fun CloudSession.cancelQueue(): CloudState {
     queue = null
     save()
     return state()
+}
+
+internal fun JSONObject.matchesImportedPlan(plan: ReviewItem, receipt: JSONObject): Boolean {
+    val ids = receipt.optJSONArray("resultIds") ?: return false
+    val dues = visible("due_slot")
+    return plan.slots.isNotEmpty() && ids.length() == plan.slots.size && receipt.str("entityVersion") == "1" &&
+        plan.slots.withIndex().all { (i, parts) ->
+            val slot = dues[parts[0]] ?: return false
+            ids.optString(i) == parts[0] && slot.str("planId") == plan.id && slot.optInt("number") == i + 1 &&
+                slot.optInt("total") == ids.length() &&
+                (parts[2] == "open" || slot.str("state") == parts[2] && slot.str("paymentId") == parts.getOrNull(3))
+        }
 }

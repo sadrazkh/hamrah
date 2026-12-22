@@ -21,7 +21,7 @@ data class ReviewItem(
     val id: String, val kind: String, val label: String, val classification: String,
     val amountIrr: Long? = null, val date: String? = null, val time: String? = null,
     val references: List<String> = emptyList(), val zeroOpening: Boolean = false,
-    val unknownPolicy: String = "warn", val negativePolicy: String = "warn"
+    val unknownPolicy: String = "warn", val negativePolicy: String = "warn", val slots: List<List<String>> = emptyList()
 )
 
 data class CloudState(
@@ -44,10 +44,11 @@ internal fun JSONArray.mappings() = objects().map {
 }
 
 internal fun JSONObject.reviewItems() = getJSONArray("labels").objects().map {
+    val slots = it.str("slots")?.split(",")?.map { slot -> slot.split(":") }.orEmpty()
     ReviewItem(it.getString("id"), it.getString("kind"), it.getString("label"), it.getString("classification"),
         it.str("amount")?.toLong(), it.str("date"), it.str("time"),
-        listOfNotNull(it.str("accountId"), it.str("categoryId")), it.has("openingAmount"),
-        it.optString("unknownPolicy", "warn"), it.optString("negativePolicy", "warn"))
+        listOfNotNull(it.str("accountId"), it.str("categoryId")) + slots.mapNotNull { slot -> slot.getOrNull(3) }, it.has("openingAmount"),
+        it.optString("unknownPolicy", "warn"), it.optString("negativePolicy", "warn"), slots)
 }
 
 internal fun JSONObject.visible(kind: String): Map<String, JSONObject> {

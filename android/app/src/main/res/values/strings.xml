@@ -112,6 +112,8 @@
     <string name="cloud_task_rejected">The change was not confirmed. Refresh and review the task before trying again.</string>
     <string name="cloud_import">Copy from this device</string>
     <string name="cloud_select">Choose guest data</string>
+    <string name="import_due_plans">Payment plans including cancelled dates. Select purchases too for paid dates.</string>
+    <string name="import_plan">Payment plan</string>
     <string name="cloud_scope">Drafts, completed tasks and corrected purchases stay local.</string>
     <string name="cloud_tasks">Open tasks (%1$d)</string>
     <string name="cloud_money">Purchases (%1$d), with wallets and categories</string>

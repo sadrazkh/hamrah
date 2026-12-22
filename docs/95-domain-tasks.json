@@ -360,7 +360,8 @@
       "android/app/src",
       "web/src",
       "web/tests",
-      "web/e2e"
+      "web/e2e",
+      "server/src/Hamrah.Host/Controllers/SyncController.cs"
     ],
     "refs": [
       "docs/48-guest-import.md",
@@ -375,7 +376,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable the new import version and preserve receipts and source plans.",
     "gate": "",
-    "baseline": "Existing guest import and connected scheduling are independent."
+    "baseline": "Existing guest import and connected scheduling are independent.",
+    "evidence": "docs/48-guest-import.md and docs/49-client-transfer.md cover the opt-in due_plan manifest, paid dependencies and rollback. PostgreSQL 18 guest tests and both live loopback scenarios passed. Android LiveConnectionTest with HAMRAH_PLAN_IMPORT=1 and web/e2e/guest-plan-live.mjs each recovered a deliberately lost final response. The web duplicate review created no extra payment. Synthetic data only."
   },
   {
     "id": "F2.6",

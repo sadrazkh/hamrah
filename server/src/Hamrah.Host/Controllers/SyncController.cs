@@ -17,7 +17,7 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
         return new { supportedSchemas = new[] { 1 }, maxCommands = 25, maxBodyBytes = 262144,
             writingVersion = 1,
             guestImport = new { maxItems = 250, maxPartItems = 25, reviewMinutes = 15,
-                kinds = new[] { "task", "ledger_account", "category", "entry", "note", "journal" } },
+                kinds = new[] { "task", "ledger_account", "category", "entry", "note", "journal", "due_plan" } },
             registeredReads = new[] { "Today", "ReviewMoney", "ReviewDraft", "ReviewSchedule" },
             supportedCommands = IPlanning.Supported.Concat(IFinance.Supported).Concat(IAssistant.Supported).Concat(IPlanning.WritingCommands),
             voiceEnabled = false, liveEnabled = configuration.GetValue<bool>("Hints:Enabled") };

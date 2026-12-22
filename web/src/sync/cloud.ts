@@ -1,3 +1,5 @@
+import { schedule, type ArchivedDue } from '../finance/dues'
+import { backupDues } from '../storage/backup'
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { effective, type Category, type Wallet } from '../finance/money'
@@ -28,7 +30,7 @@ export type CloudData = {
   rows: Map<string, Change>
 }
 type WalletMap = Record<Wallet | Category, string> & { openings?: Partial<Record<Wallet, string>> }
-type Selection = { ids: string[]; keys: WalletMap; operations: Record<string, string> }
+type Selection = { planSlots?: Record<string, {id:string;paymentId?:string}[]>; ids: string[]; keys: WalletMap; operations: Record<string, string> }
 type Approved = Awaited<ReturnType<typeof approveTransfer>>
 export type Job = {
   selection: Selection; plan: Plan; prepared: Approved['prepared']; approved?: Approved
@@ -244,6 +246,38 @@ export function eligible(guest: Guest) {
   return { tasks, expenses }
 }
 
+// Validate whole plans independently. A damaged or partial plan must not block unrelated tasks.
+export function guestPlans(guest:Guest){
+  const purchases=new Map(eligible(guest).expenses.map(e=>[e.root,e]))
+  const groups=new Map<string,ArchivedDue[]>()
+  const payments=new Set<string>(), repeated=new Set<string>(), seen=new Set<string>()
+  const rows=backupDues(guest.space)??[]
+  for(const slot of rows){
+    if(seen.has(slot.id)) repeated.add(slot.id)
+    seen.add(slot.id)
+    if(slot.paymentId){
+      if(payments.has(slot.paymentId)) repeated.add(slot.paymentId)
+      payments.add(slot.paymentId)
+    }
+    if(!groups.has(slot.planId))groups.set(slot.planId,[])
+    groups.get(slot.planId)!.push(slot)
+  }
+  return [...groups.values()].flatMap(slots=>{
+    slots.sort((a,b)=>a.number-b.number)
+    const first=slots[0]
+    if(slots.length!==first.count || slots.some((s,i)=>
+      s.number!==i+1 || s.count!==first.count || s.type!==first.type || s.irr!==first.irr ||
+      s.title!==first.title || repeated.has(s.id) || groups.has(s.id) ||
+      (s.state==='paid' && (repeated.has(s.paymentId) || purchases.get(s.paymentId)?.irr!==s.irr ||
+        purchases.get(s.paymentId)?.title!==s.title || purchases.get(s.paymentId)?.category!=='other')))) return []
+    const valid=(['last','skip'] as const).some(missing=>{
+      try{return schedule({...first,first:first.day,missing}).every((day,i)=>day===slots[i].day)}
+      catch{return false}
+    })
+    return valid?[{...first,slots}]:[]
+  }).sort((a,b)=>a.planId.localeCompare(b.planId))
+}
+
 export function sources(guest: Guest, selection: Selection): Source[] {
   const { ids, keys, operations } = selection
   const base = (entityId: string) => ({ entityId, operationId: operations[entityId], baseVersion: null })
@@ -277,6 +311,13 @@ export function sources(guest: Guest, selection: Selection): Source[] {
       ...(task.dueTime && { dueTime: task.dueTime }),
     } } })
   }
+  for(const plan of guestPlans(guest).filter(p=>ids.includes(p.planId))){
+    ensure(plan.slots.every(s=>!s.paymentId || items.some(e=>e.root===s.paymentId)))
+    const slots=plan.slots.map(s=>[s.id,s.day,s.state,...(s.paymentId?[s.paymentId]:[])].join(':')).join(',')
+    rows.push({version:'1',command:{...base(plan.planId),type:'ImportDuePlan',payload:{
+      kind:plan.type,title:plan.title,amount:plan.irr,currency:'IRR',slots,
+    }}})
+  }
   ensure(rows.filter(r => r.command.type !== 'CreateAccount').length === ids.length)
   return rows
 }
@@ -308,6 +349,8 @@ export async function preview(api: Api, access: Access, cloud: CloudData, guest:
   await tx.done
   const dependencies = [keys.wallet, keys.bank, keys.food, keys.transport, keys.other]
   const selection = {
+    planSlots:Object.fromEntries(guestPlans(guest).filter(p=>ids.includes(p.planId))
+      .map(p=>[p.planId,p.slots.map(({id,paymentId})=>({id,paymentId}))])),
     ids, keys, operations: Object.fromEntries([...ids, ...dependencies].map(id => [id, uuid7()])),
   }
   const prepared = await prepareTransfer(context(access, cloud, guest), sources(guest, selection))
@@ -370,7 +413,7 @@ export async function upload(api: Api, access: Access, cloud: CloudData, job: Jo
     await db.put('jobs', current, key)
   }
   for (let count = 0; status.state !== 'completed'; count++) {
-    ensure(count < 10)
+    ensure(count < 25)
     const live = await fresh()
     const part = await nextChunk(approved, status, context(access, cloud, live), sources(live, current.selection))
     ensure(part)
@@ -383,10 +426,21 @@ export async function upload(api: Api, access: Access, cloud: CloudData, job: Jo
   for (const d of approved.approval.decisions) {
     if (d.action !== 'create') continue
     const id = current.selection.operations[d.sourceId]
-    const receipt = await api.call<{ status: string; operationId: string; entityId: string; epoch: string; revision: string }>(
+    const receipt = await api.call<{ resultIds?:string[]; entityVersion?:string; status: string; operationId: string; entityId: string; epoch: string; revision: string }>(
       'sync/receipts/' + id + '?workspaceId=' + access.workspaceId)
     ensure(receipt.status === 'accepted' && receipt.operationId === id && receipt.entityId === d.targetId &&
       receipt.epoch === replica.epoch && BigInt(receipt.revision) <= BigInt(replica.revision))
+    const slots=current.selection.planSlots?.[d.sourceId]
+    if(slots){
+      ensure(receipt.entityVersion==='1' && receipt.resultIds?.length===slots.length)
+      for(const [index,slot] of slots.entries()){
+        const row=replica.rows.get('due_slot/'+slot.id)?.value
+        ensure(receipt.resultIds[index]===slot.id && row?.planId===d.targetId &&
+          row.number===index+1 && row.total===slots.length)
+        if(slot.paymentId) ensure(row.state==='paid' && row.paymentId===slot.paymentId &&
+          replica.rows.get('entry/'+slot.paymentId)?.value?.kind==='expense')
+      }
+    }
   }
   await db.delete('jobs', key)
   return replica

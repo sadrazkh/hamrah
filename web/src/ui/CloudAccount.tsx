@@ -17,7 +17,7 @@ import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
 import { listenForeground } from '../sync/foreground'
 import {
-  Api, Problem, cancel, eligible, forget, preview, queued, refresh, retireTransfer, sources, upload,
+  Api, Problem, cancel, eligible, forget, guestPlans, preview, queued, refresh, retireTransfer, sources, upload,
   type Session, type Access, type CloudData, type Guest, type Job, type Warning,
 } from '../sync/cloud'
 import './cloud.css'
@@ -81,6 +81,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [skip, setSkip] = useState<Set<string>>(new Set())
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [allowPlans,setAllowPlans]=useState(false)
   const [supported, setSupported] = useState(false)
   const [commands, setCommands] = useState<readonly string[]>([])
   const [outbox, setOutbox] = useState<Pending[]>([])
@@ -123,8 +124,9 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     retrySession.current = false
     setAccess(next); setCloud(undefined); setSupported(false); setWarning(undefined); setJob(undefined)
     const capabilities = await api.call<{
-      supportedSchemas: number[]; guestImport?: unknown; supportedCommands?: string[]
+      supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
     }>('capabilities')
+    setAllowPlans(capabilities.guestImport?.kinds?.includes('due_plan')===true)
     setSupported(capabilities.supportedSchemas.includes(1) && !!capabilities.guestImport)
     const enabled = capabilities.supportedSchemas.includes(1) ? capabilities.supportedCommands ?? [] : []
     setCommands(enabled)
@@ -250,7 +252,17 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   }, [])
 
   const { tasks, expenses } = useMemo(() => eligible(guest), [guest])
+  const plans=useMemo(()=>guestPlans(guest),[guest])
+  const planLabel=(id:string)=>{
+    const plan=plans.find(p=>p.planId===id)
+    if(!plan)return ''
+    return [plan.title,price(plan.irr),...plan.slots.map(slot=>{
+      const state=slot.state==='paid'?t('پرداخت‌شده','Paid'):slot.state==='open'?t('باز','Open'):t('لغوشده','Cancelled')
+      return slot.day+' '+state
+    })].join(' · ')
+  }
   const local = [
+    ...(allowPlans?plans.map(p=>({id:p.planId,title:t('برنامهٔ پرداخت','Payment schedule'),detail:planLabel(p.planId)})):[]),
     ...tasks.map(task => ({
       id: task.id, title: task.title, detail: task.dueDate + ' ' + task.dueTime,
     })),
@@ -258,7 +270,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       id: e.root, title: e.title, detail: e.businessDate + ' · ' + price(e.irr),
     })),
   ]
-  const ids = local.map(r => r.id).filter(id => !selected || selected.has(id))
+  const ids = local.map(r => r.id).filter(id => selected ? selected.has(id) : !plans.some(p=>p.planId===id))
+  const missingPurchase=plans.some(p=>ids.includes(p.planId) && p.slots.some(s=>s.paymentId && !ids.includes(s.paymentId)))
   const label = t('حساب ابری', 'Cloud account')
   let reviewRows: ReturnType<typeof sources> = []
   if (job) {
@@ -447,6 +460,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             <h3>{t('انتخاب از این مرورگر', 'Choose from this browser')}</h3>
             <small>{t('کارهای باز و خریدهای تأییدشده قابل انتقال‌اند. حساب و دستهٔ خریدها هم بررسی می‌شوند. پیش‌نمایش فقط شناسه‌ها و اثر انگشت داده‌ها را می‌فرستد.',
               'Choose open tasks and confirmed expenses, including their accounts and categories. Preview sends IDs and fingerprints without content.')}</small>
+            {allowPlans && plans.length>0 && <small>{t('برنامه‌ها اختیاری‌اند. خرج مربوط به هر نوبت پرداخت‌شده را هم انتخاب کن.',
+              'Schedules are optional. Select the expense for every paid date too.')}</small>}
             <div className="cloud-list">
               {local.map(item => <label key={item.id}>
                 <input type="checkbox" checked={ids.includes(item.id)} disabled={busy}
@@ -455,7 +470,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
                 <span><strong dir="auto">{item.title}</strong><small>{item.detail}</small></span>
               </label>)}
             </div>
-            <button className="primary" disabled={busy || !ids.length || ids.length > 245} data-testid="cloud-preview"
+            {missingPurchase && <small role="alert">{t('خرج مرتبط انتخاب نشده است.','A linked expense is missing.')}</small>}
+            <button className="primary" disabled={busy || missingPurchase || !ids.length || ids.length > 245} data-testid="cloud-preview"
               onClick={() => void run(async () => {
                 const data = await refresh(api, access)
                 setCloud(data)
@@ -488,7 +504,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
                   const { sourceId, classification } = job.plan.items[i]
                   const choice = action(sourceId, classification)
                   const disabled = !['new', 'possibleDuplicate'].includes(classification)
-                  const summary = c.type === 'CreateTask' ? [c.payload.title, c.payload.dueDate, c.payload.dueTime].join(' ')
+                  const summary = c.type === 'ImportDuePlan' ? planLabel(sourceId)
+                    : c.type === 'CreateTask' ? [c.payload.title, c.payload.dueDate, c.payload.dueTime].join(' ')
                     : c.type === 'CreateAccount' ? [c.payload.name,
                       c.payload.openingAmount ? price(c.payload.openingAmount) : '', c.payload.openingDate,
                       c.payload.unknownPolicy, c.payload.negativePolicy].join(' ')

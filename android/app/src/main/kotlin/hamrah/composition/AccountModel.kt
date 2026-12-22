@@ -196,8 +196,8 @@ internal class AccountModel(app: Application, db: GuestDb, private val scope: Co
         }
     }
 
-    fun prepare(money: Boolean, tasks: Boolean) {
-        if (state?.taskPending == false && state?.finance?.pending == false) run { preview(money, tasks) }
+    fun prepare(money: Boolean, tasks: Boolean, plans: Boolean = false) {
+        if (state?.taskPending == false && state?.finance?.pending == false) run { preview(money, tasks, plans) }
     }
     fun submit(choices: Map<String, String>, mode: String) = run { approve(choices, mode) }
     fun continueTransfer() = run { resume() }

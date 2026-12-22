@@ -6777,6 +6777,75 @@
           }
         ]
       },
+      "ImportDuePlan": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ImportDuePlan"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "rent",
+                  "check",
+                  "installment"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "slots": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12000,
+                "description": "One to 120 comma-separated slots in original number order. Each is UUID:YYYY-MM-DD:open, UUID:YYYY-MM-DD:cancelled or UUID:YYYY-MM-DD:paid:expenseUUID. Paid entries must precede the plan in the reviewed manifest."
+              }
+            },
+            "required": [
+              "kind",
+              "title",
+              "amount",
+              "currency",
+              "slots"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
       "GuestItem": {
         "type": "object",
         "additionalProperties": false,
@@ -6794,7 +6863,8 @@
               "category",
               "note",
               "journal",
-              "draft_item"
+              "draft_item",
+              "due_plan"
             ]
           },
           "version": {
@@ -7036,6 +7106,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/WritingCreate"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ImportDuePlan"
                     }
                   ],
                   "not": {

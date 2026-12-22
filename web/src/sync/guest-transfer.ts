@@ -1,3 +1,4 @@
+import { validDay } from '../planning/calendar'
 // Pure W09 planning. The caller retains guest data and supplies a fresh snapshot at each step.
 type Policy = 'allow' | 'warn' | 'block'
 type Command = { operationId: string; entityId: string; baseVersion: null } & (
@@ -7,6 +8,9 @@ type Command = { operationId: string; entityId: string; baseVersion: null } & (
   | { type: 'CreateAccount'; payload: {
       name: string; kind: 'cash' | 'bank' | 'income' | 'expense'; currency: 'IRR'
       openingAmount?: string; openingDate?: string; unknownPolicy?: Policy; negativePolicy?: Policy
+    } }
+  | { type: 'ImportDuePlan'; payload: {
+      kind: 'installment' | 'check' | 'rent'; title: string; amount: string; currency:'IRR'; slots:string
     } }
   | { type: 'RecordExpense' | 'RecordIncome'; payload: {
       amount: string; accountId: string; categoryId: string; currency: 'IRR'
@@ -73,6 +77,16 @@ function kind(command: Command) {
       if (['cash', 'bank'].includes(command.payload.kind)) return 'ledger_account'
       check(['expense', 'income'].includes(command.payload.kind))
       return 'category'
+    case 'ImportDuePlan': {
+      only('kind','title','amount','currency','slots')
+      const slots=command.payload.slots.split(',')
+      check(slots.length<=120 && slots.every(line=>{
+        const [id,day,state,payment,...rest]=line.split(':')
+        return uuid(id) && validDay(day) && !rest.length &&
+          (state==='paid' ? uuid(payment) : (state==='open'||state==='cancelled') && payment===undefined)
+      }))
+      return 'due_plan'
+    }
     case 'RecordIncome':
     case 'RecordExpense':
       only('amount', 'accountId', 'categoryId', 'currency', 'occurredAt', 'timeZone', 'description')
@@ -128,7 +142,13 @@ export async function approveTransfer(prepared: Prepared, plan: Plan, mode: Mode
         check(available.get(command.payload.accountId) === 'ledger_account')
         check(available.get(command.payload.categoryId) === 'category')
       }
-      available.set(sourceId, preview.items[i].kind)
+      if (command.type==='ImportDuePlan') {
+        for(const slot of command.payload.slots.split(',')){
+          const payment=slot.split(':')[3]
+          if(payment) check(available.get(payment)==='RecordExpense')
+        }
+      }
+      available.set(sourceId, command.type==='RecordExpense' ? command.type : preview.items[i].kind)
     }
     return { sourceId, targetId, action }
   })
@@ -155,8 +175,9 @@ export async function nextChunk(session: Approved, status: Status, context: Cont
   const verified = await approveTransfer(prepared, plan, approval.mode, actions, context, current, now)
   check(canonical(verified.approval) === canonical(approval))
   const selected = current.filter(s => actions.get(s.command.entityId) === 'create')
-  const items = selected.slice(part * 25, (part + 1) * 25)
+  const size=prepared.preview.items.some(i=>i.kind==='due_plan')?10:25
+  const items = selected.slice(part * size, (part + 1) * size)
     .map(({ command }) => ({ sourceId: command.entityId, command }))
   check(items.length > 0)
-  return { importId, reviewDigest: plan.reviewDigest, part: nextPart, final: (part + 1) * 25 >= selected.length, items }
+  return { importId, reviewDigest: plan.reviewDigest, part: nextPart, final: (part + 1) * size >= selected.length, items }
 }

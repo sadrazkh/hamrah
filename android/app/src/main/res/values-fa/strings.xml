@@ -112,6 +112,8 @@
     <string name="cloud_task_rejected">ثبت تغییر تأیید نشد. پیش از تلاش دوباره، اطلاعات را به‌روز کن و کار را بررسی کن.</string>
     <string name="cloud_import">انتقال از این دستگاه</string>
     <string name="cloud_select">انتخاب داده‌های مهمان</string>
+    <string name="import_due_plans">برنامه‌های پرداخت همراه نوبت‌های لغوشده. برای نوبت‌های پرداخت‌شده خریدها را هم انتخاب کنید.</string>
+    <string name="import_plan">برنامهٔ پرداخت</string>
     <string name="cloud_scope">پیش‌نویس‌ها، کارهای انجام‌شده و خریدهای اصلاح‌شده روی گوشی می‌مانند.</string>
     <string name="cloud_tasks">کارهای باز (%1$d)</string>
     <string name="cloud_money">خریدها (%1$d) همراه حساب‌ها و دسته‌بندی‌ها</string>

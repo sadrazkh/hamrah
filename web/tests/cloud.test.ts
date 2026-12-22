@@ -278,3 +278,78 @@ test('retiring a pre-restore transfer requires review and never uploads guest da
   assert.equal(await queued(access,guest.space.id),undefined)
   assert.deepEqual(guest,original)
 })
+
+function rentImport() {
+  const local=scenario()
+  const {guest,id}=local
+  guest.entries[0].category='other'
+  const planId=uuid(), slotIds=[uuid(),uuid(),uuid()]
+  const common={type:'rent' as const,planId,title:'Coffee',count:3,irr:'2500000'}
+  guest.space.dues=[{...common,id:slotIds[2],number:3,day:'2028-03-31'}]
+  guest.space.closedDues=[
+    {...common,id:slotIds[1],number:2,day:'2028-02-29',state:'cancelled'},
+    {...common,id:slotIds[0],number:1,day:'2028-01-31',state:'paid',paymentId:id},
+  ]
+  return {...local,planId,slotIds}
+}
+
+test('guest dues require a complete ordered plan and its selected original purchase',async()=>{
+  const {guest,id,planId,access,cloud}=rentImport()
+  const api=new Mock(()=>assert.fail('invalid plan reached network'))
+  await assert.rejects(preview(api,access,cloud,guest,[planId]),/review_required/)
+  const invalid=structuredClone(guest)
+  invalid.space.dues![0].day='2028-02-30'
+  await assert.rejects(preview(api,access,cloud,invalid,[planId,id]),/review_required/)
+  invalid.space.dues=[]
+  await assert.rejects(preview(api,access,cloud,invalid,[planId,id]),/review_required/)
+  const job=await preview(new Mock((_,body)=>plan(body)),access,cloud,guest,[planId,id])
+  assert.deepEqual(job.prepared.preview.items.map(x=>x.kind),['ledger_account','category','entry','due_plan'])
+  const decisions=new Map(job.plan.items.map(i=>[i.sourceId,i.sourceId===id?'skip' as const:'create' as const]))
+  await assert.rejects(upload(api,access,cloud,job,async()=>guest,decisions),/review_required/)
+  assert.ok(await queued(access,guest.space.id))
+})
+
+test('lost guest plan completion verifies each slot and paid link before clearing the durable job',async()=>{
+  const {guest,id,planId,slotIds,access,cloud,snapshot,changes}=rentImport()
+  const original=structuredClone(guest)
+  const job=await preview(new Mock((_,body)=>plan(body)),access,cloud,guest,[planId,id])
+  const decisions=new Map(job.plan.items.map(i=>[i.sourceId,'create' as const]))
+  let state='preview', chunks=0, complete=false
+  const status=()=>({importId:job.plan.importId,state,mappings:job.plan.items,nextPart:'0'})
+  const api=new Mock((path,body)=>{
+    if(path==='guest/'+job.plan.importId) return status()
+    if(path==='guest/approve'){state='approved';return status()}
+    if(path==='guest/chunks'){
+      chunks++
+      const rows=(body as {items:{command:{payload:{slots:string}}}[]}).items
+      assert.equal(rows.at(-1)?.command.payload.slots,
+        slotIds[0]+':2028-01-31:paid:'+id+','+slotIds[1]+':2028-02-29:cancelled,'+slotIds[2]+':2028-03-31:open')
+      state='completed'
+      throw Error('reply lost')
+    }
+    if(path.startsWith('sync/snapshot?')) return {...snapshot,records:[
+      {kind:'entry',id,version:'1',action:'upsert',value:{kind:'expense'}},
+      ...slotIds.map((key,i)=>({kind:'due_slot',id:key,version:'1',action:'upsert',
+        value:{planId,number:i+1,total:3,state:['paid','cancelled','open'][i],...(i===0&&{paymentId:id})}}))
+    ]}
+    if(path.startsWith('sync/changes?'))return changes
+    if(path==='sync/ack')return
+    if(path.startsWith('sync/receipts/')){
+      const operationId=path.split(/[/?]/)[2]
+      const entityId=job.plan.items.find(i=>job.selection.operations[i.sourceId]===operationId)?.sourceId
+      return {operationId,entityId,epoch:cloud.epoch,status:'accepted',revision:'4',entityVersion:'1',
+        resultIds:complete?slotIds:slotIds.slice(1)}
+    }
+    assert.fail(path)
+  })
+  const fresh=async()=>guest
+  await assert.rejects(upload(api,access,cloud,job,fresh,decisions,'transfer'),/reply lost/)
+  await assert.rejects(upload(api,access,cloud,job,fresh),/review_required/)
+  const pending=await queued(access,guest.space.id)
+  assert.ok(pending)
+  complete=true
+  await upload(api,access,cloud,pending,fresh)
+  assert.equal(await queued(access,guest.space.id),undefined)
+  assert.equal(chunks,1)
+  assert.deepEqual(guest,original)
+})

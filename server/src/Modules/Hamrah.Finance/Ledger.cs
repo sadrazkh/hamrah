@@ -63,6 +63,12 @@ internal sealed partial class Ledger(FinanceDb db, TimeProvider clock) : IFinanc
 
     public async Task<Effect> Import(Scope scope, Command command, bool category, CancellationToken ct)
     {
+        if (command.Type == "ImportDuePlan")
+        {
+            if (command.Payload.EnumerateObject().Any(p => p.Value.ValueKind != JsonValueKind.String)) return Invalid;
+            try { return await ImportDuePlan(scope.WorkspaceId, command, new Fields(command.Payload), ct); }
+            catch (InvalidInput) { return Invalid; }
+        }
         // A category owns a separate, server-allocated backing account. Preserve the reviewed category ID.
         var effect = category
             ? await Execute(scope, command with { EntityId = Guid.CreateVersion7() }, false, ct, command.EntityId)

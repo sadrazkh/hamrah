@@ -127,8 +127,8 @@ class CloudClient(
         recover(item)
         state()
     }
-    suspend fun preview(includeMoney: Boolean = true, includeTasks: Boolean = true) = run {
-        prepare(includeMoney, includeTasks)
+    suspend fun preview(includeMoney: Boolean = true, includeTasks: Boolean = true, includePlans: Boolean = false) = run {
+        prepare(includeMoney, includeTasks, includePlans)
         state()
     }
     suspend fun approve(actions: Map<String, String>, mode: String) = run { submit(actions, mode) }

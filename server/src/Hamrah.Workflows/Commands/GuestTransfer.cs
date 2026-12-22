@@ -28,7 +28,7 @@ public sealed partial class GuestTransfer(ICommandTransaction transaction, IAcco
             input.Items.Any(i => i == null || !Valid(i.SourceId) || !Hex(i.Digest) ||
                 !Counter(i.Version, out var version) || version == 0 ||
                 i.Kind is not ("task" or "entry" or "category" or "ledger_account" or
-                    "occurrence" or "note" or "journal" or "draft_item")) ||
+                    "due_plan" or "occurrence" or "note" or "journal" or "draft_item")) ||
             input.Items.DistinctBy(i => i.SourceId).Count() != input.Items.Length) throw ApiFault.Invalid;
         if (input.SourceDigest != GuestDigests.Source(input.SourceSpaceId, input.Items, input.IncludePrivate))
             throw Changed;
@@ -53,16 +53,42 @@ public sealed partial class GuestTransfer(ICommandTransaction transaction, IAcco
             var existing = new List<Change>();
             if (input.Items.Any(i => i.Kind == "task"))
                 existing.AddRange(await planning.Snapshot(scope.WorkspaceId, token));
-            if (input.Items.Any(i => i.Kind is "ledger_account" or "entry" or "category"))
+            if (input.Items.Any(i => i.Kind is "ledger_account" or "entry" or "category" or "due_plan"))
                 existing.AddRange(await finance.Snapshot(scope.WorkspaceId, token));
             var index = existing.ToDictionary(c => (c.Kind, c.Id));
             var reversed = existing.Where(c => c.Kind == "entry" && c.Value!.Value.TryGetProperty("reversesId", out _))
                 .Select(c => c.Value!.Value.GetProperty("reversesId").GetGuid()).ToHashSet();
+            // A guest plan is one atomic decision. Compare every member with the imported state.
+            var plans = existing.Where(c => c.Kind == "due_slot").ToLookup(c => c.Value!.Value.GetProperty("planId").GetGuid());
             var mappings = input.Items.Select(item =>
             {
                 links.TryGetValue(item.SourceId, out var link);
                 var target = link?.TargetId ?? item.SourceId;
                 index.TryGetValue((item.Kind, target), out var row);
+                if (item.Kind == "due_plan" && plans.Contains(target))
+                {
+                    var members = plans[target].OrderBy(x => x.Value!.Value.GetProperty("number").GetInt32()).ToArray();
+                    var unchanged = members.All(x =>
+                    {
+                        var v = x.Value!.Value;
+                        return !v.TryGetProperty("originalDay", out _) &&
+                            (!v.TryGetProperty("paymentId", out var payment) || !reversed.Contains(payment.GetGuid()));
+                    });
+                    var first = members[0].Value!.Value;
+                    var slots = string.Join(",", members.Select(x =>
+                    {
+                        var value = x.Value!.Value;
+                        var paid = value.TryGetProperty("paymentId", out var payment) ? ":" + payment.GetString() : "";
+                        return $"{x.Id}:{value.GetProperty("dueDay")}:{value.GetProperty("state")}{paid}";
+                    }));
+                    var payload = JsonSerializer.SerializeToElement(new
+                    {
+                        title = first.GetProperty("title"), kind = first.GetProperty("kind"), currency = "IRR",
+                        amount = first.GetProperty("amount"), slots
+                    });
+                    var exact = unchanged && GuestDigests.Item(new(target, target, "ImportDuePlan", null, payload)) == item.Digest;
+                    row = members[0] with { Version = exact ? "1" : "2" };
+                }
                 var classification = item.Kind switch
                 {
                     "occurrence" or "draft_item" => "blocked",

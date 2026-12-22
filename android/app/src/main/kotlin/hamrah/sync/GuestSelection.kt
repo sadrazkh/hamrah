@@ -23,7 +23,7 @@ internal class GuestSelection(val scope: GuestScope, val rows: List<GuestCommand
                 .put("label", p["name"] ?: p["title"] ?: p["description"] ?: "")
                 .put("date", p["dueDate"] ?: p["openingDate"] ?: (p["occurredAt"] as? String)?.take(10))
                 .put("time", p["dueTime"])
-            for (key in listOf("categoryId", "accountId", "amount", "openingAmount", "unknownPolicy", "negativePolicy")) {
+            for (key in listOf("slots", "categoryId", "accountId", "amount", "openingAmount", "unknownPolicy", "negativePolicy")) {
                 if (key in p) row.put(key, p[key])
             }
             labels.put(row)
@@ -97,6 +97,33 @@ internal suspend fun GuestDb.selection(
                 "currency" to "IRR", "timeZone" to entry.zone, "occurredAt" to occurred)
             if (item.title.isNotBlank()) fields["description"] = item.title
             add(item.id, "RecordExpense", fields)
+        }
+    }
+    if (queue.optBoolean("plans")) {
+        val imported = rows.filter { it.type == "RecordExpense" }.associateBy { it.entityId }
+        for ((key, group) in dao.dues().groupBy { it.planId }.toSortedMap()) {
+            val ordered = group.sortedBy { it.number }
+            val first = ordered.first()
+            val days = ordered.map { it.day }
+            val valid = first.total == ordered.size && ordered.withIndex().all { (i, slot) ->
+                slot.number == i + 1 && slot.total == first.total && slot.kind == first.kind &&
+                    slot.title == first.title && slot.amountIrr == first.amountIrr &&
+                    (slot.paymentId == null || !slot.cancelled &&
+                        imported[slot.paymentId]?.payload?.get("amount") == slot.amountIrr.toString())
+            } && listOf(false, true).any { skip ->
+                hamrah.storage.DuePlan(first.title, first.kind, first.amountIrr, first.day, first.total, skip).days() == days
+            }
+            if (!valid) throw CloudError("guest.review_required")
+            val encoded = ordered.joinToString(",") { slot ->
+                val state = when {
+                    slot.cancelled -> "cancelled"
+                    slot.paymentId != null -> "paid:${slot.paymentId}"
+                    else -> "open"
+                }
+                "${slot.id}:${slot.day}:$state"
+            }
+            add(key, "ImportDuePlan", mapOf("title" to first.title, "kind" to first.kind.name.lowercase(),
+                "amount" to first.amountIrr.toString(), "currency" to "IRR", "slots" to encoded))
         }
     }
     if (rows.isEmpty()) throw CloudError(if (initial) "empty" else "guest.review_required")

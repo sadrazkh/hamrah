@@ -25,7 +25,8 @@ internal sealed partial class Ledger
             var count = fields.Amount("count");
             var amount = fields.Amount();
             var title = fields.Text("title", 100);
-            if (existing != null || fields.Get("currency") != "IRR" ||
+            if (existing != null || await db.Dues.AnyAsync(x => x.WorkspaceId == scope.WorkspaceId && x.PlanId == cmd.EntityId, ct) ||
+                fields.Get("currency") != "IRR" ||
                 kind is not ("rent" or "check" or "installment") || count > 120 || kind == "check" && count != 1 ||
                 fields.Get("missing") is not ("skip" or "last") ||
                 !DateOnly.TryParseExact(fields.Get("first"), "yyyy-MM-dd", CultureInfo.InvariantCulture,

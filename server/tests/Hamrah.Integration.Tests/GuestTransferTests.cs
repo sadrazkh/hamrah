@@ -282,4 +282,72 @@ public sealed partial class DatabaseTests
             else
                 Assert.Empty(rows);
         });
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("missing")]
+    [InlineData("invalidDay")]
+    [InlineData("reuse")]
+    [InlineData("amount")]
+    public Task GuestTransferDuePlanIsAtomicAndReplays(string scenario) => WithGuest(async g =>
+    {
+        var space = Guid.CreateVersion7();
+        var wallet = Make("CreateAccount", new { name = "Wallet", kind = "cash", currency = "IRR",
+            openingAmount = "10000000", openingDate = "2025-01-01" });
+        var category = Make("CreateAccount", new { name = "Rent", kind = "expense", currency = "IRR" });
+        var expense = Make("RecordExpense", new { accountId = wallet.EntityId, categoryId = category.EntityId,
+            amount = "2500000", currency = "IRR", occurredAt = When, timeZone = Zone });
+        var first = Guid.CreateVersion7();
+        var second = Guid.CreateVersion7();
+        var third = Guid.CreateVersion7();
+        var payment = scenario == "missing" ? Guid.CreateVersion7() : expense.EntityId;
+        var day = scenario == "invalidDay" ? "2028-02-30" : "2028-02-29";
+        var state = scenario == "reuse" ? $"paid:{payment}" : "cancelled";
+        var plan = Make("ImportDuePlan", new { kind = "rent", title = "Home", currency = "IRR",
+            amount = scenario == "amount" ? "2500001" : "2500000",
+            slots = $"{first}:2028-01-31:paid:{payment},{second}:{day}:{state},{third}:2028-03-31:open" });
+        Command[] source = [wallet, category, expense, plan];
+        string[] kinds = ["ledger_account", "category", "entry", "due_plan"];
+        var review = await g.Preview(space, source, kinds, ["new", "new", "new", "new"]);
+        await g.Send("approve", review.Approval());
+        for (var i = 0; i < 3; i++) await g.Send("chunks", review.Part(i));
+        if (scenario != "valid")
+        {
+            using var refused = await g.Http.PostAsJsonAsync("chunks", review.Part(3));
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+            CheckTransfer(await g.Status(review), review, "staged", "3");
+            Assert.Empty(await g.Plan.Records());
+            return;
+        }
+        await g.Send("chunks", review.Part(3));
+        CheckTransfer(await g.Status(review), review, "completed", "4");
+        CheckTransfer(await g.Send("chunks", review.Part(3)), review, "completed", "4");
+        var rows = await g.Plan.Records();
+        var slots = Kind(rows, "due_slot").OrderBy(x => x.GetProperty("value").GetProperty("number").GetInt32()).ToArray();
+        Assert.Equal(new[] { first, second, third }, slots.Select(x => x.GetProperty("id").GetGuid()));
+        Assert.Equal(payment, slots[0].GetProperty("value").GetProperty("paymentId").GetGuid());
+        Assert.Equal("cancelled", slots[1].GetProperty("value").GetProperty("state").GetString());
+        Assert.Single(Kind(rows, "entry"), e => e.GetProperty("value").GetProperty("kind").GetString() == "expense");
+        var receipt = await g.Http.GetFromJsonAsync<JsonElement>($"../sync/receipts/{plan.OperationId}?workspaceId={g.Plan.Space}");
+        Assert.Equal("1", receipt.GetProperty("entityVersion").GetString());
+        Assert.Equal(new[] { first, second, third }, receipt.GetProperty("resultIds").EnumerateArray().Select(x => x.GetGuid()));
+        await g.Preview(space, source, kinds, Enumerable.Repeat("possibleDuplicate", 4).ToArray());
+
+        // A valid but omitted purchase cannot be claimed even if its ID is known.
+        var extra = Make("RecordExpense", new { accountId = wallet.EntityId, categoryId = category.EntityId,
+            amount = "2500000", currency = "IRR", occurredAt = When, timeZone = Zone });
+        var partial = await g.Preview(space, [wallet, category, extra], ["ledger_account", "category", "entry"],
+            ["possibleDuplicate", "possibleDuplicate", "new"]);
+        await g.Send("approve", partial.Approval("merge", "link", "link", "create"));
+        await g.Send("chunks", partial.Part(2, partNumber: 0));
+        var unrelated = Make("ImportDuePlan", new { kind = "rent", title = "Other", currency = "IRR",
+            amount = "2500000", slots = $"{Guid.CreateVersion7()}:2028-01-31:paid:{extra.EntityId}" });
+        var missing = await g.Preview(space, [wallet, unrelated], ["ledger_account", "due_plan"],
+            ["possibleDuplicate", "new"]);
+        await g.Send("approve", missing.Approval("merge", "link", "create"));
+        using var rejected = await g.Http.PostAsJsonAsync("chunks", missing.Part(1, partNumber: 0));
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+        CheckTransfer(await g.Status(missing), missing, "approved", "0");
+        Assert.Equal(3, Kind(await g.Plan.Records(), "due_slot").Length);
+    });
 }
