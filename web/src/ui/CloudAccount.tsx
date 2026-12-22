@@ -17,6 +17,7 @@ import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
 import { CloudFinance } from './CloudFinance'
 import { localDay } from '../planning/calendar'
+import { subscribeHints, type HintSignal } from '../sync/hintSubscription'
 import { listenForeground } from '../sync/foreground'
 import {
   Api, Problem, cancel, eligible, forget, guestPlans, preview, queued, refresh, retireTransfer, sources, upload,
@@ -65,6 +66,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const api = useRef(new Api()).current
   const channel = useRef<BroadcastChannel>(undefined)
   const active = useRef(false)
+  const requestForeground = useRef<() => void>(undefined)
+  const [liveEnabled, setLiveEnabled] = useState(false)
   const retrySession = useRef(false)
   const nextPull = useRef(0)
   const failures = useRef(0)
@@ -93,7 +96,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [disconnected, disconnect] = useState(!navigator.onLine)
   const offline = disconnected && !!expires
   const clear = () => {
-    setBackground(false); setExpires(0); setCommands([]); setOutbox([])
+    setLiveEnabled(false); setBackground(false); setExpires(0); setCommands([]); setOutbox([])
     disconnect(!navigator.onLine)
     retrySession.current = false; setDelayed(false)
     setAccess(undefined); setCloud(undefined); setJob(undefined); setWarning(undefined)
@@ -128,8 +131,9 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     allowClosure(false)
     setAccess(next); setCloud(undefined); setSupported(false); setWarning(undefined); setJob(undefined)
     const capabilities = await api.call<{
-      experimentalAccountSuspension?:boolean; supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
+      experimentalAccountSuspension?:boolean; liveEnabled?:boolean; supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
     }>('capabilities')
+    setLiveEnabled(capabilities.liveEnabled===true)
     setAllowPlans(capabilities.guestImport?.kinds?.includes('due_plan')===true)
     allowClosure(capabilities.experimentalAccountSuspension===true)
     setSupported(capabilities.supportedSchemas.includes(1) && !!capabilities.guestImport)
@@ -241,7 +245,19 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       }, true, true)
     } else if (retrySession.current && !identifier && form === 'login') void run(openSession, false, true)
   })
-  useEffect(() => listenForeground(foreground), [])
+  useEffect(() => listenForeground(foreground, document, window, schedule => {
+    requestForeground.current = schedule
+  }), [])
+  const handleHint = useEffectEvent((signal: HintSignal) => {
+    if (!cloud || signal.type==='connected' || signal.hint.epoch!==cloud.epoch ||
+        BigInt(signal.hint.latestRevision)>BigInt(cloud.revision)) requestForeground.current?.()
+  })
+  const liveWorkspace = access?.workspaceId
+  const liveSession = access?.actor.sessionId
+  useEffect(() => {
+    if (!liveEnabled || !liveWorkspace || !liveSession || disconnected) return
+    return subscribeHints(liveWorkspace, handleHint)
+  }, [liveEnabled,liveWorkspace,liveSession,disconnected])
   useEffect(() => {
     const el = dialog.current!
     el.showModal()

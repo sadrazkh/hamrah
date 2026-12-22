@@ -1,5 +1,5 @@
 // Only the mounted account dialog subscribes. Timers must not renew an idle session indefinitely.
-export function listenForeground(pull: () => void, page: Document = document, host: Window = window) {
+export function listenForeground(pull: () => void, page: Document = document, host: Window = window, onSchedule?: (schedule: () => void) => void) {
   let lastActivity = Date.now()
   let pending: number | undefined
   const ready = () => page.visibilityState === 'visible' && host.navigator.onLine
@@ -26,6 +26,7 @@ export function listenForeground(pull: () => void, page: Document = document, ho
   for (const event of ['keydown', 'pointerdown', 'wheel']) page.addEventListener(event, interact, options)
   page.addEventListener('visibilitychange', resume, options)
   for (const event of ['focus', 'pageshow', 'online']) host.addEventListener(event, resume, options)
+  onSchedule?.(schedule)
   const timer = host.setInterval(schedule, 45_000)
   return () => {
     listener.abort()
