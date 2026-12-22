@@ -10,7 +10,7 @@
     "sync": "change_payload change_batch device_cursor receipt snapshot_ticket action_history tombstone sync_head",
     "assistant": "attachment draft_use draft_item capture conversation memory_rule assistant_style",
     "planning": "reminder proposed_move proposal planned_cost calendar_block occurrence task_tag task_trash task recurrence calendar_state availability goal_progress goal project habit_log habit focus_session note_tag checklist_item note tag",
-    "finance": "settlement installment cheque obligation person payment_due due_slot payment_plan saving_allocation saving_goal budget_category budget posting entry balance_policy payment_method ledger_account category",
+    "finance": "settlement installment cheque obligation_allocation obligation person payment_due due_slot payment_plan saving_allocation saving_goal budget_category budget posting entry balance_policy payment_method ledger_account category",
     "billing": "usage_event billing_event subscription",
     "access": "telegram_pair guest_link guest_session import_item import_session refresh_grant auth_session auth_challenge user_claim user_token passkey recovery_code identity consent_event security_event account_closure preference device membership workspace app_user"
   },
