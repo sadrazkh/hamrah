@@ -14,6 +14,8 @@ import hamrah.sync.CloudError
 import hamrah.sync.CloudState
 import hamrah.sync.QueuedEdit
 import hamrah.sync.CloudTask
+import hamrah.sync.TodayKey
+import hamrah.sync.readToday
 import hamrah.sync.acceptsHints
 import hamrah.sync.authorizeHints
 import hamrah.sync.runWorkspaceHints
@@ -169,6 +171,8 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
 
     suspend fun hints(expected: CloudState) = runWorkspaceHints(expected, { state },
         authorize = { client.authorizeHints(expected) }, refresh = { pollFor(expected) })
+
+    suspend fun connectedToday(key: TodayKey) = client.readToday(key)
 
     suspend fun poll(): Boolean = pollFor(null)
 

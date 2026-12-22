@@ -198,6 +198,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
             if (!session.finance.pending) Options(listOf("tasks" to R.string.agenda, "money" to R.string.finance_tab),
                 if (tasks) "tasks" else "money") { tasks = it == "tasks" }
         }
+        item { ConnectedToday(vm, session, fa) }
         item { CloudProjectList(vm, session, fa) }
         if (!session.finance.pending) cloudAssistant(vm, session, fa)
         if (tasks && !session.finance.pending) {

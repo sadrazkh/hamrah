@@ -796,7 +796,8 @@
     "verify": "From android run ./gradlew :app:testDebugUnitTest :app:lintDebug. From web run npm test && npm run build && npm run test:e2e. Compare against seeded Today reads in docs/47-reads.md.",
     "rollback": "Restore prior local summaries without changing the registered query contract.",
     "gate": "",
-    "baseline": "Guest summaries show tasks and cloud assistant shows draft counts. Today reads now include open slots."
+    "baseline": "Guest summaries show tasks and cloud assistant shows draft counts. Today reads now include open slots.",
+    "evidence": "Connected Android and web Today summaries use the existing registered operations and committed replica. Verify matching workspace, revision and Tehran civil day; discard changed scope. Separate overdue, due payment slots, ready and incomplete drafts and signed daily/two-day spending. The same seeded vectors cover both clients. Verification passed 212 web tests, 46 Chrome cases, web build, 194 Android tests with two skips, APK build and lint, three PostgreSQL registered read cases and 71 conformance tests. See docs/web-connected-today.md and docs/android-connected-today.md. Real devices were not exercised."
   },
   {
     "id": "T1.4",
