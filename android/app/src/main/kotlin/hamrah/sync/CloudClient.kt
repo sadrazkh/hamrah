@@ -280,7 +280,7 @@ internal class CloudSession(
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
             taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows(),
-            habits = replica.habitRows(), focus = replica.currentFocus(), writing = privateView(),
+            habits = replica.habitRows(), focus = replica.currentFocus(), writing = privateView(), projects = replica.cloudProjects(),
             closureSessionId = session.str("sessionId"))
     }
 
@@ -294,7 +294,7 @@ internal class CloudSession(
             val kind = row.getString("kind")
             if (kind !in setOf("task", "occurrence", "reminder", "recurrence", "calendar_state", "entry", "posting",
                     "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot", "obligation", "obligation_allocation",
-                    "habit", "habit_log", "focus_session")) continue
+                    "habit", "habit_log", "focus_session", "project", "goal", "goal_progress")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
@@ -310,7 +310,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject().put("projection", 8)
+        val image = JSONObject().put("projection", 9)
         var suffix = ""
         val tokens = hashSetOf<String>()
         while (true) {
@@ -358,8 +358,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Earlier replicas lack obligations and allocation history. Keep pending intents outside the image.
-        if (!replica.has("cursor") || replica.optInt("projection") != 8) snapshot()
+        // Earlier replicas lack projects and goal history. Keep pending intents outside the image.
+        if (!replica.has("cursor") || replica.optInt("projection") != 9) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

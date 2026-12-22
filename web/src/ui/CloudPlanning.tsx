@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
 import { taskCommand, intentKey, planRequest, series, extendSeries, type Schedule, type PlanCommand } from '../sync/planning'
+import { CloudProjects } from './CloudProjects'
 import { CloudAssistant } from './CloudAssistant'
 import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
@@ -59,6 +60,7 @@ export function CloudPlanning(props:Props) {
     })}>{t('تازه‌سازی و کنارگذاشتن نشانگر','Refresh and forget marker')}</button>
   </section>
   return <section key={generation} className="cloud-stack">
+    {commands.includes('CreateProject') && <CloudProjects key={cloud.workspaceId+'/'+cloud.epoch} cloud={cloud} t={t}/>}
     {commands.includes('CaptureText') && <CloudAssistant {...props} disabled={disabled} send={request}/>}
     {routineCommands.some(type => commands.includes(type)) &&
       <CloudRoutines cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}

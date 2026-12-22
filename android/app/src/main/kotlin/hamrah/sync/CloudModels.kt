@@ -33,6 +33,7 @@ data class CloudState(
     val finance: CloudFinanceState = CloudFinanceState(), val trash: List<CloudTrashItem>? = null,
     val edits: List<QueuedEdit> = emptyList(), val drafts: List<CloudDraft> = emptyList(),
     val habits: List<CloudHabit> = emptyList(), val focus: CloudFocus? = null, val writing: PrivateView? = null,
+    val projects: List<CloudProject> = emptyList(),
     internal val closureSessionId: String? = null,
 )
 
