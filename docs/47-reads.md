@@ -17,6 +17,8 @@ Send `POST /v1/graphql` over HTTPS with JSON containing exactly `operationName` 
 
 Use the same bearer token or same-origin protected cookie and CSRF header as other POST requests. Every read rechecks the active actor, session, device and membership in the requested workspace. The workflow opens the workspace head under the shared transaction lock before loading owner projections. The personal-space owner has access to all four registered projections. Revisit field authorization before introducing other membership roles. The server sees submitted variables and authorized cloud data. Responses use `Cache-Control: no-store`.
 
+The [test-only Mini App exchange](92-telegram.md) issues a separate five-minute token. Send it as `Authorization: Mini <token>` without a web session cookie. Only Today, ReviewSchedule and ReviewMoney accept this channel. ReviewDraft, ordinary sign-in, sync and mutation routes remain outside the grant. Keep launch data and session secrets out of logs, URLs and persistent browser storage.
+
 Example request for a day without the money panel
 
 ```json

@@ -220,7 +220,8 @@
     "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
     "rollback": "Disable launch exchange and revoke Mini App sessions only.",
     "gate": "",
-    "baseline": "The bot webhook cannot issue a browser session."
+    "baseline": "The bot webhook cannot issue a browser session.",
+    "evidence": "docs/92-telegram.md and MiniLaunchTests cover a synthetic signed launch, replay with reordered fields, wrong bot, off switch, expiry, workspace isolation, disconnect and re-pair, log markers and denial of regular session use. Full PostgreSQL 18 suite passed 161 integration and four architecture tests. Keep MiniEnabled off. No live credentials, Telegram traffic or client acceptance."
   },
   {
     "id": "T3.2",

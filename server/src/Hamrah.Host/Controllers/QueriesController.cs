@@ -28,7 +28,17 @@ public sealed class QueriesController(RegisteredReads reads, IDataProtectionProv
                 throw ApiFault.Invalid;
             }
         }
-        var result = await reads.Execute(await HttpContext.Credentials(), request, text => protector.Protect(text), Decode, ct);
+        Credential credential;
+        var auth = Request.Headers.Authorization.ToString();
+        if (auth.StartsWith("Mini ", StringComparison.OrdinalIgnoreCase))
+        {
+            MiniController.RequireBot(HttpContext.RequestServices.GetRequiredService<IConfiguration>());
+            if (Request.Cookies.ContainsKey(Api.Cookie) ||
+                request.OperationName is not ("Today" or "ReviewSchedule" or "ReviewMoney")) throw ApiFault.Forbidden;
+            credential = new("mini", auth[5..]);
+        }
+        else credential = await HttpContext.Credentials();
+        var result = await reads.Execute(credential, request, text => protector.Protect(text), Decode, ct);
         // Keep selected null fields such as an unknown balance. Omit unselected fields in the projection.
         return new JsonResult(new { data = result });
     }

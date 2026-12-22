@@ -99,6 +99,7 @@ internal sealed partial class Accounts
     public async Task<(Actor Actor, Guid Member)> Authorize(Credential credential, Guid workspace, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
+        if (credential.Channel == "mini") return await AuthorizeMini(credential, workspace, ct);
         var session = await Verify(credential, ct);
         var member = await db.Set<Membership>().FromSql($"""
             SELECT m.* FROM access.membership m JOIN access.workspace w ON w.id=m.workspace_id

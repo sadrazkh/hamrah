@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-91 done · 26 external · 1 optional · 10 ready · 10 waiting
+92 done · 26 external · 1 optional · 10 ready · 9 waiting
 
 ## Isolated Sol assignments
 
@@ -102,8 +102,8 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T2.5 | Sol | done | T2.2 | [Add a confirmation transcript oracle for independent and joint review](docs/94-channel-tasks.json) |
 | T2.6 | Sol | done | T2.2 | [Specify bounded bilingual schedule and spending pages](docs/94-channel-tasks.json) |
 | T2.7 | Sol | done | T2.2 | [Check reminder eligibility and suppression examples offline](docs/94-channel-tasks.json) |
-| T3.1 | Astra 6.3 | ready | T1.1 | [Exchange verified Mini App launch data for a scoped session](docs/94-channel-tasks.json) |
-| T3.2 | Sol | waiting | T3.1, T3.5 | [Build a bilingual Mini App shell and lifecycle](docs/94-channel-tasks.json) |
+| T3.1 | Astra 6.3 | done | T1.1 | [Exchange verified Mini App launch data for a scoped session](docs/94-channel-tasks.json) |
+| T3.2 | Sol | ready | T3.1, T3.5 | [Build a bilingual Mini App shell and lifecycle](docs/94-channel-tasks.json) |
 | T3.3 | Sol | waiting | T3.2, T1.2, T3.6 | [Review and edit drafts in the embedded workspace](docs/94-channel-tasks.json) |
 | T3.4 | Sol | external | T3.3, T1.3, A1 | [Accept Mini App launch and resume on Telegram clients](docs/94-channel-tasks.json) |
 | T3.5 | Sol | done | T1.1 | [Build a compact Mini App presentation with a fake host](docs/94-channel-tasks.json) |

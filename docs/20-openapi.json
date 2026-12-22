@@ -2478,6 +2478,77 @@
         }
       }
     },
+    "/v1/telegram/mini/exchange": {
+      "post": {
+        "operationId": "telegramMiniExchange",
+        "security": [],
+        "x-access-checks": [
+          "configured-bot-signature",
+          "fresh-launch",
+          "single-use",
+          "active-pair",
+          "account-active",
+          "personal-owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "initData": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192,
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "initData"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Short read-only Mini session. Use Authorization Mini on eligible registered reads only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "workspaceId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "accessToken": {
+                      "type": "string",
+                      "minLength": 43,
+                      "maxLength": 43
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "workspaceId",
+                    "accessToken",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/telegram/link": {
       "get": {
         "operationId": "telegramStatus",
@@ -9689,7 +9760,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "Opaque first-party access token",
-        "description": "Valid Android session or short-lived Mini App session"
+        "description": "Valid Android session only"
       },
       "WebSession": {
         "type": "apiKey",

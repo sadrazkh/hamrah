@@ -12,8 +12,11 @@ public sealed record TelegramChoice(Guid Token, string Field, Guid Value);
 public sealed record TelegramDraftSession(TelegramOwner Owner, TelegramDraftCard[] Cards);
 public sealed record TelegramProof(string Subject, string Code, string Password);
 public sealed record TelegramDisconnect(string Subject, string Password);
+public sealed record MiniLaunch(string InitData);
+public sealed record MiniAccess(Guid WorkspaceId, string AccessToken, DateTimeOffset ExpiresAt);
 public interface ITelegram
 {
+    Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct);
     Task<TelegramState> Status(Credential credential, CancellationToken ct);
     Task SetToday(Credential credential, TelegramConsent consent, CancellationToken ct);
     Task<TelegramOwner?> TakeToday(long subject, long message, long sent, CancellationToken ct);

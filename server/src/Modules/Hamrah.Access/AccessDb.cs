@@ -73,6 +73,12 @@ internal sealed class TelegramPair
     public long? Subject { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? LinkedAt { get; set; }
+    public long? MiniAuthDate { get; set; }
+    public string? MiniDigest { get; set; }
+    public DateTimeOffset? MiniExpiresAt { get; set; }
+    public Guid? MiniId { get; set; }
+    public string? MiniStamp { get; set; }
+    public Guid? MiniWorkspace { get; set; }
     public DateTimeOffset? TodayEnabledAt { get; set; }
     public long? LastMessageId { get; set; }
     public DateTimeOffset? DraftsEnabledAt { get; set; }
@@ -96,6 +102,7 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
             "linked_at IS NULL OR (subject IS NOT NULL AND session_id IS NULL AND start_digest IS NULL AND answer_digest IS NULL)"));
         pair.HasKey(p => p.UserId);
         pair.HasOne<AppUser>().WithOne().HasForeignKey<TelegramPair>(p => p.UserId);
+        pair.HasIndex(p => p.MiniDigest).IsUnique();
         pair.HasIndex(p => p.StartDigest).IsUnique();
         pair.HasIndex(p => p.Subject).HasFilter("linked_at IS NOT NULL").IsUnique();
         pair.HasIndex(p => p.ExpiresAt).HasFilter("linked_at IS NULL");

@@ -345,6 +345,19 @@
       ],
       "cookieAntiforgery": true
     },
+    "telegramMiniExchange": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/exchange",
+      "checks": [
+        "configured-bot-signature",
+        "fresh-launch",
+        "single-use",
+        "active-pair",
+        "account-active",
+        "personal-owner"
+      ],
+      "cookieAntiforgery": false
+    },
     "telegramStatus": {
       "method": "GET",
       "path": "/v1/telegram/link",

@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220223121_TelegramDrafts";
+    public override string LastMigrationId => "20261222102431_TelegramMiniAccess";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -407,6 +407,30 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("linked_at");
 
+                b.Property<long?>("MiniAuthDate")
+                    .HasColumnType("bigint")
+                    .HasColumnName("mini_auth_date");
+
+                b.Property<string>("MiniDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("mini_digest");
+
+                b.Property<DateTimeOffset?>("MiniExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("mini_expires_at");
+
+                b.Property<Guid?>("MiniId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mini_id");
+
+                b.Property<string>("MiniStamp")
+                    .HasColumnType("text")
+                    .HasColumnName("mini_stamp");
+
+                b.Property<Guid?>("MiniWorkspace")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mini_workspace");
+
                 b.Property<Guid?>("SessionId")
                     .HasColumnType("uuid")
                     .HasColumnName("session_id");
@@ -427,6 +451,9 @@ partial class AccessDbModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ExpiresAt")
                     .HasFilter("linked_at IS NULL");
+
+                b.HasIndex("MiniDigest")
+                    .IsUnique();
 
                 b.HasIndex("StartDigest")
                     .IsUnique();
