@@ -97,8 +97,8 @@ private fun ChangePicker(session: CloudState, edits: List<AssistantEdit>, fa: Bo
         val matches = targets.filter { it.second.contains(filter, ignoreCase = true) }
         if (matches.size > 10) Text(t("ده نتیجهٔ اول. جست‌وجو را دقیق‌تر کنید.", "First ten matches. Narrow your search."))
         Select(matches.take(10).map { it.first to "${it.second} · ${it.first.takeLast(8)}" }, id) { id = it }
-        val before = matches.take(10).singleOrNull { it.first == id }?.second ?: return@key
-        key(id) {
+        val before = matches.take(10).singleOrNull { it.first == id }?.second
+        if (before != null) key(id) {
             val edit = when (kind) {
                 "task" -> {
                     val task = tasks.single { it.taskId == id }
@@ -118,14 +118,14 @@ private fun ChangePicker(session: CloudState, edits: List<AssistantEdit>, fa: Bo
                     when (mode) {
                         "cancel" -> AssistantEdit("CancelEntry", id, payment.version, effective,
                             before, t("برگشت خرید", "Reverse purchase"))
-                        "correct" -> AmountInput()?.takeIf { it != payment.amount.toString() }?.let {
+                        "correct" -> amountInput()?.takeIf { it != payment.amount.toString() }?.let {
                             AssistantEdit("CorrectEntry", id, payment.version,
                                 effective + mapOf("amount" to it, "currency" to "IRR"), before, "$it IRR")
                         }
                         else -> null
                     }
                 }
-                else -> DraftEdit(drafts.single { it.id == id }, before, session.finance, fa)
+                else -> draftEdit(drafts.single { it.id == id }, before, session.finance, fa)
             }
             if (edit != null) OutlinedButton(onClick = { add(edit) }) {
                 Text(t("افزودن به بررسی", "Add to review"))
@@ -135,7 +135,7 @@ private fun ChangePicker(session: CloudState, edits: List<AssistantEdit>, fa: Bo
 }
 
 @Composable
-private fun AmountInput(): String? {
+private fun amountInput(): String? {
     var raw by remember { mutableStateOf("") }
     var unit by remember { mutableStateOf("") }
     OutlinedTextField(raw, { raw = it }, singleLine = true, label = { Text("IRR / تومان") })
@@ -144,7 +144,7 @@ private fun AmountInput(): String? {
 }
 
 @Composable
-private fun DraftEdit(row: CloudDraft, before: String, ledger: CloudFinanceState, fa: Boolean): AssistantEdit? {
+private fun draftEdit(row: CloudDraft, before: String, ledger: CloudFinanceState, fa: Boolean): AssistantEdit? {
     fun t(p: String, e: String) = if (fa) p else e
     val fields = if (row.intent == "CreateTask")
         listOf("title" to t("عنوان", "Title"), "dueDate" to "YYYY-MM-DD", "dueTime" to "HH:mm")
@@ -163,7 +163,7 @@ private fun DraftEdit(row: CloudDraft, before: String, ledger: CloudFinanceState
             else -> null
         }
         val value = when {
-            field == "amount" -> AmountInput()
+            field == "amount" -> amountInput()
             options != null -> {
                 Select(options.map { it.id to it.name }, raw) { raw = it }
                 raw

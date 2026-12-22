@@ -24,3 +24,5 @@ Use the existing sealed pending command and receipt reconciliation path for conf
 Run Android Gradle tasks :app:testDebugUnitTest and :app:lintDebug. AssistantReviewTest uses an in-memory database and fake transport. Existing ClassifierDisclosure and AssistantChangePreview tests cover transitions and selection. Check foreground cancellation, rotation and bilingual layout on a physical device separately. No production service or paid model call is required.
 
 Disable external classification through TextModel__Enabled and restart the API. Remove the two change commands from server capability discovery to block new reviews independently. Keep receipt lookup for uncertain approvals. The older draft flow remains available without either feature.
+
+The combined application build also exercises D8 packaging. The change picker keeps the conditional content inside its Compose key without a labeled return. Both debug packages assembled after that correction.
