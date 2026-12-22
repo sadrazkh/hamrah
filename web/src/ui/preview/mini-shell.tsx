@@ -66,12 +66,13 @@ type MiniShellProps = {
   readonly locale: Locale
   readonly state: MiniShellState
   readonly data: PreviewData
+  readonly loading?: boolean
   readonly dataSubject?: string
   readonly onEvent?: (event: MiniShellEvent) => void
 }
 
-/** Unmounted presentation for synthetic fixture subjects and rows. */
-export function MiniShell({ locale, state, data, dataSubject, onEvent }: MiniShellProps): ReactElement | null {
+/** Stateless presentation. The embedding surface owns session validation and data disposal. */
+export function MiniShell({ locale, state, data, dataSubject, loading, onEvent }: MiniShellProps): ReactElement | null {
   if (!state.visible) return null
   const copy = COPY[locale]
   const available = !!state.subject && state.subject === dataSubject
@@ -92,7 +93,7 @@ export function MiniShell({ locale, state, data, dataSubject, onEvent }: MiniShe
             ))}
           </nav>
           <h1>{copy[state.section]}</h1>
-          {items.length > 0 ? (
+          {loading ? <p role="status">{locale === 'en' ? 'Loading…' : 'در حال دریافت…'}</p> : items.length > 0 ? (
             <ul>
               {items.map(item => (
                 <li key={item.id}>

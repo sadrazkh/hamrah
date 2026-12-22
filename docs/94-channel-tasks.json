@@ -249,7 +249,8 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Remove the Mini App route and keep the standard web session separate.",
     "gate": "",
-    "baseline": "Web has a pairing panel but no authenticated Mini App surface."
+    "baseline": "Web has a pairing panel but no authenticated Mini App surface.",
+    "evidence": "Isolated HTTPS Mini lifecycle with Today, calendar, account and report. Cookies omitted and late sessions fenced. The built synthetic host passed 198 web tests and 39 Chrome scenarios with the production web build. See docs/mini-shell.md. Live host remains in T3.4."
   },
   {
     "id": "T3.3",

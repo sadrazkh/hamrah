@@ -1,0 +1,15 @@
+.mini {
+  max-inline-size: 32rem;
+  margin: 0 auto;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.mini header, .mini label {display:flex;align-items:center;gap:.5rem}
+.mini header strong {margin-inline-end:auto;font-size:1.35rem}
+.mini nav {border-bottom:1px solid var(--line);padding-bottom:.75rem}
+.mini button[aria-current=page] {background:var(--pine);color:white}
+.mini ul {padding:0;list-style:none}
+.mini li button {inline-size:100%;text-align:start;background:white;margin-block:.2rem}
+.mini li button[aria-pressed=true] {outline:2px solid var(--pine)}
+.mini h1 {font-size:1.35rem}
+.mini p {color:var(--muted)}
