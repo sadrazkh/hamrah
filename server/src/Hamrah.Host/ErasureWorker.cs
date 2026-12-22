@@ -1,5 +1,6 @@
 using Hamrah.Access;
 using Hamrah.Assistant;
+using Hamrah.Contracts;
 using Hamrah.Finance;
 using Hamrah.Planning;
 using Hamrah.Sync;
@@ -21,17 +22,36 @@ public sealed class ErasureWorker(IServiceScopeFactory scopes)
     {
         if (limit is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(limit));
         await using var scan = scopes.CreateAsyncScope();
-        var due = await Access(scan.ServiceProvider).Due(limit, ct);
         var count = 0;
-        foreach (var (principal, cycle) in due)
+        var quarantined = 0;
+        await foreach (var (principal, cycle) in Access(scan.ServiceProvider).Due(ct))
         {
             ct.ThrowIfCancellationRequested();
-            if (await RunOne(principal, cycle, ct)) count++;
+            try
+            {
+                if (!await Execute(principal, cycle, ct)) continue;
+                count++;
+                if (count == limit) break;
+            }
+            catch (AmbiguousErasureOwnershipException)
+            {
+                // A failed ownership check rolled back before prepare. Journal and verification faults propagate.
+                quarantined++;
+            }
         }
+        if (quarantined > 0)
+            scan.ServiceProvider.GetRequiredService<ILogger<ErasureWorker>>()
+                .LogWarning("Skipped {Count} ambiguous ownership records during erasure", quarantined);
         return count;
     }
 
     public async Task<bool> RunOne(Guid principal, Guid cycle, CancellationToken ct)
+    {
+        try { return await Execute(principal, cycle, ct); }
+        catch (AmbiguousErasureOwnershipException) { throw new ApiFault(503, "closure.quarantine"); }
+    }
+
+    private async Task<bool> Execute(Guid principal, Guid cycle, CancellationToken ct)
     {
         if (principal == Guid.Empty || cycle == Guid.Empty) return false;
         ct.ThrowIfCancellationRequested();

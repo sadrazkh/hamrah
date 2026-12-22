@@ -135,6 +135,49 @@ public sealed partial class DatabaseTests
     }
 
     [Fact]
+    public async Task ErasureWorkerSweepSkipsAmbiguousFirstOwnerWithoutStarvingNext()
+    {
+        var book = await BookSetup();
+        var first = (await Call(a => a.Check(book.Key, default))).UserId;
+        var name = Guid.NewGuid().ToString("N");
+        await Run(a => a.Register(new(name, password), default));
+        var second = await Call(a => a.Login(new(null, password, "android", name), default));
+        var eligible = second.Actor.UserId;
+        var blockedSpace = book.Space;
+        if (first.CompareTo(eligible) > 0)
+        {
+            (first, eligible) = (eligible, first);
+            blockedSpace = Assert.Single(second.Actor.WorkspaceIds);
+        }
+        var clock = new ErasureClock();
+        await using var fixture = ErasureFixture(clock);
+        var worker = new ErasureWorker(fixture.GetRequiredService<IServiceScopeFactory>());
+        await SuspendForErasure(fixture, book.Key, password, UndoCode());
+        await SuspendForErasure(fixture, new("android", second.AccessToken), password, UndoCode());
+        var closed = journal.Latest(first)!;
+        await Sql("""
+            INSERT INTO access.membership(workspace_id,id,user_id,role,state,joined_at,ended_at,created_at)
+            VALUES ($1,$2,$3,'owner','ended',now(),now(),now())
+            """, blockedSpace, Guid.NewGuid(), await User());
+        clock.Now = clock.Now.AddDays(31);
+        // An inconsistent checkpoint is not an ownership issue. The entire sweep must stop.
+        var evidence = journal.Evidence;
+        journal.Replace("");
+        var failure = await Assert.ThrowsAsync<ApiFault>(() => worker.Sweep(1, default));
+        Assert.Equal("closure.quarantine", failure.Code);
+        Assert.Equal("closing", await Sql("SELECT state FROM access.app_user WHERE id=$1", eligible));
+        journal.Replace(evidence);
+        Assert.Equal(1, await worker.Sweep(1, default));
+        Assert.Equal("purge", journal.Latest(eligible)!.Event);
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM access.app_user WHERE id=$1", eligible));
+        Assert.Equal(0, await worker.Sweep(1, default));
+        Assert.Equal(closed, journal.Latest(first));
+        Assert.Equal("closing", await Sql("SELECT state FROM access.app_user WHERE id=$1", first));
+        Assert.Equal(2L, await Sql("SELECT count(*) FROM access.membership WHERE workspace_id=$1", blockedSpace));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM access.closure_work WHERE principal_id=$1", first));
+    }
+
+    [Fact]
     public async Task ErasureWorkerRollsBackPartialWritesAndVerifiesOwnerOnlyAfterRetry()
     {
         var book = await BookSetup();

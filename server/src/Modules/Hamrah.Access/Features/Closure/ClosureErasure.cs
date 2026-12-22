@@ -1,12 +1,16 @@
+using System.Runtime.CompilerServices;
 using Hamrah.Contracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hamrah.Access;
 
+// Only the locked ownership checks before prepare may produce this per-principal failure.
+public sealed class AmbiguousErasureOwnershipException : Exception { }
+
 public interface IClosureErasure
 {
-    Task<(Guid Principal, Guid Cycle)[]> Due(int limit, CancellationToken ct);
+    IAsyncEnumerable<(Guid Principal, Guid Cycle)> Due(CancellationToken ct);
     Task<bool> Purge(Guid principal, Guid cycle, Func<Guid[], CancellationToken, Task> eraseWorkspaces, CancellationToken ct);
     Task<bool> Verify(Guid principal, Guid cycle, Func<Guid[], CancellationToken, Task> verifyWorkspaces, CancellationToken ct);
 }
@@ -16,24 +20,24 @@ internal sealed class ClosureErasure(AccessDb db, TimeProvider clock, ICommandTr
 {
     private static ApiFault Quarantine => new(503, "closure.quarantine");
 
-    public async Task<(Guid Principal, Guid Cycle)[]> Due(int limit, CancellationToken ct)
+    public async IAsyncEnumerable<(Guid Principal, Guid Cycle)> Due([EnumeratorCancellation] CancellationToken ct)
     {
-        if (limit is < 1 or > 1000) throw ApiFault.Invalid;
-        if (journal == null) return [];
+        if (journal == null) yield break;
         var cutoff = clock.GetUtcNow().AddDays(-30);
         var pending = db.Set<ClosureWork>().Select(w => new { Id = w.PrincipalId, Cycle = w.CycleId });
         var candidates = db.Users.Where(u => u.State == "closing" && u.ClosedAt <= cutoff && u.ClosureCycle != null)
             .Select(u => new { u.Id, Cycle = u.ClosureCycle!.Value });
         // An older image may contain due rows without matching independent evidence.
         // Leave them fenced, without starving later verified work behind a full page.
-        var result = new List<(Guid, Guid)>();
+        // Stream one ordered snapshot. The host limits successful verifications in fresh scopes.
         await foreach (var row in pending.Union(candidates).OrderBy(x => x.Id).AsAsyncEnumerable().WithCancellation(ct))
         {
-            if (journal.Latest(row.Id)?.CycleId != row.Cycle) continue;
-            result.Add((row.Id, row.Cycle));
-            if (result.Count == limit) break;
+            ct.ThrowIfCancellationRequested();
+            var head = journal.Latest(row.Id);
+            if (head?.CycleId != row.Cycle || head.Event is not ("close" or "prepare.purge" or "purge"))
+                continue;
+            yield return (row.Id, row.Cycle);
         }
-        return result.ToArray();
     }
 
     private async Task<AppUser?> Lock(Guid principal, CancellationToken ct)
@@ -51,14 +55,14 @@ internal sealed class ClosureErasure(AccessDb db, TimeProvider clock, ICommandTr
             $"SELECT * FROM access.membership WHERE user_id={owner} ORDER BY workspace_id FOR UPDATE")
             .ToArrayAsync(ct);
         if (links.Length == 0 || links.Any(m => m.Role != "owner" || m.State != "active" || m.EndedAt != null))
-            throw Quarantine;
+            throw new AmbiguousErasureOwnershipException();
         var ids = links.Select(m => m.WorkspaceId).ToArray();
         var spaces = await db.Set<Workspace>().FromSql(
             $"SELECT * FROM access.workspace WHERE id=ANY({ids}) ORDER BY id FOR UPDATE").ToArrayAsync(ct);
         if (spaces.Length != ids.Length || spaces.Any(w => w.Kind != "personal") ||
             await db.Set<Membership>().AnyAsync(m => ids.Contains(m.WorkspaceId) && m.UserId != owner, ct) ||
             await db.Set<GuestSession>().AnyAsync(g => (g.OwnerId == owner) != ids.Contains(g.WorkspaceId), ct))
-            throw Quarantine;
+            throw new AmbiguousErasureOwnershipException();
         return ids;
     }
 
