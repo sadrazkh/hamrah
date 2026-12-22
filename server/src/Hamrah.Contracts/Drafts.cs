@@ -6,7 +6,9 @@ public sealed record Selection(ApprovedItem[] Items, Effect? Failure = null, Gui
 public interface IAssistant
 {
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
-        { "CaptureText", "ReviseDraftItem", "DismissDraftItem", "ConfirmDraftItems" });
+        { "CaptureText", "ReviseDraftItem", "DismissDraftItem", "ConfirmDraftItems", "PreviewAssistantChanges", "ConfirmAssistantChanges" });
+    Command[]? ResolveChanges(Command command);
+    void DiscardStagedChanges();
     Task<bool> HasCaptures(Guid workspace, CancellationToken ct);
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
     Task<Effect> Edit(Guid workspace, string channel, Command command, MoneyChoices choices, CancellationToken ct);

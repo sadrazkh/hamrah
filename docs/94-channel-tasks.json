@@ -625,7 +625,8 @@
       "server/src/Hamrah.Workflows",
       "server/src/Hamrah.Contracts",
       "server/tests/Hamrah.Integration.Tests",
-      "docs"
+      "docs",
+      "server/src/Modules/Hamrah.Sync/ChangeStream.cs"
     ],
     "refs": [
       "docs/46-assistant.md",
@@ -640,7 +641,8 @@
     "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx. From root run python -m unittest discover -s tools/conformance -v.",
     "rollback": "Disable the new capability while preserving receipts and existing drafts.",
     "gate": "",
-    "baseline": "Existing approvals create tasks and expenses with version checks."
+    "baseline": "Existing approvals create tasks and expenses with version checks.",
+    "evidence": "docs/96-assistant-changes.md and AssistantChangeTests cover the server preview and approval contract. Two focused PostgreSQL 18 tests passed including independent choices, stale and foreign targets, model fields, warning approval, injected rollback, original-date history and replay. No schema migration. Measure snapshot costs before rollout. Client surfaces remain D2.3 and D2.4."
   },
   {
     "id": "D2.3",

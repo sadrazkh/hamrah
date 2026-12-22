@@ -136,6 +136,13 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
                 ? new(operation, "conflict", effect.Error, Current: [target])
                 : new(operation, "rejected", effect.Error);
         }
+        else if (command.Type == "PreviewAssistantChanges")
+        {
+            // The request digest binds the reviewed edits without retaining any proposed text.
+            outcome = new(operation, "preview", "assistant.review", command.EntityId, "1", scope.Epoch,
+                ResultIds: command.Payload.GetProperty("items").EnumerateArray()
+                    .Select(x => x.GetProperty("targetId").GetGuid()).ToArray());
+        }
         else if (command.Type == "PreviewFutureSeries")
         {
             // Reserve IDs for the exact reviewed expansion. Never retain civil times or titles in receipts.

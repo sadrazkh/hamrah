@@ -25,8 +25,10 @@ public sealed partial class Replication(ICommandTransaction transaction, IAccoun
             if (epoch != scope.Epoch) throw new ApiFault(409, "sync.epoch_changed");
             if (await stream.Lookup(scope, command.OperationId, command, ct) is { } original) return original;
             var reviewed = command.Warnings is [BalanceWarning] &&
-                (IFinance.Supported.Contains(command.Type) || command.Type == "ConfirmDraftItems")
+                (IFinance.Supported.Contains(command.Type) || command.Type is "ConfirmDraftItems" or "ConfirmAssistantChanges")
                 && await stream.Reviewed(scope, command, ct);
+            if (IAssistant.Supported.Contains(command.Type) && command.Type is "PreviewAssistantChanges" or "ConfirmAssistantChanges")
+                return await AssistantChanges(scope, credential.Channel, command, reviewed, ct);
             if (IAssistant.Supported.Contains(command.Type))
                 return await Draft(scope, credential.Channel, command, reviewed, ct);
             SeriesReview? review = null;

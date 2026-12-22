@@ -3645,6 +3645,316 @@
           "payload"
         ]
       },
+      "AssistantProposal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "const": "user"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "ReviseDraftItem"
+                    },
+                    "targetId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/Counter"
+                    },
+                    "changes": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "field": {
+                          "type": "string",
+                          "enum": [
+                            "amount",
+                            "accountId",
+                            "categoryId",
+                            "title",
+                            "dueDate",
+                            "dueTime"
+                          ]
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "choice",
+                            "freeText"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "value",
+                        "mode"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "targetId",
+                    "version",
+                    "changes"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "DismissDraftItem"
+                    },
+                    "targetId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/Counter"
+                    },
+                    "changes": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {},
+                      "required": []
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "targetId",
+                    "version",
+                    "changes"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "TrashTask"
+                    },
+                    "targetId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/Counter"
+                    },
+                    "changes": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "calendarVersion": {
+                          "$ref": "#/components/schemas/Counter"
+                        }
+                      },
+                      "required": [
+                        "calendarVersion"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "targetId",
+                    "version",
+                    "changes"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "CorrectEntry"
+                    },
+                    "targetId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/Counter"
+                    },
+                    "changes": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "effectiveEntryId": {
+                          "$ref": "#/components/schemas/Identifier"
+                        },
+                        "amount": {
+                          "$ref": "#/components/schemas/AmountIrr"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "IRR"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "effectiveEntryId",
+                        "amount",
+                        "currency"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "targetId",
+                    "version",
+                    "changes"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "CancelEntry"
+                    },
+                    "targetId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/Counter"
+                    },
+                    "changes": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "effectiveEntryId": {
+                          "$ref": "#/components/schemas/Identifier"
+                        }
+                      },
+                      "required": [
+                        "effectiveEntryId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "targetId",
+                    "version",
+                    "changes"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "source",
+          "items"
+        ]
+      },
+      "PreviewAssistantChanges": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PreviewAssistantChanges"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/AssistantProposal"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ConfirmAssistantChanges": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ConfirmAssistantChanges"
+            ]
+          },
+          "baseVersion": {
+            "type": "string",
+            "const": "1"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "proposal": {
+                "$ref": "#/components/schemas/AssistantProposal"
+              },
+              "selected": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/components/schemas/Identifier"
+                }
+              }
+            },
+            "required": [
+              "proposal",
+              "selected"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
       "ConfirmDraftItems": {
         "type": "object",
         "properties": {
@@ -4238,6 +4548,12 @@
             "$ref": "#/components/schemas/ReviseDraftItem"
           },
           {
+            "$ref": "#/components/schemas/PreviewAssistantChanges"
+          },
+          {
+            "$ref": "#/components/schemas/ConfirmAssistantChanges"
+          },
+          {
             "$ref": "#/components/schemas/ConfirmDraftItems"
           },
           {
@@ -4364,6 +4680,8 @@
             "ApplyProposal": "#/components/schemas/ApplyProposal",
             "CaptureText": "#/components/schemas/CaptureText",
             "ReviseDraftItem": "#/components/schemas/ReviseDraftItem",
+            "PreviewAssistantChanges": "#/components/schemas/PreviewAssistantChanges",
+            "ConfirmAssistantChanges": "#/components/schemas/ConfirmAssistantChanges",
             "ConfirmDraftItems": "#/components/schemas/ConfirmDraftItems",
             "DismissDraftItem": "#/components/schemas/DismissDraftItem",
             "CreateAccount": "#/components/schemas/CreateAccount",

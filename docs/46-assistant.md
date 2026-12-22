@@ -2,6 +2,10 @@
 
 **Status** · Server implementation for schema 1. [OpenAPI 0.13.0](20-openapi.json) defines the wire shapes. [Replication](../server/src/Hamrah.Workflows/Replication.cs) owns the transaction. [Android](74-android-planning.md) and [web](73-web-planning.md) offer connected review separately from the [local guest flow](40-local.md). Signing in cannot import or confirm a guest record.
 
+## Typed change review
+
+D2.2 adds [version-bound changes](96-assistant-changes.md) to the supported command list. Resolve an explicit user selection against the connected workspace before requesting a preview. The hosted text model cannot supply target IDs. Preserve the existing creation flow on older clients and servers. Web and Android integration are tracked separately in D2.3 and D2.4.
+
 ## Request sequence
 
 Start with an authenticated workspace, its epoch and the current snapshot. Check `GET /v1/capabilities`. Send each command through `POST /v1/sync/push`. Every command has its own receipt. A single `ConfirmDraftItems` groups the selected effects atomically. Two commands in one push can have different outcomes.
