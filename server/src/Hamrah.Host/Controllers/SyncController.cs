@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Hamrah.Host.Controllers;
 
 [ApiController, Route("v1/sync")]
-public sealed class SyncController(Replication replication, IServiceScopeFactory scopes, IAccounts accounts)
+public sealed class SyncController(Replication replication, IServiceScopeFactory scopes, IAccounts accounts,
+    IConfiguration configuration)
     : ControllerBase
 {
     [HttpGet("/v1/capabilities")]
@@ -18,7 +19,8 @@ public sealed class SyncController(Replication replication, IServiceScopeFactory
             guestImport = new { maxItems = 250, maxPartItems = 25, reviewMinutes = 15,
                 kinds = new[] { "task", "ledger_account", "category", "entry", "note", "journal" } },
             registeredReads = new[] { "Today", "ReviewMoney", "ReviewDraft", "ReviewSchedule" },
-            supportedCommands = IPlanning.Supported.Concat(IFinance.Supported).Concat(IAssistant.Supported).Concat(IPlanning.WritingCommands), voiceEnabled = false, liveEnabled = false };
+            supportedCommands = IPlanning.Supported.Concat(IFinance.Supported).Concat(IAssistant.Supported).Concat(IPlanning.WritingCommands),
+            voiceEnabled = false, liveEnabled = configuration.GetValue<bool>("Hints:Enabled") };
     }
 
     [HttpPost("push")]

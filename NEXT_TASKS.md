@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-83 done · 26 external · 1 optional · 12 ready · 16 waiting
+84 done · 26 external · 1 optional · 12 ready · 15 waiting
 
 ## Isolated Sol assignments
 
@@ -118,10 +118,10 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | I1.6 | Sol | done | I1.1 | [Prepare Android optional sign-in fallback states](docs/93-access-tasks.json) |
 | I1.3 | Sol | external | I1.2, I1.5, I1.6 | [Integrate and verify native passkey prompts on both associated clients](docs/93-access-tasks.json) |
 | I1.4 | Astra 6.3 | external | I1.1, A1.2 | [Validate deferred email fallback and optional Google linking](docs/93-access-tasks.json) |
-| I2.1 | Astra 6.3 | ready | — | [Add authorized post-commit workspace invalidation hints](docs/93-access-tasks.json) |
+| I2.1 | Astra 6.3 | done | — | [Add authorized post-commit workspace invalidation hints](docs/93-access-tasks.json) |
 | I2.4 | Sol | done | — | [Model web invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.5 | Sol | done | — | [Model Android invalidation coalescing without a hub](docs/93-access-tasks.json) |
-| I2.2 | Sol | waiting | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
+| I2.2 | Sol | ready | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
 | I2.6 | Sol | done | — | [Summarize synthetic hint delivery and convergence samples](docs/93-access-tasks.json) |
 | I2.3 | Astra 6.3 | external | I2.2, A1.2, I2.6 | [Measure reconnect and fan-out under staging load](docs/93-access-tasks.json) |
 | P1.1 | Astra 6.3 | done | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |

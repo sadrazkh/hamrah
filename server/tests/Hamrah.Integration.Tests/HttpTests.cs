@@ -18,11 +18,12 @@ namespace Hamrah.Integration.Tests;
 
 public sealed partial class DatabaseTests
 {
-    private async Task<WebApplication> StartHost()
+    private async Task<WebApplication> StartHost(bool hints = false)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Configuration["TrustedProxy"] = "127.0.0.1";
+        builder.Configuration["Hints:Enabled"] = hints.ToString();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddDatabase(dsn);
         builder.Services.AddAccess();

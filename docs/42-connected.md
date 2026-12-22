@@ -45,7 +45,7 @@ Run the existing `migrate` step before traffic. Keep Kestrel private. Set `Trust
 
 ## S03 · Implemented server replication
 
-**Delivery boundary** — `GET /v1/capabilities` and the v1 sync operations, including the S05 trash read are live in the host. The server supports [S06 text review](46-assistant.md), [S05 planning](44-planning.md) and [eight S04 ledger commands](43-finance.md). Broader planning, voice, SignalR hints and client replicas have separate work items. Do not send guest operations or enable finance sync based on a successful login.
+**Delivery boundary** — `GET /v1/capabilities` and the v1 sync operations, including the S05 trash read are live in the host. The server supports [S06 text review](46-assistant.md), [S05 planning](44-planning.md) and [eight S04 ledger commands](43-finance.md). The [optional SignalR hub](workspace-hints.md) supports authorized workspace hints. Web and Android live subscriptions remain in I2.2. Do not send guest operations or enable finance sync based on a successful login.
 
 | Owner | Migration and invariants |
 |---|---|

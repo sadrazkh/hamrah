@@ -34,6 +34,7 @@ public static class Api
     public static void AddApi(this WebApplicationBuilder builder)
     {
         var services = builder.Services;
+        if (builder.Configuration.GetValue<bool>("Hints:Enabled")) services.AddSignalR();
         services.AddScoped<Hamrah.Workflows.RegisteredReads>();
         services.AddSingleton<IGuestReviews, GuestReviews>();
         if (builder.Configuration["KeyRingPath"] is { Length: > 0 } path)
@@ -94,7 +95,8 @@ public static class Api
         app.UseRouting();
         app.Use(async (context, next) =>
         {
-            if (!context.Request.Path.StartsWithSegments("/v1")) { await next(); return; }
+            if (!context.Request.Path.StartsWithSegments("/v1") &&
+                !context.Request.Path.StartsWithSegments(WorkspaceHints.Path)) { await next(); return; }
             context.Response.Headers.CacheControl = "no-store";
             try
             {
@@ -119,6 +121,7 @@ public static class Api
             }
         });
         app.UseRateLimiter();
+        if (app.Configuration.GetValue<bool>("Hints:Enabled")) app.MapHints();
     }
 
     internal static async Task<Credential> Credentials(this HttpContext context)
