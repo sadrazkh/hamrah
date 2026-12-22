@@ -55,7 +55,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
     "rollback": "Withdraw the capability and retain versions and exception rows.",
     "gate": "",
-    "baseline": "Extension preserves the existing horizon and overrides but cannot change future frequency."
+    "baseline": "Extension preserves the existing horizon and overrides but cannot change future frequency.",
+    "evidence": "docs/77-series.md records the FutureSeries migration, preview contract and rollback. Six PostgreSQL 18 FutureSeries cases passed for Jalali boundaries, changed inputs, exceptions, stable reminder IDs, invalid clocks and replay. Legacy identical moves cannot be inferred. D1.2 owns client integration and D1.3 owns device validation."
   },
   {
     "id": "D1.5",

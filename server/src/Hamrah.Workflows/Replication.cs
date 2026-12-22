@@ -29,14 +29,29 @@ public sealed partial class Replication(ICommandTransaction transaction, IAccoun
                 && await stream.Reviewed(scope, command, ct);
             if (IAssistant.Supported.Contains(command.Type))
                 return await Draft(scope, credential.Channel, command, reviewed, ct);
+            SeriesReview? review = null;
+            if (command.Type == "ApplyFutureSeries" && command.Warnings == null)
+            {
+                if (!command.Payload.TryGetProperty("previewId", out var value) ||
+                    value.ValueKind != System.Text.Json.JsonValueKind.String || !value.TryGetGuid(out var previewId))
+                    return stream.Append(scope, command, new([], "command.invalid"));
+                var preview = command with { OperationId = previewId, Type = "PreviewFutureSeries" };
+                var receipt = await stream.Lookup(scope, previewId, preview, ct);
+                review = receipt?.SeriesReview;
+                if (review == null || receipt!.Epoch != scope.Epoch || review.ObservedRevision != scope.Revision.ToString())
+                    return stream.Append(scope, command, new([], "series.review_changed"));
+            }
             var effect = IFinance.Supported.Contains(command.Type)
                 ? await finance.Apply(scope, command, reviewed, ct)
                 : command.Warnings != null ? new Effect([], "command.invalid")
-                : await planning.Apply(workspace, command, ct);
-            if (effect.Changes.Any(c => c.Action == "delete"))
+                : await planning.Apply(workspace, command, ct, review);
+            if (command.Type != "PreviewFutureSeries" && effect.Changes.Any(c => c.Action == "delete"))
             {
-                var erased = await assistant.EraseTaskSource(workspace, command.EntityId, ct);
-                effect = effect with { Changes = [.. effect.Changes, .. erased] };
+                if (effect.Changes.Any(c => c.Action == "delete" && c.Kind == "task"))
+                {
+                    var erased = await assistant.EraseTaskSource(workspace, command.EntityId, ct);
+                    effect = effect with { Changes = [.. effect.Changes, .. erased] };
+                }
                 await stream.Redact(scope, effect.Changes, ct);
             }
             return stream.Append(scope, command, effect);

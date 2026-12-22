@@ -69,7 +69,7 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
 
     private static Effect Missing => new([], "target.missing");
 
-    public async Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct)
+    public async Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct, SeriesReview? review = null)
     {
         if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
         if (command.Payload.ValueKind != JsonValueKind.Object || command.EntityId.Version is not (4 or 7))
@@ -88,6 +88,7 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
                 "TrashTask" or "RestoreTask" or "PurgeTask" => await TrashCommand(workspace, command, fields, ct),
                 "CreateBlock" or "SetBlockLock" or "CancelBlock" => await ChangeBlock(workspace, command, fields, ct),
                 "ProposeMoves" or "ApplyProposal" => await Propose(workspace, command, fields, ct),
+                "PreviewFutureSeries" or "ApplyFutureSeries" => await Future(workspace, command, fields, review, ct),
                 "ExtendRecurrence" => await Extend(workspace, command, fields, ct),
                 "MoveOccurrence" or "SetOccurrenceState" or "SetReminder" => await Edit(workspace, command, fields, ct),
                 _ => new Effect([], "command.unsupported")
@@ -102,7 +103,11 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
                 db.Add(calendar);
             }
             calendar.ScheduleVersion++;
-            return result with { Changes = [.. result.Changes, Project(calendar)] };
+            var batch = result with { Changes = [.. result.Changes, Project(calendar)] };
+            if (command.Type == "PreviewFutureSeries") DiscardStagedChanges();
+            if (review != null && SeriesReview.Digest(batch.Changes) != review.ChangeDigest)
+                throw new PlanInput("series.review_changed");
+            return batch;
         }
         catch (PlanInput e)
         {
@@ -166,13 +171,13 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
         return new([Project(rule), .. changes]);
     }
 
-    private void AddSlot(PlanTask task, DateOnly day, List<Change> changes)
+    private void AddSlot(PlanTask task, DateOnly day, List<Change> changes, Func<Guid>? reserve = null)
     {
         var key = task.RuleId == null ? "once" : day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var slot = new Occurrence(task.WorkspaceId, Guid.CreateVersion7(), task.Id, key, day,
-            task.DueTime, task.TimeZone, clock.GetUtcNow());
+        var slot = new Occurrence(task.WorkspaceId, reserve?.Invoke() ?? Guid.CreateVersion7(), task.Id, key, day,
+            task.DueTime, task.TimeZone, clock.GetUtcNow()) { IsMoved = false };
         db.Add(slot);
         changes.Add(Project(slot));
-        if (slot.PlannedTime.HasValue) Schedule(slot, null, task.ReminderMinutes ?? 10, changes);
+        if (slot.PlannedTime.HasValue) Schedule(slot, null, task.ReminderMinutes ?? 10, changes, reserve);
     }
 }

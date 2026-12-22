@@ -11,9 +11,17 @@ public sealed record Ack(Guid WorkspaceId, Guid Epoch, string Cursor);
 public sealed record Change(string Kind, Guid Id, string Version, string Action,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? Value);
 public sealed record Target(string Kind, Guid Id, string Version);
+public sealed record SeriesReview(string ObservedRevision, Guid[] NewIds, string ChangeDigest)
+{
+    public static string Digest(Change[] changes) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            JsonSerializer.SerializeToUtf8Bytes(changes, Wire.Options)));
+}
 public sealed record Outcome(Guid OperationId, string Status, string? Code = null, Guid? EntityId = null,
     string? EntityVersion = null, Guid? Epoch = null, string? Revision = null, Guid[]? ResultIds = null,
-    Target[]? Current = null, BalanceWarning? Warning = null, Guid? OriginalOperationId = null);
+    Target[]? Current = null, BalanceWarning? Warning = null, Guid? OriginalOperationId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SeriesReview? SeriesReview = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Change[]? PreviewChanges = null);
 public sealed record Effect(Change[] Changes, string? Error = null, Target? Conflict = null,
     BalanceWarning? Warning = null, string? EntityVersion = null);
 public sealed record Scope(Guid WorkspaceId, Guid MemberId, Guid DeviceId, Guid Epoch, long Revision, long Floor);
@@ -67,13 +75,13 @@ public interface IPlanning
 
     static IReadOnlyList<string> Supported { get; } = Array.AsReadOnly(new[]
     {
-        "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "SetOccurrenceState",
+        "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "PreviewFutureSeries", "ApplyFutureSeries", "SetOccurrenceState",
         "MoveOccurrence", "SetReminder", "CreateBlock", "SetBlockLock", "CancelBlock",
         "ProposeMoves", "ApplyProposal", "TrashTask", "RestoreTask", "PurgeTask",
         "CreateHabit", "CheckInHabit", "StartFocus", "PauseFocus", "ResumeFocus", "StopFocus"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);
-    Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct);
+    Task<Effect> Apply(Guid workspace, Command command, CancellationToken ct, SeriesReview? review = null);
     Task<Guid[]> Retired(Guid workspace, Guid[] sources, CancellationToken ct);
     Task<bool> HasPlans(Guid workspace, CancellationToken ct);
     void DiscardStagedChanges();

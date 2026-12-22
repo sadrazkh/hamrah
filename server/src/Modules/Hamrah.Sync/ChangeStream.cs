@@ -136,6 +136,15 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
                 ? new(operation, "conflict", effect.Error, Current: [target])
                 : new(operation, "rejected", effect.Error);
         }
+        else if (command.Type == "PreviewFutureSeries")
+        {
+            // Reserve IDs for the exact reviewed expansion. Never retain civil times or titles in receipts.
+            var fresh = effect.Changes.Where(c => c.Version == "1" && c.Kind is "occurrence" or "reminder")
+                .Select(c => c.Id).ToArray();
+            outcome = new(operation, "preview", "series.review", command.EntityId, command.BaseVersion,
+                scope.Epoch, ResultIds: effect.Changes.Select(c => c.Id).ToArray(),
+                SeriesReview: new(scope.Revision.ToString(), fresh, SeriesReview.Digest(effect.Changes)));
+        }
         else
         {
             var revision = checked(scope.Revision + 1);
@@ -158,7 +167,7 @@ internal sealed partial class ChangeStream(SyncDb db, TimeProvider clock, IDataP
         {
             ReviewDigest = effect.Warning == null ? null : ReviewDigest(scope, command, effect.Warning)
         });
-        return outcome;
+        return outcome.SeriesReview == null ? outcome : outcome with { PreviewChanges = effect.Changes };
     }
 
     private sealed record Bookmark(Guid Workspace, Guid Member, Guid Device, Guid Epoch, long Revision,

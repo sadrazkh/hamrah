@@ -32,6 +32,7 @@ internal sealed record Occurrence(Guid WorkspaceId, Guid Id, Guid TaskId, string
     TimeOnly? PlannedTime, string? TimeZone, DateTimeOffset CreatedAt)
 {
     public int? ReminderMinutes { get; set; }
+    public bool? IsMoved { get; set; }
     public DateOnly PlannedDate { get; set; } = PlannedDate;
     public TimeOnly? PlannedTime { get; set; } = PlannedTime;
     public string? TimeZone { get; set; } = TimeZone;
@@ -43,6 +44,9 @@ internal sealed record Occurrence(Guid WorkspaceId, Guid Id, Guid TaskId, string
 internal sealed record Recurrence(Guid WorkspaceId, Guid Id, string Calendar, string Frequency, int IntervalN,
     DateOnly AnchorDate, int AnchorDay, string MonthPolicy, DateTimeOffset CreatedAt)
 {
+    public string Frequency { get; set; } = Frequency;
+    public int IntervalN { get; set; } = IntervalN;
+    public string MonthPolicy { get; set; } = MonthPolicy;
     public DateOnly EndsOn { get; set; }
     public long Version { get; set; } = 1;
 }

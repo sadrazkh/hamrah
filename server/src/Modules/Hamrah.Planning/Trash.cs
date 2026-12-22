@@ -95,6 +95,8 @@ internal sealed partial class PlanningCommands
         }
         foreach (var slot in archive.Slots)
         {
+            if (archive.Rule != null)
+                slot.IsMoved ??= IsLegacyMove(slot, restored);
             slot.Version += 2;
             db.Add(slot);
             changes.Add(Project(slot));

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-86 done · 26 external · 1 optional · 10 ready · 15 waiting
+87 done · 26 external · 1 optional · 10 ready · 14 waiting
 
 ## Isolated Sol assignments
 
@@ -48,10 +48,10 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | R3.5 | Sol | done | R3.2, R3.3 | [Compare redacted cross-client restore traces without a live server](docs/93-access-tasks.json) |
 | R3.4 | Astra 6.3 | external | R3.2, R3.3, R2.2, A3.2, A4.2, R3.5 | [Demonstrate cross-device recovery against a restored copy](docs/93-access-tasks.json) |
 | D1.4 | Sol | done | — | [Pin Jalali future-edit boundaries with synthetic series](docs/95-domain-tasks.json) |
-| D1.1 | Astra 6.3 | ready | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
+| D1.1 | Astra 6.3 | done | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
 | D1.5 | Sol | done | — | [Web · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.6 | Sol | done | — | [Android · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
-| D1.2 | Sol | waiting | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |
+| D1.2 | Sol | ready | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |
 | D1.3 | Sol | external | D1.2 | [Validate schedule alarms and installed PWA limits](docs/95-domain-tasks.json) |
 | D2.1 | Sol | done | — | [Define bilingual edit, delete and multi-selection traces](docs/94-channel-tasks.json) |
 | D2.2 | Astra 6.3 | ready | D2.1 | [Implement version-bound change proposals and confirmation](docs/94-channel-tasks.json) |

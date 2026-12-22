@@ -5,7 +5,7 @@ namespace Hamrah.Planning;
 
 internal sealed partial class PlanningCommands
 {
-    private void Schedule(Occurrence slot, Reminder? reminder, int minutes, List<Change> changes)
+    private void Schedule(Occurrence slot, Reminder? reminder, int minutes, List<Change> changes, Func<Guid>? reserve = null)
     {
         DateTimeOffset? instant = slot.PlannedTime is { } time
             ? CivilSchedule.Instant(slot.PlannedDate, time, slot.TimeZone) : null;
@@ -19,7 +19,7 @@ internal sealed partial class PlanningCommands
         {
             if (reminder == null)
             {
-                reminder = new(slot.WorkspaceId, Guid.CreateVersion7(), slot.Id, clock.GetUtcNow());
+                reminder = new(slot.WorkspaceId, reserve?.Invoke() ?? Guid.CreateVersion7(), slot.Id, clock.GetUtcNow());
                 db.Add(reminder);
             }
             else reminder.Version++;
@@ -62,6 +62,7 @@ internal sealed partial class PlanningCommands
             case "MoveOccurrence":
                 f.Only("plannedDate", "plannedTime", "timeZone");
                 if (slot.State == "done") return new([], "occurrence.completed");
+                slot.IsMoved = true;
                 slot.PlannedDate = f.Date("plannedDate");
                 slot.PlannedTime = f.Time("plannedTime");
                 slot.TimeZone = f.Zone();
