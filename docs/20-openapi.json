@@ -4640,6 +4640,15 @@
             "$ref": "#/components/schemas/RecordIncome"
           },
           {
+            "$ref": "#/components/schemas/OpenObligation"
+          },
+          {
+            "$ref": "#/components/schemas/SettleObligation"
+          },
+          {
+            "$ref": "#/components/schemas/ReverseObligation"
+          },
+          {
             "$ref": "#/components/schemas/RecordPrincipal"
           },
           {
@@ -4773,6 +4782,9 @@
             "CreateAccount": "#/components/schemas/CreateAccount",
             "SetBalancePolicy": "#/components/schemas/SetBalancePolicy",
             "RecordIncome": "#/components/schemas/RecordIncome",
+            "OpenObligation": "#/components/schemas/OpenObligation",
+            "SettleObligation": "#/components/schemas/SettleObligation",
+            "ReverseObligation": "#/components/schemas/ReverseObligation",
             "RecordPrincipal": "#/components/schemas/RecordPrincipal",
             "CancelEntry": "#/components/schemas/CancelEntry",
             "CreateRecurringTask": "#/components/schemas/CreateRecurringTask",
@@ -7592,6 +7604,242 @@
               "occurredAt",
               "timeZone"
             ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "OpenObligation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "OpenObligation"
+            ]
+          },
+          "baseVersion": {
+            "type": "null"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "receivable",
+                  "borrowing"
+                ]
+              }
+            },
+            "required": [
+              "accountId",
+              "amount",
+              "currency",
+              "occurredAt",
+              "timeZone",
+              "title",
+              "kind"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "SettleObligation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SettleObligation"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "accountId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "amount": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "IRR"
+                ]
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "cash",
+                  "clearedCheck"
+                ]
+              },
+              "fee": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "feeCategoryId": {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              "interest": {
+                "$ref": "#/components/schemas/AmountIrr"
+              },
+              "interestCategoryId": {
+                "$ref": "#/components/schemas/Identifier"
+              }
+            },
+            "required": [
+              "accountId",
+              "amount",
+              "currency",
+              "occurredAt",
+              "timeZone",
+              "method"
+            ],
+            "dependentRequired": {
+              "fee": [
+                "feeCategoryId"
+              ],
+              "feeCategoryId": [
+                "fee"
+              ],
+              "interest": [
+                "interestCategoryId"
+              ],
+              "interestCategoryId": [
+                "interest"
+              ]
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "entityId",
+          "type",
+          "baseVersion",
+          "payload"
+        ]
+      },
+      "ReverseObligation": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "entityId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ReverseObligation"
+            ]
+          },
+          "baseVersion": {
+            "$ref": "#/components/schemas/Counter"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "entryId": {
+                "$ref": "#/components/schemas/Identifier"
+              }
+            },
+            "required": [
+              "entryId"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningAck"
+            },
+            "minItems": 1,
+            "maxItems": 1
           }
         },
         "additionalProperties": false,

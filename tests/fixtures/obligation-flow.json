@@ -1,0 +1,10 @@
+{
+  "currency": "IRR",
+  "opening": {"kind":"borrowing","title":"Loan","amount":"3000000"},
+  "partial": {"method":"cash","amount":"1000000","fee":"2500","interest":"12000"},
+  "pendingCheck": {"amount":"2000000","expectedVersion":"2","postingCount":0},
+  "clear": {"method":"clearedCheck","amount":"2000000"},
+  "overpayment": {"amount":"2000001","code":"principal.exceeded"},
+  "reversePartial": {"outstanding":"1000000","cashDelta":"1000000","fee":"0","interest":"0","version":"4"},
+  "failure": {"line":4,"expectedVersion":"1","postingDelta":0,"receiptDelta":0}
+}

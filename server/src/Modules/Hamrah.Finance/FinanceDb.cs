@@ -42,7 +42,7 @@ internal sealed record Entry(Guid WorkspaceId, Guid Id, Guid OperationId, int Or
 internal sealed record Posting(Guid WorkspaceId, Guid Id, Guid EntryId, Guid AccountId, int LineNo,
     string Side, long AmountIrr, DateTimeOffset CreatedAt);
 
-internal sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext(options), IParticipant
+internal sealed partial class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext(options), IParticipant
 {
     public DbContext Context => this;
     public int Order => 16;
@@ -56,6 +56,7 @@ internal sealed class FinanceDb(DbContextOptions<FinanceDb> options) : DbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema("finance");
+        ConfigureObligations(builder);
         var due = builder.Entity<DueSlot>();
         due.ToTable("due_slot", t => t.HasCheckConstraint("due_valid", """
             kind IN ('check','installment','rent') AND (kind <> 'check' OR total = 1)

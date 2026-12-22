@@ -285,7 +285,7 @@ internal class CloudSession(
         for (row in changes) {
             val kind = row.getString("kind")
             if (kind !in setOf("task", "occurrence", "reminder", "recurrence", "calendar_state", "entry", "posting",
-                    "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot",
+                    "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot", "obligation", "obligation_allocation",
                     "habit", "habit_log", "focus_session")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
@@ -302,7 +302,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject().put("projection", 7)
+        val image = JSONObject().put("projection", 8)
         var suffix = ""
         val tokens = hashSetOf<String>()
         while (true) {
@@ -350,8 +350,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Earlier replicas lack recurrence rules. Keep pending intents outside the image.
-        if (!replica.has("cursor") || replica.optInt("projection") != 7) snapshot()
+        // Earlier replicas lack obligations and allocation history. Keep pending intents outside the image.
+        if (!replica.has("cursor") || replica.optInt("projection") != 8) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

@@ -16,7 +16,7 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222080702_DueRevisions";
+    public override string LastMigrationId => "20261222110525_ObligationHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -71,6 +71,77 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                 b.ToTable("ledger_account", "finance", t =>
                     {
                         t.HasCheckConstraint("account_type", "currency = 'IRR' AND length(name) BETWEEN 1 AND 120 AND\n((class = 'asset' AND kind IN ('bank','cash','receivable')) OR\n(class = 'liability' AND kind = 'payable') OR (class IN ('expense','income') AND kind = 'category') OR\n(class = 'equity' AND kind = 'opening'))");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.Allocation", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("action");
+
+                b.Property<long>("Amount")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount");
+
+                b.Property<Guid>("EntryId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("entry_id");
+
+                b.Property<long>("Fee")
+                    .HasColumnType("bigint")
+                    .HasColumnName("fee");
+
+                b.Property<long>("Interest")
+                    .HasColumnType("bigint")
+                    .HasColumnName("interest");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("method");
+
+                b.Property<Guid>("ObligationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("obligation_id");
+
+                b.Property<Guid?>("ReversesId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reverses_id");
+
+                b.Property<long>("Version")
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "AccountId");
+
+                b.HasIndex("WorkspaceId", "EntryId")
+                    .IsUnique();
+
+                b.HasIndex("WorkspaceId", "ReversesId")
+                    .IsUnique();
+
+                b.HasIndex("WorkspaceId", "ObligationId", "Version")
+                    .IsUnique();
+
+                b.ToTable("obligation_allocation", "finance", t =>
+                    {
+                        t.HasCheckConstraint("allocation_valid", "version > 0 AND amount > 0 AND fee >= 0 AND interest >= 0 AND method IN ('cash','clearedCheck') AND ((action='reversal' AND reverses_id IS NOT NULL) OR (action IN ('lend','borrow','collect','repay') AND reverses_id IS NULL))");
                     });
             });
 
@@ -265,6 +336,59 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Finance.Obligation", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long>("Amount")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<long>("Outstanding")
+                    .HasColumnType("bigint")
+                    .HasColumnName("outstanding");
+
+                b.Property<Guid>("PrincipalAccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_account_id");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("title");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "PrincipalAccountId")
+                    .IsUnique();
+
+                b.ToTable("obligation", "finance", t =>
+                    {
+                        t.HasCheckConstraint("obligation_valid", "version > 0 AND kind IN ('receivable','borrowing') AND amount > 0 AND outstanding BETWEEN 0 AND amount AND ((state='open' AND outstanding>0) OR (state IN ('settled','cancelled') AND outstanding=0))");
+                    });
+            });
+
         modelBuilder.Entity("Hamrah.Finance.Policy", b =>
             {
                 b.Property<Guid>("WorkspaceId")
@@ -373,6 +497,32 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Finance.Allocation", b =>
+            {
+                b.HasOne("Hamrah.Finance.Account", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "AccountId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Hamrah.Finance.Entry", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Finance.Allocation", "WorkspaceId", "EntryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Hamrah.Finance.Obligation", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ObligationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Hamrah.Finance.Entry", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Finance.Allocation", "WorkspaceId", "ReversesId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         modelBuilder.Entity("Hamrah.Finance.Category", b =>
             {
                 b.HasOne("Hamrah.Finance.Account", null)
@@ -406,6 +556,15 @@ partial class FinanceDbModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("WorkspaceId", "RootEntryId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Hamrah.Finance.Obligation", b =>
+            {
+                b.HasOne("Hamrah.Finance.Account", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Finance.Obligation", "WorkspaceId", "PrincipalAccountId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hamrah.Finance.Policy", b =>

@@ -45,6 +45,8 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## Current boundaries
 
+- [F2.4 obligations](docs/43-finance.md) require ObligationHistory and updated runtime grants. Preserve dedicated subaccounts and use explicit cleared checks only. Android projection 8 and web receipt checks are online-only. Never replay a payment on a missing response.
+
 - [Web R3.2](docs/web-restore-generation.md) at 6316ced and [Android R3.3](docs/android-restore-review.md) at b326dad cover recovery with synthetic interruption. Real restore evidence remains R3.4. Preserve pending operations for review after a changed epoch. The [backup rehearsal](deploy/backup-rehearsal.md) validates a synthetic archive. R2.2 still requires a timed operator restore.
 - [R1.2 client review](docs/closure-clients.md) stays limited to isolated HTTPS loopback builds. Never enable production closure without recovery and loss policy approval. No live erasure or automatic account merge. F1.4 remains a device check.
 - R1.3 adds [independent closure evidence](docs/70-suspension.md) under a test-only provider. Apply ClosureEvidence before deploying this build. Do not remove the journal during cancellation or reconciliation. Production storage and disaster recovery remain gated. Use the P1.3 paired procedure for private editor regressions. Apply the [Planning migration](docs/104-writing-storage.md) before serving [writing version 1](docs/105-writing-api.md). Keep private pages outside ordinary replica caches and preserve unsent drafts.

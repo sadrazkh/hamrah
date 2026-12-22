@@ -56,6 +56,8 @@ internal sealed partial class Ledger
             var principal = await db.Accounts.FindAsync([workspace, fields.Id("principalAccountId")], ct);
             if (principal == null || principal.Kind != (kind is "lend" or "collect" ? "receivable" : "payable"))
                 return Invalid;
+            if (await db.Set<Obligation>().AnyAsync(o => o.WorkspaceId == workspace &&
+                o.PrincipalAccountId == principal.Id, ct)) return new([], "obligation.required");
             lines = kind is "lend" or "repay"
                 ? [new(principal.Id, "debit", amount), new(cash, "credit", amount)]
                 : [new(cash, "debit", amount), new(principal.Id, "credit", amount)];
@@ -89,6 +91,8 @@ internal sealed partial class Ledger
         var latest = await db.Entries.Where(e => e.WorkspaceId == workspace && e.RootEntryId == cmd.EntityId)
             .OrderByDescending(e => e.ChainVersion).FirstOrDefaultAsync(ct);
         if (latest == null || latest.Kind == "opening") return new([], "entry.unavailable");
+        if (await db.Set<Allocation>().AnyAsync(a => a.WorkspaceId == workspace &&
+            a.EntryId == latest.Id, ct)) return new([], "obligation.required");
         var version = latest.ChainVersion!.Value;
         if (await db.Entries.AnyAsync(e => e.WorkspaceId == workspace && e.ReversesId == latest.Id, ct))
             return new([], "entry.cancelled");

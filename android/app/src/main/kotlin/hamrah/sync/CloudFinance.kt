@@ -20,7 +20,7 @@ data class CloudFinanceState(
     val entries: List<FinanceEntry> = emptyList(),
     val pending: Boolean = false, val review: FinanceReview? = null,
     val epoch: String = "", val lines: List<FinanceLine> = emptyList(),
-    val dues: List<CloudDue> = emptyList()
+    val dues: List<CloudDue> = emptyList(), val obligations: List<CloudObligation> = emptyList()
 )
 
 internal fun CloudSession.financeState(): CloudFinanceState {
@@ -65,13 +65,14 @@ internal fun JSONObject.ledger(): CloudFinanceState {
     val entries = visible("entry")
     val reversed = entries.values.mapNotNullTo(hashSetOf()) { it.str("reversesId") }
     val postings = lines.groupBy { it.getString("entryId") }
+    val allocated = visible("obligation_allocation").values.mapNotNullTo(hashSetOf()) { it.str("entryId") }
     val history = entries.mapNotNull { (id, entry) ->
         if (id in reversed || entry.str("reversesId") != null) return@mapNotNull null
         val legs = postings[id]?.sortedBy { it.getInt("lineNo") } ?: return@mapNotNull null
         FinanceEntry(id, entry.str("rootEntryId") ?: id, entry.str("chainVersion") ?: "1",
             entry.getString("kind"), entry.getString("businessDate"), entry.str("description").orEmpty(),
             legs.first().getString("amount").toBigInteger(),
-            legs.take(2).asReversed().mapNotNull { accounts[it.str("accountId")]?.str("name") }.joinToString(" → "))
+            (if (id in allocated) listOf(legs.first(), legs.last()) else legs.take(2)).asReversed().mapNotNull { accounts[it.str("accountId")]?.str("name") }.joinToString(" → "))
     }.sortedWith(compareByDescending<FinanceEntry> { it.date }.thenByDescending { it.id })
     val movements = lines.mapNotNull { p ->
         val id = p.getString("accountId")
@@ -82,7 +83,7 @@ internal fun JSONObject.ledger(): CloudFinanceState {
             if (p.getString("side") == "debit") amount else -amount)
     }
     return CloudFinanceState(wallets, categories, history, epoch = str("epoch").orEmpty(), lines = movements,
-        dues = openDues())
+        dues = openDues(), obligations = obligations())
 }
 
 internal fun financeAmount(input: String, toman: Boolean, zero: Boolean): String? {
@@ -96,10 +97,10 @@ internal fun financeAmount(input: String, toman: Boolean, zero: Boolean): String
 internal fun financeCommand(type: String, payload: JSONObject, entry: FinanceEntry? = null,
                             now: Instant = Instant.now()): JSONObject {
     if (entry != null) payload.put("effectiveEntryId", entry.id)
-    if (type != "CancelEntry") payload.put("currency", "IRR")
+    if (type !in setOf("CancelEntry", "ReverseObligation")) payload.put("currency", "IRR")
     if (type == "CreateAccount" && payload.has("openingAmount"))
         payload.put("openingDate", now.atZone(ZoneId.of("Asia/Tehran")).toLocalDate().toString())
-    if (type in setOf("Transfer", "RecordExpense", "RecordIncome", "SettleDue"))
+    if (type in setOf("Transfer", "RecordExpense", "RecordIncome", "SettleDue", "OpenObligation", "SettleObligation"))
         payload.put("occurredAt", now.toString()).put("timeZone", "Asia/Tehran")
     return JSONObject().put("type", type).put("operationId", newId()).put("entityId", entry?.root ?: newId())
         .put("baseVersion", entry?.version ?: JSONObject.NULL).put("payload", payload)
@@ -123,7 +124,7 @@ private fun CloudSession.financeScope(session: CloudState) {
 
 internal suspend fun CloudClient.postFinance(session: CloudState, command: JSONObject, summary: String, defer: Boolean = false) = run {
     financeScope(session)
-    if (defer && command.str("type") in dueCommands) throw CloudError("finance.conflict")
+    if (defer && command.str("type") in dueCommands + obligationCommands) throw CloudError("finance.conflict")
     if (financeIntent != null || command.has("warnings")) throw CloudError("finance.pending")
     if (defer) enqueueFinance(command, summary)
     else {
@@ -200,6 +201,7 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
         receipt.str("status") == "accepted" -> {
             val entity = command.getString("entityId")
             val kind = when (command.str("type")) {
+                in obligationCommands -> "obligation"
                 in dueCommands -> "due_slot"
                 "ConfirmDraftItems" -> "capture"
                 "CreateAccount" -> "ledger_account"
@@ -209,7 +211,10 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
             if (receipt.str("entityId") != entity || receipt.str("epoch") != epoch ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision ||
                 replica.optJSONObject(kind)?.has(entity) != true) throw CloudError("finance.pending")
-            if (kind == "due_slot") {
+            if (kind == "obligation") {
+                if (!replica.matchesObligation(command, receipt)) throw CloudError("finance.pending")
+                null
+            } else if (kind == "due_slot") {
                 if (replica.matchesDue(command, receipt)) null
                 else if (command.str("type") == "DeferDue" &&
                     receipt.optLong("entityVersion") == command.getLong("baseVersion") + 1 &&
@@ -234,6 +239,7 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
             val warning = receipt.getJSONObject("warning")
             val account = warning.str("accountId")
             if ((command.str("type") != "ConfirmDraftItems" || replica.matchesDraftWarning(command, account)) &&
+                (command.str("type") !in obligationCommands || replica.matchesObligationWarning(command, account)) &&
                 (command.str("type") !in dueCommands || command.str("type") == "SettleDue" &&
                     command.getJSONObject("payload").str("accountId") == account &&
                     replica.openDues().any { it.id == command.str("entityId") &&

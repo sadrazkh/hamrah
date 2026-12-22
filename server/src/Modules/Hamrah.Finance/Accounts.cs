@@ -109,7 +109,8 @@ internal sealed partial class Ledger
         await db.Postings.Where(p => p.WorkspaceId == workspace && p.AccountId == id)
             .SumAsync(p => p.Side == "debit" ? (decimal)p.AmountIrr : -(decimal)p.AmountIrr, ct);
 
-    private async Task<Effect> Commit(Scope scope, Command cmd, bool reviewed, Document[] documents, long version, CancellationToken ct)
+    private async Task<Effect> Commit(Scope scope, Command cmd, bool reviewed, Document[] documents, long version,
+        CancellationToken ct, Account? newPrincipal = null)
     {
         var workspace = scope.WorkspaceId;
         var acknowledged = cmd.Warnings?.Single();
@@ -117,7 +118,8 @@ internal sealed partial class Ledger
         foreach (var group in documents.SelectMany(d => d.Lines).GroupBy(p => p.AccountId))
         {
             decimal delta = group.Sum(p => p.Side == "debit" ? (decimal)p.AmountIrr : -(decimal)p.AmountIrr);
-            var account = await db.Accounts.FindAsync([workspace, group.Key], ct);
+            var account = newPrincipal?.Id == group.Key
+                ? newPrincipal : await db.Accounts.FindAsync([workspace, group.Key], ct);
             if (account == null) return new([], "account.missing");
             if (account.Kind is "receivable" or "payable")
             {
@@ -138,6 +140,13 @@ internal sealed partial class Ledger
         }
         if (acknowledged != null && !matched) return new([], "warning.stale");
         var changes = new List<Change>();
+        if (newPrincipal != null)
+        {
+            // Validate warnings first. The posting function needs this FK in the open transaction.
+            db.Add(newPrincipal);
+            await db.SaveChangesAsync(ct);
+            changes.Add(Project(newPrincipal));
+        }
         foreach (var document in documents) await Post(document, changes, ct);
         return new([.. changes], EntityVersion: version.ToString());
     }

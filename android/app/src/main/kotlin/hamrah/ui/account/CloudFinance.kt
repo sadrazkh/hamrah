@@ -43,6 +43,7 @@ internal fun LazyListScope.cloudFinance(vm: AccountModel, session: CloudState, f
                 else "Pending changes are excluded from balances and reports.")
             ReportPanel(session, fa)
             CloudDues(vm, session, fa, enabled && !vm.deferWrites)
+            ObligationPanel(vm, session, fa, enabled && !vm.deferWrites)
         }
     }
     item {

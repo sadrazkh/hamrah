@@ -1,3 +1,5 @@
+import { CloudObligations } from './CloudObligations'
+import { obligationCommands } from '../sync/obligations'
 import { useEffect, useMemo, useState } from 'react'
 import { Problem, type Access, type Api, type CloudData } from '../sync/cloud'
 import { resolveFinance, type FinanceReview, command, ledger, pendingFinance, postFinance, recoverFinance, rial,
@@ -135,6 +137,10 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
     commands.includes(types[mode]) && (!offline || !['wallet','category'].includes(mode)))
   return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
+    {!form && !settings && !review && !offline && obligationCommands.every(c=>commands.includes(c)) &&
+      <CloudObligations key={[cloud.workspaceId,cloud.epoch,cloud.revision].join('/')} {...{cloud,disabled,t,price,wallets}}
+        categories={categories.filter(c=>c.kind==='expense')}
+        review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
     {!form && !settings && !review && !offline && ['ScheduleDues','SettleDue','CancelDue'].every(c=>commands.includes(c)) &&
       <CloudDues key={cloud.workspaceId+'/'+cloud.epoch} {...{cloud,disabled,t,price,wallets,commands}}
         categories={categories.filter(c=>c.kind==='expense')}

@@ -1,3 +1,4 @@
+import { obligationCommands, obligationSaved, obligationWarning } from './obligations'
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { dueSaved } from './cloud-dues'
@@ -117,11 +118,12 @@ export async function sendPayment(api: Api, access: Access, data: CloudData, sou
 }
 
 export async function postFinance(api: Api, access: Access, data: CloudData, source: string, draft: MoneyCommand) {
+  const obligation = obligationCommands.includes(draft.type)
   const due = ['ScheduleDues','SettleDue','CancelDue','DeferDue','CancelFutureDues'].includes(draft.type) ? draft.type : undefined
   const intent: Intent = { baseRevision:data.revision, operationId: draft.operationId, entityId: draft.entityId,
-    due, kind: due ? 'due_slot' : draft.type === 'CreateAccount' ? 'ledger_account' : draft.type === 'SetBalancePolicy' ? 'balance_policy' : 'entry',
+    due, kind: obligation ? 'obligation' : due ? 'due_slot' : draft.type === 'CreateAccount' ? 'ledger_account' : draft.type === 'SetBalancePolicy' ? 'balance_policy' : 'entry',
     reviewed: due === 'CancelFutureDues' ? draft.payload.reviewed : undefined,
-    version: (due || draft.type === 'SetBalancePolicy') && draft.baseVersion ? String(BigInt(draft.baseVersion) + 1n) : undefined, epoch: data.epoch }
+    version: obligation ? String(BigInt(draft.baseVersion??'0')+1n) : (due || draft.type === 'SetBalancePolicy') && draft.baseVersion ? String(BigInt(draft.baseVersion) + 1n) : undefined, epoch: data.epoch }
   // add() is an atomic per-workspace claim even across tabs.
   await (await db()).add('writes', intent, scope(access))
   const { replica, outcome } = await pushOne(api, access, data, source, draft)
@@ -161,7 +163,8 @@ async function reconcile(access: Access, intent: Intent, replica: CloudData, out
     const matches = outcome.status === 'accepted' && outcome.operationId === intent.operationId &&
       outcome.entityId === intent.entityId && outcome.epoch === intent.epoch && !!outcome.revision &&
       /^[1-9]\d*$/.test(outcome.revision) && BigInt(outcome.revision) > BigInt(intent.baseRevision ?? 0)
-    const durable = intent.due ? dueSaved(intent.due, intent.entityId, outcome, replica, intent.version, intent.reviewed) :
+    const durable = intent.kind==='obligation' ? obligationSaved(replica,intent.entityId,intent.operationId,intent.version,outcome) :
+      intent.due ? dueSaved(intent.due, intent.entityId, outcome, replica, intent.version, intent.reviewed) :
       intent.kind === 'entry' ? row?.value?.operationId === intent.operationId :
       intent.kind === 'ledger_account' && !!row && row.version === outcome.entityVersion
     const state: Recovery = matches && durable ? 'confirmed' :
@@ -184,6 +187,7 @@ async function reconcile(access: Access, intent: Intent, replica: CloudData, out
       const superseded=intent.due==='DeferDue' && !!intent.version && outcome.entityVersion===intent.version &&
         !!currentVersion && BigInt(currentVersion)>BigInt(intent.version)
       if (outcome.entityId !== intent.entityId || outcome.epoch !== intent.epoch ||
+          (intent.kind==='obligation' && !obligationSaved(replica,intent.entityId,intent.operationId,intent.version,outcome)) ||
           (intent.due && !superseded && !dueSaved(intent.due,intent.entityId,outcome,replica,intent.version,intent.reviewed)) ||
           !outcome.revision || BigInt(outcome.revision) < 1n || BigInt(outcome.revision) > BigInt(replica.revision) ||
           !replica.rows.has(intent.kind + '/' + intent.entityId)) throw Error('finance.pending')
@@ -191,6 +195,7 @@ async function reconcile(access: Access, intent: Intent, replica: CloudData, out
       else result = intent.kind !== 'balance_policy' || (intent.version && outcome.entityVersion === intent.version &&
         replica.rows.get('balance_policy/' + intent.entityId)?.version === intent.version) ? 'saved' : 'conflict'
     } else if (outcome.status === 'needsConfirmation' && warning && draft &&
+        (intent.kind!=='obligation' || obligationWarning(replica,draft,warning.accountId)) &&
         (!intent.due || (intent.due==='SettleDue' && warning.accountId===draft.payload.accountId &&
           replica.rows.get('due_slot/'+intent.entityId)?.value?.state==='open')) &&
         ['balance.unknown', 'balance.negative'].includes(warning.code) && warning.observedRevision === replica.revision &&
