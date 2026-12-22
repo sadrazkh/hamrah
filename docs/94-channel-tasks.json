@@ -1269,5 +1269,65 @@
     "avoid": "No registered query changes, live accounts, summary delivery, client wiring or financial side effects.",
     "stop": "Stop if existing projections cannot distinguish an incomplete page or correction chain.",
     "evidence": "docs/sol/D3.3.md records three focused tests covering 11 steps, Tehran midnight, duplicate pages, exact IRR and sign-out. Live summary integration remains D3.2."
+  },
+  {
+    "id": "D3.4",
+    "title": "Web Â· Present the detached bilingual Today summary",
+    "model": "Sol",
+    "needs": [
+      "D3.3"
+    ],
+    "paths": [
+      "web/src/ui/preview/today-summary-preview.tsx",
+      "web/tests/today-summary-preview.test.ts",
+      "docs/sol/D3.4.md"
+    ],
+    "refs": [
+      "docs/sol/D3.3.md",
+      "tests/fixtures/today_summary.json",
+      "docs/78-assistant.md",
+      "docs/47-reads.md"
+    ],
+    "accept": [
+      "Create an unmounted React view for already summarized mock data. Show the supplied workspace day, due and overdue tasks, open payment slots, ready and incomplete drafts, outstanding amount and today and period net expenses. Keep each row separate and show missing amounts distinctly from zero.",
+      "Test English and Persian display, partial and offline indicators, hidden or absent summaries, and exact localized whole-IRR display. Use the existing display convention: a selected toman unit is used only when the exact amount has no rial remainder. Never reconstruct any total. Use the existing D3.3 example above the JavaScript safe-integer range as a test vector.",
+      "Record tests, scope and the remaining integration in docs/sol/D3.4.md."
+    ],
+    "verify": "From web run node --import tsx --test tests/today-summary-preview.test.ts then npm test and npm run build.",
+    "rollback": "Revert only the isolated D3.4 files. D3.2 and its existing prerequisites stay pending.",
+    "gate": "",
+    "baseline": "D3.3 pins cross-channel summaries with synthetic data. This slice presents an already projected snapshot in isolation before D3.2 connects real reads.",
+    "avoid": "No shared type or query changes, routes, navigation, Compose wiring, network, storage, session policy, ledger arithmetic, mutation actions, journal text or production installation.",
+    "stop": "Stop if displaying the summary requires a new projection, a policy for signed-out or stale records, or any production integration."
+  },
+  {
+    "id": "D3.5",
+    "title": "Android Â· Present the detached bilingual Today summary",
+    "model": "Sol",
+    "needs": [
+      "D3.3"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/preview/TodaySummaryPreview.kt",
+      "android/app/src/test/kotlin/hamrah/TodaySummaryPreviewTest.kt",
+      "docs/sol/D3.5.md"
+    ],
+    "refs": [
+      "docs/sol/D3.3.md",
+      "tests/fixtures/today_summary.json",
+      "docs/78-assistant.md",
+      "docs/47-reads.md"
+    ],
+    "accept": [
+      "Create a pure Kotlin presentation model for already summarized mock data. Show the supplied workspace day, due and overdue tasks, open payment slots, ready and incomplete drafts, outstanding amount and today and period net expenses. Keep each row separate and show missing amounts distinctly from zero.",
+      "Test English and Persian display, partial and offline indicators, hidden or absent summaries, and exact localized whole-IRR display. Use the existing display convention: a selected toman unit is used only when the exact amount has no rial remainder. Never reconstruct any total. Use the existing D3.3 example above the JavaScript safe-integer range as a test vector.",
+      "Record tests, scope and the remaining integration in docs/sol/D3.5.md."
+    ],
+    "verify": "From android run ./gradlew :app:testDebugUnitTest --tests hamrah.TodaySummaryPreviewTest then ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug.",
+    "rollback": "Revert only the isolated D3.5 files. D3.2 and its existing prerequisites stay pending.",
+    "gate": "",
+    "baseline": "D3.3 pins cross-channel summaries with synthetic data. This slice presents an already projected snapshot in isolation before D3.2 connects real reads.",
+    "avoid": "No shared type or query changes, routes, navigation, Compose wiring, network, storage, session policy, ledger arithmetic, mutation actions, journal text or production installation.",
+    "stop": "Stop if displaying the summary requires a new projection, a policy for signed-out or stale records, or any production integration."
   }
 ]
