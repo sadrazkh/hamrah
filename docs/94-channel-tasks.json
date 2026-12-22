@@ -253,13 +253,47 @@
     "evidence": "Isolated HTTPS Mini lifecycle with Today, calendar, account and report. Cookies omitted and late sessions fenced. The built synthetic host passed 198 web tests and 39 Chrome scenarios with the production web build. See docs/mini-shell.md. Live host remains in T3.4."
   },
   {
+    "id": "T3.7",
+    "title": "Authorize scoped embedded Telegram draft operations on the server",
+    "model": "Astra 6.3",
+    "needs": [
+      "T3.1",
+      "T1.2",
+      "T2.2"
+    ],
+    "paths": [
+      "docs",
+      "server/src/Hamrah.Contracts",
+      "server/src/Hamrah.Host",
+      "server/src/Hamrah.Workflows",
+      "server/src/Modules/Hamrah.Access",
+      "server/tests/Hamrah.Integration.Tests"
+    ],
+    "refs": [
+      "docs/92-telegram.md",
+      "docs/46-assistant.md",
+      "docs/47-reads.md",
+      "docs/56-ledger-clients.md"
+    ],
+    "accept": [
+      "Specify a separate embedded draft authorization contract, bound to verified subject, current workspace, draft consent and scope. Preserve the existing read-only grant. Reject unrelated records, stale versions and old sessions before disclosing draft content.",
+      "Exercise shared draft selection and explicit confirmation with synthetic rows. Verify interrupted confirmation by original receipt, ensure older cards never post twice and reject revoked access, including on reconnect. Keep disabled by default."
+    ],
+    "verify": "Run the specification and conformance suites plus server integration tests on disposable PostgreSQL 18. Exercise allowed and denied draft access, version checks, idempotency and session revocation.",
+    "rollback": "Withdraw embedded draft authorization and preserve first-party review, posted records and receipt evidence.",
+    "gate": "",
+    "baseline": "Mini authorization currently grants only Today, ReviewSchedule and ReviewMoney. The ordinary sync and receipt routes use first-party sessions.",
+    "activation": "Require reviewed staging acceptance before enabling embedded writes."
+  },
+  {
     "id": "T3.3",
     "title": "Review and edit drafts in the embedded workspace",
     "model": "Sol",
     "needs": [
       "T3.2",
       "T1.2",
-      "T3.6"
+      "T3.6",
+      "T3.7"
     ],
     "paths": [
       "web/src",
@@ -270,7 +304,8 @@
     "refs": [
       "docs/92-telegram.md",
       "docs/46-assistant.md",
-      "docs/56-ledger-clients.md"
+      "docs/56-ledger-clients.md",
+      "docs/mini-draft-prerequisites.md"
     ],
     "accept": [
       "Reuse typed capture, account selection and task correction. Open the same authorized bot draft, edit it and verify an interrupted confirmation reconciles from the receipt.",
@@ -279,7 +314,7 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Remove embedded actions and preserve drafts for first-party web review.",
     "gate": "",
-    "baseline": "Web supports review outside Telegram."
+    "baseline": "The embedded session is read-only. Web supports review outside Telegram. The embedded editor requires the server prerequisite T3.7."
   },
   {
     "id": "T3.4",
