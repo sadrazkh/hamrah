@@ -92,7 +92,7 @@ internal sealed partial class Accounts : ITelegram
         if (user is not { State: "active", ClosedAt: null }) return null;
         fence.Check(user);
         var pair = await LockPair(user.Id, ct);
-        if (pair?.Subject != subject || pair.LinkedAt == null) return null;
+        if (pair?.Subject != subject || pair.LinkedAt == null || !MatchesBot(pair)) return null;
         var consentAt = drafts ? pair.DraftsEnabledAt : pair.TodayEnabledAt;
         var lastMessage = drafts ? pair.LastDraftMessageId : pair.LastMessageId;
         if (consentAt == null || sent <= consentAt.Value.ToUnixTimeSeconds() || message <= lastMessage) return null;
@@ -125,6 +125,7 @@ internal sealed partial class Accounts : ITelegram
                 pair = new TelegramPair { UserId = session.UserId };
                 db.Add(pair);
             }
+            pair.BotId = ConfiguredBot;
             pair.SessionId = session.Id;
             pair.Subject = null;
             pair.StartDigest = Digest(nonce);
@@ -144,7 +145,7 @@ internal sealed partial class Accounts : ITelegram
             var digest = Digest(nonce);
             var pair = await db.Set<TelegramPair>().FromSql(
                 $"SELECT * FROM access.telegram_pair WHERE start_digest={digest} FOR UPDATE").SingleOrDefaultAsync(token);
-            if (pair == null || pair.ExpiresAt <= Now || pair.Subject != null) return;
+            if (pair == null || pair.ExpiresAt <= Now || pair.Subject != null || !MatchesBot(pair)) return;
             code = RandomNumberGenerator.GetInt32(100_000_000).ToString("D8");
             pair.Subject = subject;
             pair.AnswerDigest = Digest(digest + code);
@@ -177,18 +178,30 @@ internal sealed partial class Accounts : ITelegram
             }
             else if (pair.LinkedAt == null) throw Unavailable;
 
-            if (!await ProvePassword(db.Users.Local.Single(u => u.Id == session.UserId), password)) return;
+            var owner = db.Users.Local.Single(u => u.Id == session.UserId);
+            if (!(owner.EmailConfirmed || UsernameOnly(owner)) || owner.PasswordHash == null) throw Unavailable;
+            if (!await ProvePassword(owner, password)) return;
+            await TrySubjectLock(db, pair.Subject.Value, token);
             if (code == null)
             {
                 if (pair.MiniId is Guid mini) fence.Prepare(db.Users.Local.Single(u => u.Id == session.UserId),
                     "revoke", Now, mini);
+                await db.Set<TelegramRegistration>().Where(r => r.UserId == session.UserId &&
+                    r.Subject == pair.Subject).ExecuteDeleteAsync(token);
                 db.Remove(pair);
             }
             else
             {
-                await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({pair.Subject.Value})", token);
+                if (!MatchesBot(pair) || await db.Set<TelegramRegistration>().AnyAsync(r =>
+                    r.Subject == pair.Subject && r.UserId != null && r.UserId != session.UserId ||
+                    r.UserId == session.UserId && r.Subject != pair.Subject, token)) throw Unavailable;
+                var registration = await db.Set<TelegramRegistration>().FindAsync([pair.Subject.Value], token);
+                if (registration != null && registration.UserId == null) db.Remove(registration);
+                if (registration?.UserId != null && registration.BotId != LegacyBot &&
+                    registration.BotId != pair.BotId) throw Unavailable;
                 if (await db.Set<TelegramPair>().AnyAsync(p => p.LinkedAt != null && p.Subject == pair.Subject, token))
                     throw Unavailable;
+                if (registration?.UserId != null) registration.BotId = pair.BotId ?? LegacyBot;
                 pair.LinkedAt = Now;
                 pair.SessionId = null;
                 pair.StartDigest = pair.AnswerDigest = null;

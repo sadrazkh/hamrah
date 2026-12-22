@@ -14,9 +14,15 @@ public sealed record TelegramProof(string Subject, string Code, string Password)
 public sealed record TelegramDisconnect(string Subject, string Password);
 public sealed record MiniLaunch(string InitData);
 public sealed record MiniAccess(Guid WorkspaceId, string AccessToken, DateTimeOffset ExpiresAt);
+public sealed record TelegramEnrollment(string State, string? Offer = null, Guid? OwnerId = null,
+    Guid? WorkspaceId = null, bool Replay = false);
 public interface ITelegram
 {
-    Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct);
+    Task<TelegramEnrollment?> Enroll(long botId, long subject, long update, long sent, string action,
+        string? offer, string locale, CancellationToken ct);
+    Task AttachTelegramLogin(long botId, long subject, long authDate, UsernameRegistration input, CancellationToken ct);
+    Task<bool> CanReply(long botId, long subject, Guid ownerId, CancellationToken ct);
+    Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct, long? botId = null);
     Task<TelegramState> Status(Credential credential, CancellationToken ct);
     Task SetToday(Credential credential, TelegramConsent consent, CancellationToken ct);
     Task<TelegramOwner?> TakeToday(long subject, long message, long sent, CancellationToken ct);

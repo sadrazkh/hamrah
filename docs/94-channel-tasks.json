@@ -51,8 +51,9 @@
     ],
     "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx.",
     "rollback": "Disable independent starts, preserve subject bindings and provide the approved recovery path.",
-    "gate": "Owner confirms Telegram-only recovery and account-link collision behavior.",
-    "baseline": "Access stores a unique confirmed subject for a paired user."
+    "gate": "",
+    "baseline": "Access stores a unique confirmed subject for a paired user.",
+    "evidence": "Owner approved recovery through the original Telegram identity or a preverified method, with separate roots and explicit disconnect before switching. Access migration 20261222134931_TelegramEnrollment. Synthetic private webhook, four concurrent retries, occupied pairing, suspended reservation, fresh purpose-bound enrollment and independent login passed in the full PostgreSQL 18 suite (177 integration, 4 architecture). See docs/telegram-enrollment.md. No live bot or production activation."
   },
   {
     "id": "T1.3",

@@ -1,6 +1,6 @@
 # T1 · Link an existing account to a private Telegram user
 
-AC-102 and D-043. First-party account linking with optional private Today and draft review. Implemented in Access, ASP.NET Core MVC and the signed-in web account panel. Linking alone grants no web session, report access or draft consent. Telegram-only registration and reminders remain future work. Mini App exchange is implemented for synthetic tests behind a separate default-off flag.
+AC-102 and D-043. First-party account linking with optional private Today and draft review. Implemented in Access, ASP.NET Core MVC and the signed-in web account panel. Linking alone grants no web session, report access or draft consent. [Telegram-only registration](telegram-enrollment.md) is available in isolated tests only. Reminders remain future work. Mini App exchange is implemented for synthetic tests behind a separate default-off flag.
 
 ## Deployment
 

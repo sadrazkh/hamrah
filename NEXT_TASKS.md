@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-97 done · 26 external · 1 optional · 6 ready · 8 waiting
+98 done · 25 external · 1 optional · 6 ready · 8 waiting
 
 ## Isolated Sol assignments
 
@@ -92,7 +92,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F2.7 | Sol | done | — | [Pin loan and receivable settlement arithmetic](docs/95-domain-tasks.json) |
 | F2.4 | Astra 6.3 | done | F2.7 | [Implement receivables, loans and flexible settlement as a separate ledger flow](docs/95-domain-tasks.json) |
 | T1.1 | Astra 6.3 | done | — | [Specify Telegram-only enrollment and recovery transitions](docs/94-channel-tasks.json) |
-| T1.2 | Astra 6.3 | external | T1.1, T1.4 | [Enroll independent private bot users and enforce revocation](docs/94-channel-tasks.json) |
+| T1.2 | Astra 6.3 | done | T1.1, T1.4 | [Enroll independent private bot users and enforce revocation](docs/94-channel-tasks.json) |
 | T1.3 | Sol | external | T1.2, R3 | [Verify pairing and standalone recovery through the live webhook](docs/94-channel-tasks.json) |
 | T1.4 | Sol | done | T1.1 | [Render standalone onboarding and collision choices from mock states](docs/94-channel-tasks.json) |
 | T2.1 | Sol | done | — | [Define bilingual private draft cards and correction fixtures](docs/94-channel-tasks.json) |

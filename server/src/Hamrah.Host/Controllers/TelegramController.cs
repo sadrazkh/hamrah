@@ -9,7 +9,7 @@ namespace Hamrah.Host.Controllers;
 
 [ApiController, Route("v1/telegram")]
 public sealed class TelegramController(ITelegram links, IConfiguration config, Hamrah.Workflows.RegisteredReads reads,
-    Hamrah.Workflows.Replication replication) : ControllerBase
+    Hamrah.Workflows.Replication replication, IWebHostEnvironment environment) : ControllerBase
 {
     private string? Bot => config["Telegram:Username"];
     private string? Secret => config["Telegram:WebhookSecret"];
@@ -18,6 +18,21 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
         Bot is { Length: >= 5 and <= 32 } name && name.EndsWith("bot", StringComparison.OrdinalIgnoreCase) &&
         name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') &&
         Secret is { Length: >= 32 and <= 256 } key && key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
+    private bool EnrollmentBot(out long botId)
+    {
+        if (!long.TryParse(config["Telegram:BotId"], System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out botId) ||
+            botId is <= 0 or > 4503599627370495 || !environment.IsEnvironment("Testing") ||
+            !config.GetValue<bool>("Telegram:EnrollmentEnabled")) return false;
+
+        // A webhook deployment only needs the webhook secret. A co-hosted Mini App
+        // must never enroll subjects for a different configured bot.
+        return config["Telegram:BotToken"] is not { } token ||
+            token.Length <= 256 && token.Split(':') is [var id, { Length: >= 30 } key] &&
+            id == botId.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
+            key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+    }
 
     [HttpGet("link"), EnableRateLimiting("accounts")]
     public async Task<object> Status(CancellationToken ct)
@@ -80,15 +95,15 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
         var sender = Get(msg, "from");
         var chat = Get(msg, "chat");
         var subject = Id(sender);
-        if (subject <= 0 || Id(chat) != subject || Get(chat, "type").ToString() != "private" ||
+        if (subject is <= 0 or > 4503599627370495 || Id(chat) != subject || Get(chat, "type").ToString() != "private" ||
             Get(sender, "is_bot").ValueKind != JsonValueKind.False ||
             Get(msg, "business_connection_id").ValueKind != JsonValueKind.Undefined ||
-            Get(msg, "forward_origin").ValueKind != JsonValueKind.Undefined ||
+            Get(msg, "sender_chat").ValueKind != JsonValueKind.Undefined ||
+            msg.EnumerateObject().Any(p => p.Name.StartsWith("forward_", StringComparison.Ordinal)) ||
             Get(msg, "is_automatic_forward").ValueKind != JsonValueKind.Undefined ||
             Get(msg, "via_bot").ValueKind != JsonValueKind.Undefined ||
             Get(msg, "text").ValueKind != JsonValueKind.String) return NoContent();
         var text = Get(msg, "text").GetString()!;
-        if (text == "/start") return Reply("برای اتصال، از حساب همراه شروع کنید. Start linking from your Hamrah account.");
         if (text.StartsWith("/start ", StringComparison.Ordinal))
         {
             var code = await links.Claim(text[7..], subject, ct);
@@ -98,6 +113,22 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
         if (Get(msg, "message_id") is not { ValueKind: JsonValueKind.Number } mid || !mid.TryGetInt64(out var messageId) ||
             Get(msg, "date") is not { ValueKind: JsonValueKind.Number } date || !date.TryGetInt64(out var sent))
             return NoContent();
+        if (text == "/start" || text.StartsWith("/accept", StringComparison.Ordinal) ||
+            text.StartsWith("/decline", StringComparison.Ordinal))
+        {
+            if (!EnrollmentBot(out var botId) || messageId <= 0 ||
+                Get(update, "update_id") is not { ValueKind: JsonValueKind.Number } number ||
+                !number.TryGetInt64(out var updateId) || updateId <= 0) return NoContent();
+            var language = Get(sender, "language_code");
+            var locale = language.ValueKind != JsonValueKind.String ||
+                language.GetString()!.Split('-')[0].Equals("fa", StringComparison.OrdinalIgnoreCase) ? "fa-IR" : "en";
+            // Delivery must see committed enrollment and any intervening suspension.
+            await using var send = HttpContext.RequestServices.CreateAsyncScope();
+            var delivery = send.ServiceProvider.GetRequiredService<ITelegram>();
+            var reply = await Hamrah.Workflows.TelegramEnrollmentFlow.Handle(
+                links, delivery, botId, subject, updateId, sent, text, locale, ct);
+            return reply == null ? NoContent() : Reply(reply);
+        }
         var response = text is "/today" or "امروز" ? await reads.TelegramToday(links, subject, messageId, sent, ct)
             : DraftsEnabled ? await replication.TelegramDraft(links, subject, messageId, sent, text,
                 config.GetValue<bool>("Telegram:ConfirmationsEnabled"), ct) : null;

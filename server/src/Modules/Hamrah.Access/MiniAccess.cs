@@ -13,7 +13,7 @@ internal sealed partial class Accounts
             WHERE p.subject={subject} AND p.linked_at IS NOT NULL FOR UPDATE OF u
             """).SingleOrDefaultAsync(ct);
         if (user is not { State: "active", ClosedAt: null, SecurityStamp: not null } ||
-            !(user.EmailConfirmed || UsernameOnly(user))) throw ApiFault.Unauthorized;
+            !(user.EmailConfirmed || UsernameOnly(user) || user.TelegramOrigin)) throw ApiFault.Unauthorized;
         fence.Check(user);
         var pair = await LockPair(user.Id, ct);
         if (pair?.Subject != subject || pair.LinkedAt == null) throw ApiFault.Unauthorized;
@@ -26,12 +26,13 @@ internal sealed partial class Accounts
         return (user, pair, members[0]);
     }
 
-    public async Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct)
+    public async Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct, long? botId = null)
     {
         MiniAccess? result = null;
         await transaction.Execute(async token =>
         {
             var (user, pair, member) = await MiniOwner(subject, token);
+            if (pair.BotId != null && pair.BotId != botId) throw ApiFault.Unauthorized;
             var now = Now;
             // Under the pair lock only a strictly newer signed second can rotate this session.
             // No future skew: a re-pair cannot resurrect a previously accepted launch.

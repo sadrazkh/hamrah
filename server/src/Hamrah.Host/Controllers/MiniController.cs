@@ -29,10 +29,33 @@ public sealed class MiniController(ITelegram links, IConfiguration config) : Con
         if (Request.QueryString.HasValue || Request.Headers.ContainsKey("Authorization") ||
             Request.Cookies.ContainsKey(Api.Cookie)) throw ApiFault.Invalid;
         var (subject, date) = Verify(input.InitData, token);
-        return await links.ExchangeMini(subject, date, ct);
+        return await links.ExchangeMini(subject, date, ct, BotId(token));
     }
 
-    private static (long Subject, long Date) Verify(string raw, string token)
+    private static long BotId(string token) =>
+        long.TryParse(token.AsSpan(0, token.IndexOf(':')), NumberStyles.None, CultureInfo.InvariantCulture,
+            out var id) && id > 0 ? id : throw new ApiFault(409, "telegram.unavailable");
+
+    public sealed record AddLogin(string InitData, string Username, string Password, bool Confirm);
+
+    // Independent onboarding requires a separate purpose-bound launch. Read-only Mini
+    // sessions, chat text and ordinary launch data cannot authorize account changes.
+    [HttpPost("add-login"), EnableRateLimiting("accounts"), RequestSizeLimit(32768)]
+    public async Task<IActionResult> AddAlternative(AddLogin input, CancellationToken ct)
+    {
+        if (!HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing") ||
+            !config.GetValue<bool>("Telegram:EnrollmentEnabled")) return NotFound();
+        var token = RequireBot(config);
+        var botId = BotId(token);
+        if (botId != config.GetValue<long>("Telegram:BotId") || !input.Confirm ||
+            Request.QueryString.HasValue || Request.Headers.ContainsKey("Authorization") ||
+            Request.Cookies.ContainsKey(Api.Cookie)) throw ApiFault.Invalid;
+        var (subject, date) = Verify(input.InitData, token, "hamrah_add_login");
+        await links.AttachTelegramLogin(botId, subject, date, new(input.Username, input.Password), ct);
+        return NoContent();
+    }
+
+    private static (long Subject, long Date) Verify(string raw, string token, string? purpose = null)
     {
         if (raw is not { Length: > 0 and <= 8192 }) throw ApiFault.Unauthorized;
         var fields = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -47,6 +70,8 @@ public sealed class MiniController(ITelegram links, IConfiguration config) : Con
         }
         if (!fields.Remove("hash", out var hash) || hash.Length != 64 || !hash.All(char.IsAsciiHexDigit))
             throw ApiFault.Unauthorized;
+        if (purpose != null ? fields.GetValueOrDefault("start_param") != purpose
+            : fields.GetValueOrDefault("start_param") == "hamrah_add_login") throw ApiFault.Unauthorized;
         var data = string.Join('\n', fields.Select(field => $"{field.Key}={field.Value}"));
         var secret = HMACSHA256.HashData("WebAppData"u8, Encoding.UTF8.GetBytes(token));
         var digest = HMACSHA256.HashData(secret, Encoding.UTF8.GetBytes(data));

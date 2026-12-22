@@ -1,6 +1,6 @@
 # T1.1 · Private Telegram enrollment and recovery
 
-Proposed transition contract under D-043 and AC-102. [Existing web pairing](92-telegram.md) remains the only deployed design. Independent starts, recovery, Mini App sessions and account transfer stay disabled. T1.2 requires the owner's decision on standalone recovery and account collisions. The [synthetic traces](../tests/fixtures/cloud/telegram-enrollment.json) exercise the proposal in a [pure model](../tools/conformance/test_telegram_enrollment.py). They do not prove live Telegram ownership.
+Owner-approved recovery and collision policy under D-043 and AC-102. [Existing account pairing](92-telegram.md) stays separate. Independent enrollment is limited to the test host. The [synthetic traces](../tests/fixtures/cloud/telegram-enrollment.json) exercise the policy in a [pure model](../tools/conformance/test_telegram_enrollment.py). They do not prove live Telegram ownership.
 
 ## State and authority
 
@@ -28,3 +28,22 @@ Offer “Keep separate” by default. Opening another account requires its own l
 Use short-lived single-use offers, no longer than the current five-minute pairing window. Keep only a digest. Access coordinates one shared PostgreSQL transaction across participating contexts. Serialize claims on the bot and numeric subject, lock affected principals in stable order, recheck status, unique bindings, challenges, terms and remaining credentials, then commit all changes or roll back. Duplicate accepted updates cannot perform writes or resend private content. A fresh start after a lost response resumes the committed owner. Racing removals must leave an independent usable method. Recheck authorization before every read and send. Never collect Hamrah passwords, recovery codes or passkeys in chat. Log only non-sensitive outcomes.
 
 Run python -m unittest discover -s tools/conformance -v from the repository root. Roll back this document, traces and model together. No migration or operator action is required.
+
+## T1.2 · Isolated implementation
+
+Apply Access migration `20261222134931_TelegramEnrollment` after ClosureWork. This adds an origin marker, bot binding and a subject reservation with a unique optional owner. A single configured bot is supported. A different bot cannot take an existing subject. Legacy links lacking a verified bot ID require explicit pairing to enable independent resume.
+
+The webhook must be enabled in the Testing environment with `Telegram:EnrollmentEnabled` and a positive `Telegram:BotId`. Require the webhook secret, matching sender and private chat, positive message and update IDs and a fresh timestamp. Reject forwarded, business and bot messages. If a bot token is present its prefix must match. Never put tokens, launch data, passwords, user identifiers or offer text in logs or source control. Do not configure production with these flags.
+
+- A plain `/start` displays the bilingual cloud and recovery notice. A pending offer is valid for five minutes. Decline or timeout creates no owner. The next eligible interaction removes a stale unbound row after the extra five-minute replay window. Independent timed removal of abandoned offers requires an operator policy before production.
+- Explicit acceptance serializes claims on the numeric subject. The terms revision, bot, subject and random offer are bound in a digest. A retry of the same accepted update with the same proof returns the same principal and workspace internally and sends no extra message. The Identity principal is the entitlement owner. No web session, device, transfer, reminder, report or draft consent is issued. A fresh delivery scope checks authorization after the commit.
+- Loss of Telegram without a previously verified independent method requires recovery of the original Telegram identity. A similar handle, a device lock and support overrides are insufficient. Keep the two accounts separate. To change destinations, prove a remaining login on the old owner, explicitly disconnect, then complete a fresh two-sided pairing on the new destination. Never move a workspace, history, subscription or consent.
+- Suspension retains a subject reservation without delivery credentials. Cancellation never reactivates a channel. Reconnect explicitly as the same owner. The isolated erasure workflow removes the reservation before deleting the owner.
+
+### Independent credential enrollment
+
+The [OpenAPI operation](20-openapi.json) `POST /v1/telegram/mini/add-login` is a test-only companion to the signed launch flow. It requires the Mini flag, an independently verified fresh launch signed by the configured bot with `start_param=hamrah_add_login`, explicit confirmation and a new valid username and password. Never send the password to the chat. The ordinary read-only Mini token, unrelated launch, cookie, expired launch or already password-enabled account cannot authorize the change. The purpose-specific launch is excluded from session exchange. On success the old Mini session is revoked, the principal and workspace stay the same and HTTP 204 issues no login. Authenticate separately and prove the password again to disconnect. Client controls for this endpoint and real Telegram acceptance are deferred.
+
+### Verification and rollback
+
+Run the [integration tests](../server/tests/Hamrah.Integration.Tests/TelegramEnrollmentTests.cs) and [independent login cases](../server/tests/Hamrah.Integration.Tests/TelegramLoginTests.cs) against disposable PostgreSQL 18 with the repository test procedure. Include the full suite to cover suspension, ordinary pairing, read-only Mini sessions and erasure. Disable standalone enrollment to roll back. Preserve Identity records, bindings, the existing independent login path and pending recovery obligations. Downgrade refuses dependent owners and reservations. Review continuity for sole owners before any live rollout.

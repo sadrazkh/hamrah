@@ -345,6 +345,23 @@
       ],
       "cookieAntiforgery": true
     },
+    "telegramAttachIndependentLogin": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/add-login",
+      "checks": [
+        "testing-only",
+        "purpose-bound-launch",
+        "explicit-confirmation",
+        "telegram-only-owner",
+        "configured-bot-signature",
+        "fresh-launch",
+        "single-use",
+        "active-pair",
+        "account-active",
+        "personal-owner"
+      ],
+      "cookieAntiforgery": false
+    },
     "telegramMiniExchange": {
       "method": "POST",
       "path": "/v1/telegram/mini/exchange",

@@ -2478,6 +2478,72 @@
         }
       }
     },
+    "/v1/telegram/mini/add-login": {
+      "post": {
+        "operationId": "telegramAttachIndependentLogin",
+        "security": [],
+        "description": "Testing only. Requires a separate signed hamrah_add_login launch for the current Telegram-only principal. No session issued.",
+        "x-access-checks": [
+          "testing-only",
+          "purpose-bound-launch",
+          "explicit-confirmation",
+          "telegram-only-owner",
+          "configured-bot-signature",
+          "fresh-launch",
+          "single-use",
+          "active-pair",
+          "account-active",
+          "personal-owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "initData": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192,
+                    "writeOnly": true
+                  },
+                  "username": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_]{3,32}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "minLength": 15,
+                    "maxLength": 128
+                  },
+                  "confirm": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "initData",
+                  "username",
+                  "password",
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Independent sign-in method attached. Sign in separately."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/v1/telegram/mini/exchange": {
       "post": {
         "operationId": "telegramMiniExchange",

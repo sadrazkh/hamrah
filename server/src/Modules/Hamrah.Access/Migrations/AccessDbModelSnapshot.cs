@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222133107_ClosureWork";
+    public override string LastMigrationId => "20261222134931_TelegramEnrollment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -128,6 +128,12 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("state");
+
+                b.Property<bool>("TelegramOrigin")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("telegram_origin");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean")
@@ -432,6 +438,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("attempts");
 
+                b.Property<long?>("BotId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("bot_id");
+
                 b.Property<string>("DraftCards")
                     .HasColumnType("text")
                     .HasColumnName("draft_cards");
@@ -514,6 +524,58 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.ToTable("telegram_pair", "access", t =>
                     {
                         t.HasCheckConstraint("telegram_state", "linked_at IS NULL OR (subject IS NOT NULL AND session_id IS NULL AND start_digest IS NULL AND answer_digest IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Access.TelegramRegistration", b =>
+            {
+                b.Property<long>("Subject")
+                    .HasColumnType("bigint")
+                    .HasColumnName("subject");
+
+                b.Property<string>("AcceptedDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("accepted_digest");
+
+                b.Property<long?>("AcceptedUpdate")
+                    .HasColumnType("bigint")
+                    .HasColumnName("accepted_update");
+
+                b.Property<long>("BotId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("bot_id");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<long>("LastUpdate")
+                    .HasColumnType("bigint")
+                    .HasColumnName("last_update");
+
+                b.Property<string>("OfferDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("offer_digest");
+
+                b.Property<int>("Terms")
+                    .HasColumnType("integer")
+                    .HasColumnName("terms");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Subject");
+
+                b.HasIndex("ExpiresAt")
+                    .HasFilter("user_id IS NULL");
+
+                b.HasIndex("UserId")
+                    .IsUnique();
+
+                b.ToTable("telegram_registration", "access", t =>
+                    {
+                        t.HasCheckConstraint("enrollment_valid", "bot_id > 0 AND subject > 0 AND last_update > 0 AND terms > 0 AND (user_id IS NULL OR offer_digest IS NULL)");
                     });
             });
 
@@ -879,6 +941,14 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasForeignKey("Hamrah.Access.TelegramPair", "UserId")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Hamrah.Access.TelegramRegistration", b =>
+            {
+                b.HasOne("Hamrah.Access.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
         modelBuilder.Entity("Hamrah.Contracts.GuestLink", b =>

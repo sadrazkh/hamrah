@@ -11,7 +11,8 @@ namespace Hamrah.Access;
 
 internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, IVerificationMail mail,
     IAccessCommands access, ISyncCommands sync, ICommandTransaction transaction, TimeProvider clock,
-    IOptions<SessionLimits> settings, ClosureFence fence) : IAccounts
+    IOptions<SessionLimits> settings, ClosureFence fence,
+    Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : IAccounts
 {
     private readonly SessionLimits limits = settings.Value;
     private DateTimeOffset Now => clock.GetUtcNow();

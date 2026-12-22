@@ -37,6 +37,7 @@ public static class Registration
 
 internal sealed class AppUser : IdentityUser<Guid>
 {
+    public bool TelegramOrigin { get; set; }
     public string DisplayName { get; set; } = "";
     public string Locale { get; set; } = "fa-IR";
     public string State { get; set; } = "active";
@@ -74,8 +75,22 @@ internal sealed record Challenge(Guid Id, string Purpose, string BindingDigest, 
     public DateTimeOffset? UsedAt { get; set; }
 }
 
+internal sealed class TelegramRegistration
+{
+    public long Subject { get; set; }
+    public long BotId { get; set; }
+    public Guid? UserId { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public string? OfferDigest { get; set; }
+    public long LastUpdate { get; set; }
+    public string? AcceptedDigest { get; set; }
+    public long? AcceptedUpdate { get; set; }
+    public int Terms { get; set; }
+}
+
 internal sealed class TelegramPair
 {
+    public long? BotId { get; set; }
     public Guid UserId { get; set; }
     public Guid? SessionId { get; set; }
     public string? StartDigest { get; set; }
@@ -107,6 +122,14 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema("access");
+        var enrollment = builder.Entity<TelegramRegistration>();
+        enrollment.ToTable("telegram_registration", t => t.HasCheckConstraint("enrollment_valid",
+            "bot_id > 0 AND subject > 0 AND last_update > 0 AND terms > 0 AND (user_id IS NULL OR offer_digest IS NULL)"));
+        enrollment.HasKey(e => e.Subject);
+        enrollment.Property(e => e.Subject).ValueGeneratedNever();
+        enrollment.HasIndex(e => e.UserId).IsUnique();
+        enrollment.HasIndex(e => e.ExpiresAt).HasFilter("user_id IS NULL");
+        enrollment.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId);
         var pair = builder.Entity<TelegramPair>();
         pair.ToTable("telegram_pair", t => t.HasCheckConstraint("telegram_state",
             "linked_at IS NULL OR (subject IS NOT NULL AND session_id IS NULL AND start_digest IS NULL AND answer_digest IS NULL)"));
@@ -129,6 +152,7 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
         links.HasOne<Workspace>().WithMany().HasForeignKey(l => l.WorkspaceId);
         var user = builder.Entity<AppUser>();
         user.ToTable("app_user");
+        user.Property(u => u.TelegramOrigin).HasDefaultValue(false);
         user.Property(u => u.RevocationEpoch).HasDefaultValue(0L);
         user.Property(u => u.UserName).IsRequired();
         user.Property(u => u.NormalizedUserName).IsRequired();

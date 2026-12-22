@@ -37,6 +37,7 @@ internal sealed partial class Accounts : IAccountSuspension
             var user = db.Users.Local.Single(u => u.Id == session.UserId);
             if (!await ProvePassword(user, input.Password)) return;
             var now = Now;
+            await ReserveSubject(db, user.Id, now, token);
             fence.Prepare(user, "close", now);
             await db.Set<TelegramPair>().Where(p => p.UserId == user.Id).ExecuteDeleteAsync(token);
             await db.Set<Grant>().Where(g => g.UsedAt == null &&
