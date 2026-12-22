@@ -46,7 +46,7 @@ The brief prints verification instructions. Use the repository root unless a pla
 ## Current boundaries
 
 - The [Mini shell](docs/mini-shell.md), [Android assistant review](docs/android-assistant-review.md), [web assistant review](docs/web-assistant-changes.md) and [recurring scope editor](docs/web-series-scope.md) passed their synthetic client suites. Live Telegram and physical notification evidence remain in their own tasks.
-- [Workspace hints](docs/workspace-hints.md) reach the web account. I2.2 still needs an Android WebSocket transport and an isolated connected Linux rehearsal. [Project history](docs/project-history-web.md) is readable on both connected clients. P2.2 still needs edits, offline membership and portable acceptance. The current backup format contains no project records.
+- [Workspace hints](docs/workspace-hints.md) reach the web and Android accounts when the existing server capability is enabled. Keep the hub off until staging proxy and capacity checks. [Project history and edits](docs/web-project-edits.md) work on both connected clients. Offline membership uses cached cloud tasks and the existing queue. [P2.6](docs/project-backup.md) owns portable project recovery.
 
 
 - [T1.2 enrollment](docs/telegram-enrollment.md) uses Testing only. Apply TelegramEnrollment after ClosureWork. Never disconnect the only login. Use a purpose-bound launch to attach a new method, then verify the independent login before any switch. Full local verification passed 177 integration tests and 4 architecture tests. No live bot or production token. See [R1.4 CI](https://github.com/sadrazkh/hamrah/actions/runs/51073849438) for the prior verified baseline.

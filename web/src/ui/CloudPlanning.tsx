@@ -62,7 +62,7 @@ export function CloudPlanning(props:Props) {
     })}>{t('تازه‌سازی و کنارگذاشتن نشانگر','Refresh and forget marker')}</button>
   </section>
   return <section key={generation} className="cloud-stack">
-    {commands.includes('CreateProject') && <CloudProjects key={cloud.workspaceId+'/'+cloud.epoch} cloud={cloud} t={t}/>}
+    {commands.includes('CreateProject') && <CloudProjects key={cloud.workspaceId+'/'+cloud.epoch} cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}
     {commands.includes('CaptureText') && <CloudAssistant {...props} disabled={disabled} send={request}/>}
     {routineCommands.some(type => commands.includes(type)) &&
       <CloudRoutines cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}

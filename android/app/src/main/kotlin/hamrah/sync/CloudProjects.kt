@@ -4,10 +4,11 @@ import org.json.JSONObject
 
 data class ProjectMilestone(val day: String, val delta: String)
 data class ProjectGoal(val id: String, val title: String, val target: String, val unit: String,
-    val manualTotal: String?, val milestones: List<ProjectMilestone>)
+    val manualTotal: String?, val milestones: List<ProjectMilestone>, val version: String? = null, val due: String? = null)
 data class ProjectTask(val id: String, val title: String, val done: Boolean)
 data class CloudProject(val id: String, val title: String, val archived: Boolean,
-    val start: String?, val due: String?, val tasks: List<ProjectTask>, val goals: List<ProjectGoal>)
+    val start: String?, val due: String?, val tasks: List<ProjectTask>, val goals: List<ProjectGoal>,
+    val version: String? = null)
 
 internal fun JSONObject.cloudProjects(): List<CloudProject> {
     val tasks = visible("task").entries.groupBy { it.value.str("projectId") }
@@ -32,8 +33,9 @@ internal fun JSONObject.cloudProjects(): List<CloudProject> {
                     val delta = item.str("delta") ?: return@milestone null
                     ProjectMilestone(day, delta)
                 } else emptyList()
-            ProjectGoal(goalId, goalTitle, target, unit, if (manual) goal.str("manualTotal") else null, milestones)
+            ProjectGoal(goalId, goalTitle, target, unit, if (manual) goal.str("manualTotal") else null, milestones,
+                goal.str("_version"), goal.str("dueOn"))
         }
-        CloudProject(id, title, state == "archived", row.str("startsOn"), row.str("dueOn"), linkedTasks, linkedGoals)
+        CloudProject(id, title, state == "archived", row.str("startsOn"), row.str("dueOn"), linkedTasks, linkedGoals, row.str("_version"))
     }
 }

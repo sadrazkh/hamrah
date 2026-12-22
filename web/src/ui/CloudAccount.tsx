@@ -12,6 +12,7 @@ import { DueReminders } from './DueReminders'
 import { DueAlerts } from './DueAlerts'
 import { cloudDueScope } from '../finance/due-alerts'
 import { openDues } from '../sync/cloud-dues'
+import { CloudProjects } from './CloudProjects'
 import { CloudPlanning } from './CloudPlanning'
 import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
@@ -459,6 +460,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
           {!disconnected && <CloudPlanning key={'plan/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
             {...{api,access,cloud,source:guest.space.id,commands,busy,blocked:!!job||!!outbox.length,
               run,setCloud,setError,setNotice,t,price}}/>}
+          {offline && commands.includes('CreateProject') &&
+            <CloudProjects key={[access.actor.userId,access.workspaceId,cloud.epoch].join('/')}
+              cloud={cloud} t={t} commands={commands} disabled={busy || !!job || !!outbox.length}
+              stage={target=>void run(async()=>{
+                try {
+                  await enqueue(access,cloud,guest.space.id,target)
+                  await wakeOnReconnect(access,guest.space.id).catch(()=>{})
+                } finally { setOutbox(await pending(access)) }
+              },false)}/>}
           {offline && routineCommands.some(type => commands.includes(type)) &&
             <CloudRoutines key={'routines/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
               cloud={cloud} t={t} commands={commands}/>}

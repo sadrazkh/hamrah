@@ -15,7 +15,10 @@ export function CloudOutbox({cloud, items, busy, offline, decide, t}: Props) {
       const title = cloud.rows.get('task/' + item.parent)?.value?.title
       const d = item.desired
       const state = (s: unknown) => s === 'done' ? t('انجام شد','Done') : t('باز','Open')
-      const proposal = d.type === 'TrashTask' ? t('حذف کار و همهٔ نوبت‌ها','Trash task and all occurrences')
+      const proposal = d.type === 'SetTaskProject' ?
+        [d.unlink ? t('جداسازی از پروژه','Unlink from project') : t('اتصال به پروژه','Link to project'),
+          d.projectTitle, t('نسخه','Version'), d.projectVersion].join(' · ')
+        : d.type === 'TrashTask' ? t('حذف کار و همهٔ نوبت‌ها','Trash task and all occurrences')
         : d.type === 'MoveOccurrence' ? [d.date, d.time, d.zone].join(' ') : state(d.state)
       return <div key={item.operationId} className="cloud-stack">
         <span dir="auto">{d.title} · {proposal}</span>
@@ -27,6 +30,9 @@ export function CloudOutbox({cloud, items, busy, offline, decide, t}: Props) {
           <small>{t('نسخهٔ سرور', 'Server version')} · <bdi>{row ? [title, row.version,
             row.value?.plannedDate, row.value?.plannedTime, state(row.value?.state)].join(' ') :
             t('موردی پیدا نشد','Record unavailable')}</bdi></small>
+          {d.type === 'SetTaskProject' && <small>{t(
+            'پروژه یا کار را دوباره بررسی کن. کنار گذاشتن درخواست، خود کار را حذف نمی‌کند.',
+            'Review the task and project again. Discarding this request keeps the task.')}</small>}
           {repropose(cloud,item) && <button className="primary" data-testid="cloud-queue-apply" disabled={busy || offline}
             onClick={() => decide(item,true)}>{d.type === 'TrashTask' ?
             t('تأیید حذف کل کار فعلی و همهٔ نوبت‌ها','Confirm trashing current task and every occurrence') :

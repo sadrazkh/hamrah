@@ -41,7 +41,7 @@ internal fun CloudSession.pushTask(command: JSONObject) {
 
     // One sealed write transitions a queued command into receipt-only reconciliation.
     val pending = outbox.remove(operation) as? JSONObject
-        ?: if (command.str("type") in setOf("SetOccurrenceState", "MoveOccurrence")) taskEdit(command) else null
+        ?: if (command.str("type") in setOf("SetOccurrenceState", "MoveOccurrence", LINK_PROJECT)) taskEdit(command) else null
     taskIntent = JSONObject(command.toString()).put("epoch", epoch)
         .put("deferred", pending).apply {
             if (command.str("type") == "CaptureText") remove("payload")
@@ -77,10 +77,11 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         throw CloudError("task.pending")
     }
     if (epoch != intent.getString("epoch")) return holdAfterRestore(intent, intent, receipt)
+    if (intent.str("type") in projectCommands && receipt == null) throw CloudError("task.pending")
     val error = when {
         receipt == null -> "task.rejected"
         receipt.str("status") == "conflict" || receipt.str("code") in
-            setOf("target.missing", "series.review_changed", "series.boundary_missing", "calendar.changed", "trash.expired", "occurrence.completed",
+            setOf("project.archived", "target.missing", "series.review_changed", "series.boundary_missing", "calendar.changed", "trash.expired", "occurrence.completed",
                 "habit.slot_missing", "focus.overlap", "focus.transition_invalid") -> "task.conflict"
         receipt.str("code") in setOf("task.active_blocks", "block.deadline") -> "task.blocked"
         receipt.str("code") in setOf("draft.rephrase", "draft.invalid") -> "input.invalid"
@@ -91,6 +92,8 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
             if (receipt.str("epoch") != epoch || receipt.str("entityId") != id ||
                 receipt.str("entityVersion") != version ||
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision) throw CloudError("task.pending")
+            if (intent.str("type") in projectCommands && !replica.projectProof(intent, receipt))
+                throw CloudError("task.pending")
             if (matchesTask(intent, id, version)) null else "task.conflict"
         }
         else -> throw CloudError("task.pending")
@@ -110,7 +113,7 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
 
 internal fun JSONObject.expectedTaskVersion() =
     if (str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText") ||
-        str("type") in routineCreates) "1"
+        str("type") in setOf("CreateProject", "CreateGoal") || str("type") in routineCreates) "1"
     else (getString("baseVersion").toLong() + 1).toString()
 
 internal fun CloudSession.matchesTask(intent: JSONObject, id: String, version: String): Boolean {
@@ -135,6 +138,7 @@ internal fun CloudSession.matchesTask(intent: JSONObject, id: String, version: S
             slot.str("plannedTime") == payload.str("plannedTime") && slot.str("timeZone") == payload.str("timeZone")
         "TrashTask" -> task == null && replica.visible("occurrence").values.none { it.str("taskId") == id }
         "RestoreTask" -> task?.str("_version") == version
+        in projectCommands -> replica.matchesProject(intent, version)
         in routineTypes -> replica.matchesRoutine(intent.getString("type"), id, version, payload)
         else -> false
     }

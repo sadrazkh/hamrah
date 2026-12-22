@@ -1164,7 +1164,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Hide project screens and retain drafts and relationship data.",
     "gate": "",
-    "baseline": "The current editor focuses on individual and recurring tasks."
+    "baseline": "The current editor focuses on individual and recurring tasks.",
+    "evidence": "Connected project and goal writes and read history on both clients. Stable queued membership for cached tasks preserves the task on stale or archived targets. Existing task restore retains membership. Archived display is reversible and project archival remains permanent under the current API. The web build, 209 web tests, 45 Chrome cases, 185 Android tests with two skips, Android assembly and lint passed. See docs/web-project-edits.md and docs/project-history-android.md. Portable acceptance moved to P2.6."
   },
   {
     "id": "P2.6",

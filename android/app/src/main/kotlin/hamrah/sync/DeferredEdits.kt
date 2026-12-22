@@ -10,7 +10,8 @@ data class QueuedEdit internal constructor(
     val id: String, val type: String, val title: String, val reason: String?,
     val requestedDate: String?, val requestedTime: String?, val requestedDone: Boolean?,
     val current: CloudTask?, val canReapply: Boolean,
-    internal val parent: String?, internal val scope: String
+    internal val parent: String?, internal val scope: String,
+    val projectName: String? = null, val unlinkProject: Boolean = false
 )
 
 private val moneyTypes = setOf("CreateAccount", "Transfer", "RecordExpense", "RecordIncome", "CorrectEntry", "CancelEntry")
@@ -36,7 +37,7 @@ internal fun CloudSession.enqueueTask(command: JSONObject) = putEdit(taskEdit(co
 internal fun CloudSession.taskEdit(command: JSONObject): JSONObject {
     val id = command.getString("entityId")
     val task = when (command.str("type")) {
-        "TrashTask" -> tasks().firstOrNull { it.taskId == id }
+        "TrashTask", LINK_PROJECT -> tasks().firstOrNull { it.taskId == id }
         "RestoreTask" -> null // Never persist deleted content.
         else -> tasks().singleOrNull { it.id == id }
     }
@@ -59,7 +60,7 @@ internal fun CloudSession.queuedEdits(): List<QueuedEdit> {
         val payload = command.getJSONObject("payload")
         val parent = item.str("parent")
         val sameEpoch = item.str("epoch") == replica.str("epoch")
-        val current = if (!sameEpoch || parent == null) null else if (type == "TrashTask") tasks.firstOrNull { it.taskId == target }
+        val current = if (!sameEpoch || parent == null) null else if (type == "TrashTask" || type == LINK_PROJECT) tasks.firstOrNull { it.taskId == target }
             else tasks.firstOrNull { it.id == target && it.taskId == parent }
         val day = payload.str("plannedDate")
         val time = payload.str("plannedTime")
@@ -77,7 +78,11 @@ internal fun CloudSession.queuedEdits(): List<QueuedEdit> {
             else -> false
         }
         val title = if (parent == null) item.getString("title") else current?.title.orEmpty()
-        QueuedEdit(id, type, title, reason, day, time, done, current, canReapply, parent, taskScope)
+        val project = if (sameEpoch && type == LINK_PROJECT) payload.str("projectId")?.let {
+            replica.visible("project")[it]?.str("title") ?: it.takeLast(8)
+        } else null
+        QueuedEdit(id, type, title, reason, day, time, done, current, canReapply, parent, taskScope,
+            project, type == LINK_PROJECT && payload.opt("unlink") == true)
     }.toList()
 }
 
@@ -106,6 +111,7 @@ private fun CloudSession.stale(item: JSONObject, edit: QueuedEdit): Boolean {
             command.str("baseVersion") != edit.current.version || item.str("parentVersion") != edit.current.taskVersion
         "TrashTask" -> edit.current == null || command.str("baseVersion") != edit.current.taskVersion ||
             command.getJSONObject("payload").str("calendarVersion") != edit.current.calendarVersion
+        LINK_PROJECT -> !replica.canLink(command)
         "RestoreTask" -> false // Server verifies tombstone version and expiry atomically.
         else -> item.str("revision") != revision.toString()
     }
@@ -131,6 +137,10 @@ internal fun CloudSession.synchronizeEdits(canContinue: () -> Boolean = { true }
         val command = row.getJSONObject("command")
         // The worker may have stopped while a synchronous pull or earlier push was in flight.
         if (!canContinue()) return
+        if (edit.type == LINK_PROJECT) {
+            requirePlanCommand(LINK_PROJECT)
+            if (!canContinue()) return
+        }
         if (edit.parent != null) pushTask(command) else {
             // A ledger change after the review always needs a new review, even in the same drain.
             sendFinance(command, edit.title, canContinue = canContinue)

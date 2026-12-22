@@ -188,7 +188,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         if (vm.deferWrites) item { Block(Amber) { Text(stringResource(R.string.cloud_defer_hint)) } }
         if (session.edits.isNotEmpty()) {
             item { Heading(R.string.edit_queue) }
-            items(session.edits, key = { "edit-" + it.id }) { edit -> EditCard(vm, edit) }
+            items(session.edits, key = { "edit-" + it.id }) { edit -> EditCard(vm, edit, fa) }
         }
         if (!session.taskPending && !session.finance.pending && session.edits.isEmpty() && !vm.deferWrites)
             item { SelectSources(vm, home) }
@@ -198,7 +198,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
             if (!session.finance.pending) Options(listOf("tasks" to R.string.agenda, "money" to R.string.finance_tab),
                 if (tasks) "tasks" else "money") { tasks = it == "tasks" }
         }
-        item { CloudProjectList(session, fa) }
+        item { CloudProjectList(vm, session, fa) }
         if (!session.finance.pending) cloudAssistant(vm, session, fa)
         if (tasks && !session.finance.pending) {
             item { CloudWriting(vm, session, fa) }

@@ -9,7 +9,7 @@ import hamrah.sync.QueuedEdit
 import hamrah.ui.*
 
 @Composable
-internal fun EditCard(vm: AccountModel, edit: QueuedEdit) {
+internal fun EditCard(vm: AccountModel, edit: QueuedEdit, fa: Boolean) {
     var discard by remember(edit) { mutableStateOf(false) }
     val note = when (edit.reason) {
         null -> R.string.edit_wait
@@ -19,6 +19,9 @@ internal fun EditCard(vm: AccountModel, edit: QueuedEdit) {
         else -> R.string.edit_stale
     }
     val request = when (edit.type) {
+        "SetTaskProject" -> if (edit.unlinkProject) {
+            if (fa) "حذف پیوند پروژه" else "Unlink project"
+        } else (if (fa) "پیوند پروژه" else "Link project") + (edit.projectName?.let { " · $it" } ?: "")
         "TrashTask" -> stringResource(R.string.cloud_confirm_series)
         "RestoreTask" -> stringResource(R.string.edit_restore)
         "MoveOccurrence" -> listOfNotNull(stringResource(R.string.cloud_move),

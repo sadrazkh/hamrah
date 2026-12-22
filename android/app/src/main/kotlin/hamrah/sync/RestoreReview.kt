@@ -15,7 +15,9 @@ internal fun CloudSession.holdAfterRestore(intent: JSONObject, command: JSONObje
             val version = receipt.str("entityVersion")
             // Absence alone cannot establish that a deletion succeeded.
             command.str("type") != "TrashTask" && version != null &&
-                version == command.expectedTaskVersion() && matchesTask(command, target, version)
+                version == command.expectedTaskVersion() &&
+                (command.str("type") !in projectCommands || replica.projectProof(command, receipt)) &&
+                matchesTask(command, target, version)
         }
     val row = intent.optJSONObject("deferred") ?: JSONObject()
         .put("queuedAt", Instant.now().toString()).put("key", target)

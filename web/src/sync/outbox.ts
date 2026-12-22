@@ -2,9 +2,10 @@ import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { validTask } from '../planning/calendar'
 import { cachedReplica, Problem, pushOne, queued, refresh, type Access, type Api, type CloudData, type Outcome } from './cloud'
+import { linkCommand, linkCurrent, type ProjectLink } from './projects'
 import { calendarVersion, type TaskEdit } from './cloud-tasks'
 
-type Change = Exclude<TaskEdit, {type: 'RestoreTask'}> | {
+type Change = ProjectLink | Exclude<TaskEdit, {type: 'RestoreTask'}> | {
   type: 'SetOccurrenceState'; id: string; epoch: string; title: string; baseVersion: string
   state: 'done' | 'open'; changedAt: string
 }
@@ -82,12 +83,13 @@ export const pending = async (access: Access) =>
   (await connection()).getAllFromIndex('edits', 'scope', [access.actor.userId, access.workspaceId])
 
 export function currentTarget(cloud: CloudData, change: Change) {
-  return cloud.rows.get((change.type === 'TrashTask' ? 'task/' : 'occurrence/') + change.id)
+  return cloud.rows.get((change.type === 'TrashTask' || change.type === 'SetTaskProject' ? 'task/' : 'occurrence/') + change.id)
 }
 
 function matches(cloud: CloudData, desired: Change) {
   const row = currentTarget(cloud, desired)
   return desired.epoch === cloud.epoch && row && row.version === desired.baseVersion &&
+    (desired.type !== 'SetTaskProject' || linkCurrent(cloud, desired)) &&
     (desired.type !== 'TrashTask' || desired.calendarVersion === calendarVersion(cloud)) &&
     (desired.type !== 'MoveOccurrence' || row.value?.state === 'open')
 }
@@ -95,7 +97,7 @@ function matches(cloud: CloudData, desired: Change) {
 function replacement(access: Access, cloud: CloudData, source: string, desired: Change): Pending {
   const {userId, deviceId, sessionId} = access.actor
   const {workspaceId} = access
-  const parent = desired.type === 'TrashTask' ? desired.id : currentTarget(cloud, desired)?.value?.taskId
+  const parent = desired.type === 'TrashTask' || desired.type === 'SetTaskProject' ? desired.id : currentTarget(cloud, desired)?.value?.taskId
   if (typeof parent !== 'string' || !cloud.rows.has('task/' + parent) || !matches(cloud, desired) ||
       !access.actor.workspaceIds.includes(workspaceId) || cloud.workspaceId !== workspaceId || cloud.deviceId !== deviceId)
     throw Error('task.unavailable')
@@ -106,7 +108,7 @@ function replacement(access: Access, cloud: CloudData, source: string, desired: 
     source, workspaceId, parent, desired, status:'queued', revision:cloud.revision }
 }
 
-export async function enqueue(access: Access, cloud: CloudData, source: string, target: TaskEdit | string) {
+export async function enqueue(access: Access, cloud: CloudData, source: string, target: TaskEdit | ProjectLink | string) {
   if (typeof target !== 'string' && target.type === 'RestoreTask') throw Error('task.unavailable')
   let desired: Change
   if (typeof target === 'string') {
@@ -150,6 +152,8 @@ export function repropose(cloud: CloudData, row: Pending): Change | undefined {
   const baseVersion = target.version
   const value = target.value!
   if (row.desired.type === 'TrashTask') return { ...row.desired, baseVersion, title, calendarVersion:calendarVersion(cloud) }
+  // Never rebase a relationship or silently substitute another project. Require fresh selection.
+  if (row.desired.type === 'SetTaskProject') return
   if (value.taskId !== row.parent) return
   if (row.desired.type === 'MoveOccurrence') {
     if (value.timeZone !== row.desired.zone || value.state !== 'open' ||
@@ -169,6 +173,7 @@ export async function reapply(access: Access, cloud: CloudData, source: string, 
 
 function command(row: Pending) {
   const {desired: d, operationId} = row
+  if (d.type === 'SetTaskProject') return linkCommand(d, operationId)
   const payload = d.type === 'TrashTask' ? {calendarVersion:d.calendarVersion} :
     d.type === 'MoveOccurrence' ? {plannedDate:d.date, ...(d.time && {plannedTime:d.time}), timeZone:d.zone} :
       {state:d.state, changedAt:d.changedAt}
@@ -184,6 +189,7 @@ function confirmed(row: Pending, outcome: Outcome, data: CloudData) {
     BigInt(outcome.revision) <= BigInt(row.revision) || BigInt(outcome.revision) > BigInt(data.revision)) return false
   if (d.type === 'TrashTask') return !current
   if (!current || current.version !== outcome.entityVersion) return false
+  if (d.type === 'SetTaskProject') return !!current.value && (d.unlink ? current.value.projectId == null : current.value.projectId === d.projectId)
   return d.type === 'SetOccurrenceState' ? current.value?.state === d.state :
     current.value?.plannedDate === d.date && (current.value.plannedTime ?? '') === d.time && current.value.timeZone === d.zone
 }
@@ -199,7 +205,7 @@ export async function drain(api: Api, access: Access, source: string, cloud: Clo
         try {
           const outcome = await api.call<Outcome>('sync/receipts/' + original.operationId + '?workspaceId=' + access.workspaceId)
           const d = original.desired
-          const effect = d.type !== 'TrashTask' && row?.version === outcome.entityVersion && row?.value?.taskId === original.parent &&
+          const effect = d.type !== 'SetTaskProject' && d.type !== 'TrashTask' && row?.version === outcome.entityVersion && row?.value?.taskId === original.parent &&
             (d.type === 'SetOccurrenceState' ? row.value.state === d.state :
               row.value.plannedDate === d.date && (row.value.plannedTime ?? '') === d.time && row.value.timeZone === d.zone)
           recovery = effect && !!outcome.revision && /^[1-9]\d*$/.test(outcome.revision) &&
