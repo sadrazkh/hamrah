@@ -12,6 +12,9 @@ public static class Registration
     public static void AddAccess(this IServiceCollection services)
     {
         services.AddOptions<SessionLimits>().Validate(o => o.Valid, "Invalid session limits.").ValidateOnStart();
+        services.AddScoped<ClosureFence>();
+        services.AddScoped<ICommitObserver>(sp => sp.GetRequiredService<ClosureFence>());
+        services.AddScoped<IClosureRecovery, ClosureRecovery>();
         services.AddScoped<IAccounts, Accounts>();
         services.AddScoped<ITelegram, Accounts>();
         services.AddScoped<IAccountSuspension, Accounts>();
@@ -37,6 +40,9 @@ internal sealed class AppUser : IdentityUser<Guid>
     public string Locale { get; set; } = "fa-IR";
     public string State { get; set; } = "active";
     public DateTimeOffset CreatedAt { get; set; }
+    public Guid? ClosureCycle { get; set; }
+    public long RevocationEpoch { get; set; }
+    public Guid? EvidenceOperation { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
 }
 
@@ -119,6 +125,7 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
         links.HasOne<Workspace>().WithMany().HasForeignKey(l => l.WorkspaceId);
         var user = builder.Entity<AppUser>();
         user.ToTable("app_user");
+        user.Property(u => u.RevocationEpoch).HasDefaultValue(0L);
         user.Property(u => u.UserName).IsRequired();
         user.Property(u => u.NormalizedUserName).IsRequired();
         user.Property(u => u.SecurityStamp).IsRequired();

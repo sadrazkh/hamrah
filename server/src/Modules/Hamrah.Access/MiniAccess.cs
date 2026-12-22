@@ -14,6 +14,7 @@ internal sealed partial class Accounts
             """).SingleOrDefaultAsync(ct);
         if (user is not { State: "active", ClosedAt: null, SecurityStamp: not null } ||
             !(user.EmailConfirmed || UsernameOnly(user))) throw ApiFault.Unauthorized;
+        fence.Check(user);
         var pair = await LockPair(user.Id, ct);
         if (pair?.Subject != subject || pair.LinkedAt == null) throw ApiFault.Unauthorized;
         var members = await db.Set<Membership>().FromSql($"""
@@ -37,6 +38,7 @@ internal sealed partial class Accounts
             if (authDate <= pair.LinkedAt!.Value.ToUnixTimeSeconds() || authDate <= pair.MiniAuthDate ||
                 authDate > now.ToUnixTimeSeconds() || authDate < now.ToUnixTimeSeconds() - 120)
                 throw ApiFault.Unauthorized;
+            if (pair.MiniId is Guid prior) fence.Prepare(user, "revoke", now, prior);
             var secret = Secret();
             pair.MiniAuthDate = authDate;
             pair.MiniDigest = Digest(secret);

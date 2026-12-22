@@ -27,6 +27,7 @@ public sealed partial class DatabaseTests
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddDatabase(dsn);
         builder.Services.AddAccess();
+        builder.Services.AddSingleton<IClosureJournal>(journal);
         builder.Services.AddSync();
         builder.Services.AddPlanning();
         builder.Services.AddAssistant();

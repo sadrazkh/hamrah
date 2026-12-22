@@ -32,6 +32,7 @@ public sealed partial class DatabaseTests : IAsyncLifetime
         services.AddSingleton(TimeProvider.System);
         services.AddDatabase(dsn);
         services.AddAccess();
+        services.AddSingleton<IClosureJournal>(journal);
         services.AddSingleton<IVerificationMail>(mail);
         services.AddSync();
         services.AddPlanning();

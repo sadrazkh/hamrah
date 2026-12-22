@@ -37,6 +37,11 @@ internal sealed partial class Accounts : IAccountSuspension
             var user = db.Users.Local.Single(u => u.Id == session.UserId);
             if (!await ProvePassword(user, input.Password)) return;
             var now = Now;
+            fence.Prepare(user, "close", now);
+            await db.Set<TelegramPair>().Where(p => p.UserId == user.Id).ExecuteDeleteAsync(token);
+            await db.Set<Grant>().Where(g => g.UsedAt == null &&
+                    db.Set<Session>().Any(s => s.Id == g.SessionId && s.UserId == user.Id))
+                .ExecuteUpdateAsync(set => set.SetProperty(g => g.UsedAt, now), token);
             user.State = "closing";
             user.ClosedAt = now;
             if (!(await users.UpdateSecurityStampAsync(user)).Succeeded) throw ApiFault.Unauthorized;
@@ -64,6 +69,7 @@ internal sealed partial class Accounts : IAccountSuspension
                     .SingleOrDefaultAsync(token);
             if (user is not { State: "closing", ClosedAt: { } since } || since.AddDays(30) <= Now
                 || !(input.Username == null ? user.EmailConfirmed : UsernameOnly(user))) throw ApiFault.Unauthorized;
+            fence.Check(user);
             var digest = Binding(UndoPurpose, user.Id.ToString(), input.Code, user);
             var undo = db.Set<Challenge>().Where(c => c.BindingDigest == digest && c.Purpose == UndoPurpose
                 && c.UsedAt == null);
@@ -73,6 +79,7 @@ internal sealed partial class Accounts : IAccountSuspension
             if (since.AddDays(30) <= now || await undo.Where(c => c.ExpiresAt > now)
                 .ExecuteUpdateAsync(set => set.SetProperty(c => c.UsedAt, now), token) != 1)
                 throw ApiFault.Unauthorized;
+            fence.Prepare(user, "cancel", now);
             user.State = "active";
             user.ClosedAt = null;
             if (!(await users.UpdateSecurityStampAsync(user)).Succeeded) throw ApiFault.Unauthorized;

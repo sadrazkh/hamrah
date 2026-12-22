@@ -7,7 +7,8 @@ namespace Hamrah.Host.Controllers;
 [ApiController, Route("v1/auth"), EnableRateLimiting("accounts")]
 public sealed class SuspensionController(IAccountSuspension suspension, IConfiguration config) : ControllerBase
 {
-    private bool Enabled => config.GetValue<bool>("Experimental:AccountSuspension");
+    private bool Enabled => config.GetValue<bool>("Experimental:AccountSuspension") &&
+        HttpContext.RequestServices.GetService<Hamrah.Access.IClosureJournal>() != null;
 
     [HttpPost("close")]
     public async Task<IActionResult> Close(CloseAccount input, CancellationToken ct)

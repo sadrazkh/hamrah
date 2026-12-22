@@ -30,6 +30,12 @@ public sealed partial class DatabaseTests
         web.EnsureSuccessStatusCode();
         http.DefaultRequestHeaders.Remove("Cookie");
         http.DefaultRequestHeaders.Add("Cookie", Cookie(csrf) + "; " + Cookie(web));
+        async Task<bool> Capability()
+        {
+            var json = await http.GetFromJsonAsync<JsonElement>("../capabilities");
+            return json.GetProperty("experimentalAccountSuspension").GetBoolean();
+        }
+        Assert.False(await Capability());
         var request = new CloseAccount(password, true, UndoCode());
         var undo = new CancelClosure(password, request.Code, Email: address);
         Task<HttpResponseMessage> Close(CloseAccount input) => http.PostAsJsonAsync("close", input);
@@ -37,6 +43,7 @@ public sealed partial class DatabaseTests
         Assert.Equal(HttpStatusCode.NotFound, (await Close(request)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Cancel(undo)).StatusCode);
         app.Configuration["Experimental:AccountSuspension"] = "true";
+        Assert.True(await Capability());
         http.DefaultRequestHeaders.Remove("X-CSRF-Token");
         Assert.Equal(HttpStatusCode.Forbidden, (await Close(request)).StatusCode);
         http.DefaultRequestHeaders.Add("X-CSRF-Token", token);

@@ -90,6 +90,7 @@ internal sealed partial class Accounts : ITelegram
             FOR UPDATE OF u
             """).SingleOrDefaultAsync(ct);
         if (user is not { State: "active", ClosedAt: null }) return null;
+        fence.Check(user);
         var pair = await LockPair(user.Id, ct);
         if (pair?.Subject != subject || pair.LinkedAt == null) return null;
         var consentAt = drafts ? pair.DraftsEnabledAt : pair.TodayEnabledAt;
@@ -177,7 +178,12 @@ internal sealed partial class Accounts : ITelegram
             else if (pair.LinkedAt == null) throw Unavailable;
 
             if (!await ProvePassword(db.Users.Local.Single(u => u.Id == session.UserId), password)) return;
-            if (code == null) db.Remove(pair);
+            if (code == null)
+            {
+                if (pair.MiniId is Guid mini) fence.Prepare(db.Users.Local.Single(u => u.Id == session.UserId),
+                    "revoke", Now, mini);
+                db.Remove(pair);
+            }
             else
             {
                 await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({pair.Subject.Value})", token);

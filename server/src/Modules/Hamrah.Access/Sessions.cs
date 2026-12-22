@@ -52,6 +52,7 @@ internal sealed partial class Accounts
             !session.StampDigest.SequenceEqual(Hash(user.SecurityStamp!)) ||
             !await db.Set<Device>().AnyAsync(d => d.Id == session.DeviceId && d.UserId == user.Id
                 && d.Platform == session.Channel && d.RevokedAt == null, ct)) throw ApiFault.Unauthorized;
+        fence.Check(user);
         return session;
     }
 
@@ -69,6 +70,7 @@ internal sealed partial class Accounts
             var grant = await db.Set<Grant>().SingleAsync(g => g.Digest == digest, cancel);
             if (grant.UsedAt != null)
             {
+                fence.Prepare(db.Users.Local.Single(u => u.Id == session.UserId), "revoke", Now, session.Id);
                 db.Entry(session).Property(s => s.RevokedAt).CurrentValue = Now;
                 return;
             }
@@ -135,6 +137,7 @@ internal sealed partial class Accounts
         transaction.Execute(async token =>
         {
             var session = await Verify(credential, token);
-            await access.RevokeDevice(session.UserId, device ?? session.DeviceId!.Value, token);
+            var target = device ?? session.DeviceId!.Value;
+            await access.RevokeDevice(session.UserId, target, token);
         }, ct);
 }

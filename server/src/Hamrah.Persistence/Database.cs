@@ -6,6 +6,11 @@ using Npgsql;
 
 namespace Hamrah.Persistence;
 
+public interface ICommitObserver
+{
+    void AfterCommit();
+}
+
 public interface IParticipant
 {
     DbContext Context { get; }
@@ -40,7 +45,8 @@ public static class Database
 }
 
 // One command per DI scope. Never retry part of a transaction or reuse tracked state after failure.
-internal sealed class CommandTransaction(NpgsqlConnection connection, IEnumerable<IParticipant> participants)
+internal sealed class CommandTransaction(NpgsqlConnection connection, IEnumerable<IParticipant> participants,
+    IEnumerable<ICommitObserver> observers)
     : ICommandTransaction
 {
     private int used;
@@ -66,6 +72,7 @@ internal sealed class CommandTransaction(NpgsqlConnection connection, IEnumerabl
             await context.SaveChangesAsync(acceptAllChangesOnSuccess: false, ct);
         }
         await tx.CommitAsync(ct);
+        foreach (var observer in observers) observer.AfterCommit();
         // Uncommitted transactions are rolled back by DisposeAsync on every failure path.
     }
 }

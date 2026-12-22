@@ -11,7 +11,7 @@ namespace Hamrah.Access;
 
 internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, IVerificationMail mail,
     IAccessCommands access, ISyncCommands sync, ICommandTransaction transaction, TimeProvider clock,
-    IOptions<SessionLimits> settings) : IAccounts
+    IOptions<SessionLimits> settings, ClosureFence fence) : IAccounts
 {
     private readonly SessionLimits limits = settings.Value;
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -70,6 +70,7 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
         await transaction.Execute(async token =>
         {
             var user = await users.FindByEmailAsync(normalized);
+            if (user != null) fence.Check(user);
             if (user?.Email != null) destination = user.Email;
             db.Add(new Challenge(Guid.CreateVersion7(), input.Purpose, Binding(normalized, input.Purpose, code, user),
                 Now.AddMinutes(15)));
@@ -107,6 +108,8 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
 
             if (user is not { State: "active", ClosedAt: null, EmailConfirmed: true, TwoFactorEnabled: false,
                 PasswordHash: not null }) throw ApiFault.Unauthorized;
+            fence.Check(user);
+            fence.Prepare(user, "revoke", now);
             user.AccessFailedCount = 0;
             user.LockoutEnd = null;
             if (!(await users.RemovePasswordAsync(user)).Succeeded ||
@@ -143,6 +146,7 @@ internal sealed partial class Accounts(AccessDb db, UserManager<AppUser> users, 
                 DummyHasher.VerifyHashedPassword(new(), DummyHash, input.Password);
                 return;
             }
+            fence.Check(user);
             if (!await users.CheckPasswordAsync(user, input.Password))
             {
                 await users.AccessFailedAsync(user);

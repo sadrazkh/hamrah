@@ -469,7 +469,8 @@
     "verify": "From server run dotnet test Hamrah.slnx with HAMRAH_TEST_DATABASE targeting disposable PostgreSQL 18 hamrah_test.",
     "rollback": "Suspend closure creation and outbound work. Keep evidence, cancellation and outstanding reconciliation intact.",
     "gate": "",
-    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker."
+    "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
+    "evidence": "Isolated signed closure journal and checkpoint, revocation epochs, transaction observer, reconciliation and fail-closed dispatch checks. Migration 20261222110550_ClosureEvidence. Six PostgreSQL 18 tests passed including interrupted commit, restore, missing evidence, race and Telegram paths. See docs/70-suspension.md. External storage, independent disaster recovery and activation remain gated."
   },
   {
     "id": "R1.4",

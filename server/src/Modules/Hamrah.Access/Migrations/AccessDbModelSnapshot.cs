@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222102431_TelegramMiniAccess";
+    public override string LastMigrationId => "20261222110550_ClosureEvidence";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -44,6 +44,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("closed_at");
 
+                b.Property<Guid?>("ClosureCycle")
+                    .HasColumnType("uuid")
+                    .HasColumnName("closure_cycle");
+
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .IsRequired()
@@ -67,6 +71,10 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("boolean")
                     .HasColumnName("email_confirmed");
+
+                b.Property<Guid?>("EvidenceOperation")
+                    .HasColumnType("uuid")
+                    .HasColumnName("evidence_operation");
 
                 b.Property<string>("Locale")
                     .IsRequired()
@@ -104,6 +112,12 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean")
                     .HasColumnName("phone_number_confirmed");
+
+                b.Property<long>("RevocationEpoch")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasDefaultValue(0L)
+                    .HasColumnName("revocation_epoch");
 
                 b.Property<string>("SecurityStamp")
                     .IsRequired()
