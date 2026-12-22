@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-103 done · 25 external · 1 optional · 6 ready · 4 waiting
+104 done · 25 external · 1 optional · 5 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -121,7 +121,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | I2.1 | Astra 6.3 | done | — | [Add authorized post-commit workspace invalidation hints](docs/93-access-tasks.json) |
 | I2.4 | Sol | done | — | [Model web invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.5 | Sol | done | — | [Model Android invalidation coalescing without a hub](docs/93-access-tasks.json) |
-| I2.2 | Sol | ready | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
+| I2.2 | Sol | done | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
 | I2.6 | Sol | done | — | [Summarize synthetic hint delivery and convergence samples](docs/93-access-tasks.json) |
 | I2.3 | Astra 6.3 | external | I2.2, A1.2, I2.6 | [Measure reconnect and fan-out under staging load](docs/93-access-tasks.json) |
 | P1.1 | Astra 6.3 | done | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |

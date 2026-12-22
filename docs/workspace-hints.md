@@ -16,7 +16,7 @@ The tests use synthetic users and loopback Kestrel with a simulated trusted TLS 
 
 The mounted account dialog opens one same-origin HTTPS subscription when the server advertises `liveEnabled`. Closing the dialog, going offline, hiding the page or changing sessions discards the old socket. The callback also verifies the active workspace and session at delivery time, including the interval before React disposes the previous effect. The client sends the SignalR handshake and heartbeats only. It validates each workspace hint, then schedules the existing foreground refresh for a newer revision or a changed epoch. The first connection and every reconnection also request a refresh. Hints never acknowledge or apply a revision. The existing pull path honors its idle, transfer, account lock and retry checks. Manual and foreground refresh still work with the hub disabled.
 
-The transport test covers the handshake, invalid workspace and late callbacks after disposal. The web unit suite, production build and all 37 Chrome scenarios passed. The connected Linux rehearsal remains a separate integration check.
+The transport test covers the handshake, invalid workspace and late callbacks after disposal. The web unit suite, production build and all 37 Chrome scenarios passed. The [Linux connected workflow](https://github.com/sadrazkh/hamrah/actions/runs/51160890741) passed after the Android subscription at c4f3a25. The connected suite covers replica and fallback paths. Dedicated subscription cases use synthetic frames and transport. Live proxy upgrade and capacity remain in the staging scope.
 
 ## Android account subscription
 

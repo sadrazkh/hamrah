@@ -1037,7 +1037,8 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. bash deploy/verify-connected.sh on an isolated Linux test host.",
     "rollback": "Turn off subscriptions and retain foreground polling.",
     "gate": "",
-    "baseline": "The optional hub is implemented and disabled by default. Visible clients refresh by pulling."
+    "baseline": "The optional hub is implemented and disabled by default. Visible clients refresh by pulling.",
+    "evidence": "Optional HTTPS workspace subscriptions use the existing capability and durable pull on both clients. Android uses OkHttp 4.12.0. Tests cover handshake, reordered hints, cancel and session switch. Combined local checks passed 190 Android tests with two skips, both debug assemblies and lint, and 209 web tests, 45 Chrome cases and build. Linux connected workflow passed on c4f3a25 in run 51160890741. Socket lifecycle cases use synthetic frames. Live proxy and capacity validation remain external."
   },
   {
     "id": "I2.6",
