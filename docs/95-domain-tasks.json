@@ -1158,13 +1158,46 @@
       "docs/08-sync.md"
     ],
     "accept": [
-      "Link an offline task to a project, review progress, archive, hide and restore. Verify sync and portable restore preserve IDs and dates.",
+      "Link a cached task to a project offline, review progress, archive and toggle archived visibility. Verify sync preserves project and task IDs, dates and membership. Restoring a trashed task uses the existing task flow.",
       "Reject stale archived links without deleting the pending task. Never count a repeated progress operation twice."
     ],
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Hide project screens and retain drafts and relationship data.",
     "gate": "",
     "baseline": "The current editor focuses on individual and recurring tasks."
+  },
+  {
+    "id": "P2.6",
+    "title": "Preserve guest projects and goal history in portable backups",
+    "model": "Astra 6.3",
+    "needs": [
+      "P2.2"
+    ],
+    "paths": [
+      "docs",
+      "tests/fixtures",
+      "web/src",
+      "web/tests",
+      "web/e2e",
+      "web/live",
+      "android/app/src",
+      "android/app/schemas",
+      "deploy"
+    ],
+    "refs": [
+      "docs/57-portable-backup.md",
+      "docs/08-sync.md",
+      "docs/44-planning.md",
+      "docs/project-backup.md"
+    ],
+    "accept": [
+      "Specify guest project ownership, task membership and local goal history. Version the guest payload and preserve readers for HMRB1 through HMRB4. Keep cloud records, receipts, pending operations and session keys outside this backup.",
+      "Round-trip synthetic archives between Android and web both ways. Preserve IDs, civil dates, archive visibility, progress order and task links. Reject collisions, orphan references and nonempty destinations without partial writes."
+    ],
+    "verify": "Run the shared specification and conformance checks, both client suites and the isolated Linux connected runner with new cross-client backup vectors.",
+    "rollback": "Stop writing the new archive version and keep its reader, the migrated local data and all earlier readers.",
+    "gate": "",
+    "baseline": "The guest backup format and local guest stores currently have no project records. Connected project recovery follows the server replica."
   },
   {
     "id": "P3.1",

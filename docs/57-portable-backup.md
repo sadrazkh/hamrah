@@ -9,6 +9,8 @@
 - Restore uses a fresh guest destination. Decrypt and validate before showing the timestamp, original purchase count and task count. Require a second action before writing. Recheck destination emptiness inside the transaction. Existing drafts, saved records or account configuration block restoration. No automatic upload, merge, overwrite or deletion. Retain the original installation and file until the restored data is checked.
 - The current export is a point-in-time snapshot. For automatic destinations and screen locks see [Android](65-android-protection.md) and [web](64-browser-protection.md). Password recovery, cloud recovery and automatic rotation remain separate work. The file protects exported content. This does not encrypt the live guest database.
 
+Portable project restore is tracked separately in [P2.6](project-backup.md). The current guest format has no project data.
+
 ## File contract
 
 The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do not select algorithms, iteration counts or allocation sizes from untrusted input. Generate independent random salt and IV for each export.

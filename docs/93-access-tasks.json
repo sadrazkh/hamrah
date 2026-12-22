@@ -1020,7 +1020,9 @@
       "web/e2e",
       "android/app/src/main/kotlin/hamrah",
       "android/app/src/test",
-      "android/app/src/androidTest"
+      "android/app/src/androidTest",
+      "android/app/build.gradle",
+      "docs/workspace-hints.md"
     ],
     "refs": [
       "docs/19-api-contracts.md",
