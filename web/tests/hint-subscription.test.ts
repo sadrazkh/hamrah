@@ -41,6 +41,8 @@ test('subscription handshakes, accepts workspace hints and ignores callbacks aft
     assert.deepEqual(received, [{type:'connected'},{type:'hint',hint}])
     dispose()
     emit('space')
+    socket.onopen?.()
+    assert.equal(socket.sent.length, 1)
     assert.equal(received.length, 2)
     assert.equal(socket.closed, true)
   } finally {

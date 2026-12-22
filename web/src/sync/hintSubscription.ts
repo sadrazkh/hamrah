@@ -29,11 +29,18 @@ export function subscribeHints(workspaceId: string, receive: (signal: HintSignal
 
   function connect() {
     if (disposed || socket || !host.navigator.onLine || host.document.visibilityState !== 'visible') return
-    const client = new Socket(url)
+    let client: WebSocket
+    try {
+      client = new Socket(url)
+    } catch {
+      return
+    }
     socket = client
     let acknowledged = false
     handshakeTimeout = host.setTimeout(() => client.close(), 10000)
-    client.onopen = () => client.send(JSON.stringify({ protocol: 'json', version: 1 }) + delimiter)
+    client.onopen = () => {
+      if (socket === client) client.send(JSON.stringify({ protocol: 'json', version: 1 }) + delimiter)
+    }
     client.onmessage = event => {
       if (socket !== client || typeof event.data !== 'string' || event.data.length > 65536) return
       for (const frame of event.data.split(delimiter)) {

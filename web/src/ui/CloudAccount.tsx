@@ -248,7 +248,9 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   useEffect(() => listenForeground(foreground, document, window, schedule => {
     requestForeground.current = schedule
   }), [])
-  const handleHint = useEffectEvent((signal: HintSignal) => {
+  const handleHint = useEffectEvent((workspaceId: string, sessionId: string, signal: HintSignal) => {
+    if (!liveEnabled || disconnected || access?.workspaceId !== workspaceId ||
+        access.actor.sessionId !== sessionId) return
     if (!cloud || signal.type==='connected' || signal.hint.epoch!==cloud.epoch ||
         BigInt(signal.hint.latestRevision)>BigInt(cloud.revision)) requestForeground.current?.()
   })
@@ -256,7 +258,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const liveSession = access?.actor.sessionId
   useEffect(() => {
     if (!liveEnabled || !liveWorkspace || !liveSession || disconnected) return
-    return subscribeHints(liveWorkspace, handleHint)
+    return subscribeHints(liveWorkspace, signal => handleHint(liveWorkspace, liveSession, signal))
   }, [liveEnabled,liveWorkspace,liveSession,disconnected])
   useEffect(() => {
     const el = dialog.current!
