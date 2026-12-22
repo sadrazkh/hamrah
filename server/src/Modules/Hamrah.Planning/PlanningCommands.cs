@@ -10,7 +10,7 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
     private static Change Project(PlanTask t) => Wire.Upsert("task", t.Id, t.Version, new
     {
         t.Title, t.DueDate, dueTime = t.DueTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
-        t.TimeZone, priority = 0, splittable = false, t.State, t.CompletedAt, t.RuleId, t.ReminderMinutes
+        t.TimeZone, priority = 0, splittable = false, t.State, t.CompletedAt, t.RuleId, t.ReminderMinutes, t.ProjectId
     });
 
     private static Change Project(Occurrence o) => Wire.Upsert("occurrence", o.Id, o.Version, new
@@ -33,6 +33,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             .Select(t => t.Id).ToArrayAsync(ct);
 
     public async Task<bool> HasPlans(Guid workspace, CancellationToken ct) =>
+        await db.Set<PlanProject>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
+        await db.Set<PlanGoal>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
         await db.Set<PlanTask>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
         await db.Set<CalendarState>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
         await db.Set<TrashedTask>().AnyAsync(t => t.WorkspaceId == workspace, ct) ||
@@ -59,7 +61,7 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             .OrderBy(r => r.Id).ToArrayAsync(ct);
         var calendar = await db.Set<CalendarState>().AsNoTracking().Where(c => c.WorkspaceId == workspace)
             .ToArrayAsync(ct);
-        return [.. rules.Select(Project), .. tasks.Select(Project), .. slots.Select(Project),
+        return [.. await ProjectImage(workspace, ct), .. rules.Select(Project), .. tasks.Select(Project), .. slots.Select(Project),
             .. reminders.Select(Project), .. calendar.Select(Project), .. await CalendarImage(workspace, ct),
             .. await HabitFocusImage(workspace, ct)];
     }
@@ -79,6 +81,8 @@ internal sealed partial class PlanningCommands(PlanningDb db, TimeProvider clock
             var fields = new Fields(command.Payload);
             if (IPlanning.WritingCommands.Contains(command.Type))
                 return await WriteNote(workspace, command, ct);
+            if (command.Type is "CreateProject" or "ArchiveProject" or "SetTaskProject" or
+                "CreateGoal" or "LogGoalProgress") return await Projects(workspace, command, fields, ct);
             if (command.Type is "CreateHabit" or "CheckInHabit" or
                 "StartFocus" or "PauseFocus" or "ResumeFocus" or "StopFocus")
                 return await HabitFocus(workspace, command, fields, ct);

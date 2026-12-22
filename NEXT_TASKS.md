@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-90 done · 26 external · 1 optional · 9 ready · 12 waiting
+91 done · 26 external · 1 optional · 10 ready · 10 waiting
 
 ## Isolated Sol assignments
 
@@ -133,10 +133,10 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P1.8 | Sol | done | P1.2, P1.4 | [Android · Prepare private conflict editor presentation](docs/95-domain-tasks.json) |
 | P1.3 | Astra 6.3 | done | P1.1, P1.2, P1.4, P1.5, P1.6, P1.7, P1.8 | [Resolve private text conflicts in both clients](docs/95-domain-tasks.json) |
 | P2.3 | Sol | done | — | [Pin project and single-source goal invariants](docs/95-domain-tasks.json) |
-| P2.1 | Astra 6.3 | ready | P2.3 | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
+| P2.1 | Astra 6.3 | done | P2.3 | [Add project membership and single-source goals to Planning](docs/95-domain-tasks.json) |
 | P2.4 | Sol | done | — | [Web · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |
 | P2.5 | Sol | done | — | [Android · Prepare bilingual project and goal history models](docs/95-domain-tasks.json) |
-| P2.2 | Sol | waiting | P2.1, P2.4, P2.5 | [Build project lists and goal history on both clients](docs/95-domain-tasks.json) |
+| P2.2 | Sol | ready | P2.1, P2.4, P2.5 | [Build project lists and goal history on both clients](docs/95-domain-tasks.json) |
 | P3.1 | Sol | done | — | [Implement habit slots and focus session transitions](docs/95-domain-tasks.json) |
 | P3.2 | Sol | done | P3.1 | [Implement offline habit check-ins and resumable focus timers](docs/95-domain-tasks.json) |
 | P4.1 | Sol | done | — | [Build deterministic scheduling suggestions from free time](docs/95-domain-tasks.json) |
@@ -145,7 +145,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | P4.2 | Astra 6.3 | waiting | P4.1, D1.2, D2, P4.3, P4.4 | [Review and apply proposed moves against current versions](docs/95-domain-tasks.json) |
 | F3.1 | Astra 6.3 | optional | — | [Optional extension for synchronized budget limits outside the estimate](docs/95-domain-tasks.json) |
 | F4.3 | Sol | done | — | [Pin signed allocation and correction examples](docs/95-domain-tasks.json) |
-| F4.1 | Astra 6.3 | waiting | P2.1, F4.3 | [Compute goal progress from posted savings allocations](docs/95-domain-tasks.json) |
+| F4.1 | Astra 6.3 | ready | P2.1, F4.3 | [Compute goal progress from posted savings allocations](docs/95-domain-tasks.json) |
 | F4.4 | Sol | done | — | [Web · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
 | F4.5 | Sol | done | — | [Android · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
 | F4.2 | Sol | waiting | F4.1, P2.2, F4.4, F4.5 | [Display savings targets and reviewed allocations on both clients](docs/95-domain-tasks.json) |

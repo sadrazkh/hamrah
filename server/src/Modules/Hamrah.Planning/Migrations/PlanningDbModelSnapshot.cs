@@ -16,7 +16,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222080659_FutureSeries";
+    public override string LastMigrationId => "20261222102312_ProjectsAndGoals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -157,7 +157,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("focus_session", "planning", t =>
                     {
-                        t.HasCheckConstraint("focus_session_state", "version > 0 AND last_at >= started_at AND paused_milliseconds >= 0\nAND paused_milliseconds <= EXTRACT(EPOCH FROM (last_at - started_at)) * 1000\nAND ((state IN ('running','paused') AND stopped_at IS NULL)\n  OR (state = 'stopped' AND stopped_at IS NOT NULL AND stopped_at = last_at))");
+                        t.HasCheckConstraint("focus_session_state", "version > 0 AND last_at >= started_at AND paused_milliseconds >= 0\r\nAND paused_milliseconds <= EXTRACT(EPOCH FROM (last_at - started_at)) * 1000\r\nAND ((state IN ('running','paused') AND stopped_at IS NULL)\r\n  OR (state = 'stopped' AND stopped_at IS NOT NULL AND stopped_at = last_at))");
                     });
             });
 
@@ -317,6 +317,113 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Hamrah.Planning.PlanGoal", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateOnly?>("DueOn")
+                    .HasColumnType("date")
+                    .HasColumnName("due_on");
+
+                b.Property<long>("ManualTotal")
+                    .HasColumnType("bigint")
+                    .HasColumnName("manual_total");
+
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("project_id");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("source");
+
+                b.Property<long>("Target")
+                    .HasColumnType("bigint")
+                    .HasColumnName("target");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("title");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("unit");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "ProjectId");
+
+                b.ToTable("goal", "planning", t =>
+                    {
+                        t.HasCheckConstraint("goal_valid", "version > 0 AND target > 0 AND manual_total >= 0 AND (source = 'manual' OR (source = 'finance' AND unit = 'IRR' AND manual_total = 0))");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.PlanProject", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateOnly?>("DueOn")
+                    .HasColumnType("date")
+                    .HasColumnName("due_on");
+
+                b.Property<DateOnly?>("StartsOn")
+                    .HasColumnType("date")
+                    .HasColumnName("starts_on");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("title");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "State", "DueOn");
+
+                b.ToTable("project", "planning", t =>
+                    {
+                        t.HasCheckConstraint("project_valid", "version > 0 AND state IN ('active','archived') AND starts_on <= due_on");
+                    });
+            });
+
         modelBuilder.Entity("Hamrah.Planning.PlanTask", b =>
             {
                 b.Property<Guid>("WorkspaceId")
@@ -342,6 +449,10 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                 b.Property<TimeOnly?>("DueTime")
                     .HasColumnType("time without time zone")
                     .HasColumnName("due_time");
+
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("project_id");
 
                 b.Property<int?>("ReminderMinutes")
                     .HasColumnType("integer")
@@ -372,6 +483,8 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     .HasColumnName("version");
 
                 b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "ProjectId");
 
                 b.HasIndex("WorkspaceId", "RuleId")
                     .IsUnique();
@@ -417,6 +530,47 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                 b.ToTable("note", "planning", t =>
                     {
                         t.HasCheckConstraint("note_lifecycle", "minimum_base BETWEEN 1 AND version AND (deleted_at IS NOT NULL OR bundle IS NOT NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Progress", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<long>("Delta")
+                    .HasColumnType("bigint")
+                    .HasColumnName("delta");
+
+                b.Property<Guid>("GoalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("goal_id");
+
+                b.Property<long>("GoalVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("goal_version");
+
+                b.Property<DateTimeOffset>("LoggedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("logged_at");
+
+                b.Property<DateOnly>("MilestoneDay")
+                    .HasColumnType("date")
+                    .HasColumnName("milestone_day");
+
+                b.HasKey("WorkspaceId", "Id");
+
+                b.HasIndex("WorkspaceId", "GoalId", "GoalVersion")
+                    .IsUnique();
+
+                b.ToTable("goal_progress", "planning", t =>
+                    {
+                        t.HasCheckConstraint("progress_valid", "goal_version > 1 AND delta > 0");
                     });
             });
 
@@ -552,7 +706,7 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
 
                 b.ToTable("recurrence", "planning", t =>
                     {
-                        t.HasCheckConstraint("valid_rule", "version > 0 AND interval_n BETWEEN 1 AND 365 AND anchor_day BETWEEN 1 AND 31\r\nAND calendar IN ('persian','gregorian') AND frequency IN ('daily','weekly','monthly','yearly')\r\nAND month_policy IN ('clamp','skip') AND ends_on >= anchor_date");
+                        t.HasCheckConstraint("valid_rule", "version > 0 AND interval_n BETWEEN 1 AND 365 AND anchor_day BETWEEN 1 AND 31\nAND calendar IN ('persian','gregorian') AND frequency IN ('daily','weekly','monthly','yearly')\nAND month_policy IN ('clamp','skip') AND ends_on >= anchor_date");
                     });
             });
 
@@ -675,12 +829,34 @@ partial class PlanningDbModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Hamrah.Planning.PlanGoal", b =>
+            {
+                b.HasOne("Hamrah.Planning.PlanProject", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         modelBuilder.Entity("Hamrah.Planning.PlanTask", b =>
             {
+                b.HasOne("Hamrah.Planning.PlanProject", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Hamrah.Planning.Recurrence", null)
                     .WithOne()
                     .HasForeignKey("Hamrah.Planning.PlanTask", "WorkspaceId", "RuleId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Hamrah.Planning.Progress", b =>
+            {
+                b.HasOne("Hamrah.Planning.PlanGoal", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "GoalId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hamrah.Planning.ProposedMove", b =>

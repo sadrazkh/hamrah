@@ -63,6 +63,9 @@ public sealed record WritingRecord(Guid Id, string Version, string State, DateTi
     JsonElement[]? Heads, WritingItem[]? Items);
 public sealed record WritingItem(Guid ItemId, string Version, string Text, bool Done);
 
+public sealed record GoalReference(Guid Id, Guid? ProjectId, string Source, long Target, string Unit,
+    long Version, bool Archived);
+
 public interface IPlanning
 {
     static IReadOnlyList<string> WritingCommands { get; } = Array.AsReadOnly(new[]
@@ -70,6 +73,7 @@ public interface IPlanning
         "writing.create", "writing.edit", "writing.resolve", "writing.check",
         "writing.trash", "writing.restore", "writing.purge"
     });
+    Task<GoalReference?> FindGoal(Guid workspace, Guid id, CancellationToken ct);
     Task<WritingPage> Writing(Guid workspace, Guid? after, CancellationToken ct);
     Task<Guid[]> ExistingWriting(Guid workspace, Guid[] sources, CancellationToken ct);
 
@@ -78,6 +82,7 @@ public interface IPlanning
         "CreateTask", "CreateRecurringTask", "ExtendRecurrence", "PreviewFutureSeries", "ApplyFutureSeries", "SetOccurrenceState",
         "MoveOccurrence", "SetReminder", "CreateBlock", "SetBlockLock", "CancelBlock",
         "ProposeMoves", "ApplyProposal", "TrashTask", "RestoreTask", "PurgeTask",
+        "CreateProject", "ArchiveProject", "SetTaskProject", "CreateGoal", "LogGoalProgress",
         "CreateHabit", "CheckInHabit", "StartFocus", "PauseFocus", "ResumeFocus", "StopFocus"
     });
     Task<Change[]> Snapshot(Guid workspace, CancellationToken ct);

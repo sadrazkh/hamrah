@@ -21,6 +21,7 @@ internal sealed record PlanTask(Guid WorkspaceId, Guid Id, string Title, DateOnl
     public long Version { get; set; } = 1;
     public string State { get; set; } = "open";
     public DateTimeOffset? CompletedAt { get; set; }
+    public Guid? ProjectId { get; set; }
     public Guid? RuleId { get; init; }
     public int? ReminderMinutes { get; set; }
     public DateOnly? DueDate { get; set; } = DueDate;
@@ -79,7 +80,7 @@ internal sealed record PrivateNote(Guid WorkspaceId, Guid Id)
     public string? Bundle { get; set; }
 }
 
-internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbContext(options), IParticipant
+internal sealed partial class PlanningDb(DbContextOptions<PlanningDb> options) : DbContext(options), IParticipant
 {
     public DbContext Context => this;
     public int Order => 15;
@@ -92,6 +93,7 @@ internal sealed class PlanningDb(DbContextOptions<PlanningDb> options) : DbConte
         task.HasKey(t => new { t.WorkspaceId, t.Id });
         task.Property(t => t.Title).HasMaxLength(240);
         task.Property(t => t.Version).IsConcurrencyToken();
+        ConfigureProjects(builder);
         var occurrence = builder.Entity<Occurrence>();
         occurrence.ToTable("occurrence", t => t.HasCheckConstraint("occurrence_state",
             "version > 0 AND state IN ('open','done')"));

@@ -1069,7 +1069,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore.",
     "rollback": "Disable project writes and preserve links for readback.",
     "gate": "",
-    "baseline": "Projects and goals exist in the design dictionary."
+    "baseline": "Projects and goals exist in the design dictionary.",
+    "evidence": "docs/44-planning.md documents ProjectsAndGoals and its runtime grants. Three PostgreSQL 18 ProjectTests passed with cross-workspace rejection, archive retention, task trash/restore, immutable progress, stale versions, replica snapshots and scoped Finance goal lookup. Positive whole units only. Client controls and financial calculation remain P2.2 and F4.1."
   },
   {
     "id": "P2.4",
