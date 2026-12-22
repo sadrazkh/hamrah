@@ -1,3 +1,4 @@
+import { ClosureExperiment } from './ClosureExperiment'
 import { CloudWriting } from './CloudWriting'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -83,6 +84,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [allowPlans,setAllowPlans]=useState(false)
+  const [closureAllowed, allowClosure] = useState(false)
   const [supported, setSupported] = useState(false)
   const [commands, setCommands] = useState<readonly string[]>([])
   const [outbox, setOutbox] = useState<Pending[]>([])
@@ -123,11 +125,13 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   }
   async function load(next: Access) {
     retrySession.current = false
+    allowClosure(false)
     setAccess(next); setCloud(undefined); setSupported(false); setWarning(undefined); setJob(undefined)
     const capabilities = await api.call<{
-      supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
+      experimentalAccountSuspension?:boolean; supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
     }>('capabilities')
     setAllowPlans(capabilities.guestImport?.kinds?.includes('due_plan')===true)
+    allowClosure(capabilities.experimentalAccountSuspension===true)
     setSupported(capabilities.supportedSchemas.includes(1) && !!capabilities.guestImport)
     const enabled = capabilities.supportedSchemas.includes(1) ? capabilities.supportedCommands ?? [] : []
     setCommands(enabled)
@@ -306,6 +310,14 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         'Refresh delayed. Displayed data may be out of date.')}</p>}
       {error && <p role="alert" className="err">{error}</p>}
       {notice && <p role="status" className="notice">{notice}</p>}
+      {import.meta.env.DEV && !disconnected && <ClosureExperiment
+        {...{api,access,busy,run,t}} enabled={closureAllowed} stop={async()=>{
+          await revoke()
+          await disablePeriodic()
+          channel.current?.postMessage('logout')
+          clear()
+          if(access)await forget(access.actor)
+        }}/>}
       {!access ? <>
         <p>{t('ورود اختیاری است. داده‌های مهمان فقط با تأیید جداگانه منتقل می‌شوند.',
           'Sign-in is optional. Moving guest data requires separate approval.')}</p>

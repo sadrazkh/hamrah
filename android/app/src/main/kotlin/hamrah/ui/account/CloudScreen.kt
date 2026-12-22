@@ -76,7 +76,7 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
             session == null -> {
                 if (!vm.busy) Button(onClick = vm::open) { Text(stringResource(R.string.retry)) }
             }
-            !signedIn -> SignIn(vm, session, width)
+            !signedIn -> SignIn(vm, session, width, fa)
             reviewing -> TransferReview(vm, session, fa, width)
             session.trash != null -> TrashScreen(vm, session, fa, width)
             else -> Dashboard(vm, session, home, fa, width)
@@ -99,7 +99,7 @@ private fun CredentialField(value: String, onChange: (String) -> Unit, label: In
 }
 
 @Composable
-private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier) {
+private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier, fa: Boolean) {
     var signingUp by remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf(session.origin) }
     var handle by remember { mutableStateOf(session.handle) }
@@ -113,6 +113,9 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(16.dp)) {
         item {
             Block {
+                if (vm.testBuild && !signingUp && hamrah.sync.testOrigin(address)) {
+                    ClosureExperiment(vm,session,fa,address,destination)
+                }
                 Heading(if (signingUp) R.string.cloud_register else R.string.cloud_sign_in)
                 Text(stringResource(R.string.cloud_optional), color = Muted)
                 CredentialField(origin, { origin = it }, R.string.cloud_origin, KeyboardType.Uri,
@@ -174,6 +177,9 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                     }
                 }
             }
+        }
+        if (vm.testBuild && hamrah.sync.testOrigin(session.origin)) item {
+            ClosureExperiment(vm,session,fa,session.origin,session.handle)
         }
         if (session.completed) item {
             Block(Mint) { Text(stringResource(R.string.cloud_complete), color = Pine) }

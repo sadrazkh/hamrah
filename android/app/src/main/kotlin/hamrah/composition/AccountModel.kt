@@ -26,6 +26,18 @@ import kotlinx.coroutines.withContext
 /** Lives in GuestModel but never writes guest data or starts a transfer on login. */
 internal class AccountModel(app: Application, private val db: GuestDb, private val scope: CoroutineScope) {
     private val client = CloudClient(app, db)
+    val testBuild = app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+    var closureResult by mutableStateOf<hamrah.ui.account.ClosurePreviewModel.Phase?>(null)
+        private set
+
+    fun submitClosure(cancel: Boolean, action: suspend CloudClient.() -> CloudState) {
+        if (!testBuild || busy) return
+        closureResult = hamrah.ui.account.ClosurePreviewModel.Phase.UNKNOWN
+        run(onSuccess = {
+            closureResult = if (cancel) hamrah.ui.account.ClosurePreviewModel.Phase.FRESH_LOGIN
+                else hamrah.ui.account.ClosurePreviewModel.Phase.CLOSING
+        }, action = action)
+    }
     var state by mutableStateOf<CloudState?>(null)
         private set
     var busy by mutableStateOf(false)

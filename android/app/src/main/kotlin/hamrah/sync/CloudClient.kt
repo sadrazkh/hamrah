@@ -58,6 +58,29 @@ class CloudClient(
         state()
     }
 
+    // No mutation goes through api() and its token retry path. Clear durably under
+    // the same lock as foreground and background sync before the only POST.
+    internal suspend fun closeExperiment(expected: CloudState, password: String, proof: ClosureProof) = run {
+        val auth = root.optJSONObject("session") ?: throw CloudError("access.denied")
+        require(testOrigin(expected.origin) && expected.closureSessionId != null &&
+            auth.str("sessionId") == expected.closureSessionId && expected.origin == origin &&
+            expected.ownerId == owner && expected.workspaceId == workspace && state().ownerId != null)
+        if (api("capabilities").opt("experimentalAccountSuspension") != true) throw CloudError("unsupported")
+        val url = origin
+        val bearer = auth.getString("accessToken")
+        val body = proof.close(password)
+        clear()
+        transport.request(url, "/v1/auth/close", body, bearer)
+        state()
+    }
+
+    internal suspend fun cancelExperiment(address: String, identifier: String, password: String, code: String) = run {
+        require(!signedIn && testOrigin(address))
+        val body = cancellationBody(identifier,password,code)
+        transport.request(httpsOrigin(address),"/v1/auth/cancel-closure",body,null)
+        state()
+    }
+
     suspend fun logout() = run {
         try {
             if (signedIn) api("auth/logout", JSONObject())
@@ -249,7 +272,8 @@ internal class CloudSession(
             q?.has("approval") == true, completed, warning, q?.optInt("excluded") ?: 0,
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
             taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows(),
-            habits = replica.habitRows(), focus = replica.currentFocus(), writing = privateView())
+            habits = replica.habitRows(), focus = replica.currentFocus(), writing = privateView(),
+            closureSessionId = session.str("sessionId"))
     }
 
     private fun validate(page: JSONObject) {

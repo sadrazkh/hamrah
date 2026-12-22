@@ -421,7 +421,8 @@
       "web/e2e",
       "android/app/src/main/kotlin/hamrah",
       "android/app/src/test",
-      "android/app/src/androidTest"
+      "android/app/src/androidTest",
+      "docs/closure-clients.md"
     ],
     "refs": [
       "docs/70-suspension.md",
@@ -439,7 +440,8 @@
     "rollback": "Disable new requests while preserving cancellation throughout all pending windows.",
     "gate": "",
     "baseline": "Password and saved-code suspension is experimental, server-only and disabled. No purge worker.",
-    "activation": "Confirm recovery proof and loss policy before exposing the experimental flow to real users."
+    "activation": "Confirm recovery proof and loss policy before exposing the experimental flow to real users.",
+    "evidence": "Guarded HTTPS loopback account review, re-entered transient proof, fenced one-shot request and signed-out cancellation. See docs/closure-clients.md. Isolated Android tests passed (169 passed, two conditional skips), both debug packages and lint passed. 190 web units, build and 37 browser scenarios passed. No live account, recovery policy approval or physical device verification."
   },
   {
     "id": "R1.3",

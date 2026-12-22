@@ -75,6 +75,7 @@ internal object ClosurePreviewModel {
 internal fun ClosurePreview(
     state: ClosurePreviewModel.State,
     now: Instant,
+    proofVerified: Boolean? = null,
     onPreviewEvent: (ClosurePreviewModel.Event) -> Unit,
 ) {
     val phase = state.phase
@@ -97,7 +98,7 @@ internal fun ClosurePreview(
             PreviewChoice(R.string.closure_preview_saved, state.saved, true) {
                 onPreviewEvent(ClosurePreviewModel.Event.Saved(it))
             }
-            PreviewChoice(R.string.closure_preview_match, state.matched, true) {
+            PreviewChoice(R.string.closure_preview_match, state.matched, proofVerified == null) {
                 onPreviewEvent(ClosurePreviewModel.Event.Matched(it))
             }
             val cancelling = phase == ClosurePreviewModel.Phase.CLOSING
@@ -106,7 +107,7 @@ internal fun ClosurePreview(
                 state.confirmed,
                 state.saved && state.matched,
             ) { onPreviewEvent(ClosurePreviewModel.Event.Confirmed(it)) }
-            Button(enabled = state.canSubmit(now), onClick = { onPreviewEvent(ClosurePreviewModel.Event.Submit) }) {
+            Button(enabled = state.canSubmit(now) && proofVerified != false, onClick = { onPreviewEvent(ClosurePreviewModel.Event.Submit) }) {
                 Text(stringResource(if (cancelling) R.string.closure_preview_cancel else R.string.closure_preview_close))
             }
         }

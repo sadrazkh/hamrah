@@ -137,6 +137,8 @@ class UrlTransport(
                 }
                 throw CloudError(code, problem)
             }
+            if ((path == "/v1/auth/close" && status != 202) ||
+                (path == "/v1/auth/cancel-closure" && status != 204)) throw CloudError("network")
             return if (text.isBlank()) JSONObject() else JSONObject(text)
         } catch (_: IOException) {
             throw CloudError("network")

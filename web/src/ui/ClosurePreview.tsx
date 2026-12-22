@@ -80,11 +80,12 @@ type Props = {
   state: ClosureState
   locale: 'en' | 'fa'
   onEvent: (event: Event) => void
+  verified?: boolean
   onInspect?: () => void
   onSignIn?: () => void
 }
 
-export function ClosurePreview({ state, locale, onEvent, onInspect, onSignIn }: Props) {
+export function ClosurePreview({ state, locale, onEvent, onInspect, onSignIn, verified }: Props) {
   const copy = text[locale]
   return <section lang={locale} dir={locale === 'fa' ? 'rtl' : 'ltr'}>
     <h2>{copy.title}</h2>
@@ -96,18 +97,18 @@ export function ClosurePreview({ state, locale, onEvent, onInspect, onSignIn }: 
         {([['proofSaved', copy.saved], ['proofMatch', copy.match], ['confirmed', copy.confirmation]] as const)
           .map(([field, label]) => <label key={field}>
             <input type="checkbox" checked={state[field]}
-              disabled={field === 'confirmed' && (!state.proofSaved || !state.proofMatch)}
+              disabled={(field === 'proofMatch' && verified !== undefined) || (field === 'confirmed' && (!state.proofSaved || !state.proofMatch || verified === false))}
               onChange={event => onEvent({ type: 'proof', field, value: event.target.checked })} />
             {label}
           </label>)}
       </fieldset>
-      <button type="button" data-action="closure" disabled={!canRequestClosure(state)}
+      <button type="button" data-action="closure" disabled={!canRequestClosure(state) || verified === false}
         onClick={() => onEvent({ type: 'request' })}>{copy.request}</button>
     </>}
     {state.status === 'suspended' && <>
       <p role="status">{copy.suspended}</p>
       {!state.cancellationOpen && <p>{copy.closedWindow}</p>}
-      <button type="button" data-action="cancel" disabled={!canCancelClosure(state)}
+      <button type="button" data-action="cancel" disabled={!canCancelClosure(state) || verified === false}
         onClick={() => onEvent({ type: 'cancel' })}>{copy.cancel}</button>
     </>}
     {(state.status === 'request-pending' || state.status === 'cancel-pending') && <p role="status">{copy.pending}</p>}

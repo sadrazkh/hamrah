@@ -80,6 +80,8 @@ export class Api {
       if (response.status === 403) this.csrf = undefined
       throw new Problem(response.status, problem?.code ?? 'cloud.error', problem)
     }
+    if ((path === 'auth/close' && response.status !== 202) ||
+        (path === 'auth/cancel-closure' && response.status !== 204)) throw Error('closure.unknown')
     if (response.status === 204 || response.status === 202) return undefined as T
     return response.json()
   }
