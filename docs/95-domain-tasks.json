@@ -171,7 +171,8 @@
     "gate": "",
     "baseline": "A connected snapshot drives foreground reminders.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Do not introduce browser push or change timing semantics. Report any failing existing behavior separately. Do not close D1.3 with this evidence."
+    "stop": "Do not introduce browser push or change timing semantics. Report any failing existing behavior separately. Do not close D1.3 with this evidence.",
+    "evidence": "docs/sol/D1.7.md records foreground reminder visibility, expiry and logout. All 62 cases passed in the combined local browser suite. External acceptance remains open."
   },
   {
     "id": "D1.3",

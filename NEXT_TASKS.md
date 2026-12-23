@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-120 done · 24 external · 1 optional · 15 ready · 4 waiting
+121 done · 24 external · 1 optional · 14 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -15,7 +15,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 |---|---|---|
 | `python tools/specs/execution.py --sol V2.6` | Preview Android offline dictation availability | V2.1 |
 | `python tools/specs/execution.py --sol B2.6` | Preview uncertain receipt fields on Android | B2.3 |
-| `python tools/specs/execution.py --sol D1.7` | Verify the foreground task reminder window | D1.3 |
 | `python tools/specs/execution.py --sol F1.5` | Verify payment notification click routing | F1.4 |
 | `python tools/specs/execution.py --sol T3.8` | Test Mini App draft interruption across owners | T3.4 |
 
@@ -79,7 +78,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D1.5 | Sol | done | — | [Web · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.6 | Sol | done | — | [Android · Prepare bilingual recurrence preview models](docs/95-domain-tasks.json) |
 | D1.2 | Sol | done | D1.1, D1.5, D1.6 | [Expose scope preview and reconcile changed reminders](docs/95-domain-tasks.json) |
-| D1.7 | Sol | ready | D1.2 | [Verify the foreground task reminder window](docs/95-domain-tasks.json) |
+| D1.7 | Sol | done | D1.2 | [Verify the foreground task reminder window](docs/95-domain-tasks.json) |
 | D1.3 | Sol | external | D1.2, D1.7 | [Validate schedule alarms and installed PWA limits](docs/95-domain-tasks.json) |
 | D2.1 | Sol | done | — | [Define bilingual edit, delete and multi-selection traces](docs/94-channel-tasks.json) |
 | D2.2 | Astra 6.3 | done | D2.1 | [Implement version-bound change proposals and confirmation](docs/94-channel-tasks.json) |
