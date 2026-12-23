@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  Api, Problem, cancel, eligible, forget, preview, queued, refresh, retireTransfer, sources, toggleOccurrence, upload,
+  Api, Problem, cancel, eligible, forget, guestPlans, preview, queued, refresh, retireTransfer, sources, toggleOccurrence, upload,
   type Access, type CloudData, type Guest, type Job,
 } from '../src/sync/cloud'
 import type { Plan, Status } from '../src/sync/guest-transfer'
@@ -352,4 +352,21 @@ test('lost guest plan completion verifies each slot and paid link before clearin
   assert.equal(await queued(access,guest.space.id),undefined)
   assert.equal(chunks,1)
   assert.deepEqual(guest,original)
+})
+
+test('a Persian guest plan is offered with its calendar, a released Gregorian plan keeps its command',()=>{
+  const {guest,id,planId}=rentImport()
+  const payload=(days:string[])=>{
+    const local=structuredClone(guest)
+    for(const row of [...local.space.dues!,...local.space.closedDues!]) row.day=days[row.number-1]
+    if(!guestPlans(local).length) return undefined
+    const keys={wallet:uuid(),bank:uuid(),food:uuid(),transport:uuid(),other:uuid()}
+    return sources(local,{ids:[planId,id],keys,operations:{}}).at(-1)!.command.payload as Record<string,string>
+  }
+  assert.deepEqual(Object.keys(payload(['2028-01-31','2028-02-29','2028-03-31'])!).sort(),['amount','currency','kind','slots','title'])
+  const persian=payload(['2026-12-26','2027-01-25','2027-02-24'])
+  assert.equal(persian?.calendar,'persian')
+  assert.match(persian!.slots,/:2027-01-25:cancelled,/)
+  assert.equal(payload(['2027-08-22','2027-09-22','2028-04-19'])?.calendar,'persian')
+  assert.equal(payload(['2026-12-26','2027-01-25','2027-02-26']),undefined)
 })

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <None Include="../../../tests/fixtures/cloud/guest-digests.json" Link="guest-digests.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../tests/fixtures/monthly-dues.json" Link="monthly-dues.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../tests/fixtures/obligation-flow.json" Link="obligation-flow.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../tests/fixtures/habit-focus.json" Link="habit-focus.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../tests/fixtures/spoken-numbers.json" Link="spoken-numbers.json" CopyToOutputDirectory="PreserveNewest" />

@@ -7775,6 +7775,13 @@
                   "IRR"
                 ]
               },
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "persian"
+                ],
+                "description": "Send only when the Gregorian rule cannot reproduce the slot dates. Omitted means gregorian, which keeps released digests unchanged. The dates must follow the stated calendar."
+              },
               "slots": {
                 "type": "string",
                 "minLength": 1,
@@ -10594,6 +10601,14 @@
                   "skip",
                   "last"
                 ]
+              },
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "persian",
+                  "gregorian"
+                ],
+                "description": "Calendar whose months the plan repeats in. Omitted means gregorian. The first date is a Gregorian ISO day in both. A persian plan keeps the Persian day number of that first date."
               },
               "amount": {
                 "$ref": "#/components/schemas/AmountIrr"

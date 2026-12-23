@@ -5,6 +5,7 @@ export POSTGRES_PASSWORD
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 db="hamrah-connected-$(openssl rand -hex 6)"
 log=$(mktemp)
+output=$(mktemp)
 HAMRAH_BACKUP_TEST=$(mktemp -d)
 export HAMRAH_BACKUP_TEST
 fixture_pid=''
@@ -14,7 +15,7 @@ cleanup() {
     wait "$fixture_pid" || true
   fi
   docker rm -f "$db" >/dev/null 2>&1 || true
-  rm -f "$log" "$HAMRAH_BACKUP_TEST/web.hmrb" "$HAMRAH_BACKUP_TEST/android.hmrb"
+  rm -f "$log" "$output" "$HAMRAH_BACKUP_TEST/web.hmrb" "$HAMRAH_BACKUP_TEST/android.hmrb"
   rmdir "$HAMRAH_BACKUP_TEST"
 }
 trap cleanup EXIT
@@ -48,29 +49,42 @@ stop_host() {
   fixture_pid=''
   : > "$log"
 }
+# Synthetic accounts only. Name the failed scenario and its last lines on the public run page.
+scenario() {
+  local name=$1 code=0
+  shift
+  "$@" 2>&1 | tee "$output" || code=$?
+  if (( code )); then
+    local detail
+    detail=$(grep -vE '^\s*(at |$)' "$output" | tail -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+    echo "::error title=Connected scenario failed: $name::$detail"
+    return "$code"
+  fi
+}
+in_web() { (cd web && "$@"); }
+# Chain every command. Errexit is off inside scenario.
 android_round_trip() {
   (
-    cd android
+    cd android || exit 1
     local tests=(--tests hamrah.LiveConnectionTest)
     if [[ -z "${HAMRAH_VERIFY_WEB:-}" ]]; then tests+=(--tests hamrah.GuestBackupTest); fi
-    ./gradlew --no-daemon :app:testDebugUnitTest --rerun "${tests[@]}"
-    grep -q 'tests="1" skipped="0" failures="0" errors="0"' \
+    ./gradlew --no-daemon :app:testDebugUnitTest --rerun "${tests[@]}" && grep -q 'tests="1" skipped="0" failures="0" errors="0"' \
       app/build/test-results/testDebugUnitTest/TEST-hamrah.LiveConnectionTest.xml
   )
 }
 unset HAMRAH_VERIFY_WEB
 start_host
-(cd web && node live/connected.mjs --planning)
+scenario 'web planning' in_web node live/connected.mjs --planning
 stop_host
 start_host
-(cd web && node live/connected.mjs)
+scenario 'web guest transfer' in_web node live/connected.mjs
 stop_host
 # Separate registration runs to avoid sharing a rate limit window.
 start_host
-(cd web && node --import tsx live/backup.ts)
-android_round_trip
-(cd web && node --import tsx live/backup.ts --read)
-(cd web && node live/connected.mjs --android)
+scenario 'web backup' in_web node --import tsx live/backup.ts
+scenario 'android first pass' android_round_trip
+scenario 'web reads android backup' in_web node --import tsx live/backup.ts --read
+scenario 'web continues android account' in_web node live/connected.mjs --android
 export HAMRAH_VERIFY_WEB=1
-android_round_trip
+scenario 'android second pass' android_round_trip
 stop_host

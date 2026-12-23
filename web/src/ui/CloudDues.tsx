@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { schedule, type Plan } from '../finance/dues'
+import { dueLabel, schedule, type Plan } from '../finance/dues'
 import { digits } from '../finance/money'
 import { localDay, validDay } from '../planning/calendar'
 import { dueAction, dueRevision, futureSlots, openDues, scheduleDues } from '../sync/cloud-dues'
 import { rial, type MoneyCommand } from '../sync/cloud-finance'
 import type { CloudData } from '../sync/cloud'
+import { DueDates } from './DueDates'
 
 type Account={id:string;name:string}
 type Props={commands:readonly string[];cloud:CloudData;t:(fa:string,en:string)=>string;price:(s:string)=>string;disabled:boolean
@@ -19,6 +20,7 @@ export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,re
   const [amount,enter]=useState('')
   const [toman,unit]=useState(true)
   const [skip,omit]=useState(false)
+  const [chosen,repeat]=useState<Plan['calendar']>()
   const [accountId,account]=useState('')
   const [categoryId,category]=useState('')
   const [limit,more]=useState(8)
@@ -26,13 +28,16 @@ export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,re
   const source=wallets.find(w=>w.id===accountId)
   const target=categories.find(c=>c.id===categoryId)
   const rows=openDues(cloud)
+  const fa=t('fa','en')==='fa'
+  const calendar=chosen??(fa?'persian':'gregorian')
   const plan:Plan={title:title.trim(),type:kind,irr:rial(amount,toman)??'',first,
-    count:kind==='check'?1:/^\d{1,3}$/.test(digits(count))?Number(digits(count)):0,missing:skip?'skip':'last'}
+    count:kind==='check'?1:/^\d{1,3}$/.test(digits(count))?Number(digits(count)):0,missing:skip?'skip':'last',calendar}
   const labels:Record<string,string>={rent:t('اجاره','Rent'),check:t('چک پرداختی','Outgoing check'),installment:t('قسط','Installment')}
   let days:string[]=[]
   try{ days=schedule(plan) }catch{ /* still editing */ }
   const recurring=kind!=='check'
   const policy=skip?t('رد کردن ماه کوتاه','Skip short month'):t('آخرین روز ماه','Last day')
+  const repeats=calendar==='persian'?t('ماه شمسی','Persian months'):t('ماه میلادی','Gregorian months')
   return <details data-testid="cloud-dues">
     <summary>{t('سررسیدهای ابری','Cloud payment dates')} · {rows.filter(x=>x.day<=today).length} {t('سررسید شده','due')}</summary>
     <fieldset className="cloud-stack" disabled={disabled}>
@@ -49,12 +54,14 @@ export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,re
           <label>{t('اولین سررسید میلادی','First date (Gregorian)')}<input type="date" value={first} onChange={e=>date(e.target.value)}/></label>
           {recurring && <>
             <label>{t('تعداد ماهانه (۱ تا ۱۲۰)','Monthly payments (1–120)')}<input inputMode="numeric" value={count} onChange={e=>size(e.target.value)}/></label>
+            <label>{t('تقویم تکرار','Recurrence calendar')}<select value={calendar} onChange={e=>repeat(e.target.value as Plan['calendar'])}>
+              <option value="persian">{t('شمسی','Persian')}</option><option value="gregorian">{t('میلادی','Gregorian')}</option></select></label>
             <label><input type="checkbox" checked={skip} onChange={e=>omit(e.target.checked)}/>{t('ماه بدون این روز را رد کن','Skip months missing this day')}</label>
           </>}
-          {!!days.length && <small>{days.slice(0,3).join(' · ')} {days.length>3?'… '+days.at(-1):''}</small>}
+          {!!days.length && <DueDates days={days} calendar={calendar} t={t}/>}
           <button type="button" className="subtle" disabled={!days.length} onClick={()=>review(scheduleDues(plan),
             [t('برنامه بدون ثبت هزینه','Schedule only'),labels[kind],plan.title,plan.count+' × '+price(plan.irr),
-              first,recurring && policy,recurring && days.at(-1)].filter(Boolean).join(' · '))}>
+              dueLabel(first,calendar,fa),...(recurring?[repeats,policy,dueLabel(days.at(-1)!,calendar,fa)]:[])].join(' · '))}>
             {t('بررسی برنامه','Review schedule')}</button>
         </div>
       </details>

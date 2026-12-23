@@ -6,6 +6,9 @@ namespace Hamrah.Integration.Tests;
 
 public sealed partial class DatabaseTests
 {
+    private static JsonElement MonthlyDues() => JsonSerializer.Deserialize<JsonElement>(
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "monthly-dues.json")));
+
     [Fact]
     public async Task CheckCannotRepeatOrSettleTwice()
     {
@@ -65,6 +68,49 @@ public sealed partial class DatabaseTests
         var cancel = Make("CancelDue", new { }, result.ResultIds[1], "1");
         Assert.Equal("accepted", (await b.Push(cancel)).Status);
         Assert.NotEqual("accepted", (await b.Push(settle with { OperationId = Guid.CreateVersion7(), EntityId = cancel.EntityId })).Status);
+    }
+
+    [Fact]
+    public async Task ScheduledDatesMatchTheSharedCalendarFixture()
+    {
+        var b = await BookSetup();
+        var fixture = MonthlyDues();
+        async Task<(string Status, string[] Days)> Schedule(string first, string missing, string? calendar, int count)
+        {
+            var payload = new Dictionary<string, string> { ["kind"] = "rent", ["title"] = "Home", ["first"] = first,
+                ["count"] = count.ToString(), ["missing"] = missing, ["amount"] = "200", ["currency"] = "IRR" };
+            if (calendar != null) payload["calendar"] = calendar;
+            var result = await b.Push(Make("ScheduleDues", payload));
+            if (result.Status != "accepted") return (result.Status, []);
+            var days = (string)(await Sql("""
+                SELECT string_agg(due_day::text, ',' ORDER BY number) FROM finance.due_slot
+                WHERE workspace_id=$1 AND plan_id=$2
+                """, b.Space, result.ResultIds![0]))!;
+            return (result.Status, days.Split(','));
+        }
+        static string? Calendar(JsonElement row) => row.TryGetProperty("calendar", out var value) ? value.GetString() : null;
+
+        foreach (var row in fixture.GetProperty("cases").EnumerateArray())
+        {
+            var days = row.GetProperty("days").Deserialize<string[]>()!;
+            var result = await Schedule(days[0], row.GetProperty("missing").GetString()!, Calendar(row), days.Length);
+            Assert.Equal(days, result.Days);
+        }
+        var saved = await Sql("SELECT count(*) FROM finance.due_slot WHERE workspace_id=$1", b.Space);
+        foreach (var row in fixture.GetProperty("rejected").EnumerateArray())
+            Assert.Equal("rejected", (await Schedule(row.GetProperty("first").GetString()!,
+                row.GetProperty("missing").GetString()!, Calendar(row), row.GetProperty("count").GetInt32())).Status);
+        Assert.Equal(saved, await Sql("SELECT count(*) FROM finance.due_slot WHERE workspace_id=$1", b.Space));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM finance.entry WHERE workspace_id=$1", b.Space));
+
+        // Ten years at a time. Every twelfth date must be the published new year.
+        var nowruz = fixture.GetProperty("nowruz").Deserialize<string[]>()!;
+        for (var i = 0; i < nowruz.Length - 1; i += 9)
+        {
+            var years = nowruz.Skip(i).Take(10).ToArray();
+            var result = await Schedule(years[0], "last", "persian", (years.Length - 1) * 12 + 1);
+            Assert.Equal(years, result.Days.Where((_, n) => n % 12 == 0));
+        }
     }
 
     [Fact]

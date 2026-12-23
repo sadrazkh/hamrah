@@ -8,6 +8,8 @@ import hamrah.storage.DueKind
 import hamrah.storage.DuePlan
 import hamrah.storage.paymentDay
 import hamrah.sync.*
+import hamrah.ui.dueDates
+import hamrah.ui.dueLabel
 import hamrah.ui.price
 import org.json.JSONObject
 
@@ -44,22 +46,28 @@ internal fun CloudDues(vm: AccountModel, session: CloudState, fa: Boolean, enabl
             var count by remember { mutableStateOf("12") }
             var first by remember { mutableStateOf(today) }
             var skip by remember { mutableStateOf(false) }
+            var calendar by remember { mutableStateOf<String?>(null) }
+            val repeat = calendar ?: if (fa) "persian" else "gregorian"
+            val persian = repeat == "persian"
             Select(kinds,kind) { kind = it }
             OutlinedTextField(title,{ title = it.take(100) },singleLine = true,label = { Text(t("عنوان","Title")) })
             OutlinedTextField(amount,{ amount = it.take(20) },singleLine = true,label = { Text(t("مبلغ هر پرداخت به تومان","Each payment in toman")) })
             OutlinedTextField(first,{ first = asciiDigits(it).take(11) },singleLine = true,label = { Text(t("تاریخ میلادی","First date") + " YYYY-MM-DD") })
             if (kind != "check") {
                 OutlinedTextField(count,{ count = asciiDigits(it).take(4) },singleLine = true,label = { Text(t("تعداد ماهانه","Monthly payments") + " 1–120") })
+                Text(t("تقویم تکرار","Recurrence calendar"))
+                Select(listOf("persian" to t("شمسی","Persian"), "gregorian" to t("میلادی","Gregorian")),repeat) { calendar = it }
                 FilterChip(skip, { skip = !skip }, { Text(t("رد ماه کوتاه به جای آخر ماه","Skip short months instead of using last day")) })
             }
             val plan = DuePlan(title.trim(),DueKind.valueOf(kind.uppercase()),financeAmount(amount,true,false)?.toLong() ?: 0L,
-                first,if (kind == "check") 1 else count.toIntOrNull() ?: 0, skip && kind != "check")
+                first,if (kind == "check") 1 else count.toIntOrNull() ?: 0, skip && kind != "check", persian)
             val dates = plan.days()
             val each = price(plan.amountIrr.toBigInteger(),fa)
             val label = kinds.first { it.first == kind }.second
+            if (dates.isNotEmpty()) Text(dueDates(dates,persian,fa))
             Button(enabled = dates.isNotEmpty(), onClick = {
                 review = scheduleCommand(plan) to (t("برنامه بدون ثبت هزینه","Schedule without spending") +
-                    " · $label · ${plan.title} · ${dates.size} × $each\n" + dates.joinToString(" · "))
+                    " · $label · ${plan.title} · ${dates.size} × $each\n" + dates.joinToString(" · ") { dueLabel(it,persian,fa) })
             }) { Text(t("بررسی برنامه","Review schedule")) }
             TextButton(onClick = { adding = false }) { Text(t("بازگشت","Back")) }
         } else if (slot != null) {
