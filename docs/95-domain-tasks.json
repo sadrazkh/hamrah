@@ -1199,7 +1199,8 @@
     "verify": "Run the shared specification and conformance checks, both client suites and the isolated Linux connected runner with new cross-client backup vectors.",
     "rollback": "Stop writing the new archive version and keep its reader, the migrated local data and all earlier readers.",
     "gate": "",
-    "baseline": "The guest backup format and local guest stores currently have no project records. Connected project recovery follows the server replica."
+    "baseline": "The guest backup format and local guest stores currently have no project records. Connected project recovery follows the server replica.",
+    "evidence": "HMRB5 preserves local guest project membership, archive status and ordered manual goal history. See docs/project-backup.md. Passed 217 web units, 48 Chrome cases, 200 Android tests with one conditional skip, debug assemblies, lint, bidirectional file exchange and Linux connected runner at f30ebf6 (GitHub Actions 51307131386). No cloud import or local project editor."
   },
   {
     "id": "P3.1",
