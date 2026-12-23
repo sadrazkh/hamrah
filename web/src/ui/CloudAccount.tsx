@@ -62,23 +62,53 @@ export function CloudAccount(props: Props) {
 }
 
 const accounts = 'hamrah-account'
+let turn: Promise<unknown> = Promise.resolve()
+/** One account operation at a time, also after the dialog was closed and reopened during a sync. */
+async function exclusive(work: () => Promise<void>) {
+  if (navigator.locks) await navigator.locks.request(accounts, work)
+  else {
+    const next = turn.then(work)
+    turn = next.catch(() => {})
+    await next
+  }
+}
+
+/**
+ * open: restore the session when the dialog opens. sync: automatic work, never visible to a form.
+ * act: a user action on the data shown. free: a user action that does not depend on that data.
+ */
+type Mode = 'open' | 'sync' | 'act' | 'free'
+type Work = 'open' | 'sync' | 'wait' | 'act'
 function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const api = useRef(new Api()).current
   const channel = useRef<BroadcastChannel>(undefined)
   const active = useRef(false)
+  const syncing = useRef<Promise<unknown>>(undefined)
+  const waiting = useRef(false)
+  // What code resuming after an await must compare with. `scope` changes when private content is cleared.
+  const latest = useRef({ scope: 0, data: '', lost: !navigator.onLine })
   const requestForeground = useRef<() => void>(undefined)
   const [liveEnabled, setLiveEnabled] = useState(false)
   const retrySession = useRef(false)
   const nextPull = useRef(0)
   const failures = useRef(0)
   const [delayed, setDelayed] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [work, setWork] = useState<Work>()
+  // An automatic sync is not "busy". It must not disable a field, move focus or trap the dialog.
+  const busy = !!work && work !== 'sync'
+  const signin = useRef<HTMLFormElement>(null)
   const [form, setForm] = useState<'login' | 'register'>('login')
   const [identifier, setIdentifier] = useState('')
   const [access, setAccess] = useState<Access>()
-  const [cloud, setCloud] = useState<CloudData>()
+  const [cloud, showCloud] = useState<CloudData>()
+  const setCloud = (next?: CloudData) => {
+    latest.current.data = next ? next.epoch + '/' + next.revision : ''
+    showCloud(next)
+  }
+  const [uncertain, doubt] = useState(false)
+  const [live, setLive] = useState(false)
   const [job, setJob] = useState<Job>()
   const [warning, setWarning] = useState<Warning>()
   const alert = useRef<HTMLParagraphElement>(null)
@@ -95,9 +125,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [outbox, setOutbox] = useState<Pending[]>([])
   const [background, setBackground] = useState(false)
   const [expires, setExpires] = useState(0)
-  const [disconnected, disconnect] = useState(!navigator.onLine)
+  const [disconnected, setDisconnected] = useState(!navigator.onLine)
+  const disconnect = (lost: boolean) => { latest.current.lost = lost; setDisconnected(lost) }
   const offline = disconnected && !!expires
+  const lostText = t('ارتباط برقرار نیست. چیزی ارسال نشد و نوشتهٔ تو همین‌جا مانده است.',
+    'You are offline. Nothing was sent and what you typed is still here.')
+  const jobText = t('ابتدا انتقال را تمام یا لغو کن.', 'Finish or cancel the pending transfer first.')
   const clear = () => {
+    latest.current.scope++
+    doubt(false); setLive(false)
     setLiveEnabled(false); setBackground(false); setExpires(0); setCommands([]); setOutbox([])
     disconnect(!navigator.onLine)
     retrySession.current = false; setDelayed(false)
@@ -116,25 +152,52 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     const timer = expires ? window.setTimeout(closeExpired, Math.max(0,expires - Date.now())) : undefined
     return () => { window.removeEventListener('offline', lose); window.clearTimeout(timer) }
   }, [expires])
+  // Without a server to ask, a lost connection must not keep private content past the end of the session.
+  const sessionEnd = Date.parse(access?.actor.expiresAt ?? '') || 0
+  const endSession = useEffectEvent(() => {
+    if (Date.now() < sessionEnd) return
+    clear()
+    setError(t('نشست تغییر کرده یا پایان یافته. دوباره وارد شو.', 'Session changed or expired. Sign in again.'))
+  })
+  useEffect(() => {
+    if (!disconnected || !sessionEnd) return
+    const timer = window.setTimeout(endSession, Math.min(Math.max(0, sessionEnd - Date.now()), 2 ** 31 - 1))
+    return () => window.clearTimeout(timer)
+  }, [disconnected, sessionEnd])
   async function sync(next: Access, enabled: readonly string[]) {
     const source = guest.space.id
+    const { scope } = latest.current
+    // Signing out elsewhere or closing the dialog ends this sync. Its late answers never reach the screen.
+    const current = () => scope === latest.current.scope
     const data = await refresh(api,next)
     const saved = await renew(next,source,enabled)
+    if (!current()) return
     disconnect(false)
     setCloud(data)
+    doubt(false); setLive(true)
     setExpires(saved?.until ?? 0)
     setBackground(!!saved?.background)
     try {
-      setCloud(await drain(api,next,source,data,enabled))
-    } finally { setOutbox(await pending(next)) }
+      const sent = await drain(api,next,source,data,enabled)
+      if (current()) setCloud(sent)
+    } finally {
+      const left = await pending(next)
+      if (current()) setOutbox(left)
+    }
   }
   async function load(next: Access) {
+    const { scope } = latest.current
+    const same = access?.workspaceId === next.workspaceId && (['userId', 'sessionId', 'deviceId'] as const)
+      .every(key => access.actor[key] === next.actor[key])
     retrySession.current = false
     allowClosure(false)
-    setAccess(next); setCloud(undefined); setSupported(false); setWarning(undefined); setJob(undefined)
+    setAccess(next); setWarning(undefined)
+    // The same account and workspace keep their last known data, and with it every open form, while they reload.
+    if (!same) { setCloud(undefined); doubt(false); setLive(false); setSupported(false); setJob(undefined) }
     const capabilities = await api.call<{
       experimentalAccountSuspension?:boolean; liveEnabled?:boolean; supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
     }>('capabilities')
+    if (scope !== latest.current.scope) return
     setLiveEnabled(capabilities.liveEnabled===true)
     setAllowPlans(capabilities.guestImport?.kinds?.includes('due_plan')===true)
     allowClosure(capabilities.experimentalAccountSuspension===true)
@@ -142,34 +205,68 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     const enabled = capabilities.supportedSchemas.includes(1) ? capabilities.supportedCommands ?? [] : []
     setCommands(enabled)
     await sync(next,enabled)
+    if (scope !== latest.current.scope) return
     setDelayed(false)
     await restore(next)
   }
   async function restore(next: Access) {
+    const { scope } = latest.current
     const pending = await queued(next, guest.space.id)
+    if (scope !== latest.current.scope) return
     setJob(pending)
+    if (pending && pending.plan.importId === job?.plan.importId) return
     setSkip(new Set())
     setMerge(pending?.plan.revision !== '0' || !!pending?.plan.items.some(i => i.classification !== 'new'))
   }
-  async function run(action: () => Promise<void>, authenticated = true, automatic = false) {
-    if (active.current) return
-    active.current = true
-    setBusy(true)
+  /** Returns false when the action never started. */
+  async function run(action: () => Promise<void>, authenticated = true, mode: Mode = 'act') {
+    const automatic = mode === 'open' || mode === 'sync'
+    if (waiting.current || active.current && (automatic || !syncing.current)) return false
     if (!automatic) { setError(''); setNotice('') }
+    if (syncing.current) {
+      // A tap during an automatic sync waits for it, then runs only if the reviewed data is still on screen.
+      const { scope, data, lost } = latest.current
+      waiting.current = true
+      setWork('wait')
+      await syncing.current
+      waiting.current = false
+      setWork(undefined)
+      if (scope !== latest.current.scope) return false
+      if (mode === 'act' && (data !== latest.current.data || lost !== latest.current.lost)) {
+        setError(latest.current.lost ? lostText : t('داده تغییر کرده است. دوباره بررسی کن.', 'Data changed. Review again.'))
+        return false
+      }
+    }
+    if (mode === 'act' && authenticated && latest.current.lost) {
+      setError(lostText)
+      nextPull.current = 0
+      requestForeground.current?.()
+      return false
+    }
+    active.current = true
+    setWork(mode === 'free' ? 'act' : mode)
+    const task = perform(action, authenticated, automatic)
+    if (mode === 'sync') syncing.current = task
+    await task
+    return true
+  }
+  async function perform(action: () => Promise<void>, authenticated: boolean, automatic: boolean) {
+    const { scope } = latest.current
     try {
-      const locked = async () => {
+      await exclusive(async () => {
+        if (scope !== latest.current.scope) return
         if (authenticated && access) await api.verify(access)
         await action()
-      }
-      if (navigator.locks) await navigator.locks.request(accounts, locked)
-      else await locked()
-      if (automatic) {
+      })
+      // Reading the saved copy while disconnected says nothing about the server.
+      if (automatic && !latest.current.lost) {
         failures.current = 0
         nextPull.current = 0
         setDelayed(false)
       }
     } catch (e) {
       if (e instanceof Problem && [401,403].includes(e.status)) await revoke().catch(() => {})
+      if (automatic && scope !== latest.current.scope) return
       if (e instanceof TypeError || e instanceof DOMException && e.name === 'TimeoutError') disconnect(true)
       if (automatic && !(e instanceof Problem && [401, 403].includes(e.status))) {
         setDelayed(true)
@@ -203,9 +300,17 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             'Request interrupted. Check the connection and server, then retry. Local data is safe.'))
         }
       }
-    } finally { active.current = false; setBusy(false) }
+    } finally {
+      active.current = false
+      syncing.current = undefined
+      setWork(waiting.current ? 'wait' : undefined)
+    }
   }
+  const signingIn = () => form === 'register' ||
+    !!signin.current && [...new FormData(signin.current).values()].some(Boolean)
   async function openSession() {
+    const { scope } = latest.current
+    const left = () => scope !== latest.current.scope
     retrySession.current = true
     let actor: Session
     try {
@@ -219,13 +324,16 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       if (!(e instanceof TypeError || e instanceof DOMException && e.name === 'TimeoutError')) throw e
       const cached = await offlineView(guest.space.id)
       if (!cached) throw e
+      if (left() || signingIn()) return
       setAccess(cached.access); setCommands(cached.commands); setExpires(cached.until); setCloud(cached.cloud)
       setBackground(!!cached.background)
+      disconnect(true)
       setOutbox(await pending(cached.access))
       await restore(cached.access)
-      disconnect(true)
       return
     }
+    // A late answer must not replace the sign-in form that someone has started to fill in.
+    if (left() || signingIn()) return
     retrySession.current = false
     const saved = await permission()
     const workspaceId = saved && actor.workspaceIds.includes(saved.access.workspaceId) &&
@@ -233,19 +341,19 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       saved.access.workspaceId : actor.workspaceIds[0]
     const next = { actor, workspaceId }
     if (!await permission(next)) await revoke()
-    await load(next)
+    if (!left()) await load(next)
   }
   const foreground = useEffectEvent(() => {
     if (active.current || (job && !disconnected) || Date.now() < nextPull.current) return
     if (access) {
       void run(async () => {
-        if (!cloud || disconnected) await load(access)
+        if (!cloud || disconnected || uncertain) await load(access)
         else {
           await sync(access,commands)
           if (await queued(access, guest.space.id)) await restore(access)
         }
-      }, true, true)
-    } else if (retrySession.current && !identifier && form === 'login') void run(openSession, false, true)
+      }, true, 'sync')
+    } else if (retrySession.current && !signingIn()) void run(openSession, false, 'sync')
   })
   useEffect(() => listenForeground(foreground, document, window, schedule => {
     requestForeground.current = schedule
@@ -272,8 +380,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         clear(); setError(t('نشست در تب دیگری تغییر کرد. حساب را دوباره باز کن.', 'Session changed in another tab. Reopen this panel.'))
       }
     }
-    void run(openSession, false, true)
-    return () => { channel.current?.close(); el.close() }
+    void run(openSession, false, 'open')
+    return () => { latest.current.scope++; channel.current?.close(); el.close() }
   }, [])
 
   const { tasks, expenses } = useMemo(() => eligible(guest), [guest])
@@ -314,15 +422,23 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const switchForm = (next: typeof form) => {
     setForm(next); setError(''); setNotice('')
   }
+  const stage = (target: Parameters<typeof enqueue>[3], done?: () => void) => void run(async () => {
+    if (!access || !cloud) return
+    try {
+      await enqueue(access, cloud, guest.space.id, target)
+      await wakeOnReconnect(access, guest.space.id).catch(() => {})
+      done?.()
+    } finally { setOutbox(await pending(access)) }
+  }, false)
   function dismiss() {
     dialog.current?.close()
     close()
   }
-  return <dialog className="cloud-panel" ref={dialog} onCancel={e => { e.preventDefault(); if (!busy) dismiss() }}
+  return <dialog className="cloud-panel" ref={dialog} onCancel={e => { e.preventDefault(); if (work !== 'act') dismiss() }}
     aria-label={label}>
     <div className="row">
       <h2 ref={heading} tabIndex={-1}><Cloud size={21}/>{label}</h2>
-      <button className="icon" aria-label={t('بستن', 'Close')} onClick={dismiss} disabled={busy}><X size={20}/></button>
+      <button className="icon" aria-label={t('بستن', 'Close')} onClick={dismiss} disabled={work === 'act'}><X size={20}/></button>
     </div>
     <div className="cloud-body">
       {busy && <p role="status">{t('در حال بررسی…', 'Working…')}</p>}
@@ -331,7 +447,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       {error && <p role="alert" className="err">{error}</p>}
       {notice && <p role="status" className="notice">{notice}</p>}
       {import.meta.env.DEV && !disconnected && <ClosureExperiment
-        {...{api,access,busy,run,t}} enabled={closureAllowed} stop={async()=>{
+        {...{api,access,busy,t}} run={async (action, authenticated) => { await run(action, authenticated) }} enabled={closureAllowed} stop={async()=>{
           await revoke()
           await disablePeriodic()
           channel.current?.postMessage('logout')
@@ -341,7 +457,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
       {!access ? <>
         <p>{t('ورود اختیاری است. داده‌های مهمان فقط با تأیید جداگانه منتقل می‌شوند.',
           'Sign-in is optional. Moving guest data requires separate approval.')}</p>
-        <form className="cloud-stack" key={form} onSubmit={event => {
+        <form className="cloud-stack" key={form} ref={signin} onSubmit={event => {
           event.preventDefault()
           const fields = new FormData(event.currentTarget)
           const name = identifier.trim()
@@ -362,7 +478,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             await revoke()
             channel.current?.postMessage('login')
             await load({ actor, workspaceId: actor.workspaceIds[0] })
-          }, false)
+          }, false, 'free')
         }}>
           <label>{form === 'register' ? t('نام کاربری', 'Username') : t('نام کاربری یا ایمیل قبلی', 'Username or existing email')}
             <input data-testid="cloud-username" dir="ltr" type="text" name="username" autoComplete="username"
@@ -391,7 +507,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
         <div className="cloud-target" data-testid="cloud-ready">
           <div className="row">
             <h3>{t('فضای ابری', 'Cloud workspace')}</h3>
-            <button disabled={busy} className="icon" data-testid="cloud-refresh" onClick={() => void run(() => load(access))}>
+            <button disabled={busy} className="icon" data-testid="cloud-refresh" onClick={() => void run(() => load(access), true, 'free')}>
               <RefreshCw size={15}/>{t('به‌روزرسانی', 'Refresh')}
             </button>
           </div>
@@ -404,11 +520,11 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
                 setExpires(0); setBackground(false)
                 channel.current?.postMessage('revoke')
                 await load({ ...access, workspaceId })
-              }) }}>
+              }, true, 'free') }}>
               {access.actor.workspaceIds.map(id => <option key={id}>{id}</option>)}
             </select> : <small>{t('شناسهٔ فضا', 'Workspace ID')} <bdi>{access.workspaceId}</bdi></small>}
         </div>
-        {cloud && <>
+        {cloud && <div style={{display: uncertain ? 'none' : 'contents'}}>
           <label className="row"><input type="checkbox" data-testid="cloud-offline-enable"
             checked={!!expires} disabled={busy || (disconnected && !expires)}
             onChange={event => {
@@ -423,10 +539,11 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
                   await disablePeriodic()
                   setBackground(false)
                   setExpires(0)
-                  if (disconnected) clear()
+                  // The connection may have changed while this waited for an automatic sync.
+                  if (latest.current.lost) clear()
                   channel.current?.postMessage('revoke')
                 }
-              }, enabled)
+              }, enabled, 'free')
             }}/>{t('دسترسی آفلاین در این مرورگر', 'Allow offline access on this browser')}</label>
           <small>{t('تا ۳۰ دقیقه پس از دریافت، افراد این پروفایل می‌توانند اطلاعات ذخیره‌شده را ببینند. تغییر کارها پس از اتصال ارسال می‌شود.',
             'This profile can view the saved copy for up to 30 minutes after refresh. Offline task changes send on reconnect.')}</small>
@@ -440,14 +557,15 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
                   setBackground(granted)
                   if (enabled && !granted) setNotice(t('مجوز مرورگر، پشتیبانی برنامه یا تنظیم قفل اجازه نمی‌دهد. همگام‌سازی در برنامه ادامه دارد.',
                     'Browser access, support or app lock prevents background sync. Foreground sync remains available.'))
-                }, enabled)
+                }, enabled, 'free')
               }}/>{t('همگام‌سازی پس‌زمینه در صورت پشتیبانی مرورگر','Allow background sync when supported')}</label>
             <small>{t('در بازهٔ دسترسی آفلاین، حتی با بسته بودن برنامه، تغییرات را دریافت و ویرایش کارها را ارسال می‌کند. با فعال شدن قفل برنامه متوقف می‌شود.',
               'While offline access is valid, the browser may pull changes and send task edits with the app closed. App lock pauses this.')}</small>
           </>}
           {offline && <p role="status" data-testid="cloud-offline">{t('آفلاین · دادهٔ ذخیره‌شده', 'Offline · saved copy')}</p>}
           {(!disconnected || offline) && <CloudToday {...{api,access,cloud,offline,expires,t}}/>}
-          {commands.includes('writing.edit') && (!disconnected || offline) && <CloudWriting key={[access.actor.sessionId,access.workspaceId,cloud.epoch].join('/')} {...{api,access,cloud,guest,fresh,offline,busy,expires,t,run}}/>}
+          {commands.includes('writing.edit') && <CloudWriting key={[access.actor.sessionId,access.workspaceId,cloud.epoch].join('/')}
+            {...{api,access,cloud,guest,fresh,offline,disconnected,busy,expires,t,run}} idle={!work}/>}
           <CloudOutbox cloud={cloud} items={outbox} busy={busy || !!job} offline={disconnected} t={t}
             decide={(item,keep) => void run(async () => {
               try {
@@ -459,32 +577,22 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             }, keep)}/>
           <h3>{t('کارهای ابری', 'Cloud tasks')}</h3>
           <DueReminders access={access} cloud={cloud} t={t} expires={disconnected ? expires : undefined}/>
-          {!disconnected && <CloudPlanning key={'plan/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
-            {...{api,access,cloud,source:guest.space.id,commands,busy,blocked:!!job||!!outbox.length,
-              run,setCloud,setError,setNotice,t,price}}/>}
-          {offline && commands.includes('CreateProject') &&
+          {live && <CloudPlanning key={'plan/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
+            {...{api,access,cloud,source:guest.space.id,commands,busy,held:job ? jobText : outbox.length ?
+              t('ابتدا تغییرهای در صف را بررسی کن.','Review the queued changes first.') : '',
+              stage:offline ? stage : undefined,run,setCloud,setError,setNotice,t,price}}/>}
+          {offline && !live && commands.includes('CreateProject') &&
             <CloudProjects key={[access.actor.userId,access.workspaceId,cloud.epoch].join('/')}
-              cloud={cloud} t={t} commands={commands} disabled={busy || !!job || !!outbox.length}
-              stage={target=>void run(async()=>{
-                try {
-                  await enqueue(access,cloud,guest.space.id,target)
-                  await wakeOnReconnect(access,guest.space.id).catch(()=>{})
-                } finally { setOutbox(await pending(access)) }
-              },false)}/>}
-          {offline && routineCommands.some(type => commands.includes(type)) &&
+              cloud={cloud} t={t} commands={commands} disabled={busy || !!job || !!outbox.length} stage={stage}/>}
+          {offline && !live && routineCommands.some(type => commands.includes(type)) &&
             <CloudRoutines key={'routines/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
               cloud={cloud} t={t} commands={commands}/>}
           {![...cloud.rows.values()].some(r => r.kind === 'task') &&
             <small>{t('هنوز کار ابری نداری.', 'No cloud tasks yet.')}</small>}
           <CloudTasks key={access.actor.userId + '/' + access.workspaceId}
-            offline={offline} outbox={outbox} stage={target => void run(async () => {
-              try {
-                await enqueue(access,cloud,guest.space.id,target)
-                await wakeOnReconnect(access,guest.space.id).catch(() => {})
-              } finally { setOutbox(await pending(access)) }
-            },false)}
+            offline={offline} outbox={outbox} stage={stage} setCloud={next => next ? setCloud(next) : doubt(true)}
             {...{ api, access, cloud, busy, blocked: !!job || (disconnected && !offline), commands, source: guest.space.id,
-              run, setCloud, setError, setNotice, t }}/>
+              run, setError, setNotice, t }}/>
           {commands.includes('SettleDue') && <AccountDueAlerts
             access={access} cloud={cloud} expires={disconnected ? expires ?? 0 : undefined}
             canEdit={!busy} t={t}/>}
@@ -494,6 +602,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               if (offline && !(await permission(access))) throw Error('offline.expired')
               await action()
             },!offline)}
+            held={disconnected ? lostText : job ? jobText : ''}
             {...{ api, access, cloud, busy, blocked: !!job || (disconnected && !offline), commands, source: guest.space.id,
               setCloud, setError, setNotice, t, price }}/>
           {!supported && <small>{t('انتقال در این نسخهٔ سرور در دسترس نیست.', 'Transfer unavailable on this server version.')}</small>}
@@ -584,8 +693,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               setJob(undefined); setWarning(undefined)
             })}>{t('لغو انتقال', 'Cancel transfer')}</button>
           </>}
-        </>}
-        {!disconnected && <TelegramLink key={access.actor.sessionId} access={access} api={api} t={t}/>}
+        </div>}
+        {(!disconnected || live) && <TelegramLink key={access.actor.sessionId} access={access} api={api} t={t}/>}
         {disconnected && <small id="cloud-logout-offline">{expires
           ? t('برای خروج از حساب به اینترنت وصل شو. برای قطع دسترسی ذخیره‌شده و همگام‌سازی پس‌زمینه همین حالا «دسترسی آفلاین در این مرورگر» را خاموش کن.',
             'Reconnect to sign out. To stop cached access and background sync now, turn off “Allow offline access on this browser”.')
@@ -599,7 +708,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
           channel.current?.postMessage('logout')
           clear()
           await forget(access.actor)
-        })}><LogOut size={15}/>{t('خروج از حساب', 'Sign out')}</button>
+        }, true, 'free')}><LogOut size={15}/>{t('خروج از حساب', 'Sign out')}</button>
       </>}
     </div>
   </dialog>

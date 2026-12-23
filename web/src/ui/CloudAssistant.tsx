@@ -8,6 +8,7 @@ import { type Access, type CloudData } from '../sync/cloud'
 import { ledger, rial } from '../sync/cloud-finance'
 import type { PlanCommand } from '../sync/planning'
 import type { Send } from './CloudPlanning'
+import { Changed, useSeen } from './editing'
 
 const AssistantChanges=lazy(()=>import('./AssistantChanges'))
 
@@ -26,6 +27,14 @@ function ScopedAssistant(props:Props & {scope:string}){
   const [text,type]=useState('')
   const settings=useAssistantStyle(props.scope)
   const [notice,setNotice]=useState<'review'|'saved'>()
+  // A preview belongs to the revision it was made on and is dropped when that changes. Unsent edits are kept.
+  const [previewed,preview]=useState<string>()
+  const [round,restart]=useState(0)
+  if (previewed!==undefined && previewed!==cloud.revision) { preview(undefined); restart(round+1) }
+  const sendChanges:Send=(command,success,warn)=>{
+    preview(command.type==='PreviewAssistantChanges'?undefined:cloud.revision)
+    send(command,success,warn && ((outcome,next)=>{ preview(next.revision); warn(outcome,next) }))
+  }
   const items=useMemo(()=>proposals(cloud),[cloud])
   const groups=useMemo(()=>{
     const groups=new Map<string,Proposal[]>()
@@ -55,7 +64,7 @@ function ScopedAssistant(props:Props & {scope:string}){
         <OnlineVoice t={t} disabled={disabled} text={text} accept={type}/>
       </>}
       {props.commands.includes('PreviewAssistantChanges') && props.commands.includes('ConfirmAssistantChanges') &&
-        <Suspense fallback={null}><AssistantChanges key={JSON.stringify([cloud.epoch,cloud.revision,t('fa','en')])} {...props}/></Suspense>}
+        <Suspense fallback={null}><AssistantChanges key={JSON.stringify([cloud.epoch,round,t('fa','en')])} {...props} send={sendChanges}/></Suspense>}
       {groups.map(group=><Group key={group[0].captureId} {...props} completion={()=>setNotice('saved')}
         clarification={assistantReply(settings.p,t,'clarify')} group={group} accounts={accounts}/>)}
     </section>}
@@ -69,7 +78,7 @@ function Group({group,...props}:Props & {group:Proposal[];accounts:ReturnType<ty
   const pair=group.length===2 && task?.ready && expense?.ready ? task : undefined
   return <section className="cloud-stack" data-testid="assistant-group">
     {[...group].sort((a,b)=>Number(a.intent==='RecordExpense')-Number(b.intent==='RecordExpense')).map(item=>
-      <Item key={item.id+'/'+item.version} {...props} item={item} task={item===expense?pair:undefined}
+      <Item key={item.id} {...props} item={item} task={item===expense?pair:undefined}
         editing={editing} mark={mark}/>)}
   </section>
 }
@@ -94,6 +103,7 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,
     choices(key)?.find(c=>c.id===data[key])?.name??data[key]
   const update=field==='amount'?(unit?rial(value,unit==='toman'):undefined):value.trim()
   const dirty=!!value.trim()||!!unit
+  const {changed,accept}=useSeen(item.version,dirty,()=>select(item.missing[0]??(expense?'amount':'title')))
   useEffect(()=>{
     if (expense) return
     mark(dirty)
@@ -132,8 +142,8 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,
         <summary>{t('اصلاح یا تکمیل','Edit or complete')}</summary>
         <form className="cloud-stack" onSubmit={e=>{
           e.preventDefault()
-          if (update&&!disabled) send({type:'ReviseDraftItem',operationId:uuid7(),entityId:item.id,
-            baseVersion:item.version,payload:{field,mode:'choice',value:update}},()=>{})
+          if (update&&!disabled&&!changed) send({type:'ReviseDraftItem',operationId:uuid7(),entityId:item.id,
+            baseVersion:item.version,payload:{field,mode:'choice',value:update}},()=>{type('');choose('')})
         }}>
           <select aria-label={t('فیلد','Field')} data-testid="assistant-field" disabled={disabled} value={field}
             onChange={e=>{select(e.target.value);type('');choose('')}}>
@@ -152,7 +162,8 @@ function Item({cloud,t,disabled,send,price,item,accounts,commands,setError,task,
             type={field==='dueTime'?'time':field==='dueDate'?'date':'text'} maxLength={240}
             disabled={disabled} onChange={e=>type(e.target.value)}/>}
           {choices(field)?.length===0&&<small>{t('ابتدا در دفتر مالی ایجاد کن.','Create one in the ledger first.')}</small>}
-          <button className="subtle" data-testid="assistant-revise" disabled={disabled||!update}>
+          {changed && <Changed t={t} accept={accept}/>}
+          <button className="subtle" data-testid="assistant-revise" disabled={disabled||changed||!update}>
             {t('اعمال اصلاح','Update suggestion')}</button>
           {dirty && <button type="button" onClick={()=>{type('');choose('')}}>{t('پاک‌کردن تغییر','Reset edit')}</button>}
         </form>
