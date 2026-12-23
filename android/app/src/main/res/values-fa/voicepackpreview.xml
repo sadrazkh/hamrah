@@ -1,0 +1,10 @@
+<resources>
+    <string name="voice_pack_preview_title">پیش‌نمایش گفتار آفلاین</string>
+    <string name="voice_pack_preview_unchecked">دسترسی به گفتار هنوز بررسی نشده است.</string>
+    <string name="voice_pack_preview_ready">گفتار آفلاین آماده است.</string>
+    <string name="voice_pack_preview_missing">بستهٔ نمونهٔ گفتار موجود نیست.</string>
+    <string name="voice_pack_preview_unavailable">گفتار آفلاین برای این زبان در دسترس نیست.</string>
+    <string name="voice_pack_preview_cancelled">پیش‌نمایش گفتار لغو شد.</string>
+    <string name="voice_pack_preview_type">ادامه با تایپ</string>
+    <string name="voice_pack_preview_cancel">لغو</string>
+</resources>

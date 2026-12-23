@@ -544,7 +544,8 @@
     "gate": "",
     "baseline": "The web preview is detached. Android needs equivalent presentation states.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop if a provider, size limit or licensing decision is required. Report any failing existing behavior separately. Do not close V2.1 with this evidence."
+    "stop": "Stop if a provider, size limit or licensing decision is required. Report any failing existing behavior separately. Do not close V2.1 with this evidence.",
+    "evidence": "docs/sol/V2.6.md records three focused tests, 206 Android tests passed with two baseline skips, and debug APK and lint success. The bilingual preview is detached. V2.1 engine integration remains gated."
   },
   {
     "id": "V2.1",

@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-123 done · 24 external · 1 optional · 12 ready · 4 waiting
+124 done · 24 external · 1 optional · 11 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol V2.6` | Preview Android offline dictation availability | V2.1 |
 | `python tools/specs/execution.py --sol B2.6` | Preview uncertain receipt fields on Android | B2.3 |
 
 ## Isolated Astra assignments
@@ -94,7 +93,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | V1.4 | Sol | done | V1.1, V1.3 | [Generate blank paired speech trial sheets](docs/94-channel-tasks.json) |
 | V1.2 | Sol | external | V1.1, A3, A4, V1.3, V1.4 | [Compare offline and hosted engines on target devices](docs/94-channel-tasks.json) |
 | V1.3 | Sol | done | V1.1 | [Generate an offline speech comparison report from scored trials](docs/94-channel-tasks.json) |
-| V2.6 | Sol | ready | V2.3 | [Preview Android offline dictation availability](docs/94-channel-tasks.json) |
+| V2.6 | Sol | done | V2.3 | [Preview Android offline dictation availability](docs/94-channel-tasks.json) |
 | V2.1 | Sol | external | V1.2, V2.3, V2.6 | [Add optional local recognition where the benchmark supports it](docs/94-channel-tasks.json) |
 | V2.5 | Astra 6.3 | ready | V2.4, V1.1 | [Test hosted speech failure and cancellation handling](docs/94-channel-tasks.json) |
 | V2.2 | Astra 6.3 | external | V1.2, D2, V2.4, V2.5 | [Prove hosted speech cleanup and editable review end to end](docs/94-channel-tasks.json) |

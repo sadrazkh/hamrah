@@ -1,0 +1,10 @@
+<resources>
+    <string name="voice_pack_preview_title">Offline speech preview</string>
+    <string name="voice_pack_preview_unchecked">Speech availability has not been checked.</string>
+    <string name="voice_pack_preview_ready">Offline speech is ready.</string>
+    <string name="voice_pack_preview_missing">The sample speech pack is missing.</string>
+    <string name="voice_pack_preview_unavailable">Offline speech is unavailable for this language.</string>
+    <string name="voice_pack_preview_cancelled">Speech preview cancelled.</string>
+    <string name="voice_pack_preview_type">Continue typing</string>
+    <string name="voice_pack_preview_cancel">Cancel</string>
+</resources>
