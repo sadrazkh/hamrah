@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-129 done · 24 external · 1 optional · 6 ready · 4 waiting
+130 done · 24 external · 1 optional · 5 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -25,7 +25,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 | `python tools/specs/execution.py --astra B3.6` | Replay synthetic entitlement events in different orders | B3.2 |
 | `python tools/specs/execution.py --astra I1.7` | Model single-use sign-in ceremony transitions | I1.2 |
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
-| `python tools/specs/execution.py --astra T2.9` | Implement an isolated Telegram reminder eligibility function | T2.4 |
 | `python tools/specs/execution.py --astra T4.5` | Model per-clip Telegram voice consent and cancellation | T4.1 |
 
 ## Full queue
@@ -125,7 +124,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T2.2 | Sol | done | T2.1 | [Map private text to capture, revision and dismissal](docs/94-channel-tasks.json) |
 | T2.3 | Astra 6.3 | done | T2.2, T2.5 | [Authorize exact payment and task confirmations with replay protection](docs/94-channel-tasks.json) |
 | T2.8 | Astra 6.3 | done | T2.3, T2.6 | [Implement a detached bilingual Telegram page renderer](docs/94-channel-tasks.json) |
-| T2.9 | Astra 6.3 | ready | T2.3, T2.7 | [Implement an isolated Telegram reminder eligibility function](docs/94-channel-tasks.json) |
+| T2.9 | Astra 6.3 | done | T2.3, T2.7 | [Implement an isolated Telegram reminder eligibility function](docs/94-channel-tasks.json) |
 | T2.4 | Sol | external | T2.3, T1.3, T2.6, T2.7, T2.8, T2.9 | [Add private schedule navigation, financial reports and opt-in reminders](docs/94-channel-tasks.json) |
 | T2.5 | Sol | done | T2.2 | [Add a confirmation transcript oracle for independent and joint review](docs/94-channel-tasks.json) |
 | T2.6 | Sol | done | T2.2 | [Specify bounded bilingual schedule and spending pages](docs/94-channel-tasks.json) |

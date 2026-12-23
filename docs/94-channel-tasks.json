@@ -222,7 +222,8 @@
     "gate": "",
     "baseline": "Only the synthetic reminder oracle covers individual occurrences.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop before scheduling, delivery, retry policy, storage or decisions on default disclosure. Report any failing existing behavior separately. Do not close T2.4 with this evidence."
+    "stop": "Stop before scheduling, delivery, retry policy, storage or decisions on default disclosure. Report any failing existing behavior separately. Do not close T2.4 with this evidence.",
+    "evidence": "docs/astra/T2.9.md records two tests covering eight reminder observations and boundary cases, four architecture and 81 conformance tests. No delivery activated."
   },
   {
     "id": "T2.4",
