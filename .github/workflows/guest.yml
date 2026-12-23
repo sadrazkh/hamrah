@@ -126,11 +126,27 @@ jobs:
       - if: github.ref_type != 'tag'
         working-directory: .
         run: python deploy/android_upgrade.py --build-tools "$ANDROID_HOME/build-tools/35.0.0" rehearse --work-root "$RUNNER_TEMP"
+      - name: Package with the owner's tester key and default server when configured
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        env:
+          TESTER_KEY: ${{ secrets.HAMRAH_TESTER_KEYSTORE_BASE64 }}
+          HAMRAH_TESTER_STORE_PASSWORD: ${{ secrets.HAMRAH_TESTER_STORE_PASSWORD }}
+          HAMRAH_TESTER_KEY_ALIAS: ${{ secrets.HAMRAH_TESTER_KEY_ALIAS }}
+          HAMRAH_TESTER_KEY_PASSWORD: ${{ secrets.HAMRAH_TESTER_KEY_PASSWORD }}
+          HAMRAH_DEFAULT_SERVER: ${{ vars.HAMRAH_DEFAULT_SERVER }}
+        run: |
+          if [ -z "$TESTER_KEY$HAMRAH_DEFAULT_SERVER" ]; then echo "No tester inputs. The package keeps a one-time key."; exit 0; fi
+          trap 'rm -f "$RUNNER_TEMP/tester.keystore"' EXIT
+          if [ -n "$TESTER_KEY" ]; then
+            printf '%s' "$TESTER_KEY" | base64 --decode > "$RUNNER_TEMP/tester.keystore"
+            export HAMRAH_TESTER_KEYSTORE="$RUNNER_TEMP/tester.keystore"
+          fi
+          ./gradlew --no-daemon :app:assembleDebug
       - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk=app/build/outputs/apk/debug/app-debug.apk
-          "$tools/apksigner" verify "$apk"
+          "$tools/apksigner" verify --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" | grep -F "versionName='${GITHUB_REF_NAME#v}'" >/dev/null
       - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
         uses: actions/upload-artifact@v4

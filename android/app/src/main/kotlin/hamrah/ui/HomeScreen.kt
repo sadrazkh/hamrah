@@ -3,6 +3,7 @@ package hamrah.ui
 import android.icu.text.DateFormat
 import android.icu.util.ULocale
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -136,6 +137,9 @@ fun HamrahApp(vm: GuestModel) {
                 Box(Modifier.padding(20.dp)) { Feedback(vm) }
                 if (!vm.busy) Button(onClick = vm::load) { Text(stringResource(R.string.retry)) }
             } else {
+                // Older Android versions finish the activity on back and would drop an unsaved note.
+                val activity = LocalActivity.current
+                BackHandler(enabled = section == 0 && vm.desk.changed) { activity?.moveTaskToBack(true) }
                 BackHandler(enabled = section != 0) { section = 0 }
                 key(section) { Overview(vm, home, section) { section = it } }
             }
@@ -188,7 +192,8 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Feedback(vm) }
-        if (section == 1) item { WritingPanel(vm.backupDb, today.toString(), fa) }
+        if (section == 1) item { GuestAlertSettings(vm.backupDb, fa) }
+        if (section == 1) item { WritingPanel(vm.backupDb, vm.desk, today.toString(), fa) }
         if (section == 1) item { RoutinePanel(vm.backupDb, fa) }
         if (section == 2) {
             dues(vm, home, today.toString(), false)

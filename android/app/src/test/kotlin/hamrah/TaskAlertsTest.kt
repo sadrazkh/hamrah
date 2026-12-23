@@ -23,7 +23,8 @@ class TaskAlertsTest {
                 .put("triggerAt",Instant.ofEpochMilli(now + 60000 * minutes).toString()))
             slots.put(id,JSONObject().put("state",if (done) "done" else "open"))
         }
-        add("before", -31)
+        add("before", -12 * 60)
+        add("late", -12 * 60 + 1)
         add("current", -1)
         add("duplicate", -1)
         add("future", 5)
@@ -32,7 +33,7 @@ class TaskAlertsTest {
         add("expired", 10)
         assertTrue(upcoming(root,now,0).isEmpty())
         root.put("session",session)
-        assertEquals(listOf(now - 60000,now + 300000),upcoming(root,now,0))
+        assertEquals(listOf(now - 719 * 60000L,now - 60000,now + 300000),upcoming(root,now,0))
         assertEquals(listOf(now + 300000),upcoming(root,now,now - 60000))
         assertTrue(upcoming(root,now + 600000,0).isEmpty())
     }

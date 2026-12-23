@@ -9,7 +9,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,20 +63,49 @@ class NavigationTest {
         action!!.invoke()
     }
 
+    /** The label belongs to the text field that contains it. */
+    private fun field(label: String): SemanticsNode {
+        await(label)
+        return visible().first { node ->
+            SemanticsActions.SetText in node.config && nodes(node).any { it.label().contains(label) }
+        }
+    }
+
+    private fun type(label: String, text: String) {
+        field(label).config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text))
+    }
+
     // Keep one activity for the whole walk. Compose holds its frame clock for the lifetime of the process.
     @Test fun everyGuestSectionRenders() {
         controller.setup()
         press("گفتار به متن")
         press("لغو")
         press("کارها")
-        await("یادداشت‌ها و ژورنال")
+        await("یادآوری روی همین گوشی")
+        press("یادداشت‌ها و ژورنال")
+        press("یادداشت جدید")
+        type("عنوان نوشته", "متن ناتمام")
         press("خریدها")
         // These panels register file and permission requests as soon as they are composed.
         await("پشتیبان و بازیابی")
         await("حریم خصوصی و زمان‌بندی")
         press("ابری")
         await("ساخت حساب")
+        // Leaving the tab must not lose an unfinished note.
+        press("کارها")
+        assertEquals("متن ناتمام", field("عنوان نوشته").config.getOrNull(SemanticsProperties.EditableText)?.text)
+        press("انصراف")
+        press("دور ریختن نوشته")
+        press("یادداشت جدید")
+
         press("English")
+        // A language change restarts the activity, so dialogs follow the chosen language too.
+        controller.recreate()
+        assertEquals("en", controller.get().resources.configuration.locales[0].language)
+        await("New note")
+        press("Today")
+        press("Voice input")
+        press("Cancel")
         press("Purchases")
         await("Backup and restore")
     }

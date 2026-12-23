@@ -7,15 +7,37 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import hamrah.R
 import hamrah.composition.GuestModel
 import hamrah.finance.*
 import hamrah.storage.*
+import java.time.LocalDate
 
 private fun DueKind.label(fa: Boolean) = when (this) {
     DueKind.CHECK -> if (fa) "چک" else "Check"
     DueKind.RENT -> if (fa) "اجاره" else "Rent"
     DueKind.INSTALLMENT -> if (fa) "قسط" else "Installment"
+}
+
+private val persianMonthsFa = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+private val persianMonthsEn = listOf("Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar",
+    "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand")
+
+/** Shows a due date in the plan's own calendar. Gregorian stays in the ISO form used by the date field. */
+internal fun dueLabel(iso: String, persian: Boolean, fa: Boolean): String {
+    if (!persian) return iso
+    val date = PersianMonths.date(LocalDate.parse(iso))
+    fun digits(n: Int) = if (fa) n.toString().map { '۰' + (it - '0') }.joinToString("") else n.toString()
+    return "${digits(date.day)} ${(if (fa) persianMonthsFa else persianMonthsEn)[date.month - 1]} ${digits(date.year)}"
+}
+
+/** One year in full, then the last date of a longer plan. */
+internal fun dueDates(days: List<String>, persian: Boolean, fa: Boolean): String {
+    val shown = if (days.size > 13) days.take(12) else days
+    return shown.joinToString(" · ") { dueLabel(it, persian, fa) } +
+        if (days.size > 13) " … " + dueLabel(days.last(), persian, fa) else ""
 }
 
 internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onToday: Boolean) {
@@ -103,9 +125,11 @@ private fun DueCreator(vm: GuestModel, today: String) {
     var count by remember { mutableStateOf("1") }
     var date by remember { mutableStateOf(today) }
     var skip by remember { mutableStateOf(false) }
+    var calendar by remember { mutableStateOf<Boolean?>(null) }
+    val persian = calendar ?: fa
     val monthly = kind != DueKind.CHECK
     val plan = DuePlan(title, kind, (parseAmount(amount, UnitOfMoney.TOMAN) as? MoneyResult.Valid)?.irr ?: 0,
-        asciiDigits(date.trim()), if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip)
+        asciiDigits(date.trim()), if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip, persian)
     val days = remember(plan) { plan.days() }
     Block {
         Text(t("محلی، با پشتیبان و بدون همگام‌سازی", "Local schedules are included in backups and excluded from sync"))
@@ -123,12 +147,17 @@ private fun DueCreator(vm: GuestModel, today: String) {
         if (monthly) {
             OutlinedTextField(count, { if (it.length <= 3) count = it }, singleLine = true,
                 label = { Text(t("تعداد پرداخت ماهانه (۱ تا ۱۲۰)", "Monthly payments (1–120)")) })
+            Text(t("تقویم تکرار", "Recurrence calendar"))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(persian, { calendar = true }, label = { Text(t("شمسی", "Persian")) })
+                FilterChip(!persian, { calendar = false }, label = { Text(t("میلادی", "Gregorian")) })
+            }
             Text(t("اگر روز انتخابی در ماه نبود", "If the month lacks this day"))
             FilterChip(!skip, { skip = false }, label = { Text(t("آخرین روز ماه", "Last day")) })
             FilterChip(skip, { skip = true }, label = { Text(t("رد کردن ماه", "Skip month")) })
         }
         if (days.isNotEmpty()) {
-            Text(days.take(3).joinToString(" · ") + if (days.size > 3) " … " + days.last() else "")
+            Text(dueDates(days, persian, fa))
             Text(t("جمع برنامه", "Scheduled total") + " · " + price(plan.amountIrr.toBigInteger() * days.size.toBigInteger(), fa))
         } else Text(t("عنوان، مبلغ مثبت، تاریخ و تعداد را بررسی کنید.", "Check title, positive amount, date and count."))
         Button(enabled = !vm.busy && days.isNotEmpty(), onClick = { vm.schedule(plan); expanded = false }) {

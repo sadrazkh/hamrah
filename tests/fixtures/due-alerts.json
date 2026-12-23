@@ -1,6 +1,6 @@
 {
   "timeZone": "Asia/Tehran",
-  "catchUpSeconds": 900,
+  "catchUpSeconds": 43200,
   "slots": [
     {"id": "cancelled", "version": "2", "state": "cancelled", "accessible": true, "enabled": true, "dueDay": "2027-01-01", "alertTime": "00:05"},
     {"id": "check", "version": "1", "state": "open", "accessible": true, "enabled": true, "dueDay": "2027-01-01", "alertTime": "00:06"},
@@ -17,9 +17,10 @@
     {"id": "offline-still-authorized", "at": "2026-12-31T20:49:59Z", "offline": true, "grantUntil": "2026-12-31T20:50:00Z", "expected": ["check:1", "installment:1", "rent:1"]},
     {"id": "offline-grant-expires-inclusively", "at": "2026-12-31T20:49:59Z", "offline": true, "grantUntil": "2026-12-31T20:49:59Z", "expected": []},
     {"id": "offline-without-grant", "at": "2026-12-31T20:42:00Z", "offline": true, "expected": []},
-    {"id": "catch-up-boundary-excludes-old-trigger", "at": "2026-12-31T20:50:00Z", "expected": ["check:1"]},
+    {"id": "late-delivery-after-an-hour", "at": "2026-12-31T21:36:00Z", "expected": ["check:1", "installment:1", "rent:1"]},
+    {"id": "catch-up-boundary-excludes-old-trigger", "at": "2027-01-01T08:35:00Z", "expected": ["check:1"]},
     {"id": "two-minute-later-refresh-suppresses-delivered", "at": "2026-12-31T20:37:00Z", "delivered": ["installment:1", "rent:1"], "expected": ["check:1"]},
     {"id": "scope-opted-out", "at": "2026-12-31T20:35:00Z", "enabled": false, "expected": []},
-    {"id": "past-catch-up", "at": "2026-12-31T20:54:00Z", "expected": []}
+    {"id": "past-catch-up", "at": "2027-01-01T08:39:00Z", "expected": []}
   ]
 }

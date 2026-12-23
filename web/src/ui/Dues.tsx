@@ -6,6 +6,7 @@ import type { Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { guestDueScope } from '../finance/due-alerts'
 import { DueAlerts } from './DueAlerts'
+import { DueDates } from './DueDates'
 
 type Props = {
   t: (fa:string, en:string) => string
@@ -26,9 +27,12 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
   const [first,setFirst] = useState(today)
   const [count,setCount] = useState('12')
   const [missing,setMissing] = useState<Plan['missing']>('last')
+  const [chosen,setChosen] = useState<Plan['calendar']>()
   const [wallet,setWallet] = useState<Wallet>('bank')
   const [review,setReview] = useState<{id:string; version:number; day:string; cancel:boolean}>()
   const [limit,setLimit] = useState(5)
+  const fa = t('fa','en') === 'fa'
+  const calendar = chosen ?? (fa ? 'persian' : 'gregorian')
   const labels = {
     installment:t('قسط','Installment'), check:t('چک پرداختی','Outgoing check'), rent:t('اجاره','Rent'),
   }
@@ -41,7 +45,7 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
   const warning = due && assess(space.accounts[wallet], paid(entries,wallet), due.irr)
   const parsed = money(amount,unit)
   const plan: Plan = {type,title:title.trim(),irr:'irr' in parsed ? parsed.irr : '',first,
-    count:type === 'check' ? 1 : /^\d{1,3}$/.test(digits(count)) ? Number(digits(count)) : 0, missing}
+    count:type === 'check' ? 1 : /^\d{1,3}$/.test(digits(count)) ? Number(digits(count)) : 0, missing, calendar}
   let dates:string[] = []
   if (adding) {
     try { dates = schedule(plan) } catch { /* incomplete input */ }
@@ -82,6 +86,12 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
           <label>{t('تعداد پرداخت ماهانه (۱ تا ۱۲۰)','Monthly payments (1–120)')}
             <input inputMode="numeric" value={count} onChange={e=>setCount(e.target.value)}/>
           </label>
+          <label>{t('تقویم تکرار','Recurrence calendar')}
+            <select value={calendar} onChange={e=>setChosen(e.target.value as Plan['calendar'])}>
+              <option value="persian">{t('شمسی','Persian')}</option>
+              <option value="gregorian">{t('میلادی','Gregorian')}</option>
+            </select>
+          </label>
           <label>{t('اگر روز در ماه نبود','Missing day')}
             <select value={missing} onChange={e=>setMissing(e.target.value as Plan['missing'])}>
               <option value="last">{t('آخرین روز ماه','Last day')}</option>
@@ -89,8 +99,10 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
             </select>
           </label>
         </>}
-        {dates.length ? <p>{dates.length} × {price(plan.irr)} · {t('تا','through')} <bdi>{dates.at(-1)}</bdi>
-          <br/>{t('جمع','Total')} {price(BigInt(plan.irr)*BigInt(plan.count))}</p>
+        {dates.length ? <>
+          <p>{dates.length} × {price(plan.irr)}
+            <br/>{t('جمع','Total')} {price(BigInt(plan.irr)*BigInt(plan.count))}</p>
+          <DueDates days={dates} calendar={calendar} t={t}/></>
           : <p>{t('عنوان، مبلغ مثبت، تاریخ و تعداد را بررسی کن.','Check title, positive amount, date and count.')}</p>}
         <button className="primary full" disabled={!dates.length} onClick={async ()=>{
           if (await run({kind:'schedule',plan},t('سررسیدها ذخیره شدند.','Schedule saved.'))) setAdding(false)

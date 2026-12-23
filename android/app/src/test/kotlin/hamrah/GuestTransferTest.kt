@@ -55,6 +55,19 @@ class GuestTransferTest {
         }
     }
 
+    @Test fun planDigestsBindTheCalendarAndKeepTheReleasedGregorianValue() {
+        val imports = requireNotNull(javaClass.classLoader?.getResourceAsStream("monthly-dues.json"))
+            .bufferedReader().use { JSONObject(it.readText()) }.getJSONArray("imports")
+        fun manifest(payload: Map<String, Any?>) = GuestManifest(scope, listOf(GuestCommand(id(), id(), "ImportDuePlan", payload)))
+        for (i in 0 until imports.length()) {
+            val row = imports.getJSONObject(i)
+            @Suppress("UNCHECKED_CAST") val payload = decoded(row.getJSONObject("payload")) as Map<String, Any?>
+            val item = JSONObject(manifest(payload).previewJson).getJSONArray("items").getJSONObject(0)
+            assertEquals(row.getString("name"), row.getString("digest"), item.getString("digest"))
+            assertThrows(IllegalArgumentException::class.java) { manifest(payload + ("calendar" to "gregorian")) }
+        }
+    }
+
     @Test fun rejectUnselectedMetadataAndStopAfterCommittedRevision() {
         val unexpected = rows.first().copy(payload = rows.first().payload + ("privateNote" to "excluded"))
         assertThrows(IllegalArgumentException::class.java) { GuestManifest(scope, listOf(unexpected)) }
