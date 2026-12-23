@@ -45,12 +45,24 @@ public static class SpokenNumbers
         "کیلومتر", "بسته", "جلد", "صفحه", "بار", "لیوان", "قرص", "درصد", Minute, Hour, "روز", "هفته", "ماه", "سال"];
     private static readonly HashSet<string> CalendarCounters = ["روز", "هفته", "ماه", "سال"];
     private static readonly HashSet<string> Alternatives = ["تا", "الی", "یا"];
-    private static readonly HashSet<string> Vague = ["چند", "چندین", "ها", "های", "منفی", "ممیز", "اندی", "خرده", "نصف"];
+    private static readonly HashSet<string> Vague = ["چند", "چندین", "ها", "های", "منفی", "ممیز", "اندی", "خرده", "نصف",
+        "یکی"];
 
     private const char Joiner = '\u200c';
     private const string Edge = ".,،؛;:!?؟«»()[]\"…";
     private static readonly Regex Chunks = new(@"\S+", RegexOptions.CultureInvariant);
     private static readonly Regex Parts = new("[^\u200c]+", RegexOptions.CultureInvariant);
+    // The model often joins neighbouring number words, for example a scale and its unit.
+    private static readonly Regex Joined = JoinedWords();
+
+    private static Regex JoinedWords()
+    {
+        static string Any(params IEnumerable<string>[] names) =>
+            string.Join('|', names.SelectMany(n => n).OrderByDescending(n => n.Length));
+        var large = Any(Hundreds.Keys, Tens.Keys, Teens.Keys);
+        var every = Any(Hundreds.Keys, Tens.Keys, Teens.Keys, Units.Keys);
+        return new($@"\A({And})?(?:({large})|({every})?({Any(Scales.Keys)})({Any(Currency)})?)({And})?\z", RegexOptions.CultureInvariant);
+    }
 
     private sealed record Word(string Text, int Start, int End, bool Stop);
     private sealed record Edit(int Start, int End, string Text);
@@ -71,26 +83,22 @@ public static class SpokenNumbers
             var core = match.Value.Trim(Edge.ToCharArray());
             if (core.Length == 0) continue;
             var from = match.Index + match.Value.TakeWhile(c => Edge.Contains(c)).Count();
-            var end = from + core.Length;
-            var stop = end < match.Index + match.Length;
             var whole = Clean(core);
-            var glued = Scales.Keys.FirstOrDefault(scale => whole.StartsWith(scale, StringComparison.Ordinal) &&
-                Currency.Contains(whole[scale.Length..]));
-            // A recognizer often joins the scale and the unit.
-            if (glued != null && !core.Contains(Joiner))
+            (int Start, int Length)[] parts = Units.ContainsKey(whole) || Tens.ContainsKey(whole) ||
+                Hundreds.ContainsKey(whole) || Ordinals.ContainsKey(whole) ? [(0, core.Length)]
+                : [.. Parts.Matches(core).Select(p => (p.Index, p.Length))];
+            foreach (var part in parts)
             {
-                result.Add(new(glued, from, from + glued.Length, false));
-                result.Add(new(whole[glued.Length..], from + glued.Length, end, stop));
+                var word = core.Substring(part.Start, part.Length);
+                var clean = Clean(word);
+                (int Start, int Length)[] pieces = clean.Length == word.Length && Joined.Match(clean) is { Success: true } join
+                    ? [.. join.Groups.Values.Skip(1).Where(g => g.Success).Select(g => (g.Index, g.Length))] : [(0, word.Length)];
+                foreach (var piece in pieces)
+                    result.Add(new(Clean(word.Substring(piece.Start, piece.Length)), from + part.Start + piece.Start,
+                        from + part.Start + piece.Start + piece.Length, false));
             }
-            else if (Units.ContainsKey(whole) || Tens.ContainsKey(whole) || Hundreds.ContainsKey(whole) ||
-                     Ordinals.ContainsKey(whole)) result.Add(new(whole, from, end, stop));
-            else
-            {
-                var parts = Parts.Matches(core);
-                for (var i = 0; i < parts.Count; i++)
-                    result.Add(new(Clean(parts[i].Value), from + parts[i].Index, from + parts[i].Index + parts[i].Length,
-                        stop && i == parts.Count - 1));
-            }
+            // Punctuation after the last piece ends any phrase.
+            if (from + core.Length < match.Index + match.Length) result[^1] = result[^1] with { Stop = true };
         }
         return result;
     }
@@ -221,7 +229,8 @@ public static class SpokenNumbers
             if (!Open(i - 1) || At(i) is not { } next) return false;
             if (Number(i) || Currency.Contains(next) || Scales.ContainsKey(next) || next is Half or Quarter) return true;
             if (Counters.Contains(next) && !CalendarCounters.Contains(next) && !Alternatives.Contains(next)) return true;
-            return (next == And || Alternatives.Contains(next)) && (Number(i + 1) || At(i + 1) == Quarter);
+            if (next is "مانده" or "مونده") return true;
+            return (next is And or "به" || Alternatives.Contains(next)) && (Number(i + 1) || At(i + 1) == Quarter);
         }
     }
 
@@ -264,8 +273,9 @@ public static class SpokenNumbers
             var leadingNine = phrase.At(from) == NineOrNo;
             if (In(Currency, next))
             {
+                // After "and", this can be the end of a larger amount whose beginning was misheard.
                 var value = phrase.Amount(from, to, true);
-                if (value == null || !certain || leadingNine && phrase.At(from + 1) is not ("میلیون" or "میلیارد")) unclear = true;
+                if (value == null || !certain || before == And || leadingNine && phrase.At(from + 1) is not ("میلیون" or "میلیارد")) unclear = true;
                 else amounts.Add((from, to, Persian(value.Value)));
             }
             else if (Find(Months, next) is { } last)
@@ -304,8 +314,10 @@ public static class SpokenNumbers
         var done = 0;
         foreach (var edit in edits.OrderBy(e => e.Start))
         {
-            result.Append(text, done, edit.Start - done).Append(edit.Text);
-            // Separate a unit that was spoken as part of the same word.
+            result.Append(text, done, edit.Start - done);
+            // Joined words need a space next to the digits.
+            if (edit.Start > done && char.IsLetter(text[edit.Start - 1])) result.Append(' ');
+            result.Append(edit.Text);
             if (edit.End < text.Length && char.IsLetter(text[edit.End])) result.Append(' ');
             done = edit.End;
         }

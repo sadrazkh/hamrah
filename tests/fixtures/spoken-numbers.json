@@ -62,6 +62,16 @@
       "written": "۵۰٬۰۰۰ تومان"
     },
     {
+      "id": "amount-joined-all",
+      "spoken": "پانصدهزارتومان دادم",
+      "written": "۵۰۰٬۰۰۰ تومان دادم"
+    },
+    {
+      "id": "amount-joined-and",
+      "spoken": "سیصدو پنجاه هزار تومان",
+      "written": "۳۵۰٬۰۰۰ تومان"
+    },
+    {
       "id": "amount-zwnj",
       "spoken": "بیست‌و‌پنج هزار تومان نان خریدم.",
       "written": "۲۵٬۰۰۰ تومان نان خریدم."
@@ -80,11 +90,6 @@
       "id": "amount-nine-million",
       "spoken": "نه میلیون تومان",
       "written": "۹٬۰۰۰٬۰۰۰ تومان"
-    },
-    {
-      "id": "amount-two",
-      "spoken": "پنجاه هزار تومان نان و سی هزار تومان شیر خریدم",
-      "written": "۵۰٬۰۰۰ تومان نان و ۳۰٬۰۰۰ تومان شیر خریدم"
     },
     {
       "id": "amount-with-clock",
@@ -309,6 +314,36 @@
       "why": "An estimate between two values."
     },
     {
+      "id": "amount-joined-before",
+      "spoken": "نان خریدم وپنجاه هزار تومان دادم",
+      "written": "نان خریدم وپنجاه هزار تومان دادم",
+      "why": "Correct here, but it looks the same as a misheard larger amount."
+    },
+    {
+      "id": "amount-two",
+      "spoken": "پنجاه هزار تومان نان و سی هزار تومان شیر خریدم",
+      "written": "پنجاه هزار تومان نان و سی هزار تومان شیر خریدم",
+      "why": "The second amount follows and, and one unclear amount keeps both in words."
+    },
+    {
+      "id": "amount-misheard-hundreds",
+      "spoken": "جویس و پنجاه هزار تومان",
+      "written": "جویس و پنجاه هزار تومان",
+      "why": "The model heard this for two hundred and fifty thousand. An amount after and can be the end of a larger one."
+    },
+    {
+      "id": "amount-misheard-million",
+      "spoken": "این ملیون و دویست هزار تومان دادم",
+      "written": "این ملیون و دویست هزار تومان دادم",
+      "why": "A misheard million would leave two hundred thousand."
+    },
+    {
+      "id": "estimate-one-or-two",
+      "spoken": "یکی دو میلیون تومان",
+      "written": "یکی دو میلیون تومان",
+      "why": "One or two."
+    },
+    {
       "id": "range",
       "spoken": "دویست هزار تا سیصد هزار تومان",
       "written": "دویست هزار تا سیصد هزار تومان",
@@ -367,6 +402,12 @@
       "spoken": "ساعت دو تا چهار",
       "written": "ساعت دو تا چهار",
       "why": "A range has no single time."
+    },
+    {
+      "id": "clock-loose-to",
+      "spoken": "ساعت ده به دو",
+      "written": "ساعت ده به دو",
+      "why": "Ten to two, or from ten to two."
     },
     {
       "id": "clock-invalid",
