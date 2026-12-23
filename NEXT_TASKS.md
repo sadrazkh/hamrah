@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-127 done · 24 external · 1 optional · 8 ready · 4 waiting
+128 done · 24 external · 1 optional · 7 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -28,7 +28,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 | `python tools/specs/execution.py --astra T2.8` | Implement a detached bilingual Telegram page renderer | T2.4 |
 | `python tools/specs/execution.py --astra T2.9` | Implement an isolated Telegram reminder eligibility function | T2.4 |
 | `python tools/specs/execution.py --astra T4.5` | Model per-clip Telegram voice consent and cancellation | T4.1 |
-| `python tools/specs/execution.py --astra V2.5` | Test hosted speech failure and cancellation handling | V2.2 |
 
 ## Full queue
 
@@ -93,7 +92,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | V1.3 | Sol | done | V1.1 | [Generate an offline speech comparison report from scored trials](docs/94-channel-tasks.json) |
 | V2.6 | Sol | done | V2.3 | [Preview Android offline dictation availability](docs/94-channel-tasks.json) |
 | V2.1 | Sol | external | V1.2, V2.3, V2.6 | [Add optional local recognition where the benchmark supports it](docs/94-channel-tasks.json) |
-| V2.5 | Astra 6.3 | ready | V2.4, V1.1 | [Test hosted speech failure and cancellation handling](docs/94-channel-tasks.json) |
+| V2.5 | Astra 6.3 | done | V2.4, V1.1 | [Test hosted speech failure and cancellation handling](docs/94-channel-tasks.json) |
 | V2.2 | Astra 6.3 | external | V1.2, D2, V2.4, V2.5 | [Prove hosted speech cleanup and editable review end to end](docs/94-channel-tasks.json) |
 | V2.3 | Sol | done | V1.1 | [Render offline speech availability and download states from mocks](docs/94-channel-tasks.json) |
 | V2.4 | Sol | done | V1.1 | [Exercise web speech revocation and delayed responses with mocks](docs/94-channel-tasks.json) |

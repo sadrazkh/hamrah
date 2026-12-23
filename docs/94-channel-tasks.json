@@ -604,7 +604,8 @@
     "gate": "",
     "baseline": "A fake speech handler covers the normal path.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop if a change to the gateway or provider contract is needed. Report any failing existing behavior separately. Do not close V2.2 with this evidence."
+    "stop": "Stop if a change to the gateway or provider contract is needed. Report any failing existing behavior separately. Do not close V2.2 with this evidence.",
+    "evidence": "docs/astra/V2.5.md records eight gateway tests, four architecture and 81 conformance tests. Live provider retention requires V2.2."
   },
   {
     "id": "V2.2",
