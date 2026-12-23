@@ -31,6 +31,8 @@ All `/v1/auth` routes except closure and cancellation are implemented. Both firs
 
 Each sign-in creates a new logical device and session. The session ID is the Android grant family. Lock the account then session, check state, stamp, channel, device and expiry. Store only SHA-256 digests of random credentials. A consumed grant presented again revokes that family before returning 401, except for the [repeat of a lost rotation](26-security-design.md#repeating-a-lost-rotation). Password reset revokes all. Web cookies have no persistent browser lifetime. Limits below apply at issuance or extension, bounded by the original session expiry.
 
+An hourly [cleanup](../server/src/Modules/Hamrah.Access/SessionRetention.cs) deletes a session, its grants and its device one day after the idle or absolute deadline passed. Such a session is refused before its grants are read, so the cleanup never changes an answer. A session that can still be used keeps every used grant, even one past its own deadline, because reuse detection and the repeat of a lost rotation read it. A revoked session stays until the same deadline. Each run deletes at most 10,000 rows of each kind in small independent batches and skips locked rows. [Tests](../server/tests/Hamrah.Integration.Tests/Retention/SessionRetentionTests.cs) cover an open retry, late reuse, dead families and long families. To pause it, stop the host. Deleted rows need no recovery.
+
 | Harbora environment key | Default |
 |---|---|
 | `Sessions__WebIdleMinutes` | 30 |
