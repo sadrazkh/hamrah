@@ -1494,7 +1494,8 @@
     "gate": "",
     "baseline": "Direct public help rendering is covered.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Leave branding, public origin and support contacts undecided. Report any failing existing behavior separately. Do not close B1.2 with this evidence."
+    "stop": "Leave branding, public origin and support contacts undecided. Report any failing existing behavior separately. Do not close B1.2 with this evidence.",
+    "evidence": "docs/sol/B1.3.md records two focused browser tests and a full 55-case Playwright run. Publication remains B1.2."
   },
   {
     "id": "B1.2",
