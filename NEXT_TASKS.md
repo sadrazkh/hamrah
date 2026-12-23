@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-105 done · 25 external · 1 optional · 4 ready · 5 waiting
+106 done · 25 external · 1 optional · 3 ready · 5 waiting
 
 ## Isolated Sol assignments
 
@@ -150,7 +150,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F4.1 | Astra 6.3 | done | P2.1, F4.3 | [Compute goal progress from posted savings allocations](docs/95-domain-tasks.json) |
 | F4.4 | Sol | done | — | [Web · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
 | F4.5 | Sol | done | — | [Android · Prepare exact savings progress display models](docs/95-domain-tasks.json) |
-| F4.2 | Sol | ready | F4.1, P2.2, F4.4, F4.5 | [Display savings targets and reviewed allocations on both clients](docs/95-domain-tasks.json) |
+| F4.2 | Sol | done | F4.1, P2.2, F4.4, F4.5 | [Display savings targets and reviewed allocations on both clients](docs/95-domain-tasks.json) |
 | B1.1 | Sol | done | — | [Build a bilingual static public introduction and help page](docs/95-domain-tasks.json) |
 | B1.2 | Sol | external | B1.1 | [Prepare approved site links and operator preview](docs/95-domain-tasks.json) |
 | B2.1 | Astra 6.3 | external | — | [Define consent and independent attachment retention fixtures](docs/95-domain-tasks.json) |

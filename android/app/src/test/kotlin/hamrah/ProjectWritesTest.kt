@@ -30,7 +30,7 @@ class ProjectWritesTest {
     private val session = JSONObject().put("origin", "https://example.invalid").put("email", "test")
         .put("userId", id()).put("workspace", ws).put("accessExpiresAt", Instant.now().plusSeconds(1200))
         .put("expiresAt", Instant.now().plusSeconds(1200)).put("accessToken", id()).put("refreshToken", id())
-    private val replica = JSONObject().put("projection",9).put("epoch",epoch).put("revision",1).put("cursor","1")
+    private val replica = JSONObject().put("projection",REPLICA_PROJECTION).put("epoch",epoch).put("revision",1).put("cursor","1")
         .put("task",JSONObject().put(task,JSONObject().put("title","Tea").put("state","open").put("_version","3")))
         .put("project",JSONObject().put(project,JSONObject().put("title","Trip").put("state","active").put("_version","1")))
         .put("goal",JSONObject().put(goal,JSONObject().put("title","Walk").put("source","manual").put("unit","km")

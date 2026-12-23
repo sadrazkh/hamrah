@@ -1,0 +1,15 @@
+# F4.2 · Android savings review
+
+Open the connected Finance tab and expand Savings goals. The [ledger contract](43-finance.md) and [Planning goals](12-dictionary.md) remain authoritative. Create a finance-backed IRR goal through Projects. Standalone finance goals also appear when present. Archived goals and goals referencing a missing project remain read-only.
+
+## Read and review
+
+- Local replica projection 10 includes saving_goal and saving_allocation. An older image stays usable for other features while waiting for an online snapshot. Never infer zero savings from rows missing in an older image. Snapshot replacement leaves pending commands outside the image.
+- Rebuild signed progress from immutable allocations with arbitrary precision and require agreement with the saving projection. Show target, progress and remaining in whole rials. Toman mode keeps exact rial remainders. Progress may be negative or exceed the target. Remaining stops at zero. Hide and restore individual targets with device preferences scoped to the origin, owner and workspace. Hiding leaves project records and accounting intact.
+- Bind once to a cash or bank account with BindSavingGoal, null base and the reviewed Planning version. Selecting a posting requires this binding. AllocateSaving uses the saving version and posting ID. Enter a positive whole rial magnitude within available capacity. Debits add progress and credits reduce it. Review the signed amount, business day, posting suffix, goal and wallet before confirming. Neither command moves money or accepts manual progress.
+- Exclude openings, reversed documents, reversals and lines already used by the same goal. Other goals consume absolute capacity. Reversals compensate the old allocation. A replacement needs new explicit review. Offline and pending states suppress confirmation. A changed local revision or epoch dismisses review. Revalidate the session and selected row against sealed data and check supportedCommands before sending. The server validates capacity and versions under lock.
+- Preserve the original pending operation for receipt lookup after uncertain delivery. Match the workspace epoch, committed revision, operation, goal, version and result IDs. Verify the immutable allocation even if a subsequent reversal advanced the saving version. Missing evidence stays pending. Rejected allocations require a new review. No automatic replay, transfer or manual goal progress.
+
+## Verification and rollback
+
+Run Android Gradle tasks :app:testDebugUnitTest, :app:assembleDebug and :app:lintDebug. CloudSavingsTest exercises standalone and archived targets, split capacity, both signs, stale choices, exact restored totals, repeated allocation exclusion and receipt checks after reversal. SavingsPreviewTest covers display and hiding. Test visibility persistence, offline upgrade and live receipt recovery on a staging device separately. Roll back by hiding SavingsPanel while retaining projection 10, existing server records and receipt reconciliation.

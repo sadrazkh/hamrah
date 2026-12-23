@@ -15,6 +15,7 @@ import java.util.UUID
 private val usernamePattern = Regex("[A-Za-z0-9_]{3,32}")
 internal fun validUsername(value: String) = usernamePattern.matches(value)
 
+internal const val REPLICA_PROJECTION = 10
 internal val connectionLock = Mutex()
 
 class CloudClient(
@@ -296,7 +297,7 @@ internal class CloudSession(
             val kind = row.getString("kind")
             if (kind !in setOf("task", "occurrence", "reminder", "recurrence", "calendar_state", "entry", "posting",
                     "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot", "obligation", "obligation_allocation",
-                    "habit", "habit_log", "focus_session", "project", "goal", "goal_progress")) continue
+                    "habit", "habit_log", "focus_session", "project", "goal", "goal_progress", "saving_goal", "saving_allocation")) continue
             val group = target.child(kind)
             val id = identifier(row.getString("id"))
             when (row.getString("action")) {
@@ -312,7 +313,7 @@ internal class CloudSession(
     }
 
     private fun snapshot() {
-        val image = JSONObject().put("projection", 9)
+        val image = JSONObject().put("projection", REPLICA_PROJECTION)
         var suffix = ""
         val tokens = hashSetOf<String>()
         while (true) {
@@ -360,8 +361,8 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Earlier replicas lack projects and goal history. Keep pending intents outside the image.
-        if (!replica.has("cursor") || replica.optInt("projection") != 9) snapshot()
+        // Earlier replicas lack saving goals and allocations. Keep pending intents outside the image.
+        if (!replica.has("cursor") || replica.optInt("projection") != REPLICA_PROJECTION) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e
             snapshot()

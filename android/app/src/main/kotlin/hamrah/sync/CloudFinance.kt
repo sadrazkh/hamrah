@@ -20,7 +20,8 @@ data class CloudFinanceState(
     val entries: List<FinanceEntry> = emptyList(),
     val pending: Boolean = false, val review: FinanceReview? = null,
     val epoch: String = "", val lines: List<FinanceLine> = emptyList(),
-    val dues: List<CloudDue> = emptyList(), val obligations: List<CloudObligation> = emptyList()
+    val dues: List<CloudDue> = emptyList(), val obligations: List<CloudObligation> = emptyList(),
+    val savings: List<CloudSaving> = emptyList()
 )
 
 internal fun CloudSession.financeState(): CloudFinanceState {
@@ -83,7 +84,7 @@ internal fun JSONObject.ledger(): CloudFinanceState {
             if (p.getString("side") == "debit") amount else -amount)
     }
     return CloudFinanceState(wallets, categories, history, epoch = str("epoch").orEmpty(), lines = movements,
-        dues = openDues(), obligations = obligations())
+        dues = openDues(), obligations = obligations(), savings = savings())
 }
 
 internal fun financeAmount(input: String, toman: Boolean, zero: Boolean): String? {
@@ -198,6 +199,11 @@ private fun CloudSession.finishFinance(receipt: JSONObject?) {
     if (intent.str("epoch") != epoch) return holdAfterRestore(intent, command, receipt)
     val error = when {
         receipt == null -> "finance.conflict"
+        command.str("type") in savingCommands && receipt.str("status") == "accepted" -> {
+            if (!replica.matchesSaving(command, receipt)) throw CloudError("finance.pending")
+            null
+        }
+        command.str("type") in savingCommands -> "finance.conflict"
         receipt.str("status") == "accepted" && command.str("type") == CONFIRM_CHANGES -> {
             if (!replica.matchesChangeReceipt(command, receipt, epoch, revision)) throw CloudError("finance.pending")
             null

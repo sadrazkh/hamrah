@@ -28,7 +28,7 @@ class FutureReceiptTest {
             val session = JSONObject().put("accessExpiresAt", Instant.now().plusSeconds(600).toString())
                 .put("accessToken", "test").put("refreshToken", "test").put("userId", id())
                 .put("workspace", workspace).put("origin", "https://example.invalid")
-            val root = JSONObject().put("session", session).put("replica", JSONObject().put("projection", 9)
+            val root = JSONObject().put("session", session).put("replica", JSONObject().put("projection", REPLICA_PROJECTION)
                 .put("cursor", "before").put("revision", 2).put("epoch", epoch))
             val storage = object : CloudStorage {
                 var value = root.toString()
