@@ -2,16 +2,21 @@ import { useState } from 'react'
 import { obligations, obligationDraft } from '../sync/obligations'
 import { rial, type MoneyCommand } from '../sync/cloud-finance'
 import type { CloudData } from '../sync/cloud'
+import { Changed } from './editing'
 
 type Account={id:string;name:string}
 type Props={cloud:CloudData;t:(fa:string,en:string)=>string;price:(s:string)=>string;disabled:boolean
   wallets:Account[];categories:Account[];review:(d:MoneyCommand,s:string)=>void}
 
 export function CloudObligations({cloud,t,price,disabled,wallets,categories,review}:Props){
-  const [id,choose]=useState('')
-  const [error,invalid]=useState(false)
   const rows=obligations(cloud)
-  const row=rows.find(x=>x.id===id)
+  // The obligation as it was when the user chose it. Typed amounts stay bound to that version.
+  const [row,choose]=useState<(typeof rows)[number]>()
+  const [typed,type]=useState(false)
+  const [error,invalid]=useState(false)
+  const current=row&&rows.find(x=>x.id===row.id)
+  const changed=!!row&&current?.version!==row.version
+  if(changed&&!typed)choose(current)
   const lend=t('قرض دادم','Lend'),borrow=t('قرض گرفتم','Borrow')
   const cash=t('نقد یا انتقال','Cash or transfer'),check=t('چک وصول شده','Cleared check')
   const fee=t('کارمزد','Fee'),interest=t('بهره','Interest')
@@ -26,12 +31,14 @@ export function CloudObligations({cloud,t,price,disabled,wallets,categories,revi
   return <details>
     <summary>{t('طلب و وام','Receivables and loans')}</summary>
     <fieldset disabled={disabled} className="cloud-stack">
-      <select aria-label={t('قرارداد','Obligation')} value={id} onChange={e=>{choose(e.target.value);invalid(false)}}>
+      <select aria-label={t('قرارداد','Obligation')} value={row?.id??''} onChange={e=>{
+        choose(rows.find(x=>x.id===e.target.value));type(false);invalid(false)}}>
         <option value="">{t('ثبت جدید','New')}</option>
         {rows.map(x=><option key={x.id} value={x.id}>{x.title} · {x.borrowing?borrow:lend} · {price(x.outstanding)}</option>)}
       </select>
-      {row?.outstanding!=='0' && <form key={id} className="cloud-stack" onSubmit={event=>{
+      {row?.outstanding!=='0' && <form key={row?.id??''} className="cloud-stack" onInput={()=>type(true)} onSubmit={event=>{
         event.preventDefault()
+        if(changed)return
         const data=new FormData(event.currentTarget)
         const fields:Record<string,string>={}
         for(const [k,v] of data.entries()) if(v) fields[k]=String(v)
@@ -62,9 +69,12 @@ export function CloudObligations({cloud,t,price,disabled,wallets,categories,revi
         </select>}
         {row?.borrowing && <>{charge('fee',fee)}{charge('interest',interest)}</>}
         {error && <p role="alert">{t('مبلغ، مانده و دسته‌های مجزا را بررسی کنید.','Check amounts, outstanding principal and distinct categories.')}</p>}
-        <button>{t('بررسی','Review')}</button>
+        {changed && <Changed t={t} accept={current&&current.outstanding!=='0'?()=>choose(current):undefined}>
+          {current&&<bdi>{t('مانده','Outstanding')} · {price(current.outstanding)}</bdi>}
+        </Changed>}
+        <button disabled={changed}>{t('بررسی','Review')}</button>
       </form>}
-      {row?.reversible.map(x=>{
+      {!changed && row?.reversible.map(x=>{
         const entryId=String(x.entryId)
         const day=String(cloud.rows.get('entry/'+entryId)?.value?.businessDate??'')
         const summary=[t('برگشت سند','Reverse'),row.title,day,'#'+x.obligationVersion,wallet(x.accountId),

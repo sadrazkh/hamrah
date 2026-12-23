@@ -1,8 +1,9 @@
 import { CloudBlocks } from './CloudBlocks'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
 import { taskCommand, intentKey, planRequest, series, extendSeries, type Schedule, type PlanCommand } from '../sync/planning'
+import type { ProjectLink } from '../sync/projects'
 import { CloudProjects } from './CloudProjects'
 import { CloudSeriesScope } from './CloudSeriesScope'
 import { CloudAssistant } from './CloudAssistant'
@@ -10,8 +11,10 @@ import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
 
 type Props = {
-  api:Api;access:Access;cloud:CloudData;source:string;commands:readonly string[];busy:boolean;blocked:boolean
-  run:(action:()=>Promise<void>)=>Promise<void>;setCloud:(next:CloudData)=>void
+  api:Api;access:Access;cloud:CloudData;source:string;commands:readonly string[];busy:boolean
+  /** Why nothing may be sent now. Forms stay open for typing and submitting shows this instead. */
+  held:string;stage?:(link:ProjectLink)=>void
+  run:(action:()=>Promise<void>)=>Promise<unknown>;setCloud:(next:CloudData)=>void
   setNotice:(s:string)=>void; setError:(s:string)=>void
   t:(fa:string,en:string)=>string;price:(amount:string)=>string
 }
@@ -19,7 +22,7 @@ export type SeriesScopeProps = Props & {disabled:boolean;send:Send}
 export type Send = (command:PlanCommand,success:()=>void,warn?:(o:Outcome,data:CloudData)=>void)=>void
 
 export function CloudPlanning(props:Props) {
-  const {api,access,cloud,source,commands,busy,blocked,run,setCloud,setNotice,setError,t}=props
+  const {api,access,cloud,source,commands,busy,held,stage,setCloud,setNotice,setError,t}=props
   const key=intentKey(access)
   function status(){
     try { return localStorage.getItem(key) ? 'pending' : 'clear' } catch { return 'unavailable' }
@@ -27,17 +30,23 @@ export function CloudPlanning(props:Props) {
   const [pending,check]=useState(status)
   const [creating,create]=useState(false)
   const [generation,reset]=useState(0)
-  const disabled=busy||blocked
+  const disabled=busy
+  // The success step of a request whose answer was lost. Its receipt can still finish it.
+  const lost=useRef<()=>void>(undefined)
+  const run:Props['run']=async action=>held?setError(held):props.run(action)
   function request(cmd?:PlanCommand,success?:()=>void,warn?:(o:Outcome,data:CloudData)=>void){
     if (disabled || (cmd && !commands.includes(cmd.type))) return
     void run(async()=>{
+      if (cmd) lost.current=success
       try {
         const {outcome,replica,confirmed}=await planRequest(api,access,cloud,source,cmd)
+        const done=lost.current
+        lost.current=undefined
         setCloud(replica)
         if (confirmed && cmd?.type==='ConfirmAssistantChanges' && outcome.entityVersion!=='1') {
           setError(t('نتیجه را در فهرست به‌روز بررسی کن.','Check the refreshed list for the result.'))
         } else if (confirmed) {
-          if (success) success()
+          if (done) done()
           else { create(false); reset(n=>n+1) }
           setNotice(t('تغییر در حساب ثبت شد.','Saved to your account.'))
         } else if (cmd?.type==='PreviewAssistantChanges' && warn && outcome.status==='preview') warn(outcome,replica)
@@ -49,7 +58,8 @@ export function CloudPlanning(props:Props) {
     })
   }
   if (pending==='unavailable') return <small>{t('ذخیرهٔ رسید فعال نیست.','Receipt storage unavailable.')}</small>
-  if (pending==='pending') return <section className="cloud-stack">
+  return <>
+  {pending==='pending' && <section className="cloud-stack">
     <small>{t('نتیجهٔ درخواست قبلی نامشخص است. دوباره ارسال نکن.','Previous outcome unknown. Do not send it again.')}</small>
     <button disabled={disabled} data-testid="plan-receipt" onClick={()=>request()}>{t('بررسی رسید','Check receipt')}</button>
     <button disabled={disabled} onClick={()=>void run(async()=>{
@@ -61,20 +71,21 @@ export function CloudPlanning(props:Props) {
         localStorage.removeItem(key);create(false);reset(n=>n+1);check(status())
       }
     })}>{t('تازه‌سازی و کنارگذاشتن نشانگر','Refresh and forget marker')}</button>
-  </section>
-  return <section key={generation} className="cloud-stack">
+  </section>}
+  <section key={generation} className="cloud-stack" style={{display:pending==='pending'?'none':undefined}}>
     {commands.some(c=>c==='CreateBlock'||c==='ApplyProposal') && <CloudBlocks {...props} disabled={disabled} send={request}/>}
-    {commands.includes('CreateProject') && <CloudProjects key={cloud.workspaceId+'/'+cloud.epoch} cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}
+    {commands.includes('CreateProject') && <CloudProjects key={cloud.workspaceId+'/'+cloud.epoch} cloud={cloud} t={t} commands={commands} disabled={disabled} send={request} stage={stage}/>}
     {commands.includes('CaptureText') && <CloudAssistant {...props} disabled={disabled} send={request}/>}
     {routineCommands.some(type => commands.includes(type)) &&
       <CloudRoutines cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}
     {commands.includes('CreateTask') && <button className="subtle" disabled={disabled} data-testid="plan-new"
       onClick={()=>create(!creating)}>{creating?t('بستن فرم','Close editor'):t('کار جدید','New task')}</button>}
     {creating && <TaskEditor {...{t,disabled,commands}} send={request} close={()=>create(false)}/>}
-    {!creating && <CloudSeriesScope {...props} disabled={disabled} send={request}/>}
+    {!creating && <CloudSeriesScope {...props} run={run} disabled={disabled} send={request}/>}
     {!creating && commands.includes('ExtendRecurrence') && <SeriesEditor {...{cloud,t,disabled}} send={request}/>}
     {!creating && commands.includes('SetReminder') && <ReminderEditor {...{cloud,t,disabled}} send={request}/>}
   </section>
+  </>
 }
 type Editor = Pick<Props,'t'> & {send:Send; disabled:boolean}
 
@@ -86,7 +97,11 @@ function SeriesEditor({cloud,t,disabled,send}:Editor & Pick<Props,'cloud'>){
   const [invalid,flag]=useState(false)
   if(!rules.length)return null
   const selected=rules.find(r=>r.key===target)
-  function choose(key:string){ pick(key); setEnd(''); show(undefined); flag(false) }
+  function choose(key:string){
+    // Selecting again after the schedule changed keeps the date that was typed.
+    if(!key||!target||selected)setEnd('')
+    pick(key); show(undefined); flag(false)
+  }
   return <details>
     <summary data-testid="plan-extend">{t('تمدید کار تکراری','Extend recurring task')}</summary>
     <form className="cloud-stack" onSubmit={event=>{
@@ -102,15 +117,15 @@ function SeriesEditor({cloud,t,disabled,send}:Editor & Pick<Props,'cloud'>){
         </select>
       </label>
       {target&&!selected&&<small role="alert">{t('برنامه تغییر کرده است. دوباره انتخاب کن.','Schedule changed. Select again.')}</small>}
-      {selected&&<>
+      {target&&<>
         <label>{t('پایان جدید میلادی، با احتساب همان روز','New Gregorian end, inclusive')}
-          <input required type="date" disabled={disabled||!!review} data-testid="plan-extend-end"
-            min={selected.end} max="2200-12-31" value={until} onChange={e=>setEnd(e.target.value)}/>
+          <input required type="date" disabled={disabled||!!(review&&selected)} data-testid="plan-extend-end"
+            min={selected?.end} max="2200-12-31" value={until} onChange={e=>setEnd(e.target.value)}/>
         </label>
         <small>{t('حداکثر ۳۶۶ نوبت جدید. نوبت‌های قبلی تغییر نمی‌کنند.',
           'Up to 366 new occurrences. Existing occurrences stay unchanged.')}</small>
         {invalid&&<small role="alert">{t('تاریخ دیرتری انتخاب کن.','Choose a later date.')}</small>}
-        {!review?<button className="primary" data-testid="plan-extend-review" disabled={disabled}>
+        {!review||!selected?<button className="primary" data-testid="plan-extend-review" disabled={disabled||!selected}>
           {t('بررسی تمدید','Review extension')}</button>:<>
           <strong><bdi>{selected.title}</bdi> · <bdi>{selected.end} → {until}</bdi></strong>
           <button type="button" className="primary" data-testid="plan-extend-confirm" disabled={disabled}
@@ -199,14 +214,17 @@ function ReminderEditor({cloud,t,disabled,send}:Editor & Pick<Props,'cloud'>){
         onChange={e=>{
           const slot=slots[e.target.selectedIndex-1]
           const task=cloud.rows.get('task/'+slot.value?.taskId)
-          pick(e.target.value);change(Number(slot.value?.reminderMinutes??task?.value?.reminderMinutes??10))
+          pick(e.target.value)
+          // Selecting again after the occurrence changed keeps the minutes that were typed.
+          if (!target||selected) change(Number(slot.value?.reminderMinutes??task?.value?.reminderMinutes??10))
         }}>
         <option value="" disabled>{t('انتخاب نوبت','Select occurrence')}</option>
         {slots.map(r=><option key={r.id} value={r.id+'/'+r.version}>
           {String(cloud.rows.get('task/'+r.value?.taskId)?.value?.title)} · {String(r.value?.plannedDate)} {String(r.value?.plannedTime)} {String(r.value?.timeZone)}
         </option>)}
       </select>
-      {selected && <Minutes value={minutes} change={change} t={t}/>}
+      {target&&!selected&&<small role="alert">{t('برنامه تغییر کرده است. دوباره انتخاب کن.','Schedule changed. Select again.')}</small>}
+      {target && <Minutes value={minutes} change={change} t={t}/>}
       <button className="primary" data-testid="plan-set-reminder" disabled={disabled||!selected}>
         {t('تأیید یادآوری همین نوبت','Confirm this reminder')}
       </button>
