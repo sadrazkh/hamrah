@@ -20,6 +20,11 @@ public sealed partial class DatabaseTests : IAsyncLifetime
 {
     private readonly ServiceProvider root;
     private readonly string dsn;
+    // Services under test connect as the deployed runtime role. Migrations and assertions stay with the owner.
+    private const string RuntimeName = "hamrah_test_runtime";
+    private static readonly string runtimePassword = Guid.NewGuid().ToString("N");
+    private static bool granted;
+    private readonly string runtime;
 
     public DatabaseTests()
     {
@@ -27,10 +32,16 @@ public sealed partial class DatabaseTests : IAsyncLifetime
             ?? throw new InvalidOperationException("Set HAMRAH_TEST_DATABASE to a dedicated PostgreSQL 18 database.");
         if (new NpgsqlConnectionStringBuilder(dsn).Database != "hamrah_test")
             throw new InvalidOperationException("Only a dedicated hamrah_test database is supported.");
+        runtime = RuntimeRole.Dsn(dsn, RuntimeName, runtimePassword);
+        root = Services(runtime);
+    }
+
+    private ServiceProvider Services(string connection)
+    {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
-        services.AddDatabase(dsn);
+        services.AddDatabase(connection);
         services.AddAccess();
         services.AddSingleton<IClosureJournal>(journal);
         services.AddSingleton<IVerificationMail>(mail);
@@ -40,12 +51,13 @@ public sealed partial class DatabaseTests : IAsyncLifetime
         services.AddFinance();
         services.AddScoped<Hamrah.Workflows.Replication>();
         services.AddScoped<CreateWorkspace>();
-        root = services.BuildServiceProvider(validateScopes: true);
+        return services.BuildServiceProvider(validateScopes: true);
     }
 
     public async Task InitializeAsync()
     {
-        await using var scope = root.CreateAsyncScope();
+        await using var owner = Services(dsn);
+        await using var scope = owner.CreateAsyncScope();
         var modules = scope.ServiceProvider.GetServices<IParticipant>().OrderBy(x => x.Order).ToArray();
         Assert.Equal(5, modules.Length);
         foreach (var part in modules)
@@ -57,6 +69,10 @@ public sealed partial class DatabaseTests : IAsyncLifetime
             Assert.Empty(await database.GetPendingMigrationsAsync());
             Assert.False(database.HasPendingModelChanges());
         }
+        if (granted) return;
+        await RuntimeRole.Create(dsn, RuntimeName, runtimePassword);
+        await RuntimeRole.Apply(dsn, RuntimeName, runtimePassword);
+        granted = true;
     }
 
     public Task DisposeAsync() => root.DisposeAsync().AsTask();

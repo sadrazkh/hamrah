@@ -27,7 +27,7 @@ public sealed partial class DatabaseTests
         builder.Configuration["TrustedProxy"] = "127.0.0.1";
         builder.Configuration["Hints:Enabled"] = hints.ToString();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddDatabase(dsn);
+        builder.Services.AddDatabase(runtime);
         builder.Services.AddAccess();
         builder.Services.AddSingleton<IClosureJournal>(journal);
         builder.Services.AddSync();
