@@ -20,7 +20,7 @@ internal sealed partial class Ledger
         if (cmd.Type != "SettleDue" && cmd.Warnings != null) return Invalid;
         if (cmd.Type == "ScheduleDues")
         {
-            fields.Only("kind", "first", "count", "amount", "title", "missing", "currency");
+            fields.Only("kind", "first", "count", "amount", "title", "missing", "currency", "calendar");
             var kind = fields.Text("kind");
             var count = fields.Amount("count");
             var amount = fields.Amount();
@@ -29,6 +29,7 @@ internal sealed partial class Ledger
                 fields.Get("currency") != "IRR" ||
                 kind is not ("rent" or "check" or "installment") || count > 120 || kind == "check" && count != 1 ||
                 fields.Get("missing") is not ("skip" or "last") ||
+                fields.Get("calendar") is not (null or "gregorian" or "persian") ||
                 !DateOnly.TryParseExact(fields.Get("first"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var first) || first.Year is < 1900 or > 2200) return Invalid;
 
@@ -36,9 +37,9 @@ internal sealed partial class Ledger
             List<DueSlot> rows = [];
             for (int offset = 0; rows.Count < count; offset++)
             {
-                var day = first.AddMonths(offset);
+                var (day, exact) = DueMonths.At(first, offset, fields.Get("calendar") == "persian");
                 if (day.Year > 2200) return Invalid;
-                if (day.Day != first.Day && fields.Get("missing") == "skip") continue;
+                if (!exact && fields.Get("missing") == "skip") continue;
                 rows.Add(new(scope.WorkspaceId, offset == 0 ? cmd.EntityId : Guid.CreateVersion7(),
                     cmd.EntityId, kind, title, amount, day, rows.Count + 1, (int)count));
             }
