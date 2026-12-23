@@ -25,6 +25,6 @@ A head contains title, body, date or null, tags and visibility. A non-null civil
 
 ## Delivery and verification
 
-Run the Planning migration before enabling access. Grant the runtime role SELECT, INSERT and UPDATE on the new table through the existing deployment procedure. Restrict destructive erasure to the authorized operator path. Pause writing on rollback and retain the additive table, tombstones, receipts and client drafts. Running the down migration destroys private data.
+Run the Planning migration before enabling access. Then apply the [runtime grants](../server/src/Hamrah.Host/runtime-grants.sql). Restrict destructive erasure to the authorized operator path. Pause writing on rollback and retain the additive table, tombstones, receipts and client drafts. Running the down migration destroys private data.
 
 The [PostgreSQL tests](../server/tests/Hamrah.Integration.Tests/WritingTests.cs) cover competing content, retries, independently versioned checks, stale resolution, authorization, ordinary projections, receipt redaction, trash, restore, purge and expiry. Run the server suite against a disposable PostgreSQL 18 database as documented in [AGENTS](../AGENTS.md). Operator deployment, backup erasure verification and device behavior need separate evidence.

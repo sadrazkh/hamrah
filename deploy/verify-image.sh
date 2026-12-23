@@ -42,6 +42,18 @@ docker exec "$db" createdb -U postgres hamrah_smoke
 export DATABASE_DSN="${HAMRAH_TEST_DATABASE/hamrah_test/hamrah_smoke}"
 docker run --rm --network host -e DATABASE_DSN "$image" dotnet Hamrah.Host.dll migrate
 docker run --rm --network host -e DATABASE_DSN "$image" dotnet Hamrah.Host.dll migrate
+# From here the host uses only the grants file shipped in this image.
+phase=runtime-role
+runtime_password=$(openssl rand -hex 24)
+docker exec -i "$db" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d hamrah_smoke <<SQL
+CREATE ROLE hamrah_runtime LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '$runtime_password';
+REVOKE ALL ON DATABASE hamrah_smoke FROM PUBLIC;
+SQL
+for i in 1 2; do
+  docker run --rm "$image" cat runtime-grants.sql |
+    docker exec -i "$db" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d hamrah_smoke
+done
+export DATABASE_DSN="Host=127.0.0.1;Port=$port;Database=hamrah_smoke;Username=hamrah_runtime;Password=$runtime_password"
 phase=http
 url=http://127.0.0.1:18081
 start_app() {
@@ -61,6 +73,8 @@ test "$(ready_code)" = 204
 curl -fsS "$url/" | grep -F 'Hamrah' >/dev/null
 curl -fsS "$url/app.webmanifest" | grep -F 'standalone' >/dev/null
 curl -fsS "$url/sw.js" | grep -F 'hamrah-shell' >/dev/null
+curl -fsS -D - -o /dev/null "$url/" | grep -i '^content-security-policy:' >/dev/null
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/mini")" = 404
 phase=key-ring
 curl -fsS -H 'X-Forwarded-Proto: https' "$url/v1/auth/csrf" >/dev/null
 key_fingerprints() {

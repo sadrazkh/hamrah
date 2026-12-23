@@ -32,6 +32,7 @@ builder.AddApi();
 builder.Services.AddScoped<GuestTransfer>();
 builder.Services.AddHostedService<TrashSweeper>();
 builder.Services.AddHostedService<GuestSweeper>();
+builder.Services.AddHostedService<SessionSweeper>();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 
 var app = builder.Build();
@@ -44,11 +45,6 @@ if (args is ["migrate"])
     return;
 }
 
-if (Directory.Exists(app.Environment.WebRootPath))
-{
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-}
 app.UseApi();
 app.MapControllers();
 await app.RunAsync();

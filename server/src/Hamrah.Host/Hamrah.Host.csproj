@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <!-- Ships beside the host so an operator applies the grants of the exact image being deployed. -->
+    <Content Include="runtime-grants.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Hamrah.Contracts/Hamrah.Contracts.csproj" />
     <ProjectReference Include="../Hamrah.Persistence/Hamrah.Persistence.csproj" />
     <ProjectReference Include="../Modules/Hamrah.Access/Hamrah.Access.csproj" />

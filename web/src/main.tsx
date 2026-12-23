@@ -5,7 +5,7 @@ import './ui/styles.css'
 const root=createRoot(document.getElementById('root')!)
 if (/^\/mini(?:\/|$)/.test(location.pathname)) {
   // Never initialize guest storage, browser auth or the PWA worker in an embedded launch.
-  void import('./ui/Mini').then(({mountMini})=>mountMini(root))
+  void import('./ui/Mini').then(({openMini})=>openMini(root))
 } else {
   void Promise.all([import('./ui/Privacy'),import('./ui/App')]).then(([{ScreenGate},{App}])=>{
     root.render(<ScreenGate><App /></ScreenGate>)
