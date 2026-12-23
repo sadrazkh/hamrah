@@ -195,6 +195,7 @@
       "A3.3"
     ],
     "paths": [
+      ".github/workflows/a3-emulator.yml",
       "android/app/src/androidTest",
       "reports"
     ],

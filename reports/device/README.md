@@ -30,3 +30,9 @@ Use one sheet per build, fixed device and test condition. Enter the build commit
 Every attempt has a unique phase/attempt key. Enter elapsed milliseconds only for `ok`. Mark a finished functional failure as `failed` and an unexpected terminated process as `crash`, with blank times. Output includes separate counts, successful-sample median and nearest-rank p95. Report background switches, reminder and SMS behavior, cold and warm speech and peak memory alongside the timing sheet per the architecture protocol. Do not copy raw voice, messages, credentials, device IDs or production records into source control.
 
 The kit is A3.1. Physical measurements and comparisons are A3.2. The instrumented test can also run through Robolectric for fixture correctness. Reverting the harness leaves all application data and flows unchanged.
+
+## Disposable emulator gate
+
+The [A3 workflow](../../.github/workflows/a3-emulator.yml) runs on main changes to the harness or by manual dispatch. The [runner](emulator.sh) uses a new API 35 x86_64 AVD with 3072 MiB on a hosted Linux VM. It targets only that emulator, checks airplane mode, disables data and Wi-Fi, installs both debug APKs and invokes one instrumentation class. It publishes no APK or raw log artifact.
+
+The [command validator](emulator.py) requires a passing instrumentation result plus exactly 50 ordered successful payloads. A process crash and an incomplete or failed run both fail the job with distinct reasons. The instrumentation assertions establish database counts. Preserve the full worksheet requirement for A3.2 and never fabricate launch results to complete it. Remove the workflow and runner to retire the gate.
