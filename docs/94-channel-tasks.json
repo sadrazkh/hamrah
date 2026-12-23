@@ -192,7 +192,8 @@
     "gate": "",
     "baseline": "The current Today query limits visible rows. A synthetic paging oracle exists.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop before adding queries, callbacks, transport, public types outside the module or wiring. Report any failing existing behavior separately. Do not close T2.4 with this evidence."
+    "stop": "Stop before adding queries, callbacks, transport, public types outside the module or wiring. Report any failing existing behavior separately. Do not close T2.4 with this evidence.",
+    "evidence": "docs/astra/T2.8.md records six renderer tests, four architecture and 81 conformance tests. Live report navigation remains T2.4."
   },
   {
     "id": "T2.9",
