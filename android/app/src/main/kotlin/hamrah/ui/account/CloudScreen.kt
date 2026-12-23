@@ -102,7 +102,8 @@ private fun CredentialField(value: String, onChange: (String) -> Unit, label: In
 @Composable
 private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier, fa: Boolean) {
     var signingUp by remember { mutableStateOf(false) }
-    var origin by remember { mutableStateOf(session.origin) }
+    val defaultServer = stringResource(R.string.default_server)
+    var origin by remember { mutableStateOf(session.origin.ifEmpty { defaultServer }) }
     var handle by remember { mutableStateOf(session.handle) }
     // Never save credentials to saved instance state. Clear the password on mode or destination changes.
     var password by remember(signingUp, handle, origin) { mutableStateOf("") }

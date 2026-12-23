@@ -15,6 +15,16 @@ Status · Implemented in [Hamrah checks](../.github/workflows/guest.yml). The ow
 3. Only the final isolated job can write repository contents. It does not check out or execute project code. Verify the remote tag target and all four entries of SHA256SUMS.txt before [creating the prerelease](https://cli.github.com/manual/gh_release_create) with the existing tag. Do not mark the release as latest. The five release assets are public. GitHub may also display its own source snapshots.
 4. Download the five named assets into one directory and run `sha256sum --strict -c SHA256SUMS.txt`. A digest checks download integrity. It is not a production signing identity. Rehearse upgrades with synthetic records. Keep an encrypted backup before changing installations.
 
+## Stable tester key and default server
+
+Without configuration each tag build signs the APK with a one-time CI key. Android then refuses to update an installed version, and removing the app deletes guest data. The owner can end this once, without a code change.
+
+- Repository secrets: `HAMRAH_TESTER_KEYSTORE_BASE64`, `HAMRAH_TESTER_STORE_PASSWORD`, `HAMRAH_TESTER_KEY_ALIAS` and optionally `HAMRAH_TESTER_KEY_PASSWORD` when it differs from the store password. Only the packaging step of a tag run reads them. Pull requests, branch runs and the test step never receive them.
+- Repository variable: `HAMRAH_DEFAULT_SERVER`, an HTTPS origin such as `https://hamrah.example.org` without a path. It fills the server field on the Android sign-in form. The user can still change it. An invalid value fails the build.
+- The key belongs to the owner. Keep an offline copy with its password. A lost key cannot be recreated and forces another reinstall. Never commit it. This tester key does not decide the production signing identity or application ID.
+- The first package with this key still needs one reinstall because earlier alphas used other keys. Export an encrypted backup first and restore it afterwards. Later packages with a higher versionCode update in place.
+- The workflow prints the signer certificate digest. Compare it between two tags before telling testers to update.
+
 ## First published build
 
 [Run 50538750750](https://github.com/sadrazkh/hamrah/actions/runs/50538750750) passed on `0c32db89322b241ff23a58ed8884fd460c4c21ce`. The [public alpha](https://github.com/sadrazkh/hamrah/releases/tag/v0.2.0-alpha.1) has four packages and a checksum manifest. All four asset digests reported by GitHub matched the downloaded manifest. Real hardware and VPS acceptance are separate.

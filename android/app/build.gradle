@@ -15,6 +15,13 @@ if (rehearsalCode != null || rehearsalKey != null) {
         throw new GradleException('Upgrade rehearsal requires a positive version code and a disposable standard debug keystore.')
     }
 }
+// The owner supplies these when building tester packages. See docs/66-prerelease.md. Never commit a key.
+def testerKey = System.getenv('HAMRAH_TESTER_KEYSTORE') ?: ''
+def defaultServer = System.getenv('HAMRAH_DEFAULT_SERVER') ?: ''
+if (testerKey && !file(testerKey).isFile()) throw new GradleException('The tester keystore file does not exist.')
+if (defaultServer && !(defaultServer ==~ /https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?/)) {
+    throw new GradleException('HAMRAH_DEFAULT_SERVER must be an HTTPS origin without a path.')
+}
 android {
     namespace 'hamrah'
     compileSdk 35
@@ -25,6 +32,7 @@ android {
         versionCode 3
         versionName '0.2.0-alpha.2'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        resValue 'string', 'default_server', defaultServer
     }
     buildFeatures { compose true }
     bundle {
@@ -67,6 +75,13 @@ android {
     }
     if (rehearsalKey != null) {
         signingConfigs.debug.storeFile = file(rehearsalKey)
+    } else if (testerKey) {
+        signingConfigs.debug {
+            storeFile file(testerKey)
+            storePassword System.getenv('HAMRAH_TESTER_STORE_PASSWORD')
+            keyAlias System.getenv('HAMRAH_TESTER_KEY_ALIAS')
+            keyPassword System.getenv('HAMRAH_TESTER_KEY_PASSWORD') ?: System.getenv('HAMRAH_TESTER_STORE_PASSWORD')
+        }
     }
 }
 if (rehearsalCode != null) {
