@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-130 done · 24 external · 1 optional · 5 ready · 4 waiting
+131 done · 24 external · 1 optional · 4 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -23,7 +23,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 |---|---|---|
 | `python tools/specs/execution.py --astra B2.4` | Model independent attachment and extracted-text expiry | B2.1 |
 | `python tools/specs/execution.py --astra B3.6` | Replay synthetic entitlement events in different orders | B3.2 |
-| `python tools/specs/execution.py --astra I1.7` | Model single-use sign-in ceremony transitions | I1.2 |
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
 | `python tools/specs/execution.py --astra T4.5` | Model per-clip Telegram voice consent and cancellation | T4.1 |
 
@@ -143,7 +142,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T4.3 | Sol | done | T2.2 | [Preview per-clip consent and transcript corrections from mock events](docs/94-channel-tasks.json) |
 | T4.4 | Sol | done | T2.1 | [Compare four synthetic review traces with normalized expectations](docs/94-channel-tasks.json) |
 | I1.1 | Astra 6.3 | done | — | [Define optional sign-in contracts with synthetic principals](docs/93-access-tasks.json) |
-| I1.7 | Astra 6.3 | ready | I1.1 | [Model single-use sign-in ceremony transitions](docs/93-access-tasks.json) |
+| I1.7 | Astra 6.3 | done | I1.1 | [Model single-use sign-in ceremony transitions](docs/93-access-tasks.json) |
 | I1.2 | Astra 6.3 | external | I1.1, A1.2, I1.7 | [Integrate passkeys with the existing Identity session issuer](docs/93-access-tasks.json) |
 | I1.5 | Sol | done | I1.1 | [Prepare web optional sign-in fallback states](docs/93-access-tasks.json) |
 | I1.6 | Sol | done | I1.1 | [Prepare Android optional sign-in fallback states](docs/93-access-tasks.json) |
