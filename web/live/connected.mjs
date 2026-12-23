@@ -130,6 +130,7 @@ try {
     await schedule.getByLabel(/مبلغ هر پرداخت|Amount each/).fill('100')
     await schedule.locator('input[type=date]').fill('2028-01-31')
     await schedule.getByLabel(/تعداد ماهانه|Monthly payments/).fill('2')
+    await schedule.getByLabel(/تقویم تکرار|Recurrence calendar/).selectOption('gregorian')
     await schedule.getByRole('button').click()
     await field('finance-confirm').click()
     await openDues()

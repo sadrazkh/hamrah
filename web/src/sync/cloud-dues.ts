@@ -8,7 +8,9 @@ export function scheduleDues(plan:Plan):MoneyCommand {
   schedule(plan)
   return {operationId:uuid7(),entityId:uuid7(),type:'ScheduleDues',baseVersion:null,
     payload:{kind:plan.type,title:plan.title.trim(),first:plan.first,missing:plan.missing,
-      count:String(plan.count),amount:plan.irr,currency:'IRR'}}
+      count:String(plan.count),amount:plan.irr,currency:'IRR',
+      // Omit the default so Gregorian plans keep the released command.
+      ...(plan.calendar==='persian' && plan.type!=='check' && {calendar:'persian'})}}
 }
 export function openDues(data:CloudData){
   return [...data.rows.values()].flatMap(({id,kind,version,value:v})=>

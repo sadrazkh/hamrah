@@ -72,12 +72,14 @@ class GuestManifest(private val scope: GuestScope, commands: List<GuestCommand>)
         val items = rows.map { row ->
             require(validId(row.operationId) && validId(row.entityId) && row.version > 0)
             val allowed = when (row.type) {
-                "ImportDuePlan" -> setOf("kind", "title", "amount", "currency", "slots")
+                "ImportDuePlan" -> setOf("kind", "title", "amount", "currency", "slots", "calendar")
                 "CreateTask" -> setOf("title", "dueDate", "dueTime", "timeZone", "reminderMinutes")
                 "CreateAccount" -> setOf("name", "kind", "currency", "openingAmount", "openingDate",
                     "unknownPolicy", "negativePolicy")
                 else -> setOf("amount", "accountId", "categoryId", "currency", "occurredAt", "timeZone", "description")
             }
+            // Gregorian stays implicit, so released plans keep their digests.
+            require(row.type != "ImportDuePlan" || row.payload["calendar"].let { it == null || it == "persian" })
             require(row.payload.all { (key, value) ->
                 key in allowed && (if (key == "reminderMinutes") value is Int else value is String)
             })

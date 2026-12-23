@@ -10,7 +10,7 @@ type Command = { operationId: string; entityId: string; baseVersion: null } & (
       openingAmount?: string; openingDate?: string; unknownPolicy?: Policy; negativePolicy?: Policy
     } }
   | { type: 'ImportDuePlan'; payload: {
-      kind: 'installment' | 'check' | 'rent'; title: string; amount: string; currency:'IRR'; slots:string
+      kind: 'installment' | 'check' | 'rent'; title: string; amount: string; currency:'IRR'; slots:string; calendar?:'persian'
     } }
   | { type: 'RecordExpense' | 'RecordIncome'; payload: {
       amount: string; accountId: string; categoryId: string; currency: 'IRR'
@@ -78,7 +78,9 @@ function kind(command: Command) {
       check(['expense', 'income'].includes(command.payload.kind))
       return 'category'
     case 'ImportDuePlan': {
-      only('kind','title','amount','currency','slots')
+      only('kind','title','amount','currency','slots','calendar')
+      // Gregorian stays implicit, so released plans keep their digests.
+      check(!('calendar' in command.payload) || command.payload.calendar==='persian')
       const slots=command.payload.slots.split(',')
       check(slots.length<=120 && slots.every(line=>{
         const [id,day,state,payment,...rest]=line.split(':')

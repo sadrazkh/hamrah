@@ -1,6 +1,7 @@
 package hamrah.sync
 
 import hamrah.DueScopePreview as Preview
+import hamrah.storage.DueKind
 import hamrah.storage.DuePlan
 import org.json.JSONObject
 
@@ -18,10 +19,13 @@ internal fun JSONObject.openDues() = visible("due_slot").mapNotNull { (id, slot)
 
 internal fun scheduleCommand(plan: DuePlan): JSONObject {
     require(plan.days().isNotEmpty())
-    return financeCommand("ScheduleDues", JSONObject().put("kind",plan.kind.name.lowercase())
+    val payload = JSONObject().put("kind",plan.kind.name.lowercase())
         .put("title",plan.title.trim()).put("amount",plan.amountIrr.toString())
         .put("first",plan.first).put("count",plan.count.toString())
-        .put("missing",if (plan.skip) "skip" else "last"))
+        .put("missing",if (plan.skip) "skip" else "last")
+    // Omit the default so Gregorian plans keep the released command.
+    if (plan.persian && plan.kind != DueKind.CHECK) payload.put("calendar","persian")
+    return financeCommand("ScheduleDues", payload)
 }
 
 internal fun dueCommand(due: CloudDue, wallet: String? = null, category: String? = null): JSONObject {

@@ -284,6 +284,48 @@ public sealed partial class DatabaseTests
         });
 
     [Theory]
+    [InlineData("persian", "2026-12-26", "2027-01-25", "2027-02-24", true)]
+    [InlineData("persian", "2027-08-22", "2027-09-22", "2028-04-19", true)]
+    [InlineData(null, "2026-12-26", "2027-01-25", "2027-02-24", false)]
+    [InlineData("persian", "2028-01-31", "2028-02-29", "2028-03-31", false)]
+    [InlineData("gregorian", "2028-01-31", "2028-02-29", "2028-03-31", false)]
+    public Task GuestTransferChecksDuePlanAgainstItsStatedCalendar(string? calendar, string first, string second,
+        string third, bool valid) => WithGuest(async g =>
+    {
+        var space = Guid.CreateVersion7();
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.CreateVersion7()).ToArray();
+        var payload = new Dictionary<string, string> { ["kind"] = "rent", ["title"] = "Home", ["currency"] = "IRR",
+            ["amount"] = "2500000", ["slots"] = $"{ids[0]}:{first}:open,{ids[1]}:{second}:cancelled,{ids[2]}:{third}:open" };
+        if (calendar != null) payload["calendar"] = calendar;
+        var plan = Make("ImportDuePlan", payload);
+        var review = await g.Preview(space, [plan], ["due_plan"], ["new"]);
+        await g.Send("approve", review.Approval());
+        using var response = await g.Http.PostAsJsonAsync("chunks", review.Part(0));
+        if (!valid)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Empty(await g.Plan.Records());
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+        var rows = await g.Plan.Records();
+        Assert.Equal(new[] { first, second, third }, Kind(rows, "due_slot").Select(x => x.GetProperty("value"))
+            .OrderBy(x => x.GetProperty("number").GetInt32()).Select(x => x.GetProperty("dueDay").GetString()));
+        Assert.Empty(Kind(rows, "entry"));
+        await g.Preview(space, [plan], ["due_plan"], ["possibleDuplicate"]);
+        payload.Remove("calendar");
+        await g.Preview(space, [Make("ImportDuePlan", payload, plan.EntityId)], ["due_plan"], ["conflict"]);
+    });
+
+    [Fact]
+    public void GuestPlanDigestsMatchTheSharedCalendarFixture()
+    {
+        foreach (var row in MonthlyDues().GetProperty("imports").EnumerateArray())
+            Assert.Equal(row.GetProperty("digest").GetString(), GuestDigests.Item(new(Guid.CreateVersion7(),
+                Guid.CreateVersion7(), "ImportDuePlan", null, row.GetProperty("payload"))));
+    }
+
+    [Theory]
     [InlineData("valid")]
     [InlineData("missing")]
     [InlineData("invalidDay")]
