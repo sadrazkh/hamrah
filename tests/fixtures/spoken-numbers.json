@@ -1,0 +1,515 @@
+{
+  "locale": "fa-IR",
+  "cases": [
+    {
+      "id": "amount-thousand",
+      "spoken": "دویست و پنجاه هزار تومان",
+      "written": "۲۵۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-in-sentence",
+      "spoken": "پنجاه هزار تومان قهوه خریدم",
+      "written": "۵۰٬۰۰۰ تومان قهوه خریدم"
+    },
+    {
+      "id": "amount-million",
+      "spoken": "دو میلیون و پانصد هزار تومان اجاره دادم",
+      "written": "۲٬۵۰۰٬۰۰۰ تومان اجاره دادم"
+    },
+    {
+      "id": "amount-million-half",
+      "spoken": "یک میلیون و نیم تومان قسط دادم",
+      "written": "۱٬۵۰۰٬۰۰۰ تومان قسط دادم"
+    },
+    {
+      "id": "amount-half-million",
+      "spoken": "دو و نیم میلیون تومان",
+      "written": "۲٬۵۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-only-half",
+      "spoken": "نیم میلیون تومان",
+      "written": "۵۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-billion",
+      "spoken": "سه میلیارد و دویست میلیون تومان",
+      "written": "۳٬۲۰۰٬۰۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-remainder",
+      "spoken": "صد و پنجاه و دو هزار و سیصد تومان",
+      "written": "۱۵۲٬۳۰۰ تومان"
+    },
+    {
+      "id": "amount-rial",
+      "spoken": "هشتصد هزار ریال کرایه دادم",
+      "written": "۸۰۰٬۰۰۰ ریال کرایه دادم"
+    },
+    {
+      "id": "amount-colloquial",
+      "spoken": "پونصد هزار تومن",
+      "written": "۵۰۰٬۰۰۰ تومن"
+    },
+    {
+      "id": "amount-colloquial-one",
+      "spoken": "یه میلیون تومن دادم",
+      "written": "۱٬۰۰۰٬۰۰۰ تومن دادم"
+    },
+    {
+      "id": "amount-joined-unit",
+      "spoken": "پنجاه هزارتومان",
+      "written": "۵۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-joined-all",
+      "spoken": "پانصدهزارتومان دادم",
+      "written": "۵۰۰٬۰۰۰ تومان دادم"
+    },
+    {
+      "id": "amount-joined-and",
+      "spoken": "سیصدو پنجاه هزار تومان",
+      "written": "۳۵۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-zwnj",
+      "spoken": "بیست‌و‌پنج هزار تومان نان خریدم.",
+      "written": "۲۵٬۰۰۰ تومان نان خریدم."
+    },
+    {
+      "id": "amount-split-hundred",
+      "spoken": "چهار صد هزار تومان",
+      "written": "۴۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-arabic-letters",
+      "spoken": "سي هزار تومان",
+      "written": "۳۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-nine-million",
+      "spoken": "نه میلیون تومان",
+      "written": "۹٬۰۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "amount-with-clock",
+      "spoken": "پنجاه هزار تومان قهوه خریدم و فردا ساعت نه با سارا تماس بگیرم",
+      "written": "۵۰٬۰۰۰ تومان قهوه خریدم و فردا ساعت ۹ با سارا تماس بگیرم"
+    },
+    {
+      "id": "amount-keeps-count",
+      "spoken": "سه کیلو سیب صد و بیست هزار تومان خریدم",
+      "written": "سه کیلو سیب ۱۲۰٬۰۰۰ تومان خریدم"
+    },
+    {
+      "id": "amount-keeps-date",
+      "spoken": "بیست و پنجم آذر صد هزار تومان دادم",
+      "written": "بیست و پنجم آذر ۱۰۰٬۰۰۰ تومان دادم"
+    },
+    {
+      "id": "clock-hour",
+      "spoken": "فردا ساعت نه جلسه دارم",
+      "written": "فردا ساعت ۹ جلسه دارم"
+    },
+    {
+      "id": "clock-half",
+      "spoken": "ساعت نه و نیم",
+      "written": "ساعت ۹:۳۰"
+    },
+    {
+      "id": "clock-half-morning",
+      "spoken": "فردا ساعت نه و نیم صبح با سارا تماس بگیرم",
+      "written": "فردا ساعت ۹:۳۰ صبح با سارا تماس بگیرم"
+    },
+    {
+      "id": "clock-quarter",
+      "spoken": "ساعت ده و ربع",
+      "written": "ساعت ۱۰:۱۵"
+    },
+    {
+      "id": "clock-minutes",
+      "spoken": "ساعت هشت و بیست و پنج دقیقه",
+      "written": "ساعت ۸:۲۵"
+    },
+    {
+      "id": "clock-minutes-short",
+      "spoken": "ساعت هفت و چهل",
+      "written": "ساعت ۷:۴۰"
+    },
+    {
+      "id": "clock-single-minute",
+      "spoken": "ساعت ده و پنج دقیقه",
+      "written": "ساعت ۱۰:۰۵"
+    },
+    {
+      "id": "clock-evening",
+      "spoken": "ساعت بیست و یک و سی دقیقه",
+      "written": "ساعت ۲۱:۳۰"
+    },
+    {
+      "id": "clock-twenty-two",
+      "spoken": "ساعت بیست و دو",
+      "written": "ساعت ۲۲"
+    },
+    {
+      "id": "clock-midnight",
+      "spoken": "ساعت دوازده شب",
+      "written": "ساعت ۱۲ شب"
+    },
+    {
+      "id": "clock-quarter-to",
+      "spoken": "ساعت یه ربع به نه",
+      "written": "ساعت ۸:۴۵"
+    },
+    {
+      "id": "clock-minutes-to",
+      "spoken": "ساعت ده دقیقه مانده به یک",
+      "written": "ساعت ۱۲:۵۰"
+    },
+    {
+      "id": "clock-weekday",
+      "spoken": "ساعت چهار روز سه شنبه",
+      "written": "ساعت ۴ روز سه شنبه"
+    },
+    {
+      "id": "clock-punctuation",
+      "spoken": "ساعت پنج، تماس با سارا",
+      "written": "ساعت ۵، تماس با سارا"
+    },
+    {
+      "id": "date-cardinal",
+      "spoken": "بیست و دو بهمن",
+      "written": "۲۲ بهمن"
+    },
+    {
+      "id": "date-ordinal",
+      "spoken": "بیست و پنجم آذر جلسه دارم",
+      "written": "۲۵ آذر جلسه دارم"
+    },
+    {
+      "id": "date-first",
+      "spoken": "اول مهر مدرسه",
+      "written": "۱ مهر مدرسه"
+    },
+    {
+      "id": "date-thirty",
+      "spoken": "سی‌ام شهریور",
+      "written": "۳۰ شهریور"
+    },
+    {
+      "id": "date-thirty-spaced",
+      "spoken": "سی ام خرداد",
+      "written": "۳۰ خرداد"
+    },
+    {
+      "id": "date-last",
+      "spoken": "سی و یکم مرداد",
+      "written": "۳۱ مرداد"
+    },
+    {
+      "id": "date-clock",
+      "spoken": "پنجم دی ساعت ده و نیم",
+      "written": "۵ دی ساعت ۱۰:۳۰"
+    },
+    {
+      "id": "date-gregorian",
+      "spoken": "بیست و پنجم دسامبر",
+      "written": "۲۵ دسامبر"
+    },
+    {
+      "id": "count-kilo",
+      "spoken": "دو کیلو سیب بخر",
+      "written": "۲ کیلو سیب بخر"
+    },
+    {
+      "id": "count-pieces",
+      "spoken": "پنج تا نان بخر",
+      "written": "۵ تا نان بخر"
+    },
+    {
+      "id": "count-people",
+      "spoken": "برای دوازده نفر غذا بپزم",
+      "written": "برای ۱۲ نفر غذا بپزم"
+    },
+    {
+      "id": "count-hours",
+      "spoken": "دو ساعت و نیم مطالعه",
+      "written": "۲ ساعت و نیم مطالعه"
+    },
+    {
+      "id": "count-days",
+      "spoken": "بیست و یک روز ورزش",
+      "written": "۲۱ روز ورزش"
+    },
+    {
+      "id": "bare-toman",
+      "spoken": "پنج تومن",
+      "written": "پنج تومن",
+      "why": "In speech this usually means five thousand."
+    },
+    {
+      "id": "bare-hundreds",
+      "spoken": "دویست و پنجاه تومان نان خریدم",
+      "written": "دویست و پنجاه تومان نان خریدم",
+      "why": "The scale is missing."
+    },
+    {
+      "id": "bare-colloquial",
+      "spoken": "سه و پونصد تومن",
+      "written": "سه و پونصد تومن",
+      "why": "The scale is missing."
+    },
+    {
+      "id": "million-then-hundreds",
+      "spoken": "دو میلیون و پانصد تومان",
+      "written": "دو میلیون و پانصد تومان",
+      "why": "Usually short for two and a half million."
+    },
+    {
+      "id": "thousand-then-hundreds",
+      "spoken": "دو هزار و پانصد تومان",
+      "written": "دو هزار و پانصد تومان",
+      "why": "Also used for two and a half million."
+    },
+    {
+      "id": "bare-thousand",
+      "spoken": "هزار تومان",
+      "written": "هزار تومان",
+      "why": "No multiplier was spoken."
+    },
+    {
+      "id": "bare-thousand-hundreds",
+      "spoken": "هزار و پانصد تومان",
+      "written": "هزار و پانصد تومان",
+      "why": "Also used for one and a half million."
+    },
+    {
+      "id": "several-thousand",
+      "spoken": "چند هزار تومان",
+      "written": "چند هزار تومان",
+      "why": "Not a number."
+    },
+    {
+      "id": "several-ten-thousand",
+      "spoken": "چند ده هزار تومان",
+      "written": "چند ده هزار تومان",
+      "why": "Not a number."
+    },
+    {
+      "id": "tens-of-thousands",
+      "spoken": "ده‌ها هزار تومان",
+      "written": "ده‌ها هزار تومان",
+      "why": "Not a number."
+    },
+    {
+      "id": "estimate",
+      "spoken": "بیست سی هزار تومان",
+      "written": "بیست سی هزار تومان",
+      "why": "An estimate between two values."
+    },
+    {
+      "id": "estimate-thousands",
+      "spoken": "هفت هشت هزار تومان",
+      "written": "هفت هشت هزار تومان",
+      "why": "An estimate between two values."
+    },
+    {
+      "id": "amount-joined-before",
+      "spoken": "نان خریدم وپنجاه هزار تومان دادم",
+      "written": "نان خریدم وپنجاه هزار تومان دادم",
+      "why": "Correct here, but it looks the same as a misheard larger amount."
+    },
+    {
+      "id": "amount-two",
+      "spoken": "پنجاه هزار تومان نان و سی هزار تومان شیر خریدم",
+      "written": "پنجاه هزار تومان نان و سی هزار تومان شیر خریدم",
+      "why": "The second amount follows and, and one unclear amount keeps both in words."
+    },
+    {
+      "id": "amount-misheard-hundreds",
+      "spoken": "جویس و پنجاه هزار تومان",
+      "written": "جویس و پنجاه هزار تومان",
+      "why": "The model heard this for two hundred and fifty thousand. An amount after and can be the end of a larger one."
+    },
+    {
+      "id": "amount-misheard-million",
+      "spoken": "این ملیون و دویست هزار تومان دادم",
+      "written": "این ملیون و دویست هزار تومان دادم",
+      "why": "A misheard million would leave two hundred thousand."
+    },
+    {
+      "id": "estimate-one-or-two",
+      "spoken": "یکی دو میلیون تومان",
+      "written": "یکی دو میلیون تومان",
+      "why": "One or two."
+    },
+    {
+      "id": "range",
+      "spoken": "دویست هزار تا سیصد هزار تومان",
+      "written": "دویست هزار تا سیصد هزار تومان",
+      "why": "A range must not become its upper bound."
+    },
+    {
+      "id": "range-shared-scale",
+      "spoken": "پنج تا ده هزار تومان",
+      "written": "پنج تا ده هزار تومان",
+      "why": "A range must not become its upper bound."
+    },
+    {
+      "id": "alternative",
+      "spoken": "پنجاه یا شصت هزار تومان",
+      "written": "پنجاه یا شصت هزار تومان",
+      "why": "Two alternatives."
+    },
+    {
+      "id": "correction",
+      "spoken": "پنجاه هزار تومان نه شصت",
+      "written": "پنجاه هزار تومان نه شصت",
+      "why": "A spoken correction."
+    },
+    {
+      "id": "no-or-nine-thousand",
+      "spoken": "نه هزار تومان",
+      "written": "نه هزار تومان",
+      "why": "Nine thousand, or no, one thousand."
+    },
+    {
+      "id": "no-or-nine-hundred",
+      "spoken": "نه صد هزار تومان",
+      "written": "نه صد هزار تومان",
+      "why": "Nine hundred thousand, or no, one hundred thousand."
+    },
+    {
+      "id": "one-unclear-amount",
+      "spoken": "پنجاه هزار تومان نان و صد تومن شیر خریدم",
+      "written": "پنجاه هزار تومان نان و صد تومن شیر خریدم",
+      "why": "One unclear amount keeps the whole sentence in words."
+    },
+    {
+      "id": "negative",
+      "spoken": "منفی پنجاه هزار تومان",
+      "written": "منفی پنجاه هزار تومان",
+      "why": "Not a purchase amount."
+    },
+    {
+      "id": "mixed-digits",
+      "spoken": "۲ میلیون و پانصد هزار تومان",
+      "written": "۲ میلیون و پانصد هزار تومان",
+      "why": "Digits already in the text."
+    },
+    {
+      "id": "clock-range",
+      "spoken": "ساعت دو تا چهار",
+      "written": "ساعت دو تا چهار",
+      "why": "A range has no single time."
+    },
+    {
+      "id": "clock-loose-to",
+      "spoken": "ساعت ده به دو",
+      "written": "ساعت ده به دو",
+      "why": "Ten to two, or from ten to two."
+    },
+    {
+      "id": "clock-invalid",
+      "spoken": "ساعت سی و پنج",
+      "written": "ساعت سی و پنج",
+      "why": "Not a time."
+    },
+    {
+      "id": "clock-end-of-day",
+      "spoken": "ساعت بیست و چهار",
+      "written": "ساعت بیست و چهار",
+      "why": "Midnight at the start or the end of the day."
+    },
+    {
+      "id": "clock-loose-minute",
+      "spoken": "ساعت ده و پنج",
+      "written": "ساعت ده و پنج",
+      "why": "Ten past five or five past ten."
+    },
+    {
+      "id": "clock-then-amount",
+      "spoken": "ساعت نه و بیست هزار تومان دادم",
+      "written": "ساعت نه و بیست هزار تومان دادم",
+      "why": "The boundary between time and amount is unclear."
+    },
+    {
+      "id": "clock-duration",
+      "spoken": "دو ساعت بیست دقیقه",
+      "written": "دو ساعت بیست دقیقه",
+      "why": "A duration, and the parts are not joined."
+    },
+    {
+      "id": "date-invalid",
+      "spoken": "سی و یکم مهر",
+      "written": "سی و یکم مهر",
+      "why": "This month has thirty days."
+    },
+    {
+      "id": "date-two-days",
+      "spoken": "پنجم و ششم آذر",
+      "written": "پنجم و ششم آذر",
+      "why": "Two days."
+    },
+    {
+      "id": "date-no-or-nine",
+      "spoken": "نه آذر نه دی",
+      "written": "نه آذر نه دی",
+      "why": "Neither, not the ninth."
+    },
+    {
+      "id": "date-bullet",
+      "spoken": "دو تیر شنیدم",
+      "written": "دو تیر شنیدم",
+      "why": "A common noun that is also a month."
+    },
+    {
+      "id": "month-ordinal",
+      "spoken": "پنجم ماه",
+      "written": "پنجم ماه",
+      "why": "No month name."
+    },
+    {
+      "id": "count-one",
+      "spoken": "یک روز میام",
+      "written": "یک روز میام",
+      "why": "One day, meaning some day."
+    },
+    {
+      "id": "count-estimate",
+      "spoken": "دو سه نفر",
+      "written": "دو سه نفر",
+      "why": "An estimate."
+    },
+    {
+      "id": "count-range",
+      "spoken": "دو تا چهار نفر",
+      "written": "دو تا چهار نفر",
+      "why": "A range."
+    },
+    {
+      "id": "count-no",
+      "spoken": "نه کیلو",
+      "written": "نه کیلو",
+      "why": "Nine kilos, or no."
+    },
+    {
+      "id": "weekday",
+      "spoken": "پنج شنبه دکتر دارم",
+      "written": "پنج شنبه دکتر دارم",
+      "why": "The name of a day."
+    },
+    {
+      "id": "year",
+      "spoken": "سال هزار و چهارصد و پنج",
+      "written": "سال هزار و چهارصد و پنج",
+      "why": "Not an amount, clock, day or count."
+    },
+    {
+      "id": "no-number",
+      "spoken": "سلام امروز هوا خوب است",
+      "written": "سلام امروز هوا خوب است",
+      "why": "No number."
+    }
+  ]
+}
