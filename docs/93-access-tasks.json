@@ -299,7 +299,8 @@
     "gate": "",
     "baseline": "Single-run validation exists.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Do not assign device pass thresholds or mix emulator and hardware data. Report any failing existing behavior separately. Do not close A3.2 with this evidence."
+    "stop": "Do not assign device pass thresholds or mix emulator and hardware data. Report any failing existing behavior separately. Do not close A3.2 with this evidence.",
+    "evidence": "docs/sol/A3.4.md records five focused and 15 device worksheet tests. Matched synthetic conditions are required. A3.2 hardware evidence remains open."
   },
   {
     "id": "A3.2",

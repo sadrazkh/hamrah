@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-115 done · 24 external · 1 optional · 20 ready · 4 waiting
+116 done · 24 external · 1 optional · 19 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -15,7 +15,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 |---|---|---|
 | `python tools/specs/execution.py --sol A4.4` | Test selective PWA cache retirement and offline reload | A4.2 |
 | `python tools/specs/execution.py --sol V2.6` | Preview Android offline dictation availability | V2.1 |
-| `python tools/specs/execution.py --sol A3.4` | Compare two matched low-memory worksheets | A3.2 |
 | `python tools/specs/execution.py --sol B1.3` | Exercise bilingual public help navigation | B1.2 |
 | `python tools/specs/execution.py --sol B2.6` | Preview uncertain receipt fields on Android | B2.3 |
 | `python tools/specs/execution.py --sol D1.7` | Verify the foreground task reminder window | D1.3 |
@@ -57,7 +56,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | A2.2 | Sol | external | A2.1, A2.3, A2.4 | [Verify in-place migrations and document the incompatible-alpha path](docs/93-access-tasks.json) |
 | A3.3 | Sol | done | — | [Import isolated low-memory workload results into the existing worksheet](docs/93-access-tasks.json) |
 | A3.1 | Sol | done | A3.3 | [Verify the prepared low-memory seed and worksheet on a disposable emulator](docs/93-access-tasks.json) |
-| A3.4 | Sol | ready | A3.1, A3.3 | [Compare two matched low-memory worksheets](docs/93-access-tasks.json) |
+| A3.4 | Sol | done | A3.1, A3.3 | [Compare two matched low-memory worksheets](docs/93-access-tasks.json) |
 | A3.2 | Sol | external | A2.2, A3.1, A3.4 | [Measure release responsiveness and background survival](docs/93-access-tasks.json) |
 | A4.1 | Sol | done | — | [Cover bilingual keyboard, screen reader and offline shell regressions](docs/93-access-tasks.json) |
 | A4.3 | Sol | done | A4.1 | [Validate the bilingual installed PWA acceptance matrix offline](docs/93-access-tasks.json) |
