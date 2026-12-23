@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-133 done · 24 external · 1 optional · 2 ready · 4 waiting
+134 done · 24 external · 1 optional · 1 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -22,7 +22,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
-| `python tools/specs/execution.py --astra T4.5` | Model per-clip Telegram voice consent and cancellation | T4.1 |
 
 ## Full queue
 
@@ -134,7 +133,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | T3.4 | Sol | external | T3.3, T1.3, A1, T3.8 | [Accept Mini App launch and resume on Telegram clients](docs/94-channel-tasks.json) |
 | T3.5 | Sol | done | T1.1 | [Build a compact Mini App presentation with a fake host](docs/94-channel-tasks.json) |
 | T3.6 | Sol | done | T2.1 | [Render embedded draft review with a mock action sink](docs/94-channel-tasks.json) |
-| T4.5 | Astra 6.3 | ready | T4.3, T2.2, T3.3 | [Model per-clip Telegram voice consent and cancellation](docs/94-channel-tasks.json) |
+| T4.5 | Astra 6.3 | done | T4.3, T2.2, T3.3 | [Model per-clip Telegram voice consent and cancellation](docs/94-channel-tasks.json) |
 | T4.1 | Astra 6.3 | waiting | T2.2, T3.3, V2.2, T4.3, T4.5 | [Route consented Telegram voice to the shared transcript preview](docs/94-channel-tasks.json) |
 | T4.2 | Sol | external | T4.1, T2.4, T3.4, V2, T4.4 | [Compare corrections across all four connected surfaces](docs/94-channel-tasks.json) |
 | T4.3 | Sol | done | T2.2 | [Preview per-clip consent and transcript corrections from mock events](docs/94-channel-tasks.json) |

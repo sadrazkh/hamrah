@@ -670,7 +670,8 @@
     "gate": "",
     "baseline": "The detached UI preview does not exercise server-side cancellation sequencing.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "No Telegram fetch, hosted service, token, persistent job, policy decision or runtime registration. Report any failing existing behavior separately. Do not close T4.1 with this evidence."
+    "stop": "No Telegram fetch, hosted service, token, persistent job, policy decision or runtime registration. Report any failing existing behavior separately. Do not close T4.1 with this evidence.",
+    "evidence": "docs/astra/T4.5.md records eight synthetic clip consent tests, four architecture tests and 81 conformance tests. Live voice integration remains T4.1."
   },
   {
     "id": "T4.1",
