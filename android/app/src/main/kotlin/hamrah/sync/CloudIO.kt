@@ -104,6 +104,9 @@ internal fun httpsOrigin(input: String): String {
     return "https://" + uri.host.lowercase() + if (uri.port == -1 || uri.port == 443) "" else ":${uri.port}"
 }
 
+// An older server has no such route, and its bare 404 must not look like a broken server.
+private val accountRoutes = setOf("password", "recovery-code", "recover", "devices").map { "/v1/auth/$it" }
+
 class UrlTransport(
     private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpsURLConnection }
 ) : CloudTransport {
@@ -143,8 +146,9 @@ class UrlTransport(
                 val code = when (status) {
                     401 -> "access.denied"
                     403 -> "access.forbidden"
-                    429 -> "access.rate_limited"
-                    else -> problem?.optString("code")?.takeIf { it.isNotBlank() } ?: "server"
+                    429 -> if (problem?.optString("code") == "password.locked") "password.locked" else "access.rate_limited"
+                    else -> problem?.optString("code")?.takeIf { it.isNotBlank() }
+                        ?: if (status == 404 && path in accountRoutes) "unsupported" else "server"
                 }
                 throw CloudError(code, problem)
             }

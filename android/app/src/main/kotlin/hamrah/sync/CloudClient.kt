@@ -272,6 +272,10 @@ internal class CloudSession(
         }
     }
 
+    /** Sends no session and clears none, so a refusal here cannot sign anyone out. */
+    fun anonymous(address: String, path: String, body: JSONObject) =
+        transport.request(httpsOrigin(address), "/v1/$path", body, null)
+
     fun state(completed: Boolean = false): CloudState {
         if (!signedIn) return CloudState()
         if (!session.has("refreshToken") || Instant.parse(session.getString("expiresAt")) <= Instant.now()) {
