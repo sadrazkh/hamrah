@@ -890,7 +890,8 @@
     "gate": "",
     "baseline": "Existing browser coverage addresses a missing old payment receipt.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop at any unimplemented receipt rule or need for live recovery. Report any failing existing behavior separately. Do not close R3.4 with this evidence."
+    "stop": "Stop at any unimplemented receipt rule or need for live recovery. Report any failing existing behavior separately. Do not close R3.4 with this evidence.",
+    "evidence": "docs/astra/R3.6.md records two focused receipt scenarios and 64 browser tests with synthetic recovery. Paired device recovery remains R3.4."
   },
   {
     "id": "R3.4",

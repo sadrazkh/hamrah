@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-134 done · 24 external · 1 optional · 1 ready · 4 waiting
+135 done · 24 external · 1 optional · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -21,7 +21,7 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
+| No isolated assignments ready | Check prerequisites | See full queue |
 
 ## Full queue
 
@@ -59,7 +59,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | R3.2 | Astra 6.3 | done | R3.1 | [Implement reviewed web recovery after a changed epoch](docs/93-access-tasks.json) |
 | R3.3 | Astra 6.3 | done | R3.1 | [Implement reviewed Android recovery after a changed epoch](docs/93-access-tasks.json) |
 | R3.5 | Sol | done | R3.2, R3.3 | [Compare redacted cross-client restore traces without a live server](docs/93-access-tasks.json) |
-| R3.6 | Astra 6.3 | ready | R3.2, R3.5 | [Exercise accepted receipts after a restored epoch](docs/93-access-tasks.json) |
+| R3.6 | Astra 6.3 | done | R3.2, R3.5 | [Exercise accepted receipts after a restored epoch](docs/93-access-tasks.json) |
 | R3.4 | Astra 6.3 | external | R3.2, R3.3, R2.2, A3.2, A4.2, R3.5, R3.6 | [Demonstrate cross-device recovery against a restored copy](docs/93-access-tasks.json) |
 | D1.4 | Sol | done | — | [Pin Jalali future-edit boundaries with synthetic series](docs/95-domain-tasks.json) |
 | D1.1 | Astra 6.3 | done | D1.4 | [Version future-series edits in Planning](docs/95-domain-tasks.json) |
