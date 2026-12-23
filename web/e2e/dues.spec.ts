@@ -52,6 +52,7 @@ test('Persian interface repeats on the same Persian day and previews it before s
   await calendar.selectOption('persian')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
   await panel.getByRole('button',{name:'ذخیره بدون ثبت هزینه'}).click()
+  await expect(page.getByText('سررسیدها ذخیره شدند.')).toBeVisible()
   await page.reload()
   await panel.locator('summary').click()
   await panel.getByRole('button',{name:'سررسیدهای بیشتر'}).click()
