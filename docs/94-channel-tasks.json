@@ -863,7 +863,8 @@
     "gate": "",
     "baseline": "Reported permissions alone cannot check merged declarations.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Never request permissions, touch devices or modify manifests. Report any failing existing behavior separately. Do not close S2.2 with this evidence."
+    "stop": "Never request permissions, touch devices or modify manifests. Report any failing existing behavior separately. Do not close S2.2 with this evidence.",
+    "evidence": "docs/sol/S2.4.md records five synthetic manifest tests and 78 passing conformance tests. Installed permissions and distribution remain S2.2."
   },
   {
     "id": "S2.2",

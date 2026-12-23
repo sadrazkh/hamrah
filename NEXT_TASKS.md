@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-112 done · 24 external · 1 optional · 23 ready · 4 waiting
+113 done · 24 external · 1 optional · 22 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -14,7 +14,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
 | `python tools/specs/execution.py --sol A4.4` | Test selective PWA cache retirement and offline reload | A4.2 |
-| `python tools/specs/execution.py --sol S2.4` | Compare packaged SMS manifest declarations offline | S2.2 |
 | `python tools/specs/execution.py --sol V2.6` | Preview Android offline dictation availability | V2.1 |
 | `python tools/specs/execution.py --sol A2.4` | Audit exported Room migration continuity | A2.2 |
 | `python tools/specs/execution.py --sol A3.4` | Compare two matched low-memory worksheets | A3.2 |
@@ -116,7 +115,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | S1.2 | Sol | external | S1.1, A3, A4, S1.3, S1.4 | [Qualify supported bank templates on held-out examples](docs/94-channel-tasks.json) |
 | S1.3 | Sol | done | S1.1 | [Calculate per-template coverage on synthetic bank notices](docs/94-channel-tasks.json) |
 | S2.1 | Sol | done | S1.1 | [Make duplicate and account review explicit in the SMS build](docs/94-channel-tasks.json) |
-| S2.4 | Sol | ready | S2.3 | [Compare packaged SMS manifest declarations offline](docs/94-channel-tasks.json) |
+| S2.4 | Sol | done | S2.3 | [Compare packaged SMS manifest declarations offline](docs/94-channel-tasks.json) |
 | S2.2 | Sol | external | S2.1, S1.2, S2.3, S2.4 | [Verify restricted permission and package isolation on hardware](docs/94-channel-tasks.json) |
 | S2.3 | Sol | done | S2.1 | [Validate sanitized package isolation evidence offline](docs/94-channel-tasks.json) |
 | F1.1 | Sol | done | — | [Specify payment notification eligibility and common vectors](docs/95-domain-tasks.json) |
