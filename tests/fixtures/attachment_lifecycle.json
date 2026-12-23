@@ -1,0 +1,14 @@
+[
+  {
+    "label": "source-first",
+    "limits": {"max_bytes": 9, "source_ticks": 3, "result_ticks": 5},
+    "completion": 1,
+    "observations": [[2, ["source", "result"]], [3, ["result"]], [5, ["result"]], [6, []]]
+  },
+  {
+    "label": "result-first",
+    "limits": {"max_bytes": 12, "source_ticks": 7, "result_ticks": 2},
+    "completion": 2,
+    "observations": [[3, ["source", "result"]], [4, ["source"]], [6, ["source"]], [7, []]]
+  }
+]

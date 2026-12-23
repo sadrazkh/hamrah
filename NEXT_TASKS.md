@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-132 done · 24 external · 1 optional · 3 ready · 4 waiting
+133 done · 24 external · 1 optional · 2 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -21,7 +21,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --astra B2.4` | Model independent attachment and extracted-text expiry | B2.1 |
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
 | `python tools/specs/execution.py --astra T4.5` | Model per-clip Telegram voice consent and cancellation | T4.1 |
 
@@ -183,7 +182,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | B1.1 | Sol | done | — | [Build a bilingual static public introduction and help page](docs/95-domain-tasks.json) |
 | B1.3 | Sol | done | B1.1 | [Exercise bilingual public help navigation](docs/95-domain-tasks.json) |
 | B1.2 | Sol | external | B1.1, B1.3 | [Prepare approved site links and operator preview](docs/95-domain-tasks.json) |
-| B2.4 | Astra 6.3 | ready | — | [Model independent attachment and extracted-text expiry](docs/95-domain-tasks.json) |
+| B2.4 | Astra 6.3 | done | — | [Model independent attachment and extracted-text expiry](docs/95-domain-tasks.json) |
 | B2.1 | Astra 6.3 | external | B2.4 | [Define consent and independent attachment retention fixtures](docs/95-domain-tasks.json) |
 | B2.2 | Astra 6.3 | waiting | B2.1, R1 | [Implement scoped upload, extraction and cleanup](docs/95-domain-tasks.json) |
 | B2.5 | Sol | done | D2.3 | [Preview uncertain receipt fields on web](docs/95-domain-tasks.json) |

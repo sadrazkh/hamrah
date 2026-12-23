@@ -1550,7 +1550,8 @@
     "gate": "",
     "baseline": "The attachment phase is deferred. No production format or retention value is chosen.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Do not decide policy, choose a processor or add uploads. Report any failing existing behavior separately. Do not close B2.1 with this evidence."
+    "stop": "Do not decide policy, choose a processor or add uploads. Report any failing existing behavior separately. Do not close B2.1 with this evidence.",
+    "evidence": "docs/astra/B2.4.md records five synthetic lifecycle tests and 86 conformance tests. File handling remains gated by B2.1."
   },
   {
     "id": "B2.1",
