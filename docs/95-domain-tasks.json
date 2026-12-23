@@ -1630,7 +1630,8 @@
     "gate": "",
     "baseline": "Future attachments have no approved processor. This detached view accepts mock fields only.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop before format, consent, upload, retention, OCR or transaction decisions. Report any failing existing behavior separately. Do not close B2.3 with this evidence."
+    "stop": "Stop before format, consent, upload, retention, OCR or transaction decisions. Report any failing existing behavior separately. Do not close B2.3 with this evidence.",
+    "evidence": "docs/sol/B2.5.md records three focused tests, 227 web unit tests and the production build. The receipt preview is detached and accepts only synthetic draft fields."
   },
   {
     "id": "B2.6",
