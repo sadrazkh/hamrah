@@ -187,7 +187,8 @@
     "gate": "",
     "baseline": "Room exports cover guest versions 1 to 6.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop if an intentional schema transformation needs review. Report any failing existing behavior separately. Do not close A2.2 with this evidence."
+    "stop": "Stop if an intentional schema transformation needs review. Report any failing existing behavior separately. Do not close A2.2 with this evidence.",
+    "evidence": "docs/sol/A2.4.md records six focused schema continuity tests and 56 deploy tests. Installed upgrade acceptance remains A2.2."
   },
   {
     "id": "A2.2",
