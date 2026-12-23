@@ -19,6 +19,8 @@ async function openVoice(page: Page, provider = 'speech.example.invalid') {
     if (path === 'sync/changes') return route.fulfill({ json: {
       ...replica, batches: [], nextCursor: 'zero', hasMore: false,
     } })
+    // The account asks whether a recovery code exists. This server predates that route.
+    if (path === 'auth/recovery-code') return route.fulfill({ status: 404 })
     if (path === 'auth/csrf') return route.fulfill({ json: { token: 'test-token' } })
     if (path === 'sync/ack') return route.fulfill({ status: 204 })
     if (path === 'assistant/transcribe' && request.method() === 'GET') return route.fulfill({ json: { provider } })

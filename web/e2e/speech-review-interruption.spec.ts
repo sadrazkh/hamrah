@@ -38,6 +38,8 @@ async function setupSpeech(page: Page) {
       if (method === 'GET' && pathname === '/v1/sync/changes') return route.fulfill({
         json: { ...replica, batches: [], nextCursor: 'zero', hasMore: false },
       })
+      // The account asks whether a recovery code exists. This server predates that route.
+      if (method === 'GET' && pathname === '/v1/auth/recovery-code') return route.fulfill({ status: 404 })
       if (method === 'GET' && pathname === '/v1/auth/csrf') return route.fulfill({ json: { token: 'test-token' } })
       if (method === 'POST' && pathname === '/v1/sync/ack') return route.fulfill({ status: 204 })
       if (pathname === '/v1/assistant/transcribe') {
