@@ -62,6 +62,8 @@ internal sealed record Session(Guid Id, Guid UserId, Guid? DeviceId, string Chan
     public string? Digest { get; set; }
     public DateTimeOffset? AccessUntil { get; set; }
     public DateTimeOffset? IdleUntil { get; set; }
+    public string? RetryDigest { get; set; }
+    public DateTimeOffset? RetryUntil { get; set; }
 }
 internal sealed record Grant(Guid Id, Guid SessionId, string Digest, DateTimeOffset IssuedAt,
     DateTimeOffset ExpiresAt)

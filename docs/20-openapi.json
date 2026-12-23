@@ -1264,6 +1264,19 @@
     "/v1/auth/refresh": {
       "post": {
         "operationId": "rotateGrant",
+        "description": "A grant works once. A client that sends X-Rotation-Id may repeat the same grant with the same ID when the reply is lost, until the new access token is first used or 24 hours pass. Every repeat returns a new pair and retires the undelivered one. Any other reuse revokes the session family with 401. Without the header, use stays strictly single.",
+        "parameters": [
+          {
+            "name": "X-Rotation-Id",
+            "description": "Random UUID stored beside the grant before the first send. Never share it between rotations.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
         "security": [],
         "x-access-checks": [
           "one-use",

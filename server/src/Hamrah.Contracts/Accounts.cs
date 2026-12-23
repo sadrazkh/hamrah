@@ -7,9 +7,11 @@ public sealed class SessionLimits
     public int AccessMinutes { get; set; } = 10;
     public int RefreshDays { get; set; } = 30;
     public int AndroidDays { get; set; } = 90;
+    // How long an unanswered rotation may be repeated. Zero restores strict single use.
+    public int RetryHours { get; set; } = 24;
     public bool Valid => WebHours is > 0 and <= 720 && WebIdleMinutes > 0 && WebIdleMinutes <= WebHours * 60
         && AndroidDays is > 0 and <= 365 && RefreshDays > 0 && RefreshDays <= AndroidDays
-        && AccessMinutes is > 0 and <= 1440;
+        && AccessMinutes is > 0 and <= 1440 && RetryHours is >= 0 and <= 168;
 }
 
 public sealed class ApiFault(int status, string code) : Exception(code)
@@ -42,7 +44,7 @@ public interface IAccounts
     Task Request(EmailRequest input, CancellationToken ct);
     Task Complete(EmailCompletion input, CancellationToken ct);
     Task<Issued> Login(SignIn input, CancellationToken ct);
-    Task<Issued> Rotate(string token, CancellationToken ct);
+    Task<Issued> Rotate(string token, CancellationToken ct, Guid? attempt = null);
     Task<Actor> Check(Credential credential, CancellationToken ct);
     Task<Installation[]> Devices(Credential credential, CancellationToken ct);
     Task Revoke(Credential credential, Guid? device, CancellationToken ct);

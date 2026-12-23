@@ -59,10 +59,11 @@ public sealed class AccessController(IAccounts accounts, IAntiforgery antiforger
 
     public sealed record RefreshRequest(string RefreshToken);
     [HttpPost("refresh")]
-    public async Task<object> Rotate(RefreshRequest input, CancellationToken ct)
+    public async Task<object> Rotate(RefreshRequest input,
+        [FromHeader(Name = "X-Rotation-Id")] Guid? attempt, CancellationToken ct)
     {
         if (Request.Cookies.Count != 0) throw ApiFault.Forbidden;
-        return Session(await accounts.Rotate(input.RefreshToken, ct));
+        return Session(await accounts.Rotate(input.RefreshToken, ct, attempt));
     }
 
     [HttpGet("session"), EnableRateLimiting("sessionChecks")]

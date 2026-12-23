@@ -32,8 +32,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Lives in GuestModel but never writes guest data or starts a transfer on login. */
-internal class AccountModel(app: Application, private val db: GuestDb, private val scope: CoroutineScope) {
-    private val client = CloudClient(app, db)
+internal class AccountModel(app: Application, private val db: GuestDb, private val scope: CoroutineScope,
+                            private val client: CloudClient = CloudClient(app, db)) {
     // A disconnected composer is never carried across cloud accounts or written to saved state.
     private var composerScope = ""
     var assistantText by mutableStateOf("")

@@ -56,9 +56,19 @@ internal sealed partial class Accounts
         return session;
     }
 
-    public async Task<Issued> Rotate(string token, CancellationToken ct)
+    // Binding the current access digest makes a retry worthless after any later rotation,
+    // including one by an older host that does not maintain these columns.
+    private static string? Retry(string token, Guid? attempt, Session session) =>
+        attempt is { } id ? Digest($"{token}\n{id:N}\n{session.Digest}") : null;
+
+    /// <summary>
+    /// A grant works once. When the reply is lost, the same <paramref name="attempt"/> may repeat that
+    /// rotation until its new pair is first used or the window ends. Any other reuse revokes the family.
+    /// </summary>
+    public async Task<Issued> Rotate(string token, CancellationToken ct, Guid? attempt = null)
     {
         if (token is not { Length: 43 }) throw ApiFault.Unauthorized;
+        if (attempt == Guid.Empty) throw ApiFault.Invalid;
         var digest = Digest(token);
         Issued? issued = null;
         await transaction.Execute(async cancel =>
@@ -68,15 +78,27 @@ internal sealed partial class Accounts
             if (id == default) throw ApiFault.Unauthorized;
             var session = await LockSession(id, cancel);
             var grant = await db.Set<Grant>().SingleAsync(g => g.Digest == digest, cancel);
-            if (grant.UsedAt != null)
+            var now = Now;
+            if (grant.UsedAt == null)
+            {
+                if (session.Channel != "android" || grant.ExpiresAt <= now) throw ApiFault.Unauthorized;
+                grant.UsedAt = now;
+                session.RetryUntil = attempt == null ? null : now.AddHours(limits.RetryHours);
+            }
+            else if (attempt != null && session.RetryUntil > now && session.RetryDigest == Retry(token, attempt, session))
+            {
+                // Retire the undelivered grant so that one pair stays live. Keep the original deadline.
+                await db.Set<Grant>().Where(g => g.SessionId == session.Id && g.UsedAt == null)
+                    .ExecuteUpdateAsync(set => set.SetProperty(g => g.UsedAt, now), cancel);
+            }
+            else
             {
                 fence.Prepare(db.Users.Local.Single(u => u.Id == session.UserId), "revoke", Now, session.Id);
                 db.Entry(session).Property(s => s.RevokedAt).CurrentValue = Now;
                 return;
             }
-            if (session.Channel != "android" || grant.ExpiresAt <= Now) throw ApiFault.Unauthorized;
-            grant.UsedAt = Now;
             issued = await Issue(session, cancel);
+            session.RetryDigest = Retry(token, attempt, session);
         }, ct);
         return issued ?? throw ApiFault.Unauthorized;
     }
@@ -90,6 +112,8 @@ internal sealed partial class Accounts
         var session = await LockSession(id, ct);
         if (session.Digest != digest || session.Channel != credential.Channel || !(session.AccessUntil > Now))
             throw ApiFault.Unauthorized;
+        // A working access token proves that the rotation reply arrived. Close its retry.
+        if (session.RetryUntil != null) (session.RetryDigest, session.RetryUntil) = (null, null);
         if (session.Channel == "web")
         {
             var next = Now.AddMinutes(limits.WebIdleMinutes);
