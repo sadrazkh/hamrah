@@ -46,7 +46,18 @@ android {
             }
         }
     }
+    packaging {
+        jniLibs {
+            // Compressed libraries keep the APK small. It is downloaded directly, not split by a store.
+            useLegacyPackaging = true
+            // Offline speech needs arm64. An abiFilters rule would also drop the small Compose libraries of the other
+            // processors, and such an APK cannot be installed on a 32-bit phone.
+            excludes += ['lib/armeabi-v7a/libsherpa-onnx-jni.so', 'lib/x86/libsherpa-onnx-jni.so',
+                'lib/x86/libonnxruntime.so', 'lib/x86_64/libsherpa-onnx-jni.so']
+        }
+    }
     sourceSets {
+        test.resources.include 'spoken-numbers.json'
         if (bankSms) {
             debug.manifest.srcFile 'src/bankSms/AndroidManifest.xml'
             debug.java.srcDir 'src/bankSms/kotlin'
@@ -91,6 +102,7 @@ dependencies {
     implementation 'androidx.room:room-ktx:2.7.2'
     ksp 'androidx.room:room-compiler:2.7.2'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'com.k2fsa:sherpa-onnx-static-link-onnxruntime:2.0.4@aar'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20250107'
     testImplementation 'org.robolectric:robolectric:4.14.1'
