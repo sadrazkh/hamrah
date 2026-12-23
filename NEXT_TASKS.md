@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-121 done · 24 external · 1 optional · 14 ready · 4 waiting
+122 done · 24 external · 1 optional · 13 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -15,7 +15,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 |---|---|---|
 | `python tools/specs/execution.py --sol V2.6` | Preview Android offline dictation availability | V2.1 |
 | `python tools/specs/execution.py --sol B2.6` | Preview uncertain receipt fields on Android | B2.3 |
-| `python tools/specs/execution.py --sol F1.5` | Verify payment notification click routing | F1.4 |
 | `python tools/specs/execution.py --sol T3.8` | Test Mini App draft interruption across owners | T3.4 |
 
 ## Isolated Astra assignments
@@ -113,7 +112,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | F1.1 | Sol | done | — | [Specify payment notification eligibility and common vectors](docs/95-domain-tasks.json) |
 | F1.2 | Sol | done | F1.1 | [Schedule generic Android due alerts from committed slots](docs/95-domain-tasks.json) |
 | F1.3 | Sol | done | F1.1 | [Implement PWA due notification fallback and opt-in delivery](docs/95-domain-tasks.json) |
-| F1.5 | Sol | ready | F1.3 | [Verify payment notification click routing](docs/95-domain-tasks.json) |
+| F1.5 | Sol | done | F1.3 | [Verify payment notification click routing](docs/95-domain-tasks.json) |
 | F1.4 | Sol | external | F1.2, F1.3, D1.3, F1.5 | [Verify end-to-end due delivery on both installed clients](docs/95-domain-tasks.json) |
 | F2.1 | Astra 6.3 | done | — | [Round-trip guest payment plans in encrypted portable backups](docs/95-domain-tasks.json) |
 | F2.5 | Sol | done | F2.1 | [Pin reviewed payment-plan import dependencies](docs/95-domain-tasks.json) |
