@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222134931_TelegramEnrollment";
+    public override string LastMigrationId => "20261223222903_RefreshRetry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -393,6 +393,14 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("IdleUntil")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("idle_until");
+
+                b.Property<string>("RetryDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("retry_digest");
+
+                b.Property<DateTimeOffset?>("RetryUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("retry_until");
 
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone")
