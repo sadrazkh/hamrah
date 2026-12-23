@@ -87,7 +87,7 @@ Under [app details → Environment Variables](https://github.com/sadrazkh/Harbor
 | `ConnectionStrings__DefaultConnection` | `Host=<private-dns>;Port=5432;Database=<stage-db>;Username=<runtime-role>;Password=<secret>` using Npgsql escaping and the operator's verified TLS settings |
 | `KeyRingPath` | `/keys` |
 | `TrustedProxy` | Exact IP of the immediate trusted reverse proxy seen by the app |
-| `Hints__Enabled`, `Telegram__Enabled`, `Speech__Enabled`, `TextModel__Enabled`, `Experimental__AccountSuspension` | Set each separately to `false` |
+| `Hints__Enabled`, `Telegram__Enabled`, `Telegram__VoiceEnabled`, `Speech__Enabled`, `TextModel__Enabled`, `Experimental__AccountSuspension` | Set each separately to `false` |
 
 Remove competing `DATABASE_DSN` values. The explicit connection string wins and `DATABASE_URL` alone is insufficient. Keep SMTP and external provider credentials absent. To try hosted speech later, follow [the speech settings](speech/README.md). Confirm the app can reach the private database hostname from its own network.
 

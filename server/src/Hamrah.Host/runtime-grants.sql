@@ -35,6 +35,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON access.device TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON access.refresh_grant TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON access.telegram_pair TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON access.telegram_registration TO hamrah_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON access.telegram_voice TO hamrah_runtime;
 GRANT SELECT, INSERT, UPDATE         ON access.guest_session TO hamrah_runtime;
 GRANT SELECT, INSERT                 ON access.guest_link TO hamrah_runtime;
 -- Authorization locks both rows with FOR SHARE, which PostgreSQL allows only with UPDATE on a column.

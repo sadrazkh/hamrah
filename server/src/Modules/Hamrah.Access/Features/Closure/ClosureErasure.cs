@@ -117,6 +117,7 @@ internal sealed class ClosureErasure(AccessDb db, TimeProvider clock, ICommandTr
     {
         await db.Set<TelegramRegistration>().Where(r => r.UserId == owner).ExecuteDeleteAsync(ct);
         await db.Set<TelegramPair>().Where(p => p.UserId == owner).ExecuteDeleteAsync(ct);
+        await db.Set<TelegramVoice>().Where(v => v.UserId == owner).ExecuteDeleteAsync(ct);
         await db.Set<GuestLink>().Where(g => spaces.Contains(g.WorkspaceId)).ExecuteDeleteAsync(ct);
         await db.Set<GuestSession>().Where(g => g.OwnerId == owner && spaces.Contains(g.WorkspaceId))
             .ExecuteDeleteAsync(ct);

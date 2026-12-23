@@ -52,6 +52,10 @@ The reply must be JSON with a string `text`. Other members such as `usage` are i
 
 Check this before paying. [ElevenLabs terms](https://elevenlabs.io/terms-of-use) require users not to be located in a sanctioned territory and name Iran. OpenRouter passes [each model's own terms and country limits](https://openrouter.ai/terms) on to its customer and forbids avoiding them with a VPN or proxy, so the router does not remove that restriction. Iran is not on [OpenAI's supported-country list](https://developers.openai.com/api/docs/supported-countries), and access from elsewhere can lead to a blocked account. [Groq's agreement](https://console.groq.com/docs/legal/services-agreement) names no country but binds customers to US export and sanctions law. Hamrah's users are mostly in Iran. Whether the owner, the server location and those users are eligible is a decision for the owner with the provider, not something this software can establish.
 
+## Telegram
+
+[Private voice messages](92-telegram.md#t41--private-voice-messages) use the same provider, settings, transcript rules and number conversion with separate per-clip approval. That route accepts up to 512 KiB and waits up to 45 seconds because the webhook has already answered. This page's 15-second limit applies to the web and Android route.
+
 ## Verification
 
 Run `npm run build` then `npm run test:e2e -- online-voice.spec.ts` from web. The [browser tests](../web/e2e/online-voice.spec.ts) exercise the production account and assistant UI with synthetic microphone tracks, delayed recorder events and intercepted local API responses. Verify provider disclosure before recording, no upload on stop, a single antiforgery-protected upload only after consent, an unchanged input until insertion, editable Persian text and no automatic proposal. Closing an active recorder must release tracks and discard delayed frames. Disabled provider discovery must leave microphone and typed text untouched. These tests do not validate device codecs, microphone quality or external transcription accuracy.

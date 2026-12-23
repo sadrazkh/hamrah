@@ -30,7 +30,7 @@ public sealed class DeploymentSettings
         else if (required) problems.Add("TrustedProxy is missing, so every /v1 request is refused with 403. " +
             "Set it to the address of the reverse proxy that terminates HTTPS, as seen by this process.");
 
-        FeatureProblems = SpeechSettings.Read(config).Problems;
+        FeatureProblems = [.. SpeechSettings.Read(config).Problems, .. TelegramVoiceSettings.Read(config).Problems];
     }
 
     public IReadOnlyList<string> Problems => problems;

@@ -72,7 +72,7 @@ public sealed class SpeechGateway(HttpClient client, IConfiguration config, ILog
     public string Provider => settings.Provider;
 
     // No redirects or cookies. Without a propagator the handler creates no trace activity carrying the address.
-    internal static SocketsHttpHandler Handler() => new()
+    public static SocketsHttpHandler Handler() => new()
     {
         AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         ConnectTimeout = TimeSpan.FromSeconds(10), ActivityHeadersPropagator = null
@@ -85,6 +85,15 @@ public sealed class SpeechGateway(HttpClient client, IConfiguration config, ILog
         if (input.Locale is not ("fa-IR" or "en") || input.Audio is not { Length: >= 12 and <= MaxClip } ||
             Part(input.Audio, input.Format) is not var (name, type)) throw ApiFault.Invalid;
         return Send(input.Audio, name, type, input.Locale, TimeSpan.FromSeconds(15), ct);
+    }
+
+    // A clip the person approved in the private bot. The webhook has already answered, so a slow provider gets longer.
+    public Task<string> ReadTelegram(string provider, byte[] audio, string locale, CancellationToken ct)
+    {
+        if (Provider == "" || provider != Provider) throw new ApiFault(409, "voice.unavailable");
+        if (audio.Length > TelegramApi.MaxFile || Part(audio, "ogg") is not var (name, type) ||
+            OggOpus.Seconds(audio) is not (> 0 and < TelegramApi.MaxSeconds + 1)) throw ApiFault.Invalid;
+        return Send(audio, name, type, locale == "en" ? "en" : "fa-IR", TimeSpan.FromSeconds(45), ct);
     }
 
     private async Task<string> Send(byte[] audio, string name, string type, string locale, TimeSpan limit, CancellationToken ct)

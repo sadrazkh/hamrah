@@ -43,6 +43,14 @@ public static class Api
             c.Timeout = TimeSpan.FromSeconds(60);
             c.MaxResponseContentBufferSize = 32768;
         }).ConfigurePrimaryHttpMessageHandler(SpeechGateway.Handler).RemoveAllLoggers();
+        // The default client logs print addresses, and a Telegram address contains the bot token.
+        services.AddHttpClient<TelegramApi>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(30);
+            c.MaxResponseContentBufferSize = 32768;
+        }).ConfigurePrimaryHttpMessageHandler(SpeechGateway.Handler).RemoveAllLoggers();
+        services.AddSingleton<VoiceQueue>();
+        services.AddHostedService<VoiceWorker>();
         if (builder.Configuration["KeyRingPath"] is { Length: > 0 } path)
             services.AddDataProtection().SetApplicationName("Hamrah").PersistKeysToFileSystem(new DirectoryInfo(path));
         services.Configure<SessionLimits>(builder.Configuration.GetSection("Sessions"));

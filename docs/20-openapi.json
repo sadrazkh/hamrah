@@ -3464,6 +3464,7 @@
     "/v1/telegram/webhook": {
       "post": {
         "operationId": "telegramWebhook",
+        "description": "Private text commands and, behind Telegram:VoiceEnabled, private voice messages. A voice update only yields an offer. Approval is claimed before this response, and the transcript follows as a separate sendMessage call.",
         "security": [
           {
             "TelegramWebhook": []
@@ -3521,6 +3522,9 @@
           },
           "204": {
             "description": "No content"
+          },
+          "503": {
+            "description": "The voice queue is full. Nothing was claimed, so Telegram may repeat the delivery."
           }
         },
         "requestBody": {

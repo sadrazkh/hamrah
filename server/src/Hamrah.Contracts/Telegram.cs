@@ -24,6 +24,10 @@ public sealed record TelegramProof(string Subject, string Code, string Password)
 public sealed record TelegramDisconnect(string Subject, string Password);
 public sealed record MiniLaunch(string InitData);
 public sealed record MiniAccess(Guid WorkspaceId, string AccessToken, DateTimeOffset ExpiresAt);
+// A private voice message as Telegram describes it. The identifier opens the file for this bot only.
+public sealed record VoiceFile(string Id, string UniqueId, int Seconds, int Bytes);
+// State is offered, unsupported, limit, sent, stale, cancelled, ready or failed. Token authorizes the next command only.
+public sealed record VoiceStep(string State, string Locale, string? Token = null, VoiceFile? File = null);
 public sealed record TelegramEnrollment(string State, string? Offer = null, Guid? OwnerId = null,
     Guid? WorkspaceId = null, bool Replay = false);
 public interface ITelegram
@@ -40,8 +44,30 @@ public interface ITelegram
     Task SetDrafts(Credential credential, TelegramConsent consent, CancellationToken ct);
     Task<TelegramDraftSession?> TakeDraft(long subject, long message, long sent, CancellationToken ct);
     void StoreDraftCards(TelegramDraftCard[] cards);
+    // Consumes one transcript preview after TakeDraft. Without a token it only discards a waiting preview.
+    Task<string?> TakeTranscript(string? secret, CancellationToken ct);
     Task<string> Start(Credential credential, CancellationToken ct);
     Task<string?> Claim(string nonce, long subject, CancellationToken ct);
     Task Confirm(Credential credential, TelegramProof proof, CancellationToken ct);
     Task Disconnect(Credential credential, TelegramDisconnect input, CancellationToken ct);
+}
+
+// Per-clip consent. Every call owns a fresh scope and one transaction, locks the principal and the pair, rechecks
+// draft consent and commits before it returns. Null means no authority, so the caller stays silent.
+public interface ITelegramVoice
+{
+    Task<VoiceStep?> Offer(long subject, long message, long sent, VoiceFile? file, string provider, int daily, CancellationToken ct);
+    // The commit is the claim. A repeated delivery finds nothing left to send and cannot pay twice.
+    Task<VoiceStep?> Approve(long subject, long message, long sent, string secret, string provider, int daily, CancellationToken ct);
+    Task<VoiceStep?> Cancel(long subject, long message, long sent, string secret, CancellationToken ct);
+    // True while the claimed clip is still wanted. Ask again immediately before audio leaves the server.
+    Task<bool> Pending(long subject, string secret, string provider, CancellationToken ct);
+    // Without a transcript the claim ends as failed.
+    Task<VoiceStep?> Complete(long subject, string secret, string provider, string? transcript, CancellationToken ct);
+}
+
+public interface ITelegramRetention
+{
+    // Removes expired one-time Telegram state that no user action will ever reach again.
+    Task Sweep(CancellationToken ct);
 }

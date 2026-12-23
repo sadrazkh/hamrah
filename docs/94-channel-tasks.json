@@ -703,7 +703,7 @@
     "verify": "From server with disposable hamrah_test on PostgreSQL 18 per AGENTS.md run dotnet test Hamrah.slnx. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable Telegram voice routing and keep typed capture available.",
     "gate": "",
-    "baseline": "No Telegram voice adapter exists."
+    "baseline": "The private bot route exists behind Telegram:VoiceEnabled, off by default. See docs/92-telegram.md. Synthetic Telegram and provider tests on PostgreSQL 18 cover per-clip approval, limits, single payment, withdrawal, erasure and log redaction. Still missing for this slice: the Mini App preview, live Telegram delivery, voice files from phone clients and a real provider."
   },
   {
     "id": "T4.2",

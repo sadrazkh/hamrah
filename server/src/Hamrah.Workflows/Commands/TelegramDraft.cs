@@ -11,7 +11,9 @@ public sealed partial class Replication
     {
         text = text.Trim();
         if (text.Length is 0 or > 2000 || text.Contains('\0')) return null;
-        var action = text.StartsWith('/') ? text.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries) : null;
+        // The reviewed text of a voice message. It stands in for the same words typed by the user.
+        var preview = text.StartsWith("/capture_", StringComparison.Ordinal) ? text[9..] : null;
+        var action = preview == null && text.StartsWith('/') ? text.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries) : null;
         var review = action != null && action[0] is "/review" or "/both" or "/approve" or "/ack" or "/options" or "/choose";
         if (review && !confirmations || !review && action != null && action[0] is not ("/dismiss" or "/edit" or "/ria" or "/tom"))
             return null;
@@ -26,6 +28,16 @@ public sealed partial class Replication
             cards = cards.Where(c => c.Workspace == owner.Workspace && c.Member == owner.Member &&
                 c.Epoch == scope.Epoch).ToArray();
             var en = owner.Locale == "en";
+            if (action == null)
+            {
+                var transcript = await links.TakeTranscript(preview, token);
+                if (preview != null && transcript == null)
+                {
+                    reply = en ? "This text is no longer available. Send a new voice message." : "این متن دیگر در دسترس نیست. پیام صوتی تازه بفرستید.";
+                    return;
+                }
+                text = transcript ?? text;
+            }
             var at = DateTimeOffset.FromUnixTimeSeconds(sent);
             var operation = Guid.CreateVersion7();
             Command command;

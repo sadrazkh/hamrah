@@ -18,7 +18,8 @@ namespace Hamrah.Integration.Tests;
 
 public sealed partial class DatabaseTests
 {
-    private async Task<WebApplication> StartHost(bool hints = false, bool enrollment = false)
+    private async Task<WebApplication> StartHost(bool hints = false, bool enrollment = false,
+        Action<WebApplicationBuilder>? setup = null)
     {
         var builder = enrollment
             ? WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" })
@@ -38,6 +39,7 @@ public sealed partial class DatabaseTests
         builder.AddApi();
         builder.Services.AddScoped<Hamrah.Workflows.GuestTransfer>();
         builder.Services.AddSingleton<IVerificationMail>(mail);
+        setup?.Invoke(builder);
         var app = builder.Build();
         app.UseApi();
         app.MapControllers();
