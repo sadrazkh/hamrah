@@ -301,14 +301,13 @@ public sealed partial class DatabaseTests
     [InlineData("file", "clip")]
     [InlineData("file", "unlink")]
     [InlineData("file", "renewed")]
-    [InlineData("file", "provider")]
     [InlineData("file", "expiry")]
     [InlineData("file", "cancel")]
     [InlineData("speech", "clip")]
     [InlineData("speech", "unlink")]
     [InlineData("speech", "renewed")]
     [InlineData("speech", "cancel")]
-    public async Task WithdrawalDuringConversionStopsTheUploadOrDiscardsTheText(string during, string change)
+    public async Task WithdrawalDuringVoiceConversionStopsTheUploadOrDiscardsTheText(string during, string change)
     {
         await using var chat = await OpenVoiceChat();
         var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -327,6 +326,26 @@ public sealed partial class DatabaseTests
         await chat.Settle();
         Assert.Equal(during == "file" ? ["getFile", "file"] : ["getFile", "file", "speech"], chat.Net.Calls);
         Assert.True(chat.Net.Silent);
+    }
+
+    // The person withdrew nothing and is waiting, so silence would be wrong here.
+    [Fact]
+    public async Task AVoiceProviderChangedAfterApprovalGetsNoAudioAndTheUserIsTold()
+    {
+        await using var chat = await OpenVoiceChat();
+        var send = VoiceChat.Command(await chat.Voice(), "send");
+        chat.Net.On = async kind =>
+        {
+            if (kind == "file") await Withdraw(chat, "provider", "");
+            return null;
+        };
+        await chat.Say(send);
+        var reply = await chat.Net.Message();
+        Assert.Contains("تبدیل نشد", reply.GetProperty("text").GetString());
+        Assert.True(reply.GetProperty("protect_content").GetBoolean());
+        await chat.Settle();
+        Assert.Equal(["getFile", "file", "sendMessage"], chat.Net.Calls);
+        Assert.Contains("دیگر معتبر نیست", await chat.Say(send));
     }
 
     [Theory]
