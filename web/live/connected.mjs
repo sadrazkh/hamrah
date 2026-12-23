@@ -25,6 +25,9 @@ const errors = []
 let dropped = false
 let stateReplyLost = false
 page.on('pageerror', e => errors.push(e.name))
+page.on('console', message => {
+  if (message.text().includes('Content Security Policy')) errors.push('ContentSecurityPolicy')
+})
 await page.route('**/*', async route => {
   const request = route.request()
   const address = new URL(request.url())

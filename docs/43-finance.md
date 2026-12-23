@@ -42,27 +42,13 @@ These commands record already confirmed events. They do not execute bank payment
 
 ## Deployment and rollback
 
-Use a dedicated non-owner web role. Grant access only after migration. Keep schema creation and ownership with the migration role. Replace `hamrah_runtime` with the actual runtime role. The following grants cover Finance only.
-
-```sql
-GRANT USAGE ON SCHEMA finance TO hamrah_runtime;
-GRANT SELECT ON finance.ledger_account, finance.category, finance.balance_policy,
-    finance.entry, finance.posting TO hamrah_runtime;
-GRANT INSERT ON finance.ledger_account, finance.category, finance.balance_policy TO hamrah_runtime;
-GRANT UPDATE ON finance.balance_policy TO hamrah_runtime;
-GRANT SELECT, INSERT, UPDATE (version, payment_id, cancelled, due_day, original_day) ON finance.due_slot TO hamrah_runtime;
-GRANT SELECT, INSERT, UPDATE (version, outstanding, state) ON finance.obligation TO hamrah_runtime;
-GRANT SELECT, INSERT ON finance.obligation_allocation TO hamrah_runtime;
-GRANT SELECT, INSERT, UPDATE (version) ON finance.saving_goal TO hamrah_runtime;
-GRANT SELECT, INSERT ON finance.saving_allocation TO hamrah_runtime;
-GRANT EXECUTE ON FUNCTION finance.post_document(jsonb,jsonb) TO hamrah_runtime;
-```
+Use a dedicated non-owner web role. Keep schema creation and ownership with the migration role. The one maintained list of privileges for every module is [runtime grants](../server/src/Hamrah.Host/runtime-grants.sql). Run it as the owner after every migration, as described in the [deployment runbook](../deploy/harbora-staging.md). In Finance the role reads entries and postings but writes them only through `finance.post_document`. Other tables get insert and, where a row changes, update on the listed columns.
 
 Keep the [erasure scope](closure.md#r14--isolated-account-erasure) private. Neither the scope table nor the erasure functions belong in runtime grants. Do not grant direct entry or posting writes through inherited privileges or blanket grants. The definer function uses schema-qualified references, a fixed search path and no public execute grant. See [PostgreSQL function security](https://www.postgresql.org/docs/18/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY). Disable connected writes before rollback. Retain the schema, command receipts and pending queues. Rolling down the migration destroys financial history.
 
 ## Evidence
 
-[Storage tests](../server/tests/Hamrah.Integration.Tests/LedgerStorageTests.cs) exercise AC-048 and AC-124 with a real database, including an unclosed document, cross-space references, zero, signed bigint maximum, late posts, mutations and the public execute ACL. Verify the actual runtime role separately in staging.
+[Storage tests](../server/tests/Hamrah.Integration.Tests/LedgerStorageTests.cs) exercise AC-048 and AC-124 with a real database, including an unclosed document, cross-space references, zero, signed bigint maximum, late posts, mutations and the public execute ACL. The [deployment tests](../server/tests/Hamrah.Integration.Tests/DeploymentTests.cs) run the main flows of the real host through a role that holds only the shipped grants, and the whole server suite connects through them.
 
 [Command tests](../server/tests/Hamrah.Integration.Tests/LedgerCommandTests.cs) cover the numerical reference cases, fee and receipt failure injection, current versus historical balance, warning review, concurrent corrections and HTTP replication. See AC-045 through AC-049, AC-126, AC-127 and AC-139.
 

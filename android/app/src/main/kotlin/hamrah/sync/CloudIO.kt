@@ -90,6 +90,10 @@ internal class SealedStorage(
 
 fun interface CloudTransport {
     fun request(origin: String, path: String, body: JSONObject?, bearer: String?): JSONObject
+
+    /** Repeat [attempt] until its reply is stored. Servers without this contract ignore the header. */
+    fun refresh(origin: String, grant: String, attempt: String): JSONObject =
+        request(origin, "/v1/auth/refresh", JSONObject().put("refreshToken", grant), null)
 }
 
 internal fun httpsOrigin(input: String): String {
@@ -103,7 +107,13 @@ internal fun httpsOrigin(input: String): String {
 class UrlTransport(
     private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpsURLConnection }
 ) : CloudTransport {
-    override fun request(origin: String, path: String, body: JSONObject?, bearer: String?): JSONObject {
+    override fun request(origin: String, path: String, body: JSONObject?, bearer: String?) =
+        send(origin, path, body, bearer, null)
+
+    override fun refresh(origin: String, grant: String, attempt: String) =
+        send(origin, "/v1/auth/refresh", JSONObject().put("refreshToken", grant), null, attempt)
+
+    private fun send(origin: String, path: String, body: JSONObject?, bearer: String?, attempt: String?): JSONObject {
         require(path.startsWith("/v1/"))
         val connection = connect(URL(httpsOrigin(origin) + path))
         try {
@@ -115,6 +125,7 @@ class UrlTransport(
                 requestMethod = if (body == null) "GET" else "POST"
                 setRequestProperty("Accept", "application/json, application/problem+json")
                 if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
+                if (attempt != null) setRequestProperty("X-Rotation-Id", attempt)
                 if (body != null) {
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     doOutput = true

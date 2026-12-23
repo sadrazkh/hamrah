@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hamrah.composition.AccountModel
 import hamrah.storage.Entry
 import hamrah.storage.GuestDb
 import hamrah.storage.GuestStore
@@ -15,11 +16,24 @@ import hamrah.sync.authorizeHints
 import hamrah.sync.CloudError
 import hamrah.sync.CloudStorage
 import hamrah.sync.CloudTransport
+import hamrah.sync.UrlTransport
 import hamrah.sync.httpsOrigin
+import hamrah.sync.str
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.ConnectException
+import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
+import java.net.URL
+import java.net.UnknownHostException
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -62,12 +76,56 @@ class CloudClientTest {
     private fun occurrence() = JSONObject().put("kind", "occurrence").put("id", slot)
         .put("version", cloudVersion.toString()).put("action", "upsert")
         .put("value", JSONObject().put("taskId", task).put("plannedDate", "2027-01-02").put("state", cloudState))
+    private var writesLeft = Int.MAX_VALUE
     private val storage = object : CloudStorage {
         override fun read(): String? = saved
-        override fun write(data: String) { saved = data }
+        override fun write(data: String) {
+            if (writesLeft-- <= 0) throw IOException("full")
+            saved = data
+        }
     }
 
-    private fun client() = CloudClient(db, storage, CloudTransport { _, path, body, _ ->
+    // Mirrors the server: one use per grant, except one repeated attempt until its successor is used.
+    private var liveGrant: String? = null
+    private var liveBearer: String? = null
+    private var lastRotation: Pair<String, String>? = null
+    private var revoked = false
+    private var beforeRefresh: Throwable? = null
+    private var afterRefresh: Throwable? = null
+    private val attempts = mutableListOf<String>()
+
+    private fun rotation(origin: String, grant: String, attempt: String): JSONObject {
+        val held = JSONObject(saved!!).getJSONObject("session")
+        assertEquals("Keep the grant until its outcome is known", grant, held.str("refreshToken"))
+        assertEquals("Store the attempt before sending it", attempt, held.str("rotationId"))
+        attempts += attempt
+        beforeRefresh?.let { throw it }
+        if (offline) throw CloudError("network")
+        if (revoked || grant != liveGrant && lastRotation != grant to attempt) {
+            revoked = true
+            throw CloudError("access.denied")
+        }
+        lastRotation = grant to attempt
+        val issued = wire.request(origin, "/v1/auth/refresh", JSONObject().put("refreshToken", grant), null)
+        afterRefresh?.let { throw it }
+        return issued
+    }
+
+    private fun client() = CloudClient(db, storage, object : CloudTransport {
+        override fun request(origin: String, path: String, body: JSONObject?, bearer: String?): JSONObject {
+            if (bearer != null && !offline) {
+                if (bearer != liveBearer || revoked) {
+                    calls.add("denied")
+                    throw CloudError("access.denied")
+                }
+                lastRotation = null
+            }
+            return wire.request(origin, path, body, bearer)
+        }
+        override fun refresh(origin: String, grant: String, attempt: String) = rotation(origin, grant, attempt)
+    })
+
+    private val wire = CloudTransport { _, path, body, _ ->
         val route = path.removePrefix("/v1/").substringBefore('?')
         calls.add(route)
         if (route == "auth/register" || route == "auth/login") authBodies += requireNotNull(body)
@@ -80,13 +138,13 @@ class CloudClientTest {
         when (route) {
             "auth/register" -> response
             "auth/login", "auth/refresh" -> {
-                if (route == "auth/refresh") assertFalse(JSONObject(saved!!).getJSONObject("session").has("refreshToken"))
                 response.put("userId", if (differentOwner) id() else owner)
                     .put("channel", "android").put("sessionId", session).put("deviceId", device)
                     .put("workspaceIds", JSONArray().put(space))
                     .put("expiresAt", Instant.now().plusSeconds(1200).toString())
                     .put("accessExpiresAt", Instant.now().plusSeconds(if (expire) -1 else 600).toString())
                     .put("accessToken", id()).put("refreshToken", id())
+                    .also { liveGrant = it.str("refreshToken"); liveBearer = it.str("accessToken") }
             }
             "sync/snapshot" -> {
                 val records = JSONArray()
@@ -203,7 +261,7 @@ class CloudClientTest {
                     .put("entityId", receipts.getValue(operation)).put("epoch", epoch).put("revision", "1")
             }
         }
-    })
+    }
 
     private suspend fun signIn() = client().login("https://example.invalid", "person@example.invalid", id())
 
@@ -546,5 +604,222 @@ class CloudClientTest {
         calls.clear()
         assertTrue(client().foreground(reviewing).hasQueue)
         assertTrue(calls.isEmpty())
+    }
+
+    private fun savedSession() = JSONObject(requireNotNull(saved)).optJSONObject("session")
+
+    private fun expireAccess() {
+        val root = JSONObject(requireNotNull(saved))
+        root.getJSONObject("session").put("accessExpiresAt", Instant.now().minusSeconds(1).toString())
+        saved = root.toString()
+    }
+
+    private suspend fun codeOf(action: suspend () -> Unit): String? =
+        (runCatching { action() }.exceptionOrNull() as? CloudError)?.code
+
+    @Test fun offlineRefreshKeepsSessionCacheAndQueuedEditUntilTheNextOnlineCall() = runBlocking {
+        withOccurrence = true
+        val queued = client().setTaskDone(signIn().tasks.single(), true, defer = true)
+        expireAccess()
+        offline = true
+        repeat(3) { assertEquals("network", codeOf { client().background(queued) }) }
+        assertEquals(queued, client().restore())
+        assertEquals(1, attempts.distinct().size)
+        offline = false
+        val synced = client().background(queued)
+        assertTrue(synced.tasks.single().done)
+        assertTrue(synced.edits.isEmpty())
+        assertEquals(1, attempts.distinct().size)
+        assertNull(savedSession()?.str("rotationId"))
+        assertEquals(1, calls.count { it == "sync/push" })
+        assertEquals(1, calls.count { it == "auth/login" })
+    }
+
+    @Test fun temporaryRefreshFailuresKeepTheGrantAndReportTheirOwnCode() = runBlocking {
+        val before = signIn()
+        val grant = savedSession()?.str("refreshToken")
+        expireAccess()
+        for (code in listOf("server", "service.unavailable", "closure.quarantine", "access.rate_limited", "origin")) {
+            beforeRefresh = CloudError(code)
+            assertEquals(code, codeOf { client().refresh() })
+            assertEquals(before, client().restore())
+        }
+        beforeRefresh = JSONException("not a session")
+        assertEquals("server", codeOf { client().refresh() })
+        assertEquals(grant, savedSession()?.str("refreshToken"))
+        beforeRefresh = null
+        assertEquals(before.ownerId, client().refresh().ownerId)
+        assertEquals(1, attempts.distinct().size)
+    }
+
+    @Test fun definiteRefreshRejectionErasesTheGrantAndKeepsSealedEdits() = runBlocking {
+        withOccurrence = true
+        for (reason in listOf("revoked", "forbidden", "identity")) {
+            val signed = signIn()
+            if (signed.edits.isEmpty()) client().setTaskDone(signed.tasks.single(), true, defer = true)
+            val grant = requireNotNull(savedSession()?.str("refreshToken"))
+            expireAccess()
+            when (reason) {
+                "revoked" -> revoked = true
+                "forbidden" -> beforeRefresh = CloudError("access.forbidden")
+                else -> differentOwner = true
+            }
+            val code = codeOf { client().refresh() }
+            assertEquals(if (reason == "forbidden") "access.forbidden" else "access.denied", code)
+            assertNull(client().restore().ownerId)
+            assertNull(savedSession())
+            assertFalse(saved!!.contains(grant))
+            assertFalse(saved!!.contains(attempts.last()))
+            revoked = false
+            beforeRefresh = null
+            differentOwner = false
+        }
+        assertEquals(1, signIn().edits.size)
+    }
+
+    @Test fun lostRefreshReplyIsRepeatedWithTheSameAttemptAcrossRestart() = runBlocking {
+        val first = signIn()
+        expireAccess()
+        // A dropped reply, then a process that dies before it can store the new pair.
+        for (loss in listOf(CloudError("network"), CloudError("server"), Error("killed"))) {
+            afterRefresh = loss
+            assertTrue(runCatching { client().refresh() }.isFailure)
+            assertEquals(first.ownerId, client().restore().ownerId)
+        }
+        assertEquals(3, attempts.size)
+        afterRefresh = null
+        assertEquals(first.ownerId, client().refresh().ownerId)
+        assertEquals(1, attempts.distinct().size)
+        // A finished rotation never shares its attempt with the next one.
+        expireAccess()
+        client().refresh()
+        assertEquals(2, attempts.distinct().size)
+        assertFalse(revoked)
+    }
+
+    @Test fun lostReplyFailsClosedOnceTheServerStopsAcceptingTheAttempt() = runBlocking {
+        signIn()
+        expireAccess()
+        afterRefresh = CloudError("network")
+        assertEquals("network", codeOf { client().refresh() })
+        afterRefresh = null
+        lastRotation = null
+        assertEquals("access.denied", codeOf { client().refresh() })
+        assertTrue(revoked)
+        assertNull(savedSession())
+    }
+
+    @Test fun failureToStoreTheNewPairRecoversWithTheSameAttempt() = runBlocking {
+        val before = signIn()
+        expireAccess()
+        writesLeft = 1
+        assertEquals("storage", codeOf { client().refresh() })
+        writesLeft = Int.MAX_VALUE
+        assertEquals(before.ownerId, client().refresh().ownerId)
+        assertEquals(2, attempts.size)
+        assertEquals(1, attempts.distinct().size)
+    }
+
+    @Test fun nothingIsSentWhenTheAttemptCannotBeStored() = runBlocking {
+        signIn()
+        expireAccess()
+        writesLeft = 0
+        assertEquals("storage", codeOf { client().refresh() })
+        assertTrue(attempts.isEmpty())
+        writesLeft = Int.MAX_VALUE
+        assertNotNull(client().refresh().ownerId)
+    }
+
+    @Test fun simultaneousForegroundAndBackgroundCallersRotateOnce() = runBlocking {
+        val before = signIn()
+        expireAccess()
+        val states = listOf(async { client().refresh() }, async { client().background(before) },
+            async { client().foreground(before) }).awaitAll()
+        assertTrue(states.all { it.ownerId == before.ownerId })
+        assertEquals(1, attempts.size)
+        assertFalse("denied" in calls)
+    }
+
+    @Test fun accountScreenShowsSavedDataWhileRefreshRetriesAndSignInOnlyAfterRejection() = runBlocking {
+        withOccurrence = true
+        val signed = signIn()
+        val model = AccountModel(ApplicationProvider.getApplicationContext(), db, this, client())
+        suspend fun settle() { while (model.busy) delay(5) }
+        model.open()
+        settle()
+        expireAccess()
+        offline = true
+        assertFalse(model.poll())
+        assertEquals(signed, model.state)
+        assertTrue(model.deferWrites)
+        assertEquals(R.string.cloud_sync_retry, model.syncStatus)
+        assertEquals(0, model.problem)
+        // An edit made now waits in the queue instead of becoming an uncertain command.
+        model.changeTask(signed.tasks.single())
+        settle()
+        assertEquals(1, model.state?.edits?.size)
+        model.refreshCloud()
+        settle()
+        assertEquals(R.string.cloud_network, model.problem)
+        assertEquals(owner, model.state?.ownerId)
+        offline = false
+        beforeRefresh = CloudError("service.unavailable")
+        model.refreshCloud()
+        settle()
+        assertEquals(R.string.cloud_unavailable, model.problem)
+        assertEquals(owner, model.state?.ownerId)
+        beforeRefresh = null
+        assertTrue(model.poll())
+        assertFalse(model.deferWrites)
+        assertEquals(0, model.syncStatus)
+        assertTrue(model.state!!.tasks.single().done)
+        expireAccess()
+        revoked = true
+        assertFalse(model.poll())
+        assertNull(model.state?.ownerId)
+        assertEquals(R.string.cloud_denied, model.problem)
+    }
+
+    @Test fun missingGrantFromAnEarlierVersionRequiresSignIn() = runBlocking {
+        signIn()
+        val root = JSONObject(requireNotNull(saved))
+        root.getJSONObject("session").remove("refreshToken")
+        saved = root.toString()
+        assertNull(client().restore().ownerId)
+        assertNull(savedSession())
+    }
+
+    @Test fun transportSendsTheAttemptOnlyWithRefreshAndMapsNetworkFailures() {
+        class Fake(url: URL, val status: Int, val reply: String, val failure: IOException?) : HttpURLConnection(url) {
+            val sent = ByteArrayOutputStream()
+            val headers = mutableMapOf<String, String>()
+            override fun setRequestProperty(key: String, value: String) { headers[key] = value }
+            override fun connect() = Unit
+            override fun disconnect() = Unit
+            override fun usingProxy() = false
+            override fun getOutputStream() = sent
+            override fun getResponseCode() = failure?.let { throw it } ?: status
+            override fun getInputStream() = reply.byteInputStream()
+            override fun getErrorStream() = reply.byteInputStream()
+        }
+        lateinit var last: Fake
+        fun wire(status: Int = 200, reply: String = "{}", failure: IOException? = null) =
+            UrlTransport { Fake(it, status, reply, failure).also { made -> last = made } }
+        val attempt = id()
+        wire().refresh("https://example.invalid", "grant", attempt)
+        assertEquals("/v1/auth/refresh", last.url.path)
+        assertEquals(attempt, last.headers["X-Rotation-Id"])
+        assertNull(last.headers["Authorization"])
+        assertEquals("""{"refreshToken":"grant"}""", last.sent.toString())
+        wire().request("https://example.invalid", "/v1/capabilities", null, "bearer")
+        assertFalse("X-Rotation-Id" in last.headers)
+        fun code(transport: UrlTransport) = (assertThrows(CloudError::class.java) {
+            transport.refresh("https://example.invalid", "grant", attempt)
+        }).code
+        for (failure in listOf(UnknownHostException(), ConnectException(), SocketTimeoutException()))
+            assertEquals("network", code(wire(failure = failure)))
+        assertEquals("server", code(wire(502, "<html>")))
+        assertEquals("access.rate_limited", code(wire(429)))
+        assertEquals("access.denied", code(wire(401)))
     }
 }

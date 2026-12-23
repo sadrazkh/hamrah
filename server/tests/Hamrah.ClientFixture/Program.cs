@@ -49,8 +49,6 @@ builder.AddApi();
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 builder.Services.AddSingleton<IVerificationMail>(new FixtureMailbox(dir, run));
 await using var app = builder.Build();
-app.UseDefaultFiles();
-app.UseStaticFiles();
 app.UseApi();
 app.MapControllers();
 await using (var lifetime = app.Services.CreateAsyncScope())

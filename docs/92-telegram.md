@@ -4,7 +4,7 @@ AC-102 and D-043. First-party account linking with optional private Today and dr
 
 ## Deployment
 
-1. Apply Access migrations TelegramPairing, TelegramToday and TelegramDrafts using the migration role. Grant the runtime role SELECT, INSERT, UPDATE and DELETE on access.telegram_pair. Keep database and application logs free of credentials, link URLs, codes, draft handles and webhook bodies.
+1. Apply Access migrations TelegramPairing, TelegramToday and TelegramDrafts using the migration role. Then apply the [runtime grants](../server/src/Hamrah.Host/runtime-grants.sql), which cover access.telegram_pair and access.telegram_registration. Keep database and application logs free of credentials, link URLs, codes, draft handles and webhook bodies.
 2. Keep Telegram__Enabled false until there is an operator-controlled HTTPS endpoint. Set Telegram__Username to the bot username without @ and Telegram__WebhookSecret to a unique random 32–256 character token using letters, digits, underscore and hyphen. Store it separately from the Telegram bot token.
 3. Have the bot owner register [setWebhook](https://core.telegram.org/bots/api#setwebhook) with the matching secret_token, the deployment origin plus /v1/telegram/webhook and message updates. Preserve X-Telegram-Bot-Api-Secret-Token through the proxy. This integration uses a sendMessage response in the webhook reply. No background delivery retry. If the reply is lost, initiate a new pairing.
 4. Verify with two synthetic accounts and a private chat before public enablement. Disable and restart to stop starts, confirmations and webhook processing. Remove the webhook on Telegram separately. Authenticated status and disconnect remain available. Retain the table on rollback.
