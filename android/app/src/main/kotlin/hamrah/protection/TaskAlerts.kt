@@ -16,7 +16,8 @@ import java.time.Instant
 private const val WAKE = "hamrah.action.TASK_ALERT"
 private const val ID = 470
 private const val CHANNEL = "scheduled-tasks"
-private const val MINUTE = 60000L
+// Android may deliver an inexact alarm an hour late, and the phone may be off overnight.
+internal const val CATCH_UP = 12 * 60 * 60_000L
 internal fun upcoming(root: JSONObject, now: Long, after: Long): List<Long> {
     val session = root.optJSONObject("session") ?: return emptyList()
     val expires = Instant.parse(session.getString("expiresAt")).toEpochMilli()
@@ -27,7 +28,7 @@ internal fun upcoming(root: JSONObject, now: Long, after: Long): List<Long> {
         val slot = slots[item.str("occurrenceId")]
         if (item.str("channel") != "inApp" || item.str("state") != "scheduled" || slot?.str("state") != "open") return@mapNotNull null
         val time = Instant.parse(item.getString("triggerAt")).toEpochMilli()
-        time.takeIf { it > after && it >= now - 30 * MINUTE && it < expires }
+        time.takeIf { it > after && now - it < CATCH_UP && it < expires }
     }.distinct().sorted()
 }
 
@@ -80,14 +81,19 @@ internal suspend fun Context.reloadAlerts() = withContext(Dispatchers.IO) {
 class TaskAlerts : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            WAKE, DUE_WAKE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
+            WAKE, DUE_WAKE, GUEST_WAKE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
             else -> return
         }
-        if (!context.control.contains("alerts") && !context.control.contains(DUE_OWNER)) return
+        val cloud = context.control.contains("alerts") || context.control.contains(DUE_OWNER)
+        val guest = context.control.contains(GUEST_TIME)
+        if (!cloud && !guest) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            try { context.applicationContext.reloadAlerts() }
-            catch (_: Exception) { /* Reconcile after the next local replica update. */ }
+            try {
+                if (guest) try { context.applicationContext.wakeGuestAlerts() }
+                catch (_: Exception) { /* Reconcile when the guest space opens. */ }
+                if (cloud) context.applicationContext.reloadAlerts()
+            } catch (_: Exception) { /* Reconcile after the next local replica update. */ }
             finally { pending.finish() }
         }
     }

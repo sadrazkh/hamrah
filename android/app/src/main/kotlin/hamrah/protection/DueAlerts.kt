@@ -28,7 +28,7 @@ private const val START = "dueAlertStart"
 private const val CLAIMED = "dueAlertClaims"
 private const val ID = 471
 private const val CHANNEL = "scheduled-payments"
-private const val WINDOW = 15 * 60_000L
+private const val WINDOW = CATCH_UP
 private val tehran = ZoneId.of("Asia/Tehran")
 private val clockFormat = Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 

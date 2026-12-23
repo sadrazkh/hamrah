@@ -21,8 +21,13 @@ import hamrah.storage.WalletPolicy
 import hamrah.storage.SavedExpense
 import java.time.ZonedDateTime
 import java.time.ZoneId
+import hamrah.protection.reloadGuestAlerts
+import hamrah.ui.WritingDesk
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GuestModel(app: Application) : AndroidViewModel(app) {
     private val preferences = app.getSharedPreferences("preferences", 0)
@@ -45,7 +50,20 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     var notice by mutableStateOf(0)
         private set
 
-    init { load() }
+    /** An unfinished note survives a tab change, rotation, language change and the screen lock. */
+    internal val desk = WritingDesk()
+
+    init {
+        load()
+        viewModelScope.launch {
+            // One observer covers review, payment, restore and every later guest change.
+            db.invalidationTracker.createFlow("occurrence", "due_slot").conflate().collect {
+                try { withContext(Dispatchers.IO) { app.reloadGuestAlerts(db) } }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { /* The next change, alarm or app start reconciles again. */ }
+            }
+        }
+    }
 
     fun toggleLanguage() {
         persian = !persian
