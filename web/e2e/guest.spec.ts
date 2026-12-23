@@ -1,5 +1,6 @@
 import { chromium, expect, test, type Page } from '@playwright/test'
 import { preview } from 'vite'
+import headers from '../../tests/fixtures/web-headers.json' with { type: 'json' }
 import guest from '../../tests/fixtures/guest.json' with { type: 'json' }
 
 const stores = ['entries', 'postings', 'tasks', 'occurrences', 'consumed', 'receipts']
@@ -228,7 +229,9 @@ test('correction preserves the original day and balances all three vouchers', as
 
 for (const item of guest.cases) {
   test(item.id + ' — reopen after full browser exit with the server stopped', async ({}) => {
-    const app = await preview({ preview: { host: '127.0.0.1', port: 4192, strictPort: true } })
+    const app = await preview({
+      preview: { host: '127.0.0.1', port: 4192, strictPort: true, headers: headers.shell },
+    })
     const baseURL = 'http://127.0.0.1:4192/'
     // Keep Chromium cache paths below the Windows path length limit.
     const profile = 'test-results/p-' + crypto.randomUUID().slice(0, 8)
