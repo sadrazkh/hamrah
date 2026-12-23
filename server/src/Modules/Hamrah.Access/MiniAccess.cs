@@ -26,13 +26,16 @@ internal sealed partial class Accounts
         return (user, pair, members[0]);
     }
 
-    public async Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct, long? botId = null)
+    public async Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct, long? botId = null,
+        bool drafts = false)
     {
         MiniAccess? result = null;
         await transaction.Execute(async token =>
         {
             var (user, pair, member) = await MiniOwner(subject, token);
             if (pair.BotId != null && pair.BotId != botId) throw ApiFault.Unauthorized;
+            if (drafts && (pair.BotId == null || !MatchesBot(pair) || pair.DraftsEnabledAt is not { } consent ||
+                authDate <= consent.ToUnixTimeSeconds())) throw ApiFault.Forbidden;
             var now = Now;
             // Under the pair lock only a strictly newer signed second can rotate this session.
             // No future skew: a re-pair cannot resurrect a previously accepted launch.
@@ -42,7 +45,7 @@ internal sealed partial class Accounts
             if (pair.MiniId is Guid prior) fence.Prepare(user, "revoke", now, prior);
             var secret = Secret();
             pair.MiniAuthDate = authDate;
-            pair.MiniDigest = Digest(secret);
+            pair.MiniDigest = drafts ? DraftDigest(secret) : Digest(secret);
             pair.MiniExpiresAt = now.AddMinutes(5);
             pair.MiniId = Guid.CreateVersion7();
             pair.MiniStamp = Digest(user.SecurityStamp!);
@@ -52,10 +55,34 @@ internal sealed partial class Accounts
         return result!;
     }
 
+    private static string DraftDigest(string secret) => Digest("mini-drafts:" + secret);
+
+    public async Task<MiniCardSession> OpenMiniCards(string secret, Guid workspace, long botId, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
+        if (secret.Length != 43) throw ApiFault.Unauthorized;
+        var (actor, member, pair) = await CheckMini(DraftDigest(secret), workspace, ct);
+        if (pair.BotId != botId || !MatchesBot(pair) || pair.DraftsEnabledAt is not { } consent ||
+            pair.MiniAuthDate is not long launch || launch <= consent.ToUnixTimeSeconds()) throw ApiFault.Forbidden;
+        draftPair = pair;
+        var cards = pair.DraftCards is { } data
+            ? System.Text.Json.JsonSerializer.Deserialize<TelegramDraftCard[]>(data)! : [];
+        var space = await db.Set<Workspace>().SingleAsync(w => w.Id == workspace, ct);
+        var now = Now;
+        return new(actor.SessionId, new(workspace, member, space.TimeZone, space.Locale), now,
+            cards.Where(c => c.Expires > now && c.Workspace == workspace &&
+            c.Member == member).ToArray());
+    }
+
     private async Task<(Actor Actor, Guid Member)> AuthorizeMini(Credential credential, Guid workspace, CancellationToken ct)
     {
         if (credential.Secret is not { Length: 43 }) throw ApiFault.Unauthorized;
-        var digest = Digest(credential.Secret);
+        var (actor, member, _) = await CheckMini(Digest(credential.Secret), workspace, ct);
+        return (actor, member);
+    }
+
+    private async Task<(Actor Actor, Guid Member, TelegramPair Pair)> CheckMini(string digest, Guid workspace, CancellationToken ct)
+    {
         var subject = await db.Set<TelegramPair>().Where(p => p.MiniDigest == digest)
             .Select(p => p.Subject).SingleOrDefaultAsync(ct) ?? throw ApiFault.Unauthorized;
         var (user, pair, member) = await MiniOwner(subject, ct);
@@ -63,6 +90,6 @@ internal sealed partial class Accounts
             pair.MiniStamp != Digest(user.SecurityStamp!) || pair.MiniId is not { } id)
             throw ApiFault.Unauthorized;
         if (pair.MiniWorkspace != workspace || member.WorkspaceId != workspace) throw ApiFault.Forbidden;
-        return (new(id, id, user.Id, "mini", expiry, [workspace]), member.Id);
+        return (new(id, id, user.Id, "mini", expiry, [workspace]), member.Id, pair);
     }
 }

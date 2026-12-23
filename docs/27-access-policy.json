@@ -362,6 +362,130 @@
       ],
       "cookieAntiforgery": false
     },
+    "telegramMiniDraftExchange": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/exchange",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "signed-hamrah_drafts",
+        "fresh-launch",
+        "single-use"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftCurrent": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/current",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftCapture": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/capture",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftRevise": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/revise",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftDismiss": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/dismiss",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftReview": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/review",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch",
+        "confirmation-enabled",
+        "exact-card"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftConfirm": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/confirm",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch",
+        "confirmation-enabled",
+        "exact-card"
+      ],
+      "cookieAntiforgery": false
+    },
+    "telegramMiniDraftReceipt": {
+      "method": "POST",
+      "path": "/v1/telegram/mini/drafts/receipt",
+      "checks": [
+        "testing-only",
+        "configured-bot",
+        "active-pair",
+        "personal-owner",
+        "draft-consent",
+        "live-mini-draft-session",
+        "bound-workspace",
+        "current-epoch"
+      ],
+      "cookieAntiforgery": false
+    },
     "telegramMiniExchange": {
       "method": "POST",
       "path": "/v1/telegram/mini/exchange",

@@ -5,7 +5,17 @@ public sealed record TelegramConsent(string Subject, string Password, bool Enabl
 public sealed record TelegramOwner(Guid Workspace, Guid Member, string Zone, string Locale);
 public sealed record TelegramDraftCard(Guid Token, Guid Item, string Version, string Intent, DateTimeOffset Expires,
     Guid Workspace = default, Guid Member = default, Guid Epoch = default, bool CanConfirm = false,
-    TelegramReview? Review = null, TelegramChoice[]? Choices = null);
+    TelegramReview? Review = null, TelegramChoice[]? Choices = null, MiniReview? Embedded = null);
+public sealed record MiniReview(Guid Session, Command Command, Command? Retry = null);
+public sealed record MiniCardSession(Guid Session, TelegramOwner Owner, DateTimeOffset Now, TelegramDraftCard[] Cards);
+public interface IMiniRequest { Guid WorkspaceId { get; } }
+public sealed record MiniWorkspace(Guid WorkspaceId) : IMiniRequest;
+public sealed record MiniCapture(Guid WorkspaceId, string Text) : IMiniRequest;
+public sealed record MiniDismiss(Guid WorkspaceId, Guid Card, string Version) : IMiniRequest;
+public sealed record MiniSelection(Guid WorkspaceId, Guid Card, string Version) : IMiniRequest;
+public sealed record MiniRevision(Guid WorkspaceId, Guid Card, string Version, string Field, string Value) : IMiniRequest;
+public sealed record MiniApproval(Guid WorkspaceId, Guid OperationId, bool Confirm, bool Acknowledge) : IMiniRequest;
+public sealed record MiniReceipt(Guid WorkspaceId, Guid OperationId) : IMiniRequest;
 public sealed record TelegramReview(Guid Token, Command Command, Guid? Sibling,
     Guid? Acknowledge = null, Command? Retry = null);
 public sealed record TelegramChoice(Guid Token, string Field, Guid Value);
@@ -22,7 +32,8 @@ public interface ITelegram
         string? offer, string locale, CancellationToken ct);
     Task AttachTelegramLogin(long botId, long subject, long authDate, UsernameRegistration input, CancellationToken ct);
     Task<bool> CanReply(long botId, long subject, Guid ownerId, CancellationToken ct);
-    Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct, long? botId = null);
+    Task<MiniAccess> ExchangeMini(long subject, long authDate, CancellationToken ct, long? botId = null, bool drafts = false);
+    Task<MiniCardSession> OpenMiniCards(string secret, Guid workspace, long botId, CancellationToken ct);
     Task<TelegramState> Status(Credential credential, CancellationToken ct);
     Task SetToday(Credential credential, TelegramConsent consent, CancellationToken ct);
     Task<TelegramOwner?> TakeToday(long subject, long message, long sent, CancellationToken ct);

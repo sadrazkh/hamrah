@@ -1,6 +1,6 @@
-# T3.3 · Embedded draft review prerequisites
+# T3.7 · Server authorization for embedded draft review
 
-T3.3 waits for the separate T3.7 server authorization review in the [channel queue](94-channel-tasks.json). The [embedded shell](mini-shell.md) remains read-only. This note records acceptance conditions. It adds no API, permission, operator setting or client action.
+The [embedded shell](mini-shell.md) remains read-only. T3.7 provides an independent, disabled, Testing-only draft adapter for the T3.3 client. D-006, D-043 and AC-102 apply. See the [channel queue](94-channel-tasks.json), [wire schemas](20-openapi.json), [permission map](27-access-policy.json) and [workflow](../server/src/Hamrah.Workflows/Commands/MiniDraft.cs). Live Telegram, staging and deployment remain separate gates.
 
 ## Current boundary
 
@@ -12,11 +12,38 @@ T3.3 waits for the separate T3.7 server authorization review in the [channel que
 | [Mini session tests](../server/tests/Hamrah.Integration.Tests/MiniLaunchTests.cs) | Preserve the isolation checks for another workspace, expiry, revoked links, replay and re-pairing. |
 | [Detached T3.6 view](../web/src/ui/preview/mini-draft-review.tsx) | Its synthetic subject and mock action sink model presentation only. Its local version increments, interruptions and resume events provide no proof of authorization or committed writes. |
 
-## Server handoff for T3.7
+## Server handoff for T3.3
 
-Specify and test a separate, disabled-by-default draft authority. Define how the verified Telegram subject and bot, active membership, current workspace, draft consent and scope are checked before disclosing a draft or returning a receipt. Bind the selected card to the same current draft and version reviewed by the private bot. Reject an expired, consumed, cross-account or unrelated selection. The server owns task and expense effects, account eligibility, approval and operation receipts under the [shared assistant rules](46-assistant.md). Preserve independent confirmation consent and the [ledger review rules](56-ledger-clients.md).
+Only a synthetic host in the `Testing` environment accepts these calls. It requires `Telegram:Enabled`, `MiniEnabled`, `DraftsEnabled`, `MiniDraftsEnabled` (all under Telegram), a synthetic BotToken and its matching numeric BotId. Legacy pairs lacking a BotId are ineligible. Require the owner's password-confirmed draft consent. Today consent alone grants nothing. Do not enable these settings in deployment. Account/category selection, review and confirmation additionally require `ConfirmationsEnabled` both when creating the card and when acting. No changes to the first-party grant or the ordinary Mini query allowlist.
 
-Specify how a newly authorized session can safely recover an interrupted operation without retaining private content or reusable credentials in browser storage. Record the allowed wire shapes, failure outcomes and rollback before handing implementation to the web client. Keep ordinary Mini grants read-only and preserve the existing first-party review path.
+Use HTTPS POST with JSON under `/v1/telegram/mini/drafts/`. Omit cookies and query strings. Reject unknown or duplicate properties. Use `exchange` with only `initData`, no authorization header and a signed `start_param=hamrah_drafts`. Require the correct bot, signed human subject, current link, active owner, one personal workspace and a launch in the previous 120 seconds strictly newer than linking, consent and the last Mini exchange. The five-minute token replaces the prior Mini session, using a distinct digest namespace. The ordinary exchange rejects this purpose. Send `Authorization: MiniDraft <accessToken>` and the returned `workspaceId` for every other operation. Never persist launch data, tokens, drafts or browser credentials.
+
+Access rechecks the locked active user, security stamp, linked subject, bot, session, expiry, consent and sole owner membership. Replication locks the sync head in that transaction and restricts cards to the member, workspace, epoch and expiry. The latest successful capture replaces the pair's bindings. Up to two cards last ten minutes. An update from another channel can invalidate the version earlier. No lookup by arbitrary capture or item ID exists. Ordinary GraphQL, sync and first-party receipt routes do not accept this credential.
+
+| Suffix | Additional input | Result |
+|---|---|---|
+| `current` | None | Valid ready or incomplete items with opaque card, version, fields, missing keys and eligibility. Eligible expense choices supply labels and IDs. Operations lists only embedded review IDs still bound to unexpired cards, including consumed items for reconciliation. |
+| `capture` | `text`, up to 2000 characters | Use the workspace locale and zone, server time and internal parser. Replace bindings with unconfirmed drafts and return the count. Reconcile any pending approval before a new capture. |
+| `revise` | `card`, `version`, `field`, `value` | Correct one field. Use explicit units and eligible identifiers for category and account. The server rotates the handle and increments the version. Refresh both views. |
+| `dismiss` | `card`, `version` | Close only that item. |
+| `review` | `card`, `version` | Prepare a single ready item with the same target checks as the bot. Return card, version and a new operationId. A newer review replaces the embedded approval. |
+| `confirm` | `operationId`, `confirm: true`, `acknowledge: false` | Require an explicit action in the session that prepared the review. Return operationId, status, code and optional acknowledgeOperationId. A balance warning requires another explicit action using the supplied acknowledgement ID and acknowledge set to true. A changed warning requires fresh review. |
+| `receipt` | `operationId` | Read the matching stored outcome only. Never write the financial or task action. |
+
+Show exact title, date, time and zone or amount in IRR, date, wallet and category from the same current version before confirmation. Use a distinct warning step. Shared [assistant rules](46-assistant.md) and [ledger review](56-ledger-clients.md) own effects and balance revalidation. A revised card invalidates old approvals. The same operation and command return the original receipt under the sync lock. A consumed version is omitted from current items.
+
+Localized examples for amount correction and explicit confirmation
+
+```json
+{
+  "en": ["125000 rials", "Record this expense?"],
+  "fa-IR": ["۱۲۵۰۰ تومان", "ثبت این هزینه؟"]
+}
+```
+
+On interruption hide content, discard credentials and request a new purpose-bound launch. Read current operations and request receipts using their exact IDs, including the acknowledgement ID when present. A new session may reconcile a bound prior approval but cannot submit it. Never replay a financial command automatically. A missing, mismatched, expired or replaced binding leaves the outcome unresolved. Check first-party history before creating another payment. Consent revocation clears cards. Re-enabling requires a newer signed launch.
+
+Errors use the standard Problem response. Treat 400 as invalid input, 401 as missing or stale authority, 403 as denied scope, 404 as no matching receipt, 409 as a changed card or unavailable configuration and 429 as launch throttling. On denial clear private views and ignore late responses from earlier sessions. Do not infer success from a network failure.
 
 ## Synthetic acceptance sequence
 
@@ -28,6 +55,6 @@ Specify how a newly authorized session can safely recover an interrupted operati
 
 Run the existing detached checks from `web` with `node --import tsx --test tests/mini-draft-review.test.ts tests/mini.test.ts`. After a production build, use `npm run test:e2e -- mini.spec.ts` for the isolated shell. These tests do not establish the five cross-channel outcomes above. T3.7 requires disposable PostgreSQL integration evidence before T3.3. Reserve real Telegram launch and resume for T3.4.
 
-Rollback withdraws embedded draft controls and authorization while preserving first-party drafts, posted entries and receipt evidence.
+Rollback disables MiniDraftsEnabled and revokes existing Mini sessions as in [T3.1](92-telegram.md). Preserve first-party drafts, posted entries and receipts. No migration. Existing card JSON accepts a nullable embedded command binding. Production enablement requires reviewed staging evidence and a separate change to the Testing guard. Measure snapshot costs on large workspaces before rollout.
 
-The current boundary passed two PostgreSQL integration cases for registered read authorization and read-only Mini launch, six detached web tests, the production web build and both synthetic Chrome shell cases.
+The [synthetic HTTP case](../server/tests/Hamrah.Integration.Tests/MiniDraftTests.cs) runs on disposable PostgreSQL 18 with the MiniDraft filter. It covers revoked consent, purpose separation, session rotation, shared bot review, corrections, independent task approval, an explicit expense warning, a discarded committed response, exact receipt recovery, capture and dismissal. Prior detached web tests and synthetic Chrome shell cases cover presentation only. The T3.3 web connection and real Telegram lifecycle remain unverified.

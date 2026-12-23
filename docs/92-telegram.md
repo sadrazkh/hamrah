@@ -60,6 +60,8 @@ Roll back by switching off confirmations and keeping them off beyond the ten-min
 
 ## T3.1 · Isolated Mini App launch
 
+The [T3.7 draft adapter](mini-draft-prerequisites.md) uses a separate signed launch purpose and credential in the Testing host only. The following regular Mini grant remains read-only.
+
 This is a test-only server path. Keep Telegram and Mini access disabled in deployments. The Mini shell and real client lifecycle tests remain T3.2 and T3.4. Apply Access migration `20261222102431_TelegramMiniAccess` before using this host. Existing table grants cover its nullable fields. Use synthetic values in the test host only for `Telegram:Enabled`, `Telegram:MiniEnabled` and the separate secret `Telegram:BotToken`. Never reuse a webhook secret or send a bot token to the client.
 
 - Call `POST /v1/telegram/mini/exchange` over HTTPS with exactly one JSON field, `initData`, containing the original signed query string. Send neither cookies nor authorization nor URL parameters. Omit the browser guest store completely. Limit the value to 8192 characters. The [exchange controller](../server/src/Hamrah.Host/Controllers/MiniController.cs) follows [Telegram validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app). It checks the full sorted, decoded field set excluding hash, rejects duplicates, and compares the keyed digest in constant time before trusting the signed user ID. Unsigned profiles have no authority.

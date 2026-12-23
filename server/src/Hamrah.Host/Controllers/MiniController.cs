@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Hamrah.Host.Controllers;
 
 [ApiController, Route("v1/telegram/mini")]
-public sealed class MiniController(ITelegram links, IConfiguration config) : ControllerBase
+public sealed class MiniController(ITelegram links, IConfiguration config, Hamrah.Workflows.Replication replication) : ControllerBase
 {
     internal static string RequireBot(IConfiguration config)
     {
@@ -35,6 +35,58 @@ public sealed class MiniController(ITelegram links, IConfiguration config) : Con
     private static long BotId(string token) =>
         long.TryParse(token.AsSpan(0, token.IndexOf(':')), NumberStyles.None, CultureInfo.InvariantCulture,
             out var id) && id > 0 ? id : throw new ApiFault(409, "telegram.unavailable");
+
+    private (string Token, long BotId) DraftBot()
+    {
+        if (!HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing") ||
+            !config.GetValue<bool>("Telegram:MiniDraftsEnabled") || !config.GetValue<bool>("Telegram:DraftsEnabled"))
+            throw new ApiFault(409, "telegram.unavailable");
+        var token = RequireBot(config);
+        var botId = BotId(token);
+        if (botId != config.GetValue<long>("Telegram:BotId")) throw new ApiFault(409, "telegram.unavailable");
+        if (Request.QueryString.HasValue || Request.Headers.ContainsKey("Cookie")) throw ApiFault.Invalid;
+        return (token, botId);
+    }
+
+    [HttpPost("drafts/exchange"), EnableRateLimiting("accounts"), RequestSizeLimit(32768)]
+    public Task<MiniAccess> ExchangeDrafts(MiniLaunch input, CancellationToken ct)
+    {
+        var (token, botId) = DraftBot();
+        if (Request.Headers.ContainsKey("Authorization")) throw ApiFault.Invalid;
+        var (subject, date) = Verify(input.InitData, token, "hamrah_drafts");
+        return links.ExchangeMini(subject, date, ct, botId, drafts: true);
+    }
+
+    private Task<object> Cards(IMiniRequest request, CancellationToken ct)
+    {
+        var (_, botId) = DraftBot();
+        var authorization = Request.Headers.Authorization.ToString();
+        const string prefix = "MiniDraft ";
+        if (!authorization.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) throw ApiFault.Unauthorized;
+        return replication.MiniDraft(links, authorization[prefix.Length..], botId,
+            config.GetValue<bool>("Telegram:ConfirmationsEnabled"), request, ct);
+    }
+
+    [HttpPost("drafts/current"), RequestSizeLimit(4096)]
+    public Task<object> Current(MiniWorkspace input, CancellationToken ct) => Cards(input, ct);
+
+    [HttpPost("drafts/capture"), RequestSizeLimit(16384)]
+    public Task<object> Capture(MiniCapture input, CancellationToken ct) => Cards(input, ct);
+
+    [HttpPost("drafts/dismiss"), RequestSizeLimit(4096)]
+    public Task<object> Dismiss(MiniDismiss input, CancellationToken ct) => Cards(input, ct);
+
+    [HttpPost("drafts/revise"), RequestSizeLimit(8192)]
+    public Task<object> Revise(MiniRevision input, CancellationToken ct) => Cards(input, ct);
+
+    [HttpPost("drafts/review"), RequestSizeLimit(4096)]
+    public Task<object> Review(MiniSelection input, CancellationToken ct) => Cards(input, ct);
+
+    [HttpPost("drafts/confirm"), RequestSizeLimit(4096)]
+    public Task<object> Confirm(MiniApproval input, CancellationToken ct) => Cards(input, ct);
+
+    [HttpPost("drafts/receipt"), RequestSizeLimit(4096)]
+    public Task<object> Receipt(MiniReceipt input, CancellationToken ct) => Cards(input, ct);
 
     public sealed record AddLogin(string InitData, string Username, string Password, bool Confirm);
 
@@ -71,7 +123,7 @@ public sealed class MiniController(ITelegram links, IConfiguration config) : Con
         if (!fields.Remove("hash", out var hash) || hash.Length != 64 || !hash.All(char.IsAsciiHexDigit))
             throw ApiFault.Unauthorized;
         if (purpose != null ? fields.GetValueOrDefault("start_param") != purpose
-            : fields.GetValueOrDefault("start_param") == "hamrah_add_login") throw ApiFault.Unauthorized;
+            : fields.GetValueOrDefault("start_param") is "hamrah_add_login" or "hamrah_drafts") throw ApiFault.Unauthorized;
         var data = string.Join('\n', fields.Select(field => $"{field.Key}={field.Value}"));
         var secret = HMACSHA256.HashData("WebAppData"u8, Encoding.UTF8.GetBytes(token));
         var digest = HMACSHA256.HashData(secret, Encoding.UTF8.GetBytes(data));

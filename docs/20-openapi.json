@@ -2544,6 +2544,611 @@
         }
       }
     },
+    "/v1/telegram/mini/drafts/exchange": {
+      "post": {
+        "operationId": "telegramMiniDraftExchange",
+        "security": [],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "signed-hamrah_drafts",
+          "fresh-launch",
+          "single-use"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "initData": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192,
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "initData"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Draft-only launch, expires in five minutes. Replaces prior Mini session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "workspaceId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "accessToken": {
+                      "type": "string",
+                      "minLength": 43,
+                      "maxLength": 43
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "workspaceId",
+                    "accessToken",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/current": {
+      "post": {
+        "operationId": "telegramMiniDraftCurrent",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspaceId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  }
+                },
+                "required": [
+                  "workspaceId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Latest valid cards, eligible choices and short-lived reconciliation handles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MiniDraftItem"
+                      }
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "enum": [
+                              "accountId",
+                              "categoryId"
+                            ]
+                          },
+                          "value": {
+                            "$ref": "#/components/schemas/Identifier"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "value",
+                          "label"
+                        ]
+                      }
+                    },
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "operationId": {
+                            "$ref": "#/components/schemas/Identifier"
+                          },
+                          "acknowledgeOperationId": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/Identifier"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "operationId",
+                          "acknowledgeOperationId"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "options",
+                    "operations"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/capture": {
+      "post": {
+        "operationId": "telegramMiniDraftCapture",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspaceId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "workspaceId",
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Replace current card bindings with new unconfirmed items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/revise": {
+      "post": {
+        "operationId": "telegramMiniDraftRevise",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspaceId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  },
+                  "card": {
+                    "$ref": "#/components/schemas/Identifier"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "title",
+                      "dueTime",
+                      "dueDate",
+                      "amount",
+                      "accountId",
+                      "categoryId"
+                    ]
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "workspaceId",
+                  "card",
+                  "version",
+                  "field",
+                  "value"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Rotate the edited card. Refresh before review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "card": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    }
+                  },
+                  "required": [
+                    "card",
+                    "version"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/dismiss": {
+      "post": {
+        "operationId": "telegramMiniDraftDismiss",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MiniDraftSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Dismiss only this card.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "dismissed": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "dismissed"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/review": {
+      "post": {
+        "operationId": "telegramMiniDraftReview",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch",
+          "confirmation-enabled",
+          "exact-card"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MiniDraftSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Prepare one exact ready item for separate confirmation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "card": {
+                      "$ref": "#/components/schemas/Identifier"
+                    },
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "operationId": {
+                      "$ref": "#/components/schemas/Identifier"
+                    }
+                  },
+                  "required": [
+                    "card",
+                    "version",
+                    "operationId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/confirm": {
+      "post": {
+        "operationId": "telegramMiniDraftConfirm",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch",
+          "confirmation-enabled",
+          "exact-card"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspaceId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  },
+                  "operationId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  },
+                  "confirm": {
+                    "const": true
+                  },
+                  "acknowledge": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "workspaceId",
+                  "operationId",
+                  "confirm",
+                  "acknowledge"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Explicit confirmation or separate warning acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiniDraftOutcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/telegram/mini/drafts/receipt": {
+      "post": {
+        "operationId": "telegramMiniDraftReceipt",
+        "security": [
+          {
+            "MiniDraft": []
+          }
+        ],
+        "x-access-checks": [
+          "testing-only",
+          "configured-bot",
+          "active-pair",
+          "personal-owner",
+          "draft-consent",
+          "live-mini-draft-session",
+          "bound-workspace",
+          "current-epoch"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "workspaceId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  },
+                  "operationId": {
+                    "$ref": "#/components/schemas/Identifier"
+                  }
+                },
+                "required": [
+                  "workspaceId",
+                  "operationId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "200": {
+            "description": "Read a matching receipt. Never submit the command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiniDraftOutcome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/telegram/mini/exchange": {
       "post": {
         "operationId": "telegramMiniExchange",
@@ -3044,6 +3649,155 @@
         "type": "string",
         "pattern": "^[1-9][0-9]{0,18}$",
         "description": "Positive whole rials. Validate signed 64-bit bounds in the domain."
+      },
+      "MiniDraftSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspaceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "card": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "workspaceId",
+          "card",
+          "version"
+        ]
+      },
+      "MiniDraftOutcome": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "alreadyApplied",
+              "needsConfirmation",
+              "conflict",
+              "rejected"
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acknowledgeOperationId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Identifier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "status",
+          "code",
+          "acknowledgeOperationId"
+        ]
+      },
+      "MiniDraftItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "CreateTask",
+              "RecordExpense"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "incomplete"
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "dueTime": {
+                "type": "string"
+              },
+              "timeZone": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "string"
+              },
+              "currency": {
+                "const": "IRR"
+              },
+              "occurredAt": {
+                "type": "string"
+              },
+              "accountId": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "card",
+          "intent",
+          "version",
+          "expires",
+          "canConfirm",
+          "state",
+          "missing",
+          "payload"
+        ]
       },
       "Problem": {
         "type": "object",
@@ -10171,6 +10925,12 @@
       }
     },
     "securitySchemes": {
+      "MiniDraft": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "MiniDraft <accessToken>. Testing host only. Reject cookies and query strings."
+      },
       "IdentityBearer": {
         "type": "http",
         "scheme": "bearer",

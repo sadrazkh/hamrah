@@ -13,7 +13,7 @@ public sealed partial class Replication
         !Rune.IsControl(r) && r.Value is not (>= 0x202a and <= 0x202e or >= 0x2066 and <= 0x2069)));
 
     private async Task<string?> ReviewCard(ITelegram links, Scope scope, TelegramDraftCard[] cards,
-        TelegramDraftCard card, string action, bool en, CancellationToken ct)
+        TelegramDraftCard card, string action, bool en, CancellationToken ct, Action<Command>? prepared = null)
     {
         var sibling = action == "/both" ? cards.SingleOrDefault(x => x.Token != card.Token) : null;
         if (action == "/both" && sibling is not { CanConfirm: true }) return null;
@@ -84,6 +84,11 @@ public sealed partial class Replication
             {
                 items = selected.Select(i => new { itemId = i.Item, version = i.Version }), targets
             }, Wire.Options));
+        if (prepared != null)
+        {
+            prepared(command);
+            return null;
+        }
         var review = new TelegramReview(Guid.NewGuid(), command, sibling?.Token);
         ReplaceCard(links, cards, card with { Review = review });
         return (en ? "Confirm these items?" : "این موارد ثبت شوند؟") + "\n" +
