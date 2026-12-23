@@ -13,3 +13,8 @@
 .mini li button[aria-pressed=true] {outline:2px solid var(--pine)}
 .mini h1 {font-size:1.35rem}
 .mini p {color:var(--muted)}
+.mini fieldset {min-inline-size:0;margin-block:1rem;padding:.75rem;border:1px solid var(--line);border-radius:.75rem}
+.mini fieldset label {flex-wrap:wrap;margin-block:.6rem}
+.mini fieldset :is(input,textarea,select,button) {min-inline-size:0;max-inline-size:100%;min-block-size:44px}
+.mini fieldset button {margin:.2rem}
+.mini fieldset textarea {inline-size:100%;min-block-size:5rem}

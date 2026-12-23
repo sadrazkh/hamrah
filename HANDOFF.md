@@ -45,13 +45,15 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## Current boundaries
 
+- [Mini draft review](docs/mini-shell.md) requires fresh authorization after interruption. Never repeat confirmation based on a missing receipt. Keep deployment disabled and use first-party review after rollback.
+
 - [T3.7 server](docs/mini-draft-prerequisites.md) is Testing-only and disabled by default. Keep ordinary Mini sessions read-only. Reconcile before replacing a capture. Withdraw the draft adapter for rollback. No database migration or live Telegram test.
 
 - [P4.2 calendar moves](docs/44-planning.md) support one same-day block per review on both clients. Android refreshes projection 11. No migration. Keep receipt checks active during rollback.
 
 - [P2.6 verification](https://github.com/sadrazkh/hamrah/actions/runs/51307131386) passed including Linux connected exchange. Keep Room 6 and all five readers during rollback. Guest project review is read-only.
 
-- The [Mini shell](docs/mini-shell.md), [Android assistant review](docs/android-assistant-review.md), [web assistant review](docs/web-assistant-changes.md) and [recurring scope editor](docs/web-series-scope.md) passed their synthetic client suites. Live Telegram and physical notification evidence remain in their own tasks. [T3.3](docs/mini-draft-prerequisites.md) can now integrate the separate test-only T3.7 draft session.
+- The [Mini shell](docs/mini-shell.md), [Android assistant review](docs/android-assistant-review.md), [web assistant review](docs/web-assistant-changes.md) and [recurring scope editor](docs/web-series-scope.md) passed their synthetic client suites. Live Telegram and physical notification evidence remain in their own tasks. [T3.3](docs/mini-draft-prerequisites.md) uses the separate test-only T3.7 draft session.
 - [Workspace hints](docs/workspace-hints.md) reach the web and Android accounts when the existing server capability is enabled. Keep the hub off until staging proxy and capacity checks. [Project history and edits](docs/web-project-edits.md) work on both connected clients. Offline membership uses cached cloud tasks and the existing queue. [P2.6](docs/project-backup.md) adds portable guest project recovery. Connected Today uses pinned registered reads on [web](docs/web-connected-today.md) and [Android](docs/android-connected-today.md).
 
 

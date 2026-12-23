@@ -315,7 +315,8 @@
     "verify": "From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Remove embedded actions and preserve drafts for first-party web review.",
     "gate": "",
-    "baseline": "The embedded session is read-only. Web supports review outside Telegram. The embedded editor requires the server prerequisite T3.7."
+    "baseline": "The embedded session is read-only. Web supports review outside Telegram. The embedded editor requires the server prerequisite T3.7.",
+    "evidence": "Testing-only Mini draft launch, typed capture, scoped edits and explicit confirmation. See docs/mini-shell.md. Passed 224 unit tests, production build and 53 Chrome scenarios including both languages, offline hiding, revoked relaunch and interrupted expense confirmation. Live Telegram remains T3.4."
   },
   {
     "id": "T3.4",

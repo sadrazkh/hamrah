@@ -4,6 +4,8 @@ import type { Root } from 'react-dom/client'
 import { exchangeMini, readMini, tehranDay } from '../sync/mini'
 import { validDay } from '../planning/calendar'
 import { MiniShell, initialMiniShell, reduceMiniShell } from './preview/mini-shell'
+import { exchangeDrafts } from '../sync/miniDrafts'
+import { DraftWorkspace } from './MiniDraftWorkspace'
 import './mini.css'
 
 type EventName='activated'|'deactivated'|'viewportChanged'|'backButtonClicked'
@@ -28,6 +30,7 @@ export function mountMini(root:Root){
   let active=true
   let closed=false
   let generation=0
+  const pending=new Map<string,string>()
   function clear(){
     controller?.abort()
     controller=undefined
@@ -53,7 +56,8 @@ export function mountMini(root:Root){
     const attempt=generation
     controller=new AbortController()
     try {
-      const session=await exchangeMini(host.initData,controller.signal)
+      const drafts=new URLSearchParams(host.initData).get('start_param')==='hamrah_drafts'
+      const session=await (drafts?exchangeDrafts:exchangeMini)(host.initData,controller.signal)
       if(attempt!==generation) return
       const expire=()=>{if(attempt===generation) stop('نشست منقضی شد · Session expired')}
       timeout=window.setTimeout(expire,Math.max(0,session.until-Date.now()))
@@ -61,6 +65,17 @@ export function mountMini(root:Root){
         if(attempt!==generation) return
         if(Date.now()>=session.until) expire()
         else stop()
+      }
+      if(drafts) {
+        const signal=controller.signal
+        host.onEvent('backButtonClicked',close)
+        host.BackButton?.show()
+        signal.addEventListener('abort',()=>{
+          host.offEvent('backButtonClicked',close)
+          host.BackButton?.hide()
+        },{once:true})
+        root.render(<DraftWorkspace key={attempt} session={session} signal={signal} close={close} fail={fail} pending={pending}/>)
+        return
       }
       root.render(<Workspace key={attempt} session={session} host={host} close={close} fail={fail}/>)
     } catch { if(attempt===generation) stop() }
@@ -72,6 +87,8 @@ export function mountMini(root:Root){
     host.ready()
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden) hide();else if(!controller) void launch()})
+  window.addEventListener('offline',hide)
+  window.addEventListener('online',()=>{if(!controller) void launch()})
   window.addEventListener('pagehide',hide)
   window.addEventListener('pageshow',event=>{if(event.persisted&&!controller) void launch()})
   void launch()

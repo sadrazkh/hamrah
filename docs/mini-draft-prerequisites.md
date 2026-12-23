@@ -1,6 +1,6 @@
 # T3.7 · Server authorization for embedded draft review
 
-The [embedded shell](mini-shell.md) remains read-only. T3.7 provides an independent, disabled, Testing-only draft adapter for the T3.3 client. D-006, D-043 and AC-102 apply. See the [channel queue](94-channel-tasks.json), [wire schemas](20-openapi.json), [permission map](27-access-policy.json) and [workflow](../server/src/Hamrah.Workflows/Commands/MiniDraft.cs). Live Telegram, staging and deployment remain separate gates.
+The ordinary [embedded shell](mini-shell.md) remains read-only. T3.3 connects the separate draft launch in Testing. T3.7 provides an independent, disabled, Testing-only draft adapter for the T3.3 client. D-006, D-043 and AC-102 apply. See the [channel queue](94-channel-tasks.json), [wire schemas](20-openapi.json), [permission map](27-access-policy.json) and [workflow](../server/src/Hamrah.Workflows/Commands/MiniDraft.cs). Live Telegram, staging and deployment remain separate gates.
 
 ## Current boundary
 
