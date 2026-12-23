@@ -17,6 +17,16 @@ On Windows use the installed PostgreSQL 18 bin directory. The [drill](backup_reh
 2. Commit two synthetic writes after the base. Force two WAL switches and wait for both sealed segments. Decrypt into an empty verification tree and validate manifest and required WAL with pg_verifybackup. Parse the two later segments with pg_waldump.
 3. Require failure when either object lacks its key. Move one segment out of the **verification copy** and require the previously successful WAL read to fail. The pg_waldump missing-file diagnostic is intentional. Only the final PASS and exit zero indicate success. Temporary data is discarded after the rehearsal.
 
+## Two-target local replay for R2.2
+
+~~~sh
+python deploy/backup_rehearsal.py --pg-bin /usr/lib/postgresql/18/bin --restore
+~~~
+
+This opt-in drill places a named restore point after each of the first two commits, then inserts a third marker before switching the second segment. After shutdown it boots independent copies from the decrypted base and WAL on the same loopback port, one at a time. Each must pause in recovery with read-only transactions. Target zero must expose exactly ID 0 and target one exactly IDs 0 and 1. Neither may contain ID 2. Both clusters stop without promotion before the gap test.
+
+Windows PostgreSQL 18.4 passed both assertions and the negative checks in a disposable local run. Windows sandbox restrictions on child processes interrupted an earlier WAL fetch with 0xC0000142. Run on an isolated host that permits PostgreSQL to launch the copy helper. Never count an interrupted or partial run. This fixture omits application accounts, independent revocation records, restored replicas, traffic and operational timings. Keep R2.2 open until the staging drill proves those properties.
+
 ## Operator readiness checklist
 
 The [policy](backup_policy.py) consumes single-timeline segment ordinals and UTC seconds. Use independently confirmed source high water and archive completion evidence. Only admit successfully decrypted, integrity-checked objects and verified key IDs. Reject unknown evidence and timeline changes pending independent history validation. Never infer the expected last segment from the archive itself.

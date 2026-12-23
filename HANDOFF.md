@@ -2,6 +2,10 @@
 
 Recovery and private writing checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
+## Staging preparation
+
+Start with the [Harbora guide](deploy/harbora-staging.md) and [artifact checks](deploy/preflight.md). The [local recovery drill](deploy/backup-rehearsal.md), [paired client forms](deploy/paired-recovery.md), [reconnect measurements](deploy/hint-worksheet.md) and [installed notification forms](reports/notifications/README.md) prepare external checks. Blank reports and synthetic replay cannot close R2.2, R3.4, I2.3, D1.3 or F1.4. No live deployment is recorded.
+
 ## Start a session
 
 ```sh
