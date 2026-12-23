@@ -38,6 +38,11 @@ public static class Api
         services.AddScoped<Hamrah.Workflows.RegisteredReads>();
         services.AddSingleton<IGuestReviews, GuestReviews>();
         services.AddSingleton<DeploymentSettings>();
+        services.AddHttpClient<SpeechGateway>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(60);
+            c.MaxResponseContentBufferSize = 32768;
+        }).ConfigurePrimaryHttpMessageHandler(SpeechGateway.Handler).RemoveAllLoggers();
         if (builder.Configuration["KeyRingPath"] is { Length: > 0 } path)
             services.AddDataProtection().SetApplicationName("Hamrah").PersistKeysToFileSystem(new DirectoryInfo(path));
         services.Configure<SessionLimits>(builder.Configuration.GetSection("Sessions"));
@@ -85,6 +90,9 @@ public static class Api
         if (!settings.Ready)
             app.Logger.LogError("Deployment settings are incomplete. /health/ready stays 503 until they are fixed. {Problems}",
                 string.Join(' ', settings.Problems));
+        if (settings.FeatureProblems.Count > 0)
+            app.Logger.LogError("Optional features stay off until their settings are fixed. The rest of the host works. {Problems}",
+                string.Join(' ', settings.FeatureProblems));
         if (settings.TrustedProxies.Length > 0)
         {
             var options = new ForwardedHeadersOptions

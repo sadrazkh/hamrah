@@ -3,6 +3,7 @@
     <None Include="../../../tests/fixtures/cloud/guest-digests.json" Link="guest-digests.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../tests/fixtures/obligation-flow.json" Link="obligation-flow.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../tests/fixtures/habit-focus.json" Link="habit-focus.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../tests/fixtures/spoken-numbers.json" Link="spoken-numbers.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../tests/fixtures/web-headers.json" Link="web-headers.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Hamrah.Host/Hamrah.Host.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

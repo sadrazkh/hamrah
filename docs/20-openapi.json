@@ -2387,7 +2387,9 @@
                   "additionalProperties": false,
                   "properties": {
                     "provider": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 330,
+                      "description": "Opaque display value naming who receives the audio, such as ElevenLabs (openrouter.ai). Empty means disabled. Show it before consent and return it unchanged."
                     }
                   },
                   "required": [
@@ -2468,7 +2470,8 @@
                     "enum": [
                       "wav",
                       "webm",
-                      "mp4"
+                      "mp4",
+                      "ogg"
                     ]
                   },
                   "audio": {

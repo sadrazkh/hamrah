@@ -29,10 +29,14 @@ public sealed class DeploymentSettings
         }
         else if (required) problems.Add("TrustedProxy is missing, so every /v1 request is refused with 403. " +
             "Set it to the address of the reverse proxy that terminates HTTPS, as seen by this process.");
+
+        FeatureProblems = SpeechSettings.Read(config).Problems;
     }
 
     public IReadOnlyList<string> Problems => problems;
     public bool Ready => problems.Count == 0;
+    // Optional features that were switched on but cannot work. They stay off and the host stays in rotation.
+    public IReadOnlyList<string> FeatureProblems { get; }
     internal IPNetwork[] TrustedProxies { get; } = [];
 
     // All or nothing. A partly understood list must not quietly trust fewer or different peers.

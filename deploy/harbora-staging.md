@@ -89,7 +89,7 @@ Under [app details → Environment Variables](https://github.com/sadrazkh/Harbor
 | `TrustedProxy` | Exact IP of the immediate trusted reverse proxy seen by the app |
 | `Hints__Enabled`, `Telegram__Enabled`, `Speech__Enabled`, `TextModel__Enabled`, `Experimental__AccountSuspension` | Set each separately to `false` |
 
-Remove competing `DATABASE_DSN` values. The explicit connection string wins and `DATABASE_URL` alone is insufficient. Keep SMTP and external provider credentials absent. Confirm the app can reach the private database hostname from its own network.
+Remove competing `DATABASE_DSN` values. The explicit connection string wins and `DATABASE_URL` alone is insufficient. Keep SMTP and external provider credentials absent. To try hosted speech later, follow [the speech settings](speech/README.md). Confirm the app can reach the private database hostname from its own network.
 
 Under **Domains**, verify DNS and TLS. Route the entire HTTPS origin to the same HTTP container port 8080. Preserve Host, method, Authorization, cookies and `X-CSRF-Token`. The trusted ingress must replace client-supplied forwarding headers with accurate `X-Forwarded-For` and `X-Forwarded-Proto: https`. Check the [host configuration](../server/src/Hamrah.Host/Api.cs) if the proxy IP changes. Keep direct container access private. Bypass caching and HTML fallback for `/v1/` and `/health/`. Serve the PWA at the root.
 
