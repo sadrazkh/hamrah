@@ -32,6 +32,7 @@
     <string name="date">تاریخ میلادی · YYYY-MM-DD</string>
     <string name="time">زمان · HH:mm</string>
     <string name="invalid_plan">عنوان، تاریخ و زمان را بررسی کن.</string>
+    <string name="invalid_expense_day">روز این خرید را وارد کن. تاریخ آینده پذیرفته نمی‌شود.</string>
     <string name="invalid_amount">عدد صحیح مثبت در محدودهٔ ریال وارد کن.</string>
     <string name="dismiss_item">کنار گذاشتن</string>
     <string name="save_both">ثبت هر دو مورد</string>

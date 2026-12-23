@@ -26,14 +26,19 @@ import hamrah.storage.SavedExpense
 import hamrah.storage.WalletPolicy
 import hamrah.finance.UnitOfMoney
 import hamrah.finance.parseAmount
+import hamrah.planning.parseDay
 import hamrah.planning.parsePlan
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 internal fun Editor(vm: GuestModel, draft: Review) {
     val c = draft.capture
     val enabled = !vm.busy
     val focus = LocalFocusManager.current
-    val readyExpense = c.expenseOpen && c.amount != null && c.expenseTitle.isNotBlank()
+    // A day that has not happened yet cannot hold a completed expense.
+    val spentOn = parseDay(c.businessDate)?.takeIf { it <= LocalDate.now(ZoneId.of(c.zone)) }
+    val readyExpense = c.expenseOpen && c.amount != null && c.expenseTitle.isNotBlank() && spentOn != null
     val readyTask = c.taskOpen && parsePlan(c.taskTitle, c.dueDate, c.dueTime) != null
     val account = vm.home?.policy(c.wallet)
     val guard = c.amount?.let { account?.guard(it) } ?: Check.UNKNOWN
@@ -70,7 +75,14 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                 Options(
                     listOf("food" to R.string.food, "transport" to R.string.transit, "other" to R.string.misc), c.category
                 ) { edit(c.copy(category = it)) }
-                Text(formatDay(c.businessDate, vm.persian) + " · " + c.zone, color = Muted)
+                Field(c.businessDate, R.string.date, enabled, true) {
+                    if (it.length <= 10) edit(c.copy(businessDate = it))
+                }
+                if (spentOn != null) {
+                    Text(formatDay(spentOn.toString(), vm.persian) + " · " + c.zone, color = Pine)
+                } else {
+                    Text(stringResource(R.string.invalid_expense_day), color = MaterialTheme.colorScheme.error)
+                }
                 TextButton(onClick = { discard = Choice.EXPENSE }, enabled = enabled) {
                     Text(stringResource(R.string.dismiss_item))
                 }

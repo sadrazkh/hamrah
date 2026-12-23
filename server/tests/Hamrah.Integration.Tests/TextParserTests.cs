@@ -170,6 +170,36 @@ public sealed class TextParserTests
     }
 
     [Fact]
+    public void EverydayPhrasesHaveTheSharedMeaning()
+    {
+        var data = Fixture("tests/fixtures/persian-phrases.json");
+        var zone = data.GetProperty("timeZone").GetString()!;
+        List<string> wrong = [];
+        var count = 0;
+        foreach (var item in data.GetProperty("cases").EnumerateArray())
+        {
+            count++;
+            var at = (item.TryGetProperty("capturedAt", out var own) ? own : data.GetProperty("capturedAt")).GetDateTimeOffset();
+            var today = DateOnly.FromDateTime(at.DateTime);
+            var actual = TextParser.Parse(item.GetProperty("text").GetString()!, at, zone, "fa-IR").Select(d =>
+                d.Intent == "RecordExpense"
+                    ? $"expense {d.BusinessDay ?? today:yyyy-MM-dd} {d.Payload.GetValueOrDefault("amount")}"
+                    : $"task {d.Payload["dueDate"]} {d.Payload.GetValueOrDefault("dueTime")} {d.Payload["title"]} {string.Join(',', d.Missing)}");
+            List<string> expected = [];
+            if (item.TryGetProperty("expense", out var expense))
+                expected.Add($"expense {expense.GetProperty("date").GetString()} {expense.GetProperty("irr").GetString()}");
+            if (item.TryGetProperty("task", out var task))
+                expected.Add($"task {task.GetProperty("date").GetString()} {task.GetProperty("time").GetString()} " +
+                    $"{task.GetProperty("title").GetString()} {(task.TryGetProperty("unreadTime", out _) ? "dueTime" : "")}");
+            var result = string.Join(" | ", actual);
+            if (result != string.Join(" | ", expected))
+                wrong.Add($"{item.GetProperty("id").GetString()}: expected '{string.Join(" | ", expected)}' but got '{result}'");
+        }
+        Assert.True(count > 100);
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+    }
+
+    [Fact]
     public void JoinedCommandsPreserveTheSecondIntentWithoutTruncatingItsClock()
     {
         var drafts = TextParser.Parse("Paid 20 rials and call Sara tomorrow at 9.30", Capture, Zone, "en");

@@ -22,10 +22,60 @@ For example, “Spent 250 on coffee. Call Sara tomorrow at 9 am.” produces an 
 ## Extraction and clarification
 
 - [TextParser](../server/src/Modules/Hamrah.Assistant/TextParser.cs) is a bounded, deterministic rule set. It accepts up to 4,000 UTF-16 code units and proposes at most one expense and one task. It normalizes Persian, Arabic and Latin digits. Unknown or conflicting clauses can return `draft.rephrase`. Ask for shorter separate inputs. No network call or model runs in this transaction, even if external processing was allowed.
-- Capture time converted to the named zone anchors the civil day. The parser supports simple today, tomorrow and day-after-tomorrow tasks. See the [payment intent cases](../tests/fixtures/payment-plans.json). Explicit intentions such as “Remind me to pay 1000 rials tomorrow” create a task proposal only. The amount stays in the title. No payable schedule, expense or transfer is created. Conflicting day words or an explicit plan mixed with a completed purchase in one clause require rephrasing. Separate clauses may still be reviewed together. Web and Android apply these rules to automatic local capture. A manual selection overrides routing. The expense uses capture time. Always show the proposed date, amount and time before approval. Dates outside this grammar can be misunderstood. The user can correct a task date. Historical expenses require a separate ledger command.
+- Capture time converted to the named zone anchors the civil day. [Days, clock times and direction](#days-clock-times-and-direction) lists the supported expressions. See the [payment intent cases](../tests/fixtures/payment-plans.json). Explicit intentions such as “Remind me to pay 1000 rials tomorrow” create a task proposal only. The amount stays in the title. No payable schedule, expense or transfer is created. Conflicting day words or an explicit plan mixed with a completed purchase in one clause require rephrasing. Separate clauses may still be reviewed together. Web and Android apply these rules to automatic local capture. A manual selection overrides routing. If the text then names a day that cannot be resolved, the local draft has no day and cannot be saved until the user enters one. Always show the proposed date, amount and time before approval. The local clients can change both dates.
 - An amount needs an explicit supported unit. `250 thousand tomans` means `2500000` IRR. Unitless input, nonpositive numbers, overflow and conflicting amounts stay unresolved. For `amount` send a canonical positive integer IRR string in `choice` mode or a unit-bearing expression in `freeText`. Never infer scale from the display unit.
 - A sole eligible source account or expense category can be preselected. Otherwise require `accountId` or `categoryId` as authorized UUIDs. The user can change a suggested value. Task edits accept `title` up to 240 characters, `dueDate` as ISO civil date and `dueTime` as `HH:mm`. Ambiguous recognized clocks need a correction. The timed-task default is [ten minutes before](44-planning.md).
 - Raw capture text and dismissal reasons are not stored as separate fields. Derived titles can contain input fragments. Treat item payloads, change batches and snapshots as private user content. The server sees submitted text. The flow has no speech, Telegram, background learning or third-party processing.
+
+## Days, clock times and direction
+
+The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), web ([dates.ts](../web/src/assistant/dates.ts)) and Android ([Dates.kt](../android/app/src/main/kotlin/hamrah/assistant/Dates.kt)) repeat the same rules. [persian-phrases.json](../tests/fixtures/persian-phrases.json) is the shared acceptance fixture. Add a case there before changing a rule, then change all three.
+
+“Review” below means that nothing is proposed. The server returns `draft.rephrase`. A local client keeps the text and asks whether it is an expense or a task.
+
+**Day**
+
+| Expression | Completed expense | Task |
+|---|---|---|
+| Yesterday, last night, the day before yesterday | That day | Review |
+| Today, tonight, or no day | Capture day | Capture day |
+| Tomorrow, the day after tomorrow | Review | That day |
+| Weekday name | The latest one before today | The next one after today |
+| Weekday name with “last” | The latest one before today | Review |
+| Jalali or English month with a day number | The latest one up to today | The next one from today |
+
+- The name of the current weekday never means today. It is seven days away in the direction of the item.
+- A stated year is used as written. Without a year, choose by the direction in the table. If the same date is also within 30 days on the other side of today, ask for review, because that is more likely a slip than a plan for next year. A date that does not exist, such as day 31 of Mehr, needs review.
+- A weekday, a calendar date or tonight does not show whether money was already spent. Such an expense also needs a completed verb. An expense “for” or “by” a day needs review.
+- Several day words must agree on one date.
+
+**Clock**
+
+- The part of the day can stand before or after the hour, or belong to the day word. Hours one to twelve can be written as words.
+- Morning keeps the hour, with 12 as midnight. Noon accepts 11, 12 and 1 to 3. Afternoon and evening add twelve hours. Before dawn also keeps the hour, with 12 as 00:00, on the named date.
+- Night with 5 to 11 is 17:00 to 23:00. Night or midnight with 12 or 1 to 4 is after midnight.
+- **A night belongs to the day before it.** Its small hours therefore fall on the next calendar date. With “tomorrow”, “12 at night” is 00:00 on the day after tomorrow. With “today”, “tonight” or no day, it is the first such time at or after the capture minute.
+- A clock with a part of the day but no day word means its next occurrence. “8 in the morning”, captured at 14:00, is tomorrow.
+- An hour without a part of the day keeps its 24-hour reading. “Hour 5” is 05:00. The default for ambiguous hours is still an open product decision.
+- Half and quarter hours in words, ranges, two clocks and contradictory parts of the day are not read. The words stay in the task title and the server lists `dueTime` as missing.
+
+**Direction**
+
+- Salary, received or deposited money, transfers, withdrawals, loans, debts, savings, refunds and sales are never drafted as an expense. A negated purchase or a payment by another person is not an expense either. All of them need review.
+- An intention with an amount is a task. The amount stays in the title.
+- Repetition needs review, as do relative periods such as next week or three days later, numeric dates, a day of the month without its month, and months of other calendars. The message never becomes a single task for today.
+
+```text
+Capture: Thursday 2026-12-24 14:00, Asia/Tehran
+دیروز ۲۰۰ هزار تومان ناهار خریدم   -> expense 2026-12-23, 2000000 IRR
+فردا ساعت ۵ بعدازظهر جلسه دارم     -> task 2026-12-25 17:00
+فردا ساعت ۱۲ شب ...                -> task 2026-12-26 00:00
+شنبه ساعت ۱۰ ...                   -> task 2026-12-26 10:00
+حقوقم ۳۰ میلیون تومان واریز شد     -> review
+هر روز ساعت ۸ یادآوری کن ورزش      -> review
+```
+
+The connected draft stores a past expense day as `occurredAt` at 12:00 in the capture zone, because the text gives no time. The ledger derives `businessDate` from it. `ReviseDraftItem` has no field for this date. To correct it on the server, dismiss the draft and capture the text again, or record the expense with its own command. An editable date would need a new `occurredAt` value in the `field` enum of the contract.
 
 ## Concurrency and recovery
 

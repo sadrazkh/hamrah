@@ -58,6 +58,19 @@ async function setup(c = guest.cases[0]) {
   }
 }
 
+test('an expense without a valid day cannot be confirmed', async () => {
+  const { db, space, command } = await setup(guest.cases[0])
+  for (const businessDate of ['', '2026-02-30']) {
+    const draft = { ...space.draft!, purchase: { ...space.draft!.purchase!, businessDate } }
+    await execute(db, (await read(db)).space, { kind: 'draft', draft })
+    const { space: open } = await read(db)
+    assert.throws(() => question(open, [], 'purchase'), /date/)
+    await assert.rejects(execute(db, open, { ...command, selection: 'purchase' }), /date/)
+  }
+  assert.equal((await read(db)).entries.length, 0)
+  db.close()
+})
+
 for (const c of guest.cases)
   test(c.id + ' — warn, save, reopen, replay', async () => {
     const { db, space, command } = await setup(c)

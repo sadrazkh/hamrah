@@ -8,6 +8,7 @@ import hamrah.confirmation.select
 import hamrah.finance.Check
 import hamrah.finance.BalancePolicy
 import hamrah.finance.Voucher
+import hamrah.planning.parseDay
 import java.time.Instant
 import java.security.SecureRandom
 import java.util.UUID
@@ -131,7 +132,7 @@ class GuestStore(private val db: GuestDb) {
         val before = row.data
         val after = review.capture
         return row.version == review.version && before.capturedAt == after.capturedAt &&
-            before.businessDate == after.businessDate && before.zone == after.zone &&
+            before.zone == after.zone &&
             (!after.expenseOpen || before.expenseOpen) && (!after.taskOpen || before.taskOpen)
     }
 
@@ -170,7 +171,7 @@ class GuestStore(private val db: GuestDb) {
                 dao.upsertPolicy(wallet.copy(version = wallet.version + 1))
                 val id = newId()
                 dao.addUse(Consumption(review.id, "expense", operation, id))
-                post(Entry(id, c.expenseTitle.trim(), c.businessDate, c.capturedAt, c.zone, c.category, c.wallet,
+                post(Entry(id, c.expenseTitle.trim(), parseDay(c.businessDate).toString(), c.capturedAt, c.zone, c.category, c.wallet,
                     createdAt = Instant.now().toString()), voucher)
             }
             selected.plan?.let { plan ->

@@ -32,6 +32,7 @@
     <string name="date">Gregorian date · YYYY-MM-DD</string>
     <string name="time">Time · HH:mm</string>
     <string name="invalid_plan">Check the title, date and time.</string>
+    <string name="invalid_expense_day">Choose the day of this expense. It cannot be in the future.</string>
     <string name="invalid_amount">Enter a positive whole amount within the rial limit.</string>
     <string name="dismiss_item">Dismiss</string>
     <string name="save_both">Save both</string>

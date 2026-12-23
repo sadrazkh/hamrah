@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hamrah.assistant.InputKind
 import hamrah.assistant.suggest
 import hamrah.confirmation.Choice
 import hamrah.confirmation.Review
@@ -96,6 +97,35 @@ class GuestAcceptanceTest {
             if (db.isOpen) db.close()
             context.deleteDatabase(name)
         }
+    }
+
+    @Test fun anExpenseIsSavedOnTheReviewedDay() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, GuestDb::class.java).build()
+        try {
+            val store = GuestStore(db)
+            store.home()
+            val yesterday = instant.toLocalDate().minusDays(1).toString()
+            val named = suggest("دیروز ۲۰۰ هزار تومان ناهار خریدم", instant)
+            assertEquals(yesterday, named.businessDate)
+            assertEquals(Outcome.SAVED, store.confirm(Review(store.open(named), 1, named), Choice.EXPENSE, true))
+            assertEquals(yesterday, store.home().purchases.single().businessDate)
+
+            // "Every day" names no single day. Nothing is saved until the person enters one.
+            val unknown = suggest("هر روز ۵۰ هزار تومان قهوه خریدم", instant, InputKind.EXPENSE)
+            assertEquals("", unknown.businessDate)
+            val draft = Review(store.open(unknown), 1, unknown)
+            val wallet = store.home().policy("wallet").version
+            assertThrows(IllegalArgumentException::class.java) {
+                runBlocking { store.confirm(draft, Choice.EXPENSE, true, wallet) }
+            }
+            assertEquals(1, store.home().purchases.size)
+            val chosen = draft.copy(capture = unknown.copy(businessDate = "۲۰۲۶-۱۲-۱۰"))
+            assertEquals(Outcome.SAVED, store.revise(chosen))
+            val latest = store.home().drafts.single()
+            assertEquals(Outcome.STALE, store.confirm(chosen, Choice.EXPENSE, true, wallet))
+            assertEquals(Outcome.SAVED, store.confirm(latest, Choice.EXPENSE, true, wallet))
+            assertTrue(store.home().purchases.any { it.businessDate == "2026-12-10" })
+        } finally { db.close() }
     }
 
     @Test fun persianConfirmationSurvivesReopen() { exercise("fa-IR", Choice.BOTH) }

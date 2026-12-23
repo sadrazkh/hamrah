@@ -29,7 +29,7 @@ import {
   type Unit,
   type Wallet as WalletName,
 } from '../finance/money'
-import { localDay, nextDay, validTask } from '../planning/calendar'
+import { localDay, nextDay, validDay, validTask } from '../planning/calendar'
 import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
@@ -87,13 +87,14 @@ export function App() {
     BigInt(irr) % 10n
       ? n(BigInt(irr)) + t(' ریال', ' rials')
       : n(BigInt(irr) / 10n) + t(' تومان', ' tomans')
-  const date = (day: string) =>
-    new Date(day + 'T12:00:00Z').toLocaleDateString(en ? 'en-US' : 'fa-IR', {
-      timeZone: zone,
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-    })
+  const calendar = (day: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(day + 'T12:00:00Z').toLocaleDateString(en ? 'en-US' : 'fa-IR', { timeZone: zone, ...options })
+  // Name the year only when it is not the current one.
+  const date = (day: string) => {
+    const [year, current] = [day, today].map((value) => calendar(value, { year: 'numeric' }))
+    return calendar(day, { weekday: 'long', month: 'long', day: 'numeric' }) +
+      (year === current ? '' : t(' ', ', ') + year)
+  }
   const relative = (day: string) =>
     day === today ? t('امروز', 'Today') : day === nextDay(today) ? t('فردا', 'Tomorrow') : date(day)
   const draft = model?.space.draft
@@ -112,6 +113,8 @@ export function App() {
       : k === 'transport'
         ? t('رفت‌وآمد', 'Transport')
         : t('سایر', 'Other')
+  const spent = !!p?.irr && validDay(p.businessDate)
+  const planned = !!task && validTask(task)
   const warning = selection && model ? question(model.space, model.entries, selection) : null
 
   useEffect(() => {
@@ -438,7 +441,7 @@ export function App() {
                         <h3 dir="auto">{p.title}</h3>
                         <small>
                           {accountText(p.wallet)} · {categoryText(p.category)} ·{' '}
-                          {relative(p.businessDate)}
+                          {validDay(p.businessDate) ? relative(p.businessDate) : t('روز نامشخص', 'No day yet')}
                         </small>
                       </div>
                       {!editor && !selection && (
@@ -520,11 +523,40 @@ export function App() {
                             </select>
                           </label>
                         </div>
-                        <button className="primary" disabled={!editDraft.purchase.title.trim() || busy}>
+                        <label>
+                          {t('تاریخ خرید (میلادی)', 'Expense date')}
+                          <input
+                            type="date"
+                            required
+                            max={today}
+                            value={editDraft.purchase.businessDate}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                purchase: { ...editDraft.purchase!, businessDate: e.target.value },
+                              })
+                            }
+                          />
+                        </label>
+                        <button
+                          className="primary"
+                          disabled={
+                            !editDraft.purchase.title.trim() ||
+                            !validDay(editDraft.purchase.businessDate) ||
+                            editDraft.purchase.businessDate > today ||
+                            busy
+                          }
+                        >
                           {t('اعمال تغییر', 'Apply changes')}
                         </button>
                         {action('back', t('انصراف', 'Cancel'), () => openEditor(null))}
                       </form>
+                    )}
+                    {!validDay(p.businessDate) && !editor && !selection && (
+                      <>
+                        <p className="question">{t('این خرید چه روزی بود؟', 'Which day was this expense?')}</p>
+                        {action('expense-day', t('انتخاب روز', 'Choose the day'), () => openEditor('purchase'), 'secondary')}
+                      </>
                     )}
                     {editor === 'amount' ? (
                       <form
@@ -627,7 +659,8 @@ export function App() {
                       <div className="grow">
                         <h3 dir="auto">{task.title}</h3>
                         <small>
-                          {date(task.dueDate)} {task.dueTime && '· ' + task.dueTime}
+                          {validDay(task.dueDate) ? date(task.dueDate) : t('روز نامشخص', 'No day yet')}{' '}
+                          {task.dueTime && '· ' + task.dueTime}
                         </small>
                       </div>
                       {!editor && !selection && (
@@ -643,6 +676,12 @@ export function App() {
                         </>
                       )}
                     </div>
+                    {!validDay(task.dueDate) && !editor && !selection && (
+                      <>
+                        <p className="question">{t('این کار برای چه روزی است؟', 'Which day is this task for?')}</p>
+                        {action('task-day', t('انتخاب روز', 'Choose the day'), () => openEditor('task'), 'secondary')}
+                      </>
+                    )}
                     {editor === 'task' && editDraft?.task && (
                       <form
                         className="fields"
@@ -774,15 +813,15 @@ export function App() {
                 )}
                 {!editor && !warning && (
                   <div className="actions">
-                    {p?.irr &&
-                      task &&
+                    {spent &&
+                      planned &&
                       action(
                         'save-both',
                         t('ثبت هر دو مورد', 'Save both'),
                         () => confirm('both'),
                         'primary full',
                       )}
-                    {p?.irr &&
+                    {spent &&
                       action(
                         'save-expense',
                         task
@@ -791,7 +830,7 @@ export function App() {
                         () => confirm('purchase'),
                         task ? 'subtle' : 'primary full',
                       )}
-                    {task &&
+                    {planned &&
                       action(
                         'save-task',
                         p ? t('فقط ثبت کار', 'Save just the task') : t('ثبت کار', 'Save task'),
