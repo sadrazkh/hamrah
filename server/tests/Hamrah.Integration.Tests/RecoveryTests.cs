@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Hamrah.Contracts;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -50,8 +51,6 @@ public sealed partial class DatabaseTests
         var fault = await Assert.ThrowsAsync<ApiFault>(action);
         Assert.Equal((status, code), (fault.Status, fault.Code));
     }
-
-    private static Task Denied(Func<Task> action) => Refused(401, "access.denied", action);
 
     // A well-formed code that the server never issued.
     private const string WrongCode = "2222-3333-4444-5555-6666-7777-8888";
@@ -113,6 +112,49 @@ public sealed partial class DatabaseTests
         await Sql("UPDATE access.app_user SET lockout_end=now()-interval '1 second' WHERE id=$1", session.Actor.UserId);
         await Change(session, password, changed);
         await OwnerLogin(changed);
+    }
+
+    [Theory]
+    [InlineData("change")]
+    [InlineData("recover")]
+    [InlineData("email")]
+    [InlineData("revoke")]
+    public async Task EndingASessionAlsoEndsItsUnansweredRotation(string how)
+    {
+        var byName = how != "email";
+        if (!byName) await Register();
+        // The current device lost a refresh reply as well, but has since used its new pair.
+        var original = byName ? await StartOwner() : await Login();
+        var (attempt, own) = (Guid.NewGuid(), Guid.NewGuid());
+        var phone = byName ? await OwnerLogin(password) : await Login();
+        await Rotate(phone, attempt);
+        var current = await Rotate(original, own);
+        switch (how)
+        {
+            case "change":
+                await Change(current, password, changed);
+                await Check(current);
+                break;
+            case "recover":
+                await Recover((await NewCode(current)).Code);
+                break;
+            case "email":
+                await Run(a => a.Request(new(address, "recover"), default));
+                await Run(a => a.Complete(new(address, "recover", mail.Code, changed), default));
+                break;
+            case "revoke":
+                await Run(a => a.Revoke(Proof(current), phone.Actor.DeviceId, default));
+                break;
+        }
+        await Denied(() => Rotate(phone, attempt));
+        Assert.True(await Revoked(phone));
+        if (how is "change" or "recover")
+            Assert.Equal(0L, await Sql("""
+                SELECT count(*) FROM access.auth_session
+                WHERE user_id=$1 AND (retry_digest IS NOT NULL OR retry_until IS NOT NULL)
+                """, phone.Actor.UserId));
+        // The kept session stays, but its earlier unanswered rotation can no longer be repeated.
+        await Denied(() => Rotate(original, own));
     }
 
     [Fact]
@@ -218,6 +260,9 @@ public sealed partial class DatabaseTests
         var session = await StartOwner();
         var code = (await NewCode(session)).Code;
         var unknown = "Nobody_" + Guid.NewGuid().ToString("N")[..20];
+        // Attempts are counted in fixed quarter hours. Do not start right before one ends.
+        var left = 900 - DateTimeOffset.UtcNow.ToUnixTimeSeconds() % 900;
+        if (left < 20) await Task.Delay(TimeSpan.FromSeconds(left + 1));
         // Known and unknown names spend the same budget, also when the guesses arrive together.
         foreach (var name in new[] { owner, unknown })
         {
@@ -298,14 +343,18 @@ public sealed partial class DatabaseTests
     {
         await using var app = await StartHost();
         var logs = new LogCapture();
-        app.Services.GetRequiredService<ILoggerFactory>().AddProvider(logs);
-        app.Configuration["Logging:LogLevel:Default"] = "Trace";
-        app.Configuration["Logging:LogLevel:Microsoft.AspNetCore"] = "Trace";
-        ((IConfigurationRoot)app.Configuration).Reload();
-        HttpClient Client()
+        void Observe(WebApplication host)
+        {
+            host.Services.GetRequiredService<ILoggerFactory>().AddProvider(logs);
+            host.Configuration["Logging:LogLevel:Default"] = "Trace";
+            host.Configuration["Logging:LogLevel:Microsoft.AspNetCore"] = "Trace";
+            ((IConfigurationRoot)host.Configuration).Reload();
+        }
+        Observe(app);
+        static HttpClient Client(WebApplication host)
         {
             var client = new HttpClient(new HttpClientHandler { UseCookies = false })
-                { BaseAddress = new Uri(app.Urls.Single() + "/v1/auth/") };
+                { BaseAddress = new Uri(host.Urls.Single() + "/v1/auth/") };
             client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
             return client;
         }
@@ -317,7 +366,7 @@ public sealed partial class DatabaseTests
         }
 
         await StartOwner();
-        using var web = Client();
+        using var web = Client(app);
         var csrf = await web.GetAsync("csrf");
         var token = (await csrf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
         web.DefaultRequestHeaders.Add("Cookie", Cookie(csrf));
@@ -358,7 +407,10 @@ public sealed partial class DatabaseTests
         Assert.Equal(HttpStatusCode.OK, (await web.GetAsync("session")).StatusCode);
 
         // No session, cookie or antiforgery proof is needed, and every wrong claim looks the same.
-        using var anonymous = Client();
+        // The routes share one request budget per address, so continue on a fresh host.
+        await using var second = await StartHost();
+        Observe(second);
+        using var anonymous = Client(second);
         var plain = "Plain_" + Guid.NewGuid().ToString("N")[..20];
         await Run(a => a.Register(new(plain, password), default));
         var recovered = Guid.NewGuid().ToString();
@@ -375,8 +427,9 @@ public sealed partial class DatabaseTests
             answers.Add(await Problem(await Claim(name, claim, recovered), HttpStatusCode.Unauthorized));
         Assert.Contains("access.denied", Assert.Single(answers));
 
-        Assert.NotEmpty(logs.Lines);
-        Assert.Contains(logs.Lines, l => l.Contains("with arguments", StringComparison.Ordinal));
+        // The capture sees framework tracing of these routes, but no secret in it.
+        Assert.Contains(logs.Lines, l => l.Contains("RecoveryController.Recover", StringComparison.Ordinal));
+        Assert.Contains(logs.Lines, l => l.Contains("unprotect", StringComparison.Ordinal));
         foreach (var secret in new[] { password, changed, recovered, code, code.Replace("-", "") })
             Assert.DoesNotContain(logs.Lines, l => l.Contains(secret, StringComparison.OrdinalIgnoreCase));
     }

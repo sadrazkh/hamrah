@@ -78,8 +78,9 @@ internal sealed partial class Accounts : IAccountRecovery
         var ended = db.Set<Session>().Where(s => s.UserId == owner && s.Id != except);
         await db.Set<Grant>().Where(g => g.UsedAt == null && ended.Any(s => s.Id == g.SessionId))
             .ExecuteUpdateAsync(set => set.SetProperty(g => g.UsedAt, now), ct);
-        await ended.Where(s => s.RevokedAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, now), ct);
+        // An unanswered rotation dies with its session.
+        await ended.Where(s => s.RevokedAt == null).ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, now)
+            .SetProperty(s => s.RetryDigest, (string?)null).SetProperty(s => s.RetryUntil, (DateTimeOffset?)null), ct);
     }
 
     public Task ChangePassword(Credential credential, PasswordChange input, CancellationToken ct)

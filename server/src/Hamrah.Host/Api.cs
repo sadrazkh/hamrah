@@ -76,6 +76,8 @@ public static class Api
         builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 262144);
         builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Critical);
+        // Trace prints action arguments, which carry passwords and recovery codes.
+        builder.Logging.AddFilter("Microsoft.AspNetCore.Mvc.Infrastructure", LogLevel.Debug);
     }
 
     public static void UseApi(this WebApplication app)
