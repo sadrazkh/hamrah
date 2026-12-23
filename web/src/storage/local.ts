@@ -114,7 +114,7 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
     const owner = tx.objectStore('space')
     const before = await owner.get('guest')
     if (!before || before.id !== expected.id || before.version !== expected.version ||
-      before.version !== 1 || before.draft || before.dues?.length || before.closedDues?.length ||
+      before.version !== 1 || before.draft || before.projects?.length || before.dues?.length || before.closedDues?.length ||
       retainedWriting(before.writings ?? []).length || before.routines?.habits.length ||
       before.routines?.focus) throw Error('backup.notEmpty')
     for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
@@ -127,6 +127,7 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
       await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
     }
     await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1,
+      ...(snapshot.projects ? {projects: snapshot.projects} : {}),
       ...(snapshot.dues ? {
         dues: snapshot.dues.filter(d => d.state === 'open').map(({state, ...slot}) => slot)
           .sort((a,b) => a.day.localeCompare(b.day)),

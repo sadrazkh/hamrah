@@ -76,10 +76,11 @@ internal fun BackupPanel(vm: GuestModel) {
             Text(t("پشتیبان و بازیابی", "Backup and restore"))
         }
         if (expanded) {
-            Text(t("فایل شامل کارها، خریدها، سررسیدها، نوشته‌ها، عادت‌ها، وضعیت تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.",
-                "The file includes guest tasks, purchases, payment schedules, writings, habits, the focus checkpoint and account settings. It excludes drafts and cloud data. A lost password cannot be recovered."))
+            Text(t("فایل شامل کارها، پروژه‌ها، تاریخچهٔ اهداف، خریدها، سررسیدها، نوشته‌ها، عادت‌ها، وضعیت تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.",
+                "The file includes guest tasks, projects, goal history, purchases, payment schedules, writings, habits, the focus checkpoint and account settings. It excludes drafts and cloud data. A lost password cannot be recovered."))
             val preview = plan
             if (preview == null) {
+                if (!restoring) BackupProjects(vm)
                 OutlinedButton(onClick = { clear(); result = 0; restoring = !restoring }, enabled = !busy) {
                     Text(if (restoring) t("ساخت فایل", "Create a file") else t("بازیابی از فایل", "Restore from file"))
                 }
@@ -98,6 +99,7 @@ internal fun BackupPanel(vm: GuestModel) {
                 Text(t("${preview.taskCount} کار و ${preview.purchases} خرید. فقط در فضای مهمان تازه و خالی.",
                     "Tasks · ${preview.taskCount}   Purchases · ${preview.purchases}. Requires a fresh guest space."))
                 if (preview.writingCount > 0) Text(t("نوشته‌ها · ${preview.writingCount}", "Writings · ${preview.writingCount}"))
+                if (preview.projectCount > 0) Text(t("پروژه‌ها · ${preview.projectCount}", "Projects · ${preview.projectCount}"))
                 if (preview.dueCount > 0) Text(t("سررسیدها · ${preview.dueCount}", "Payment slots · ${preview.dueCount}"))
                 if (preview.habitCount > 0) Text(t("عادت‌ها · ${preview.habitCount}", "Habits · ${preview.habitCount}"))
                 if (preview.hasFocus) Text(t("شامل وضعیت ذخیره‌شدهٔ تمرکز", "Includes the saved focus checkpoint"))
@@ -115,6 +117,36 @@ internal fun BackupPanel(vm: GuestModel) {
                 3 -> t("رمز، فایل و دسترسی را بررسی کنید. سقف فایل ۸ مگابایت است.", "Check password, file and permissions. Limit 8 MiB.")
                 else -> t("بازیابی انجام نشد. فضای مهمان باید تازه و خالی باشد.", "Restore failed. Use a fresh guest space.")
             })
+        }
+    }
+}
+
+@Composable
+private fun BackupProjects(vm: GuestModel) {
+    val rows by produceState<List<hamrah.storage.GuestProjectRow>>(emptyList(), vm.home) {
+        value = vm.backupDb.guest().projects()
+    }
+    if (rows.isEmpty()) return
+    var visible by remember { mutableStateOf(false) }
+    TextButton(onClick = { visible = !visible }) {
+        Text(if (vm.persian) "پروژه‌های مهمان، شامل بایگانی (${rows.size})"
+            else "Guest projects including archived (${rows.size})")
+    }
+    if (visible) for (row in rows) key(row.id) {
+        val project = remember(row) { org.json.JSONObject(row.payload) }
+        var expanded by remember { mutableStateOf(false) }
+        val suffix = if (!project.getBoolean("archived")) "" else if (vm.persian) " · بایگانی" else " · Archived"
+        TextButton(onClick = { expanded = !expanded }) { Text(project.getString("title") + suffix) }
+        if (expanded) {
+            val tasks = project.getJSONArray("taskIds").length()
+            val goals = project.getJSONArray("goals")
+            Text(if (vm.persian) "$tasks کار · ${goals.length()} هدف" else "$tasks tasks · ${goals.length()} goals")
+            for (i in 0 until goals.length()) {
+                val goal = goals.getJSONObject(i)
+                val history = goal.getJSONArray("history")
+                val total = (0 until history.length()).sumOf { history.getJSONObject(it).getString("amount").toLong() }
+                Text("${goal.getString("title")} · $total / ${goal.getString("target")} ${goal.getString("unit")}")
+            }
         }
     }
 }

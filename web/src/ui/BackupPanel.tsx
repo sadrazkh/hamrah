@@ -35,7 +35,7 @@ export function BackupPanel({db, space, t, changed}: Props) {
         const current = await read(db)
         const data = await seal({id: current.space.id, accounts: current.space.accounts,
           savedAt:new Date().toISOString(), tasks:current.tasks, entries:current.entries,
-          writings:current.space.writings, dues:backupDues(current.space), routines:current.space.routines},secret)
+          projects:current.space.projects, writings:current.space.writings, dues:backupDues(current.space), routines:current.space.routines},secret)
         const link = document.createElement('a')
         const url = URL.createObjectURL(new Blob([data], {type:'application/octet-stream'}))
         link.href = url
@@ -64,8 +64,18 @@ export function BackupPanel({db, space, t, changed}: Props) {
       </button>
     </> : <form onSubmit={e => {e.preventDefault(); void submit()}}>
       <h3>{t('پشتیبان رمزگذاری‌شده', 'Encrypted backup')}</h3>
-        <p>{t('فایل شامل کارها، خریدها، سررسیدها، نوشته‌ها، عادت‌ها، زمان تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
-        'The file includes guest tasks, purchases, payment schedules, writing, habits, focus and account settings. It excludes drafts and cloud data. A lost password cannot be recovered.')}</p>
+        <p>{t('فایل شامل کارها، پروژه‌ها، تاریخچهٔ اهداف، خریدها، سررسیدها، نوشته‌ها، عادت‌ها، زمان تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
+        'The file includes guest tasks, projects, goal history, purchases, payment schedules, writing, habits, focus and account settings. It excludes drafts and cloud data. A lost password cannot be recovered.')}</p>
+      {mode === 'save' && space.projects && <details>
+        <summary>{t('پروژه‌های مهمان، شامل بایگانی', 'Guest projects including archived')} ({space.projects.length})</summary>
+        {space.projects.map(project => <details key={project.id}>
+          <summary>{project.title} {project.archived && t('· بایگانی', '· Archived')}</summary>
+          <p>{project.taskIds.length} {t('کار', 'tasks')} · {project.goals.length} {t('هدف', 'goals')}</p>
+          {project.goals.map(goal => <p key={goal.id}>
+            {goal.title} · {goal.history.reduce((total, point) => total + BigInt(point.amount), 0n).toString()} / {goal.target} {goal.unit}
+          </p>)}
+        </details>)}
+      </details>}
       {!preview ? <>
         <button type="button" disabled={busy} data-testid="backup-switch" onClick={() => {
           reset(); setMode(mode === 'save' ? 'open' : 'save')
@@ -82,6 +92,7 @@ export function BackupPanel({db, space, t, changed}: Props) {
       </> : <p data-testid="backup-preview">
         {new Date(preview.savedAt).toLocaleString(t('fa-IR','en-US'))} · {preview.tasks.length} {t('کار',preview.tasks.length === 1 ? 'task' : 'tasks')} ·
         {' '}{count} {t('خرید',count === 1 ? 'purchase' : 'purchases')}.{' '}
+        {preview.projects && <>{preview.projects.length} {t('پروژه', preview.projects.length === 1 ? 'project' : 'projects')}.{' '}</>}
         {preview.dues && <>{preview.dues.length} {t('سررسید', 'payment slots')}.{' '} </>}
         {preview.routines && <>{preview.routines.habits.length} {t('عادت', 'habits')}.{' '}
           {preview.routines.focus && t('زمان تمرکز ذخیره شده است. ', 'Includes saved focus. ')}</>}

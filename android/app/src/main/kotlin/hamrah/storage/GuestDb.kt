@@ -69,8 +69,15 @@ data class SavedExpense(
 )
 data class ScheduledTask(val id: String, val title: String, val day: String, val time: String?, val done: Boolean)
 
+@Entity(tableName = "guest_project")
+data class GuestProjectRow(@PrimaryKey val id: String, val workspace: String, val position: Int, val payload: String)
+
 @Dao
 interface GuestDao {
+    @Query("SELECT * FROM guest_project ORDER BY position")
+    suspend fun projects(): List<GuestProjectRow>
+    @Insert suspend fun addProjects(rows: List<GuestProjectRow>)
+    @Query("SELECT EXISTS(SELECT 1 FROM draft_use)") suspend fun hasUses(): Boolean
     @Query("SELECT * FROM routines WHERE workspace = :workspace") suspend fun routines(workspace: String): RoutineRow?
     @Upsert suspend fun upsertRoutines(row: RoutineRow)
     @Query("SELECT * FROM writing ORDER BY id DESC") suspend fun writings(): List<WritingRow>
@@ -127,10 +134,11 @@ interface GuestDao {
 
 @Database(
     entities = [Workspace::class, WalletPolicy::class, DraftRow::class, Consumption::class, Entry::class,
-        Posting::class, Task::class, Occurrence::class, DueSlot::class, WritingRow::class, RoutineRow::class],
+        Posting::class, Task::class, Occurrence::class, DueSlot::class, WritingRow::class, RoutineRow::class, GuestProjectRow::class],
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
-        androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5)],
-    version = 5, exportSchema = true
+        androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5),
+        androidx.room.AutoMigration(from = 5, to = 6)],
+    version = 6, exportSchema = true
 )
 abstract class GuestDb : RoomDatabase() {
     abstract fun guest(): GuestDao

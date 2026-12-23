@@ -9,7 +9,7 @@
 - Restore uses a fresh guest destination. Decrypt and validate before showing the timestamp, original purchase count and task count. Require a second action before writing. Recheck destination emptiness inside the transaction. Existing drafts, saved records or account configuration block restoration. No automatic upload, merge, overwrite or deletion. Retain the original installation and file until the restored data is checked.
 - The current export is a point-in-time snapshot. For automatic destinations and screen locks see [Android](65-android-protection.md) and [web](64-browser-protection.md). Password recovery, cloud recovery and automatic rotation remain separate work. The file protects exported content. This does not encrypt the live guest database.
 
-Portable project restore is tracked separately in [P2.6](project-backup.md). The current guest format has no project data.
+Guest projects, task membership and local manual progress use [version 5](project-backup.md). Cloud projects and Finance-backed progress stay in the connected replica.
 
 ## File contract
 
@@ -17,7 +17,7 @@ The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do
 
 | Byte range | Contents |
 |---|---|
-| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, or `HMRB4` for payment schedules with optional routines and writing |
+| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, `HMRB4` for payment schedules with optional routines and writing, or `HMRB5` for local projects with optional earlier collections |
 | 5–20 | 16-byte salt |
 | 21–32 | 12-byte IV |
 | 33–end | AES-256-GCM ciphertext followed by its 16-byte tag. Authenticate the first 33 bytes as additional data. |
@@ -44,5 +44,5 @@ Only paid slots require and permit `paymentId`. Each references a distinct origi
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
 - The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
-- The version 4 exchange verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
-- Retain Android Room schema 5 and the existing IndexedDB guest record. There is no server dependency. Rollback may disable new exports while keeping all four archive versions readable and retaining previously downloaded files and installed data.
+- The version 5 exchange also verifies archived projects, linked tasks, manual history in insertion order, a leap-day deadline and an exact target above the JavaScript safe integer range. The version 4 coverage verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
+- Retain Android Room schema 6 and the existing IndexedDB guest record. There is no server dependency. Rollback may disable new exports while keeping all five archive versions readable and retaining previously downloaded files and installed data.

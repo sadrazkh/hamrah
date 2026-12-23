@@ -79,6 +79,61 @@ class GuestBackupTest {
         } finally { db.close(); target.close() }
     }
 
+    @Test fun projectsAreAtomicAndGuestOnly() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val name = "projects-" + newId() + ".db"
+        fun open() = Room.databaseBuilder(ctx, GuestDb::class.java, name).build()
+        val source = database()
+        val target = open()
+        try {
+            GuestStore(source).home()
+            val task = Task(newId(), "Read", "Asia/Tehran")
+            source.guest().addTask(task)
+            source.guest().addOccurrence(Occurrence(newId(), task.id, "once", "2028-02-29", null, false))
+            val snapshot = source.archive()
+            val project = JSONObject("""
+                {"id":"${newId()}","title":"Study","archived":true,"start":null,"deadline":"2028-02-29",
+                 "taskIds":["${task.id}"],"goals":[{"id":"${newId()}","title":"Book","unit":"page",
+                 "target":"50","source":"manual","due":null,"history":[
+                 {"id":"${newId()}","amount":"2","day":"2027-01-30","sequence":1},
+                 {"id":"${newId()}","amount":"3","day":"2027-01-29","sequence":2}]}]}
+            """)
+            snapshot.put("projects", org.json.JSONArray().put(project))
+            for (change in listOf<(JSONObject) -> Unit>(
+                { it.put("id", task.id) },
+                { it.put("deadline", "2027-02-29") },
+                { it.put("session", "synthetic") },
+                { it.getJSONArray("taskIds").put(newId()) },
+                { it.getJSONArray("taskIds").put(task.id) },
+                { it.getJSONArray("goals").getJSONObject(0).put("source", "ledger") },
+                { it.getJSONArray("goals").getJSONObject(0).put("projectId", newId()) },
+                { it.getJSONArray("goals").getJSONObject(0).getJSONArray("history").getJSONObject(1).put("sequence", 1) },
+                { it.getJSONArray("goals").getJSONObject(0).getJSONArray("history").getJSONObject(0).put("amount", Long.MAX_VALUE.toString()) }
+            )) {
+                val bad = JSONObject(snapshot.toString())
+                change(bad.getJSONArray("projects").getJSONObject(0))
+                assertTrue(runCatching { RestorePlan.parse(bad) }.isFailure)
+            }
+            val plan = RestorePlan.parse(unseal(seal(snapshot, secret), secret))
+            assertEquals(1, plan.projectCount)
+            assertNull(target.guest().workspace())
+            val db = target.openHelper.writableDatabase
+            db.execSQL("CREATE TRIGGER reject_project BEFORE INSERT ON guest_project BEGIN SELECT RAISE(ABORT, 'stop'); END")
+            assertTrue(runCatching { plan.install(target) }.isFailure)
+            assertNull(target.guest().workspace())
+            assertTrue(target.guest().tasks().isEmpty())
+            db.execSQL("DROP TRIGGER reject_project")
+            plan.install(target)
+            target.close()
+            val restored = open()
+            try {
+                assertTrue(runCatching { plan.install(restored) }.isFailure)
+                assertEquals(project.toString(), restored.archive().getJSONArray("projects").getJSONObject(0).toString())
+            } finally { restored.close() }
+        } finally { source.close(); target.close(); ctx.deleteDatabase(name) }
+        Unit
+    }
+
     @Test fun portableFile() {
         val path = System.getenv("HAMRAH_BACKUP_TEST")
         assumeTrue(!path.isNullOrBlank())
@@ -89,7 +144,7 @@ class GuestBackupTest {
                 val store = GuestStore(db)
                 store.home()
                 val webFile = File(dir, "web.hmrb").readBytes()
-                assertEquals("HMRB4", webFile.copyOfRange(0, 5).decodeToString())
+                assertEquals("HMRB5", webFile.copyOfRange(0, 5).decodeToString())
                 val received = unseal(webFile, secret)
                 RestorePlan.parse(received).install(db)
                 val home = store.home()
@@ -102,6 +157,10 @@ class GuestBackupTest {
                 assertEquals(Outcome.SAVED, store.correct(home.purchases.single(), 2500001,
                     home.policy("wallet").version, true))
                 val archive = db.archive()
+                val project = archive.getJSONArray("projects").getJSONObject(0)
+                assertEquals(received.getJSONArray("projects").toString(), archive.getJSONArray("projects").toString())
+                assertEquals(db.guest().tasks().single().id, project.getJSONArray("taskIds").getString(0))
+                assertTrue(project.getBoolean("archived"))
                 val routines = archive.getJSONObject("routines")
                 val habit = routines.getJSONArray("habits").getJSONObject(0)
                 assertEquals("تمرین", habit.getString("title"))

@@ -1,3 +1,5 @@
+import 'fake-indexeddb/auto'
+import { connect, read, restoreGuest } from '../src/storage/local'
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -6,6 +8,16 @@ import { effective } from '../src/finance/money'
 
 const dir = process.env.HAMRAH_BACKUP_TEST!
 const password = 'رمز ساختگی آزمون ۱۲۳'
+const taskId = '00000000-0000-7000-8000-000000000301'
+const projects = [{
+  id:'00000000-0000-7000-8000-000000000302', title:'مطالعه', archived:true,
+  start:'2027-01-15', deadline:'2028-02-29', taskIds:[taskId],
+  goals:[{id:'00000000-0000-4000-8000-000000000303', title:'Read', unit:'pages', source:'manual' as const,
+    target:'9007199254740993', due:'2027-03-20', history:[
+      {id:'00000000-0000-7000-8000-000000000304', day:'2027-01-20', amount:'8', sequence:1},
+      {id:'00000000-0000-7000-8000-000000000305', day:'2027-01-18', amount:'3', sequence:2},
+    ]}],
+}]
 const routines = {
   habits: [{
     id: '00000000-0000-4000-8000-000000000209', title: 'تمرین', anchorDate: '2027-01-15',
@@ -15,18 +27,27 @@ const routines = {
 }
 if (process.argv.includes('--read')) {
   const file = await readFile(join(dir, 'android.hmrb'))
-  assert.equal(file.subarray(0, 5).toString('ascii'), 'HMRB4')
+  assert.equal(file.subarray(0, 5).toString('ascii'), 'HMRB5')
   const snapshot = await unseal(file, password)
   assert.equal(snapshot.tasks[0].done, true)
   assert.equal(snapshot.entries.length, 5)
   assert.equal(effective(snapshot.entries)[0].irr, '2500001')
   assert.equal(snapshot.accounts.bank.negative, 'block')
+  assert.deepEqual(snapshot.projects, projects)
   assert.deepEqual(snapshot.routines, routines)
   const root = snapshot.entries.find(e => e.kind === 'purchase')!
   assert.deepEqual(snapshot.dues?.map(d => [d.number, d.state, d.paymentId]).sort(), [
     [1,'paid',root.id], [2,'cancelled',undefined], [3,'open',undefined],
   ])
-  console.log('Android backup read in web client')
+  const db = await connect()
+  try {
+    await restoreGuest(db, snapshot, (await read(db)).space)
+    const installed = await read(db)
+    assert.equal(installed.space.id, snapshot.id)
+    assert.deepEqual(installed.space.projects, projects)
+    assert.equal(installed.tasks[0].id, projects[0].taskIds[0])
+  } finally { db.close() }
+  console.log('Android backup restored in web client')
 } else {
   const root = crypto.randomUUID()
   const planId = crypto.randomUUID()
@@ -38,9 +59,9 @@ if (process.argv.includes('--read')) {
       {...slot,id:crypto.randomUUID(),day:'2027-02-17',number:3,state:'open'},
     ],
     savedAt: new Date().toISOString(), id: crypto.randomUUID(),
-    routines,
+    projects, routines,
     accounts: {wallet:{opening:null, negative:'warn', unknown:'warn'},bank:{opening:'0',negative:'block',unknown:'warn'}},
-    tasks: [{id:crypto.randomUUID(), title:'Call', dueDate:'2027-01-30', dueTime:'10:15', done:true}],
+    tasks: [{id:taskId, title:'Call', dueDate:'2027-01-30', dueTime:'10:15', done:true}],
     entries: [{id:root, root, kind:'purchase', title:'Rent', businessDate:'2026-12-17',
       createdAt:'2026-12-17T10:35:10.000Z', capturedAt:'2026-12-17T10:35:00.000Z',
       version:1, wallet:'wallet', category:'other', irr:'2499999', suggestion:null}],

@@ -29,7 +29,9 @@ internal class RestorePlan private constructor(
     private val id: String, val savedAt: String, private val policies: List<WalletPolicy>,
     private val tasks: List<Pair<Task, Occurrence>>, private val entries: List<Pair<Entry, Long>>,
     private val writings: List<PrivateWriting>, private val routines: Routines?, private val dues: List<DueSlot>,
+    private val projects: List<GuestProjectRow>,
 ) {
+    val projectCount get() = projects.size
     val dueCount get() = dues.size
     val taskCount get() = tasks.size
     val purchases get() = entries.count { it.first.kind == "purchase" }
@@ -40,6 +42,7 @@ internal class RestorePlan private constructor(
     suspend fun install(db: GuestDb) = db.withTransaction {
         val dao = db.guest()
         require(dao.workspace()?.id?.let { dao.routineState(it) }?.let { it == Routines() } != false &&
+            dao.projects().isEmpty() && !dao.hasUses() &&
             dao.dues().isEmpty() && dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
             dao.occurrences().isEmpty() && dao.postings().isEmpty() && dao.policies().isEmpty() &&
             dao.pruneWriting().isEmpty())
@@ -53,6 +56,7 @@ internal class RestorePlan private constructor(
             dao.addTask(task)
             dao.addOccurrence(slot)
         }
+        if (projects.isNotEmpty()) dao.addProjects(projects)
         for ((entry, amount) in entries) {
             dao.addEntry(entry)
             val lines = Voucher.expense(entry.category, entry.wallet, amount).let {
@@ -163,7 +167,10 @@ internal class RestorePlan private constructor(
                     slot
                 }
             } else emptyList()
-            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows, routines, dues)
+            val projects = if (snapshot.has("projects"))
+                readProjects(snapshot.getJSONArray("projects"), space, tasks.map { it.first.id }.toSet(), ::claim)
+            else emptyList()
+            return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows, routines, dues, projects)
         }
     }
 }
@@ -232,6 +239,12 @@ internal suspend fun GuestDb.archive(): JSONObject = withTransaction {
     val routines = dao.routineState(space).checkpoint(now.toEpochMilli())
     JSONObject().put("savedAt", now.toString()).put("id", space)
         .put("accounts", policies).put("tasks", tasks).put("entries", rows).also {
+            val projects = dao.projects().mapIndexed { index, row ->
+                val data = JSONObject(row.payload)
+                require(row.workspace == space && row.id == data.text("id") && row.position == index)
+                data
+            }
+            if (projects.isNotEmpty()) it.put("projects", JSONArray(projects))
             if (dues.isNotEmpty()) it.put("dues", JSONArray(dues))
             if (writings.isNotEmpty()) it.put("writings", JSONArray(writings))
             if (routines != Routines()) it.put("routines", routines.json())

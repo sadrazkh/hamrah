@@ -1,3 +1,4 @@
+import { validateProjects, type GuestProject } from './guest-projects'
 import type { Space } from '../confirmation/decision'
 import { money, type Entry, type Account } from '../finance/money'
 import { validTask, type Task } from '../planning/calendar'
@@ -12,6 +13,7 @@ export function backupDues(space: Space): ArchivedDue[] | undefined {
 }
 
 export type Backup = {
+  projects?: GuestProject[]
   dues?: ArchivedDue[]
   id: string
   savedAt: string
@@ -24,6 +26,7 @@ export type Backup = {
 
 export const fileLimit = 8 * 1024 * 1024
 const encoder = new TextEncoder()
+const projectsMagic = encoder.encode('HMRB5')
 const duesMagic = encoder.encode('HMRB4')
 const magic = encoder.encode('HMRB1')
 const writingMagic = encoder.encode('HMRB2')
@@ -119,7 +122,9 @@ export function validateBackup(input: Backup): Backup {
     expect((state === 'open' || state === 'cancelled') && !('paymentId' in row))
     return {...slot,state}
   })
-  return {...(dues ? {dues} : {}), id: input.id, savedAt: input.savedAt, accounts, tasks, entries, ...(writings?.length ? {writings} : {}),
+  const projects = input.projects === undefined ? undefined :
+    validateProjects(input.projects, new Set(tasks.map(task => task.id)), checkId)
+  return {...(projects ? {projects} : {}), ...(dues ? {dues} : {}), id: input.id, savedAt: input.savedAt, accounts, tasks, entries, ...(writings?.length ? {writings} : {}),
     ...(routines && (routines.habits.length || routines.focus) ? {routines} : {})}
 }
 
@@ -138,7 +143,7 @@ export async function seal(input: Backup, secret: string | CryptoKey) {
   const plain = encoder.encode(JSON.stringify(clean))
   expect(plain.length + 49 <= fileLimit)
   const header = crypto.getRandomValues(new Uint8Array(33))
-  header.set(clean.dues ? duesMagic : clean.routines ? routinesMagic : clean.writings?.length ? writingMagic : magic)
+  header.set(clean.projects ? projectsMagic : clean.dues ? duesMagic : clean.routines ? routinesMagic : clean.writings?.length ? writingMagic : magic)
   const key = await derive(secret, header)
   const data = await crypto.subtle.encrypt({name:'AES-GCM', iv:header.slice(21), additionalData:header}, key, plain)
   const file = new Uint8Array(header.length + data.byteLength)
@@ -147,18 +152,20 @@ export async function seal(input: Backup, secret: string | CryptoKey) {
   return file
 }
 export async function unseal(file: Uint8Array, secret: string) {
+  const projects = projectsMagic.every((b,i) => file[i] === b)
   const dues = duesMagic.every((b,i) => file[i] === b)
   const newer = writingMagic.every((b,i) => file[i] === b)
   const routines = routinesMagic.every((b,i) => file[i] === b)
-  expect(file.length > 49 && file.length <= fileLimit && (dues || routines || newer || magic.every((b,i) => file[i] === b)))
+  expect(file.length > 49 && file.length <= fileLimit && (projects || dues || routines || newer || magic.every((b,i) => file[i] === b)))
   const header = new Uint8Array(file.subarray(0,33))
   const key = await derive(secret, header)
   const data = await crypto.subtle.decrypt({name:'AES-GCM', iv:header.slice(21), additionalData:header},
     key, new Uint8Array(file.subarray(33)))
   const payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(data)) as Backup
-  expect(dues === (payload.dues !== undefined))
-  expect(dues || (routines ? payload.routines !== undefined : payload.routines === undefined))
-  expect(dues || routines || (newer ? Array.isArray(payload.writings) && payload.writings.length > 0 : payload.writings === undefined))
+  expect(projects === (payload.projects !== undefined))
+  expect(projects || dues === (payload.dues !== undefined))
+  expect(projects || dues || (routines ? payload.routines !== undefined : payload.routines === undefined))
+  expect(projects || dues || routines || (newer ? Array.isArray(payload.writings) && payload.writings.length > 0 : payload.writings === undefined))
   const clean = validateBackup(payload)
   expect(!routines || !!clean.routines)
   expect(clean.routines?.focus?.state !== 'running')

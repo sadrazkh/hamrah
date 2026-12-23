@@ -20,4 +20,4 @@ Run `npm test`, `npm run build` and `npm run test:e2e` in `web`. [Unit tests](..
 
 The isolated checkout passed 209 unit tests, the production build, 45 Chrome cases, 71 conformance tests and the specification check. The initial browser test checked offline consent before the asynchronous grant completed. It passed after waiting for the saved state. Temporary loopback test ports were reset after the run.
 
-Rollback hides the project forms while keeping the replica, pending entries and receipt readers. No migration or external service is required. This slice covers existing cloud tasks in the saved replica. Guest project data and pending cloud links are outside the [portable backup](57-portable-backup.md) contract. Cross-device portable restoration remains separate.
+Rollback hides the project forms while keeping the replica, pending entries and receipt readers. No migration or external service is required. This slice covers existing cloud tasks in the saved replica. The separate [guest archive](project-backup.md) preserves local projects only. Pending cloud links and cached cloud projects never enter that archive.

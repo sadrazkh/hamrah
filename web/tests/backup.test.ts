@@ -6,7 +6,7 @@ import { effective, paid, type Entry } from '../src/finance/money'
 import { fileLimit, seal, unseal, validateBackup, type Backup } from '../src/storage/backup'
 import { connect, execute, read, restoreGuest } from '../src/storage/local'
 
-const uuid = () => crypto.randomUUID()
+const uuid = (): string => crypto.randomUUID()
 const secret = 'رمز ساختگی آزمون ۱۲۳'
 function fixture(): Backup {
   const root = uuid()
@@ -114,4 +114,72 @@ test('a guest edit after preview prevents restore and keeps the new policy intac
   await assert.rejects(restoreGuest(db, input, space), /backup.notEmpty/)
   assert.deepEqual(await read(db), current)
   assert.equal(await db.count('postings'), 0)
+})
+
+function projectFixture() {
+  const guest = fixture()
+  return {...guest, projects: [{
+    id:uuid(), title:'Study', archived:true, start:null, deadline:'2028-02-29',
+    taskIds:[guest.tasks[0].id],
+    goals:[{id:uuid(), title:'Book', unit:'page', target:'50', due:null, source:'manual' as const,
+      history:[
+        {id:uuid(), day:'2027-01-30', amount:'2', sequence:1},
+        {id:uuid(), day:'2027-01-29', amount:'3', sequence:2},
+      ]}],
+  }]}
+}
+
+test('project restore preserves guest ownership, order and links across reopening, refuses partial writes', async t => {
+  let db = await connect()
+  t.after(async () => { db.close(); await deleteDB('hamrah-local') })
+  const before = await read(db)
+  const input = projectFixture()
+  const file = await seal(input, secret)
+  assert.equal(new TextDecoder().decode(file.slice(0,5)), 'HMRB5')
+  const preview = await unseal(file, secret)
+  assert.deepEqual(await read(db), before)
+  // Fail the final write after tasks and entries were inserted.
+  const original = IDBObjectStore.prototype.put
+  IDBObjectStore.prototype.put = function(...args) {
+    if (this.name === 'space') throw Error('interrupted')
+    return original.apply(this, args)
+  }
+  try {
+    await assert.rejects(restoreGuest(db, preview, before.space), /interrupted/)
+  } finally { IDBObjectStore.prototype.put = original }
+  assert.deepEqual(await read(db), before)
+  await restoreGuest(db, preview, before.space)
+  db.close()
+  db = await connect()
+  const restored = await read(db)
+  assert.deepEqual(restored.space.projects, input.projects)
+  assert.equal(restored.tasks[0].id, restored.space.projects![0].taskIds[0])
+  await assert.rejects(restoreGuest(db, preview, restored.space), /backup.notEmpty/)
+  assert.deepEqual(await read(db), restored)
+})
+
+test('invalid project graphs and incompatible goal sources never enter a preview', () => {
+  const changes: ((input: ReturnType<typeof projectFixture>) => void)[] = [
+    x => { x.projects = [] },
+    x => { x.projects[0].id = x.tasks[0].id },
+    x => { x.projects[0].goals[0].id = x.id },
+    x => { x.projects[0].taskIds.push(uuid()) },
+    x => { x.projects.push({...x.projects[0], id:uuid(), goals:[]}) },
+    x => { x.projects[0].deadline = '2027-02-29' },
+    x => { x.projects[0].deadline = '2201-01-01' },
+    x => { Object.assign(x.projects[0], {start:'2029-01-01'}) },
+    x => { Object.assign(x.projects[0], {operationId:uuid()}) },
+    x => { Object.assign(x.projects[0].goals[0], {source:'ledger'}) },
+    x => { Object.assign(x.projects[0].goals[0], {projectId:uuid()}) },
+    x => { x.projects[0].goals[0].history.reverse() },
+    x => { x.projects[0].goals[0].history[1].id = x.projects[0].goals[0].history[0].id },
+    x => { x.projects[0].goals[0].history[1].amount = '9223372036854775807' },
+    x => { x.projects[0].goals[0].target = '01' },
+    x => { x.projects[0].goals[0].history[1].day = '2027-02-30' },
+  ]
+  for (const change of changes) {
+    const item = projectFixture()
+    change(item)
+    assert.throws(() => validateBackup(item), /backup.invalid/, String(change))
+  }
 })

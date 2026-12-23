@@ -6,6 +6,7 @@ import type { Routines } from '../storage/routines'
 
 export type Selection = 'both' | 'purchase' | 'task'
 export type Space = {
+  projects?: import('../storage/guest-projects').GuestProject[]
   writings?: Writing[]
   routines?: Routines
   id: string
