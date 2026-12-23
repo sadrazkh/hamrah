@@ -147,11 +147,39 @@
     "evidence": "Connected scope editors on Android and web with occurrence default, explicit future review, reminder effects, stale fencing and receipt-based recovery. Isolated verification passed 196 web and 39 Chrome tests with the build, and 176 Android tests with two conditional skips plus lint. See docs/web-series-scope.md and docs/android-series-scope.md. Installed delivery remains D1.3."
   },
   {
+    "id": "D1.7",
+    "title": "Verify the foreground task reminder window",
+    "model": "Sol",
+    "needs": [
+      "D1.2"
+    ],
+    "paths": [
+      "web/e2e/task-reminder-lifecycle.spec.ts",
+      "docs/sol/D1.7.md"
+    ],
+    "refs": [
+      "web/e2e/connected-today.spec.ts",
+      "web/src/ui/DueReminders.tsx",
+      "web/src/planning/reminders.ts"
+    ],
+    "accept": [
+      "Intercept a synthetic snapshot with a timed and an untimed task. Drive the browser clock across the reminder window and verify only one visible occurrence after refresh.",
+      "Cover hidden tab, stale session and out-of-window states. Ensure reminders do not issue completion commands or display private content after logout."
+    ],
+    "verify": "In web run npm run build, npm run test:e2e -- task-reminder-lifecycle.spec.ts and npm run test:e2e using only local Chromium and intercepted fixtures. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the D1.7 additions. Keep D1.3 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "A connected snapshot drives foreground reminders.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Do not introduce browser push or change timing semantics. Report any failing existing behavior separately. Do not close D1.3 with this evidence."
+  },
+  {
     "id": "D1.3",
     "title": "Validate schedule alarms and installed PWA limits",
     "model": "Sol",
     "needs": [
-      "D1.2"
+      "D1.2",
+      "D1.7"
     ],
     "paths": [
       "docs",
@@ -255,13 +283,40 @@
     "evidence": "docs/75-web-reminders.md describes generic separately consented guest and connected PWA delivery, visibility catch-up and offline fallback. 89 web units, production build and 27 Chrome end-to-end cases passed, including synthetic worker wake and intercepted native notification. Installed PWA delivery remains F1.4."
   },
   {
+    "id": "F1.5",
+    "title": "Verify payment notification click routing",
+    "model": "Sol",
+    "needs": [
+      "F1.3"
+    ],
+    "paths": [
+      "web/e2e/payment-click.spec.ts",
+      "docs/sol/F1.5.md"
+    ],
+    "refs": [
+      "web/src/sync/worker.ts",
+      "web/e2e/payment-alerts.spec.ts"
+    ],
+    "accept": [
+      "Exercise the built worker with synthetic notificationclick events. Spy on focus and openWindow inside the isolated test. Verify close and focus for an existing matching window and root-only navigation when absent.",
+      "Unrelated tags must be ignored. Assert no command, amount, account or receipt identifier leaves through a URL or write."
+    ],
+    "verify": "In web run npm run build, npm run test:e2e -- payment-click.spec.ts and npm run test:e2e using only local Chromium and intercepted fixtures. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the F1.5 additions. Keep F1.4 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The worker handles payment clicks separately from wake events.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before requiring actual notification permissions or delivery. Report any failing existing behavior separately. Do not close F1.4 with this evidence."
+  },
+  {
     "id": "F1.4",
     "title": "Verify end-to-end due delivery on both installed clients",
     "model": "Sol",
     "needs": [
       "F1.2",
       "F1.3",
-      "D1.3"
+      "D1.3",
+      "F1.5"
     ],
     "paths": [
       "docs",
@@ -1417,11 +1472,37 @@
     "evidence": "docs/97-public-help.md documents static Persian and English help routes with install, offline, ledger, permissions, deletion and support guidance. Chrome verified direct loading, keyboard order, 320 CSS pixel layout and no private app initialization. Web build, unit and conformance suites passed. Public origin and branding remain B1.2."
   },
   {
+    "id": "B1.3",
+    "title": "Exercise bilingual public help navigation",
+    "model": "Sol",
+    "needs": [
+      "B1.1"
+    ],
+    "paths": [
+      "web/e2e/public-help-links.spec.ts",
+      "docs/sol/B1.3.md"
+    ],
+    "refs": [
+      "web/e2e/public-help.spec.ts"
+    ],
+    "accept": [
+      "Follow reciprocal locale links in the built site by keyboard. Verify resulting language, direction and installation route to the app root.",
+      "Block off-origin traffic and assert no tracking or account requirement. Cover returning from the app to the previous help page."
+    ],
+    "verify": "In web run npm run build, npm run test:e2e -- public-help-links.spec.ts and npm run test:e2e using only local Chromium and intercepted fixtures. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the B1.3 additions. Keep B1.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Direct public help rendering is covered.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Leave branding, public origin and support contacts undecided. Report any failing existing behavior separately. Do not close B1.2 with this evidence."
+  },
+  {
     "id": "B1.2",
     "title": "Prepare approved site links and operator preview",
     "model": "Sol",
     "needs": [
-      "B1.1"
+      "B1.1",
+      "B1.3"
     ],
     "paths": [
       "docs",
@@ -1443,10 +1524,38 @@
     "baseline": "Production naming and public origin remain separate from Hamrah technical names."
   },
   {
+    "id": "B2.4",
+    "title": "Model independent attachment and extracted-text expiry",
+    "model": "Astra 6.3",
+    "needs": [],
+    "paths": [
+      "tests/fixtures/attachment_lifecycle.json",
+      "tools/conformance/test_attachment_lifecycle.py",
+      "docs/astra/B2.4.md"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/03-ai.md",
+      "docs/26-security-design.md"
+    ],
+    "accept": [
+      "Specify a synthetic test-only lifecycle with injected limits and clock. Cover independently expiring source and extracted result, per-operation processor opt-in and cleanup after interruption.",
+      "Exercise both expiry orders, boundary equality, repeated cancellation, late completion and oversized input. Never revive discarded text or create a command. Use labels without actual content."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_attachment_lifecycle.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the B2.4 additions. Keep B2.1 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The attachment phase is deferred. No production format or retention value is chosen.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Do not decide policy, choose a processor or add uploads. Report any failing existing behavior separately. Do not close B2.1 with this evidence."
+  },
+  {
     "id": "B2.1",
     "title": "Define consent and independent attachment retention fixtures",
     "model": "Astra 6.3",
-    "needs": [],
+    "needs": [
+      "B2.4"
+    ],
     "paths": [
       "docs",
       "tests/fixtures",
@@ -1496,12 +1605,72 @@
     "baseline": "Assistant owns attachment metadata. Current audio handling is separate."
   },
   {
+    "id": "B2.5",
+    "title": "Preview uncertain receipt fields on web",
+    "model": "Sol",
+    "needs": [
+      "D2.3"
+    ],
+    "paths": [
+      "web/src/ui/preview/receipt-review.tsx",
+      "web/tests/receipt-review.test.ts",
+      "docs/sol/B2.5.md"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/03-ai.md",
+      "docs/39-confirmation-cases.json"
+    ],
+    "accept": [
+      "Render English and Persian review states for amount, currency unit, date and merchant. Allow an explicit correction of one uncertain field while preserving other fields and sibling proposals.",
+      "Missing unit stays unresolved. Reject stale results after cancel, retry or expiry. Test locale direction, disabled confirmation and inert preview events without conversion or financial writes."
+    ],
+    "verify": "In web run the focused tsx test, npm test and npm run build. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the B2.5 additions. Keep B2.3 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Future attachments have no approved processor. This detached view accepts mock fields only.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before format, consent, upload, retention, OCR or transaction decisions. Report any failing existing behavior separately. Do not close B2.3 with this evidence."
+  },
+  {
+    "id": "B2.6",
+    "title": "Preview uncertain receipt fields on Android",
+    "model": "Sol",
+    "needs": [
+      "D2.4"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/ui/preview/ReceiptReview.kt",
+      "android/app/src/test/kotlin/hamrah/ReceiptReviewTest.kt",
+      "android/app/src/main/res/values/receiptreview.xml",
+      "android/app/src/main/res/values-fa/receiptreview.xml",
+      "docs/sol/B2.6.md"
+    ],
+    "refs": [
+      "docs/01-product.md",
+      "docs/03-ai.md",
+      "docs/39-confirmation-cases.json"
+    ],
+    "accept": [
+      "Render English and Persian review states for amount, currency unit, date and merchant. Allow an explicit correction of one uncertain field while preserving other fields and sibling proposals.",
+      "Missing unit stays unresolved. Reject stale results after cancel, retry or expiry. Test locale direction, disabled confirmation and inert preview events without conversion or financial writes."
+    ],
+    "verify": "In android run the printed focused Gradle test, debug unit suite, debug assembly and lint. Use JVM tests without a device. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the B2.6 additions. Keep B2.3 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Future attachments have no approved processor. This detached view accepts mock fields only.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before format, consent, upload, retention, OCR or transaction decisions. Report any failing existing behavior separately. Do not close B2.3 with this evidence."
+  },
+  {
     "id": "B2.3",
     "title": "Review receipt fields before creating commands",
     "model": "Sol",
     "needs": [
       "B2.2",
-      "D2"
+      "D2",
+      "B2.5",
+      "B2.6"
     ],
     "paths": [
       "docs",

@@ -54,12 +54,40 @@
     "evidence": "docs/sol/A1.3.md records five synthetic validation cases and the passing deployment suite. Operator HTTPS acceptance remains A1.2."
   },
   {
+    "id": "A1.4",
+    "title": "Bind a sanitized staging report to the intended revision",
+    "model": "Sol",
+    "needs": [
+      "A1.3"
+    ],
+    "paths": [
+      "deploy/staging_cli.py",
+      "deploy/test_staging_cli.py",
+      "docs/sol/A1.4.md"
+    ],
+    "refs": [
+      "deploy/staging_report.py",
+      "deploy/preflight.md"
+    ],
+    "accept": [
+      "Emit a blank JSON worksheet from the reader constants. Check a bounded local file with the existing reader and require the exact expected lowercase 40-hex commit.",
+      "Reject blank, mismatched, duplicate-key, malformed and oversized reports. Test exit codes and constant diagnostics without echoing input."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_staging_cli.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the A1.4 additions. Keep A1.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The reader checks revision syntax only.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before any live health check or deployment. Report any failing existing behavior separately. Do not close A1.2 with this evidence."
+  },
+  {
     "id": "A1.2",
     "title": "Capture an operator-run HTTPS staging smoke report",
     "model": "Sol",
     "needs": [
       "A1.1",
-      "A1.3"
+      "A1.3",
+      "A1.4"
     ],
     "paths": [
       "deploy",
@@ -134,12 +162,40 @@
     "evidence": "docs/sol/A2.3.md records five focused cases and 20 passing deployment tests. Installation and migration evidence remain A2.2."
   },
   {
+    "id": "A2.4",
+    "title": "Audit exported Room migration continuity",
+    "model": "Sol",
+    "needs": [
+      "A2.1",
+      "A2.3"
+    ],
+    "paths": [
+      "deploy/test_guest_schema_chain.py",
+      "docs/sol/A2.4.md"
+    ],
+    "refs": [
+      "android/app/src/main/kotlin/hamrah/storage/GuestDb.kt",
+      "android/app/schemas/hamrah.storage.GuestDb/6.json"
+    ],
+    "accept": [
+      "Compare each consecutive export and declared migration edge. Preserve existing primary keys and affinities. Check default values for new required columns on existing tables including due_slot.cancelled.",
+      "In-memory mutations must catch a missing edge, key change and removed default. Do not claim an installed upgrade."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_guest_schema_chain.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the A2.4 additions. Keep A2.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Room exports cover guest versions 1 to 6.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop if an intentional schema transformation needs review. Report any failing existing behavior separately. Do not close A2.2 with this evidence."
+  },
+  {
     "id": "A2.2",
     "title": "Verify in-place migrations and document the incompatible-alpha path",
     "model": "Sol",
     "needs": [
       "A2.1",
-      "A2.3"
+      "A2.3",
+      "A2.4"
     ],
     "paths": [
       "android/app/src/androidTest",
@@ -216,12 +272,41 @@
     "baseline": "The measurement kit and isolated workload are in reports/device/README.md. Instrumentation APK assembly, a focused Robolectric workload and two worksheet tests passed."
   },
   {
+    "id": "A3.4",
+    "title": "Compare two matched low-memory worksheets",
+    "model": "Sol",
+    "needs": [
+      "A3.1",
+      "A3.3"
+    ],
+    "paths": [
+      "reports/device/comparison.py",
+      "reports/device/test_comparison.py",
+      "docs/sol/A3.4.md"
+    ],
+    "refs": [
+      "reports/device/measurement.py",
+      "reports/device/README.md"
+    ],
+    "accept": [
+      "Reuse validate for both inputs. Compare median and p95 by phase and locale only with explicit matching test conditions. Report crash and failure count changes separately.",
+      "Use synthetic 70-row inputs including ties, a crash, missing attempts and changed conditions. Withhold latency conclusions for failed or incomparable runs."
+    ],
+    "verify": "From root run python -m unittest discover -s reports/device -p test_comparison.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the A3.4 additions. Keep A3.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Single-run validation exists.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Do not assign device pass thresholds or mix emulator and hardware data. Report any failing existing behavior separately. Do not close A3.2 with this evidence."
+  },
+  {
     "id": "A3.2",
     "title": "Measure release responsiveness and background survival",
     "model": "Sol",
     "needs": [
       "A2.2",
-      "A3.1"
+      "A3.1",
+      "A3.4"
     ],
     "paths": [
       "reports"
@@ -298,13 +383,41 @@
     "evidence": "docs/sol/A4.3.md records five synthetic tests and 25 passing deployment tests. Installed PWA acceptance remains A4.2."
   },
   {
+    "id": "A4.4",
+    "title": "Test selective PWA cache retirement and offline reload",
+    "model": "Sol",
+    "needs": [
+      "A4.1",
+      "A4.3"
+    ],
+    "paths": [
+      "web/e2e/shell-refresh.spec.ts",
+      "docs/sol/A4.4.md"
+    ],
+    "refs": [
+      "web/scripts/sw.js",
+      "web/e2e/worker.spec.ts"
+    ],
+    "accept": [
+      "Seed a prior Hamrah cache and an unrelated cache before worker activation. Assert only obsolete app entries disappear and the current shell works offline.",
+      "Check a synthetic guest edit survives activation and offline reload without a cloud write. Synchronize on worker state, never a fixed sleep."
+    ],
+    "verify": "In web run npm run build, npm run test:e2e -- shell-refresh.spec.ts and npm run test:e2e using only local Chromium and intercepted fixtures. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the A4.4 additions. Keep A4.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The worker removes obsolete caches by prefix.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop if real installed browser access is needed. Report any failing existing behavior separately. Do not close A4.2 with this evidence."
+  },
+  {
     "id": "A4.2",
     "title": "Record installed PWA upgrade and accessibility results",
     "model": "Sol",
     "needs": [
       "A1.2",
       "A4.1",
-      "A4.3"
+      "A4.3",
+      "A4.4"
     ],
     "paths": [
       "reports"
@@ -563,6 +676,35 @@
     "evidence": "docs/sol/R2.3.md records four focused tests for both targets, archive thresholds, convergence evidence and missing journal proof. The operator rehearsal remains R2.2."
   },
   {
+    "id": "R2.4",
+    "title": "Reconcile restore identities beyond aggregate counts",
+    "model": "Astra 6.3",
+    "needs": [
+      "R2.3",
+      "R1.4"
+    ],
+    "paths": [
+      "deploy/restore_reconciliation.py",
+      "deploy/test_restore_reconciliation.py",
+      "docs/astra/R2.4.md"
+    ],
+    "refs": [
+      "deploy/restore_evidence.py",
+      "docs/closure.md",
+      "docs/70-suspension.md"
+    ],
+    "accept": [
+      "Pair expected and applied synthetic principal, operation and phase sets independently for oldest and recent targets. Combine findings with existing assess results without hiding timing failures.",
+      "Reject swapped identities with equal counts, incomplete prepare sequences, conflicting outcomes, duplicate targets and missing records. Return finding codes only."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_restore_reconciliation.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the R2.4 additions. Keep R2.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Current recovery evidence compares aggregate counts.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop on ambiguous reconciliation semantics. No database, recovery action or reactivation. Report any failing existing behavior separately. Do not close R2.2 with this evidence."
+  },
+  {
     "id": "R2.2",
     "title": "Prove point-in-time recovery without reviving closed accounts",
     "model": "Astra 6.3",
@@ -570,7 +712,8 @@
       "R2.1",
       "A1.2",
       "R1.4",
-      "R2.3"
+      "R2.3",
+      "R2.4"
     ],
     "paths": [
       "deploy",
@@ -717,6 +860,34 @@
     "evidence": "docs/sol/R3.5.md records five synthetic tests for matching web and Android evidence, duplicate effects and pending review. Real recovery remains R3.4."
   },
   {
+    "id": "R3.6",
+    "title": "Exercise accepted receipts after a restored epoch",
+    "model": "Astra 6.3",
+    "needs": [
+      "R3.2",
+      "R3.5"
+    ],
+    "paths": [
+      "web/e2e/accepted-restore.spec.ts",
+      "docs/astra/R3.6.md"
+    ],
+    "refs": [
+      "web/e2e/restore-generation.spec.ts",
+      "docs/web-restore-generation.md",
+      "deploy/paired_recovery_report.py"
+    ],
+    "accept": [
+      "Intercept a lost response followed by epoch replacement and a matching accepted receipt. Reconcile a complete snapshot and reload with the expense reflected once and guest data intact.",
+      "Test a mismatched receipt or scope separately. Never allow automatic resubmission or silently discard an unresolved intent. Count commands before and after reload."
+    ],
+    "verify": "In web run npm run build, npm run test:e2e -- accepted-restore.spec.ts and npm run test:e2e using only local Chromium and intercepted fixtures. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the R3.6 additions. Keep R3.4 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Existing browser coverage addresses a missing old payment receipt.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop at any unimplemented receipt rule or need for live recovery. Report any failing existing behavior separately. Do not close R3.4 with this evidence."
+  },
+  {
     "id": "R3.4",
     "title": "Demonstrate cross-device recovery against a restored copy",
     "model": "Astra 6.3",
@@ -726,7 +897,8 @@
       "R2.2",
       "A3.2",
       "A4.2",
-      "R3.5"
+      "R3.5",
+      "R3.6"
     ],
     "paths": [
       "reports",
@@ -775,12 +947,39 @@
     "evidence": "docs/103-optional-signin.md and python docs/check_optional_signin.py cover 23 synthetic cases with existing response schemas. Providers remain disabled."
   },
   {
+    "id": "I1.7",
+    "title": "Model single-use sign-in ceremony transitions",
+    "model": "Astra 6.3",
+    "needs": [
+      "I1.1"
+    ],
+    "paths": [
+      "server/tests/Hamrah.Integration.Tests/PasskeyClaimModelTests.cs",
+      "docs/astra/I1.7.md"
+    ],
+    "refs": [
+      "docs/103-optional-signin.md",
+      "docs/check_optional_signin.py"
+    ],
+    "accept": [
+      "Use a test-only in-memory model with opaque labels, an injected clock and a deterministic barrier. Assert exactly one of two simultaneous valid claims wins.",
+      "Failed and interrupted completion consume the claim. Check expiry equality, changed stamp and changed owner at commit. No credential material or sessions."
+    ],
+    "verify": "In server restore locked dependencies, run dotnet test tests/Hamrah.Integration.Tests --no-restore --filter FullyQualifiedName~PasskeyClaimModelTests and the architecture suite. Use standalone xUnit tests without the database fixture. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the I1.7 additions. Keep I1.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The optional sign-in design specifies claim and commit separately.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before authentication integration, library selection or origin configuration. Report any failing existing behavior separately. Do not close I1.2 with this evidence."
+  },
+  {
     "id": "I1.2",
     "title": "Integrate passkeys with the existing Identity session issuer",
     "model": "Astra 6.3",
     "needs": [
       "I1.1",
-      "A1.2"
+      "A1.2",
+      "I1.7"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -1070,13 +1269,43 @@
     "evidence": "docs/sol/I2.6.md records four synthetic tests covering per-instance percentile, convergence and revoked delivery. Staging load evidence remains I2.3."
   },
   {
+    "id": "I2.7",
+    "title": "Simulate reconnect and convergence across two instances",
+    "model": "Astra 6.3",
+    "needs": [
+      "I2.2",
+      "I2.6"
+    ],
+    "paths": [
+      "deploy/hint_simulation.py",
+      "deploy/test_hint_simulation.py",
+      "docs/astra/I2.7.md"
+    ],
+    "refs": [
+      "deploy/hint_load_report.py",
+      "deploy/hint-worksheet.md",
+      "docs/19-api-contracts.md"
+    ],
+    "accept": [
+      "Use a deterministic virtual clock, scripted drops, duplicates, revocation and reconnect. Feed existing summarize with synthetic observations. Advance revision only after an ordered pull.",
+      "Show convergence after recovery and detect a deliberately divergent replica, revoked delivery and retry budget exhaustion. Never turn simulated latency into operational evidence."
+    ],
+    "verify": "From root run python -m unittest discover -s deploy -p test_hint_simulation.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the I2.7 additions. Keep I2.3 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The report summarizes observations but does not schedule disruptions.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before choosing production retry settings, transport or replication changes. Report any failing existing behavior separately. Do not close I2.3 with this evidence."
+  },
+  {
     "id": "I2.3",
     "title": "Measure reconnect and fan-out under staging load",
     "model": "Astra 6.3",
     "needs": [
       "I2.2",
       "A1.2",
-      "I2.6"
+      "I2.6",
+      "I2.7"
     ],
     "paths": [
       "deploy",
@@ -1121,11 +1350,38 @@
     "evidence": "Executable entitlement policy and 18 synthetic eligibility cases in docs/102-entitlements.md. No billing runtime enabled."
   },
   {
+    "id": "B3.6",
+    "title": "Replay synthetic entitlement events in different orders",
+    "model": "Astra 6.3",
+    "needs": [
+      "B3.1"
+    ],
+    "paths": [
+      "server/tests/Hamrah.Integration.Tests/SyntheticIssuerTests.cs",
+      "docs/astra/B3.6.md"
+    ],
+    "refs": [
+      "docs/102-entitlements.json",
+      "docs/102-entitlements.md"
+    ],
+    "accept": [
+      "Implement a test-only reducer with an injected clock and synthetic issuer labels. Cover duplicate delivery, renewal cancellation through expiry, refund, delayed renewal and owner isolation.",
+      "Conflicting payloads for one key and ambiguous refunds require reconciliation. Restored state alone must never re-enable a grant. Test stable results under equivalent event permutations."
+    ],
+    "verify": "In server restore locked dependencies, run dotnet test tests/Hamrah.Integration.Tests --no-restore --filter FullyQualifiedName~SyntheticIssuerTests and the architecture suite. Use standalone xUnit tests without the database fixture. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the B3.6 additions. Keep B3.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The design covers grant policy and detached client displays. Pricing remains open.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before setting prices or quotas, issuing grants, charging, or modifying access checks. Report any failing existing behavior separately. Do not close B3.2 with this evidence."
+  },
+  {
     "id": "B3.2",
     "title": "Implement account grant and revocation with a synthetic issuer",
     "model": "Astra 6.3",
     "needs": [
-      "B3.1"
+      "B3.1",
+      "B3.6"
     ],
     "paths": [
       "server/src/Hamrah.Host",

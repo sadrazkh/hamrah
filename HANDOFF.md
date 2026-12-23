@@ -1,6 +1,6 @@
 # Hamrah engineering handoff
 
-Recovery and private writing checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
+Offline implementation and acceptance planning checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
 ## Staging preparation
 
@@ -16,15 +16,31 @@ python tools/specs/execution.py --ready Sol
 python tools/specs/execution.py --ready "Astra 6.3"
 ```
 
+## Offline work before staging
+
+The split from 8184a8e adds 14 Sol and 10 Astra briefs. Use the generated lists for current availability. Each row feeds a named integration or acceptance step. A completed offline slice contributes no additional points by itself. Keep the original decisions, device tests and operator evidence open. Local toolchains, locked dependencies and a loopback preview for browser tests are sufficient. No VPS, production account, real bank sample or provider is needed.
+
+| Parallel batch | Sol | Astra 6.3 | Review focus |
+| --- | --- | --- | --- |
+| 1 | S2.4, A4.4, V2.6 | T2.8, V2.5 | Package separation, PWA refresh, offline voice states, report pages and hosted cancellation |
+| 2 | S1.4, D1.7, V1.4 | T2.9, R2.4 | Ambiguous messages, reminder timing, speech worksheets and recovery identities |
+| 3 | A1.4, A2.4, F1.5 | I1.7, I2.7 | Revision binding, schema continuity, notification clicks, ceremony and reconnect models |
+| 4 | B2.5, B2.6, T3.8 | B2.4, B3.6 | Detached receipt previews, Mini interruption, synthetic retention and issuer transitions |
+| 5 | A3.4, B1.3 | R3.6, T4.5 | Device comparisons, help navigation, receipt reconciliation and voice consent |
+
+Batches are scheduling suggestions. Run one Playwright suite per host at a time because the local preview binds port 4189. Never reuse another checkout's preview. Skip completed IDs. Test-only models demonstrate proposed behavior and cannot issue sessions, award subscriptions, process files or transmit messages.
+
+The live pairing and four-channel comparison still require Telegram and client observations. Hardware, deployment, bank selection and provider decisions remain with their original gates. I1.4 stays deferred by owner choice and F3.1 remains optional. A failing regression test requires an integration review before changing existing code.
+
 ## Sol worker
 
-Use one isolated assignment from [NEXT_TASKS](NEXT_TASKS.md#isolated-sol-assignments) per worker. The first recommended parallel batch is P1.5 (web private page validation), P1.6 (Android equivalent) and T2.5 (Telegram confirmation examples). Check the generated list again after each integration. Skip completed rows. Later batches can pair P1.7 with P1.8 for conflict presentation, D2.5 with D2.6 for assistant review and T3.5 with T3.6 for the Mini App. Fixtures can run alongside platform work.
+Pick one [isolated Sol assignment](NEXT_TASKS.md#isolated-sol-assignments) per clean checkout.
 
-Copy this prompt into a Sol session in a clean checkout. Replace P1.5 with one assigned ID.
+Copy this prompt into a Sol session in a clean checkout. Replace S2.4 with one assigned ID.
 
 ```text
-Read AGENTS.md and HANDOFF.md. Act as the isolated worker for P1.5 only.
-Run python tools/specs/execution.py --sol P1.5 from the repository root.
+Read AGENTS.md and HANDOFF.md. Act as the isolated worker for S2.4 only.
+Run python tools/specs/execution.py --sol S2.4 from the repository root.
 Stop on any error. Never use --task or --ready to override a failed preflight.
 Read the listed references. Restate allowed files, one failing case and the stop condition.
 Create only the exact files printed. Use synthetic data, deterministic tests and existing dependencies.
@@ -39,11 +55,30 @@ Leave commits, push, generated indexes and queue evidence to the integrator.
 
 The brief prints verification instructions. Use the repository root unless a platform directory is named. Return to the root for Python project checks. On Windows use `.\gradlew.bat` in android. Use installed project tools only. For missing dependencies report the exact prerequisite. Never alter lockfiles or fetch a replacement package to make the brief pass. Put any localized strings in the delivery note inside fenced examples.
 
+## Astra worker
+
+Pick one [isolated Astra assignment](NEXT_TASKS.md#isolated-astra-assignments). Replace T2.8 with that ID.
+
+```text
+Read AGENTS.md and HANDOFF.md. Work only on T2.8 in a clean worktree.
+Run python tools/specs/execution.py --astra T2.8 and stop if preflight fails.
+Read each reference and state the expected failure, file list and stop condition.
+Create only the listed files. Use deterministic synthetic inputs and existing dependencies.
+No runtime wiring, authentication, billing, outbound traffic, migrations or production configuration.
+Do not change financial, synchronization or public contracts. Report ambiguity to the coordinator.
+Run every printed command and require nonzero focused test counts. Report any failures.
+Record tests, limits, downstream ID and rollback in the assigned English docs/astra note.
+Inspect and stage exactly the listed files. Run python tools/specs/execution.py --check-astra T2.8.
+Return base SHA, staged paths, test evidence and risks. Leave publication and queue edits to the integrator.
+```
+
+Standalone C# tests must run without a database fixture. Run the full affected integration suite in the isolated CI environment before accepting runtime changes. A test model must stay inside the test project. Only T2.8 and T2.9 own detached query helpers, with no registration or transport calls.
+
 ## Parallel work
 
-- Start from the same reviewed commit. Give each worker a separate Git worktree or clone with its own index and build outputs. For example, from a clean repository run `git worktree add -b sol/p1-5 ../hamrah-sol-p1-5 HEAD` once for P1.5. Use distinct names per worker. If isolated checkouts are unavailable, work sequentially. Do not stash, overwrite or clean someone else's changes.
+- Start from the same reviewed commit. Give each worker a separate Git worktree or clone with its own index and build outputs. For example, from a clean repository run `git worktree add -b sol/s2-4 ../hamrah-sol-s2-4 HEAD` once for S2.4. Use distinct names per worker. If isolated checkouts are unavailable, work sequentially. Do not stash, overwrite or clean someone else's changes.
 - The worker owns only the exact new files in the guarded brief. The integrator owns shared files, tests across surfaces, queue evidence and Git publication. These roles together satisfy the repository delivery instructions. The guard checks file scope and readiness. It cannot verify safe behavior, proof of tests, ignored files or work already committed by a worker. Compare the worker HEAD with the assigned base before accepting any result.
-- In the worker checkout run `python tools/specs/execution.py --check-sol P1.5` with the actual ID, then `git diff --cached --stat` and `git diff --cached`. Review the whole diff including test code, imports, resources and side effects. Reject hidden runtime hooks, storage writes, external calls, real data, weak tests and accidental registration. Verify every acceptance case. Run the relevant suites from AGENTS.md. Keep unresolved work open.
+- In the worker checkout run `python tools/specs/execution.py --check-sol S2.4` or `python tools/specs/execution.py --check-astra T2.8` with the actual ID, then `git diff --cached --stat` and `git diff --cached`. Review the whole diff including test code, imports, resources and side effects. Reject hidden runtime hooks, storage writes, external calls, real data, weak tests and accidental registration. Verify every acceptance case. Run the relevant suites from AGENTS.md. Keep unresolved work open.
 - Integrate one reviewed task at a time. Recheck readiness on current main. Commit only the reviewed files on its worker branch. In a clean integration checkout use `git cherry-pick --no-commit <reviewed-commit>`, rerun the scope check before metadata edits, run tests again, then record evidence and regenerate as described below. Stop on conflicts or a changed contract. Inspect and commit that task with its queue update, then push without force. No task authorizes a release, tag or deployment.
 - Keep production integration separate. A fixture proves a case only. A preview must remain unreachable from production navigation. Never turn a synthetic report into device, deployment or provider evidence. Refer conflicting requirements and sensitive behavior to Astra.
 

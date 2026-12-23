@@ -59,6 +59,21 @@ class QueueTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "boundaries"):
             validate(self.parents, self.tasks)
 
+    def test_astra_only_query_and_test_roots(self):
+        task = self.tasks["A1.1"]
+        task.update(model="Astra 6.3", avoid="No wiring", stop="Missing policy",
+                    paths=["server/src/Hamrah.Workflows/Queries/Sample.cs",
+                           "server/tests/Hamrah.Integration.Tests/SampleTests.cs",
+                           "docs/astra/A1.1.md"])
+        validate(self.parents, self.tasks)
+        for bad in ("server/src/Hamrah.Host/Program.cs", "server/src/Hamrah.Workflows/Queries/../A.cs",
+                    "server/tests/Hamrah.Integration.Tests/Sample.csproj"):
+            with self.assertRaises(ValueError):
+                validate(self.parents, {**self.tasks, "A1.1": dict(task, paths=task["paths"] + [bad])})
+        task.update(model="Sol", paths=[task["paths"][0], "web/tests/test.test.ts", "docs/sol/A1.1.md"])
+        with self.assertRaises(ValueError):
+            validate(self.parents, self.tasks)
+
 
 class StagedSolTest(unittest.TestCase):
     def setUp(self):
@@ -79,6 +94,22 @@ class StagedSolTest(unittest.TestCase):
 
     def check(self, staged=True):
         return execution.sol_scope(self.tasks, "A1.1", staged)
+
+    def test_astra_preflight_and_staged_additions(self):
+        task = self.tasks["A1.1"]
+        task.update(model="Astra 6.3", paths=["docs/astra/A1.1.md", "deploy/test_demo.py"])
+        with self.assertRaises(ValueError):
+            self.check(False)
+        execution.worker_scope(self.tasks, "A1.1", model="Astra 6.3")
+        for name in task["paths"]:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("synthetic")
+            execution.git("add", "--", name)
+        execution.worker_scope(self.tasks, "A1.1", True, "Astra 6.3")
+        task["state"] = "external"
+        with self.assertRaises(ValueError):
+            execution.worker_scope(self.tasks, "A1.1", True, "Astra 6.3")
 
     def test_requires_exact_additions_and_no_local_edits(self):
         self.check(False)

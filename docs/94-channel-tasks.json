@@ -166,6 +166,64 @@
     "evidence": "docs/92-telegram.md covers default-off confirmations, review expiry and rollback. Three PostgreSQL 18 Telegram HTTP tests passed with synthetic messages including independent and joint actions, switched wallets, warnings, replay, suspension and transactional failure. Real Telegram delivery, legacy card fixtures and large workspace performance remain unverified."
   },
   {
+    "id": "T2.8",
+    "title": "Implement a detached bilingual Telegram page renderer",
+    "model": "Astra 6.3",
+    "needs": [
+      "T2.3",
+      "T2.6"
+    ],
+    "paths": [
+      "server/src/Hamrah.Workflows/Queries/TelegramReportPages.cs",
+      "server/tests/Hamrah.Integration.Tests/TelegramReportPagesTests.cs",
+      "docs/astra/T2.8.md"
+    ],
+    "refs": [
+      "server/src/Hamrah.Workflows/Queries/TelegramToday.cs",
+      "tests/fixtures/telegram_report_pages.json",
+      "docs/sol/T2.6.md"
+    ],
+    "accept": [
+      "Implement a pure renderer of preauthorized ordered rows and a precomputed total. Mirror the fixture in standalone xUnit examples with eight tasks and six dues per page, deterministic ties, empty states and a total shown once.",
+      "Cover invalid page indices, long Unicode titles, directional control characters and fractional toman display. Exclude journal text and internal identifiers. No balance calculation."
+    ],
+    "verify": "In server restore locked dependencies, run dotnet test tests/Hamrah.Integration.Tests --no-restore --filter FullyQualifiedName~TelegramReportPagesTests and the architecture suite. Use standalone xUnit tests without the database fixture. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the T2.8 additions. Keep T2.4 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The current Today query limits visible rows. A synthetic paging oracle exists.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before adding queries, callbacks, transport, public types outside the module or wiring. Report any failing existing behavior separately. Do not close T2.4 with this evidence."
+  },
+  {
+    "id": "T2.9",
+    "title": "Implement an isolated Telegram reminder eligibility function",
+    "model": "Astra 6.3",
+    "needs": [
+      "T2.3",
+      "T2.7"
+    ],
+    "paths": [
+      "server/src/Hamrah.Workflows/Queries/TelegramReminderEligibility.cs",
+      "server/tests/Hamrah.Integration.Tests/TelegramReminderEligibilityTests.cs",
+      "docs/astra/T2.9.md"
+    ],
+    "refs": [
+      "tests/fixtures/telegram_reminder_cases.json",
+      "docs/sol/T2.7.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Use a pure function of an injected instant, current occurrence, consent, mute and prior delivery state. Mirror all eight fixture observations including the default ten-minute trigger and changed time.",
+      "Reject completed, untimed, stale, already delivered, muted and revoked cases. Distinguish a later occurrence from a duplicate. Emit no message content."
+    ],
+    "verify": "In server restore locked dependencies, run dotnet test tests/Hamrah.Integration.Tests --no-restore --filter FullyQualifiedName~TelegramReminderEligibilityTests and the architecture suite. Use standalone xUnit tests without the database fixture. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the T2.9 additions. Keep T2.4 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Only the synthetic reminder oracle covers individual occurrences.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before scheduling, delivery, retry policy, storage or decisions on default disclosure. Report any failing existing behavior separately. Do not close T2.4 with this evidence."
+  },
+  {
     "id": "T2.4",
     "title": "Add private schedule navigation, financial reports and opt-in reminders",
     "model": "Sol",
@@ -173,7 +231,9 @@
       "T2.3",
       "T1.3",
       "T2.6",
-      "T2.7"
+      "T2.7",
+      "T2.8",
+      "T2.9"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -319,13 +379,42 @@
     "evidence": "Testing-only Mini draft launch, typed capture, scoped edits and explicit confirmation. See docs/mini-shell.md. Passed 224 unit tests, production build and 53 Chrome scenarios including both languages, offline hiding, revoked relaunch and interrupted expense confirmation. Live Telegram remains T3.4."
   },
   {
+    "id": "T3.8",
+    "title": "Test Mini App draft interruption across owners",
+    "model": "Sol",
+    "needs": [
+      "T3.7",
+      "T3.3"
+    ],
+    "paths": [
+      "web/e2e/mini-interruption.spec.ts",
+      "docs/sol/T3.8.md"
+    ],
+    "refs": [
+      "web/e2e/mini-drafts.spec.ts",
+      "web/e2e/mini.spec.ts",
+      "docs/mini-shell.md"
+    ],
+    "accept": [
+      "Use a fake host in both locales. Hold an intercepted response across hide, reopen and subject change. Verify a fresh authorized review is needed.",
+      "Exercise Back during an outstanding operation. No late draft text, automatic resend, duplicate confirmation or previous owner state may surface."
+    ],
+    "verify": "In web run npm run build, npm run test:e2e -- mini-interruption.spec.ts and npm run test:e2e using only local Chromium and intercepted fixtures. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the T3.8 additions. Keep T3.4 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Testing-only Mini drafts require current authorization.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Keep real Telegram and production Mini writes disabled. Report any failing existing behavior separately. Do not close T3.4 with this evidence."
+  },
+  {
     "id": "T3.4",
     "title": "Accept Mini App launch and resume on Telegram clients",
     "model": "Sol",
     "needs": [
       "T3.3",
       "T1.3",
-      "A1"
+      "A1",
+      "T3.8"
     ],
     "paths": [
       "reports",
@@ -369,6 +458,35 @@
     "evidence": "docs/05-evaluation.md and portable speech scorer verify synthetic bilingual trial grids, split isolation, closed input and separate transcript and parser metrics. CLI and conformance pass. Real engine and device measurements remain V1.2."
   },
   {
+    "id": "V1.4",
+    "title": "Generate blank paired speech trial sheets",
+    "model": "Sol",
+    "needs": [
+      "V1.1",
+      "V1.3"
+    ],
+    "paths": [
+      "tools/conformance/speech_worksheet.py",
+      "tools/conformance/test_speech_worksheet.py",
+      "docs/sol/V1.4.md"
+    ],
+    "refs": [
+      "tests/fixtures/speech-corpus.json",
+      "tools/conformance/speech_comparison.py",
+      "tools/conformance/speech_score.py"
+    ],
+    "accept": [
+      "Generate two deterministic condition sheets with each corpus case exactly once in identical order and unset measurements. Demonstrate synthetic completion accepted by the scorer.",
+      "Reject duplicate cases or mismatched sets and prove blank results cannot score. Exclude audio, personal metadata and engine recommendations."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_speech_worksheet.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the V1.4 additions. Keep V1.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The paired scorer consumes completed observations.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop before selecting an engine or using a microphone. Report any failing existing behavior separately. Do not close V1.2 with this evidence."
+  },
+  {
     "id": "V1.2",
     "title": "Compare offline and hosted engines on target devices",
     "model": "Sol",
@@ -376,7 +494,8 @@
       "V1.1",
       "A3",
       "A4",
-      "V1.3"
+      "V1.3",
+      "V1.4"
     ],
     "paths": [
       "reports",
@@ -397,12 +516,42 @@
     "baseline": "On-device Android recognition needs API 31 and a language pack. Hosted audio has synthetic tests."
   },
   {
+    "id": "V2.6",
+    "title": "Preview Android offline dictation availability",
+    "model": "Sol",
+    "needs": [
+      "V2.3"
+    ],
+    "paths": [
+      "android/app/src/main/kotlin/hamrah/ui/preview/VoicePackPreview.kt",
+      "android/app/src/test/kotlin/hamrah/VoicePackPreviewTest.kt",
+      "android/app/src/main/res/values/voicepackpreview.xml",
+      "android/app/src/main/res/values-fa/voicepackpreview.xml",
+      "docs/sol/V2.6.md"
+    ],
+    "refs": [
+      "web/src/ui/preview/voice-pack-preview.tsx",
+      "docs/84-voice.md"
+    ],
+    "accept": [
+      "Create a detached presentation model and English and Persian resources for supported, missing, unavailable locale and cancelled states. Retain typed input and offer explicit fallback.",
+      "Test locale switch, stale pack state and cancellation. No automatic network fallback, permission request, pack acquisition or model selection."
+    ],
+    "verify": "In android run the printed focused Gradle test, debug unit suite, debug assembly and lint. Use JVM tests without a device. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the V2.6 additions. Keep V2.1 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The web preview is detached. Android needs equivalent presentation states.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop if a provider, size limit or licensing decision is required. Report any failing existing behavior separately. Do not close V2.1 with this evidence."
+  },
+  {
     "id": "V2.1",
     "title": "Add optional local recognition where the benchmark supports it",
     "model": "Sol",
     "needs": [
       "V1.2",
-      "V2.3"
+      "V2.3",
+      "V2.6"
     ],
     "paths": [
       "android/app/src/main/kotlin/hamrah",
@@ -427,13 +576,42 @@
     "baseline": "Only Android guest capture currently requests on-device recognition."
   },
   {
+    "id": "V2.5",
+    "title": "Test hosted speech failure and cancellation handling",
+    "model": "Astra 6.3",
+    "needs": [
+      "V2.4",
+      "V1.1"
+    ],
+    "paths": [
+      "server/tests/Hamrah.Integration.Tests/SpeechFailureTests.cs",
+      "docs/astra/V2.5.md"
+    ],
+    "refs": [
+      "server/src/Hamrah.Host/Controllers/TranscriptionController.cs",
+      "server/tests/Hamrah.Integration.Tests/SpeechTests.cs",
+      "docs/90-online-voice.md"
+    ],
+    "accept": [
+      "Use the existing speech gateway with a delayed in-memory HttpMessageHandler and synthetic bytes. Cover caller cancellation, malformed responses and unavailable provider with deterministic synchronization.",
+      "Check empty, disallowed control and overlong transcripts, single attempt, safe failure results and disposal of test streams owned by the gateway. No request content in diagnostics."
+    ],
+    "verify": "In server restore locked dependencies, run dotnet test tests/Hamrah.Integration.Tests --no-restore --filter FullyQualifiedName~SpeechFailureTests and the architecture suite. Use standalone xUnit tests without the database fixture. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the V2.5 additions. Keep V2.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "A fake speech handler covers the normal path.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Stop if a change to the gateway or provider contract is needed. Report any failing existing behavior separately. Do not close V2.2 with this evidence."
+  },
+  {
     "id": "V2.2",
     "title": "Prove hosted speech cleanup and editable review end to end",
     "model": "Astra 6.3",
     "needs": [
       "V1.2",
       "D2",
-      "V2.4"
+      "V2.4",
+      "V2.5"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -460,6 +638,35 @@
     "baseline": "Android sends five seconds and web up to ten. The synchronous route keeps no persisted audio."
   },
   {
+    "id": "T4.5",
+    "title": "Model per-clip Telegram voice consent and cancellation",
+    "model": "Astra 6.3",
+    "needs": [
+      "T4.3",
+      "T2.2",
+      "T3.3"
+    ],
+    "paths": [
+      "server/tests/Hamrah.Integration.Tests/TelegramVoiceConsentTests.cs",
+      "docs/astra/T4.5.md"
+    ],
+    "refs": [
+      "docs/sol/T4.3.md",
+      "docs/90-online-voice.md",
+      "docs/92-telegram.md"
+    ],
+    "accept": [
+      "Use a standalone test-only coordinator with fake clip references, provider and clock. Require a current private binding and explicit clip approval before one fake dispatch. Require editable preview before insertion.",
+      "Simulate repeated approval, provider replacement, unlink, expiry, cancellation and late success. Reject stale completions and clean temporary state without posting a command or retaining content."
+    ],
+    "verify": "In server restore locked dependencies, run dotnet test tests/Hamrah.Integration.Tests --no-restore --filter FullyQualifiedName~TelegramVoiceConsentTests and the architecture suite. Use standalone xUnit tests without the database fixture. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the T4.5 additions. Keep T4.1 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "The detached UI preview does not exercise server-side cancellation sequencing.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "No Telegram fetch, hosted service, token, persistent job, policy decision or runtime registration. Report any failing existing behavior separately. Do not close T4.1 with this evidence."
+  },
+  {
     "id": "T4.1",
     "title": "Route consented Telegram voice to the shared transcript preview",
     "model": "Astra 6.3",
@@ -467,7 +674,8 @@
       "T2.2",
       "T3.3",
       "V2.2",
-      "T4.3"
+      "T4.3",
+      "T4.5"
     ],
     "paths": [
       "server/src/Hamrah.Host",
@@ -546,6 +754,32 @@
     "evidence": "docs/85-sms.md documents 23 synthetic cases. Android standard and isolated SMS debug builds, lint and unit suites passed (87 and 88 passed, two opt-in skips per build). Real senders and handset reception remain S1.2 and S2.2."
   },
   {
+    "id": "S1.4",
+    "title": "Exercise ambiguous bank message permutations",
+    "model": "Sol",
+    "needs": [
+      "S1.3"
+    ],
+    "paths": [
+      "android/app/src/test/kotlin/hamrah/BankMutationTest.kt",
+      "docs/sol/S1.4.md"
+    ],
+    "refs": [
+      "android/app/src/main/kotlin/hamrah/bank/Debit.kt",
+      "android/app/src/test/kotlin/hamrah/BankCoverageMatrixTest.kt"
+    ],
+    "accept": [
+      "Generate deterministic separator and numeral-family variants of supported synthetic debit messages and assert the same whole IRR result.",
+      "Mix in OTP, reversal, contradictory units and duplicate debit amounts. No ambiguous input may produce a debit. Do not log source text."
+    ],
+    "verify": "In android run the printed focused Gradle test, debug unit suite, debug assembly and lint. Use JVM tests without a device. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the S1.4 additions. Keep S1.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Current tests cover fixed synthetic templates.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Report parser gaps without changing money interpretation or approving banks. Report any failing existing behavior separately. Do not close S1.2 with this evidence."
+  },
+  {
     "id": "S1.2",
     "title": "Qualify supported bank templates on held-out examples",
     "model": "Sol",
@@ -553,7 +787,8 @@
       "S1.1",
       "A3",
       "A4",
-      "S1.3"
+      "S1.3",
+      "S1.4"
     ],
     "paths": [
       "android/app/src/test",
@@ -603,13 +838,42 @@
     "evidence": "docs/91-bank-receiver.md documents synthetic replay, dismissal, interruption, date, permission and clearing checks. Both Android builds, unit suites and lint passed. The review shows fixed guest Bank, whole amount and unit, day and equal-draft and purchase counts. Device grants and real receiver delivery remain S2.2."
   },
   {
+    "id": "S2.4",
+    "title": "Compare packaged SMS manifest declarations offline",
+    "model": "Sol",
+    "needs": [
+      "S2.3"
+    ],
+    "paths": [
+      "tools/conformance/sms_manifest_pair.py",
+      "tools/conformance/test_sms_manifest_pair.py",
+      "docs/sol/S2.4.md"
+    ],
+    "refs": [
+      "android/app/src/main/AndroidManifest.xml",
+      "android/app/src/bankSms/AndroidManifest.xml",
+      "docs/91-bank-receiver.md"
+    ],
+    "accept": [
+      "Read a pair of local merged manifest XML files. Test synthetic namespaced documents against the existing package, receiver and SMS permission isolation rules.",
+      "Reject swapped packages, missing receiver protections, leaked SMS permissions or unexpected receivers in the ordinary variant. Keep installation and grant state unknown."
+    ],
+    "verify": "From root run python -m unittest discover -s tools/conformance -p test_sms_manifest_pair.py -v then repeat without -p and its pattern. Run python tools/specs/check.py and the conformance suite from root.",
+    "rollback": "Revert only the S2.4 additions. Keep S2.2 and its original acceptance conditions open.",
+    "gate": "",
+    "baseline": "Reported permissions alone cannot check merged declarations.",
+    "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
+    "stop": "Never request permissions, touch devices or modify manifests. Report any failing existing behavior separately. Do not close S2.2 with this evidence."
+  },
+  {
     "id": "S2.2",
     "title": "Verify restricted permission and package isolation on hardware",
     "model": "Sol",
     "needs": [
       "S2.1",
       "S1.2",
-      "S2.3"
+      "S2.3",
+      "S2.4"
     ],
     "paths": [
       "reports",
