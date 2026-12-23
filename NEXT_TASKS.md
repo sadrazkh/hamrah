@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-131 done · 24 external · 1 optional · 4 ready · 4 waiting
+132 done · 24 external · 1 optional · 3 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -22,7 +22,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
 | `python tools/specs/execution.py --astra B2.4` | Model independent attachment and extracted-text expiry | B2.1 |
-| `python tools/specs/execution.py --astra B3.6` | Replay synthetic entitlement events in different orders | B3.2 |
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
 | `python tools/specs/execution.py --astra T4.5` | Model per-clip Telegram voice consent and cancellation | T4.1 |
 
@@ -191,7 +190,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | B2.6 | Sol | done | D2.4 | [Preview uncertain receipt fields on Android](docs/95-domain-tasks.json) |
 | B2.3 | Sol | waiting | B2.2, D2, B2.5, B2.6 | [Review receipt fields before creating commands](docs/95-domain-tasks.json) |
 | B3.1 | Astra 6.3 | done | — | [Define account-wide entitlement policy and lifecycle fixtures](docs/93-access-tasks.json) |
-| B3.6 | Astra 6.3 | ready | B3.1 | [Replay synthetic entitlement events in different orders](docs/93-access-tasks.json) |
+| B3.6 | Astra 6.3 | done | B3.1 | [Replay synthetic entitlement events in different orders](docs/93-access-tasks.json) |
 | B3.2 | Astra 6.3 | external | B3.1, B3.6 | [Implement account grant and revocation with a synthetic issuer](docs/93-access-tasks.json) |
 | B3.4 | Sol | done | B3.1 | [Prepare web display-only entitlement states](docs/93-access-tasks.json) |
 | B3.5 | Sol | done | B3.1 | [Prepare Android display-only entitlement states](docs/93-access-tasks.json) |
