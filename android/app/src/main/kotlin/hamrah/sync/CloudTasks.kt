@@ -77,7 +77,7 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
         throw CloudError("task.pending")
     }
     if (epoch != intent.getString("epoch")) return holdAfterRestore(intent, intent, receipt)
-    if (intent.str("type") in projectCommands && receipt == null) throw CloudError("task.pending")
+    if (receipt == null && (intent.str("type") in projectCommands || intent.str("type") in calendarCommands)) throw CloudError("task.pending")
     val error = when {
         receipt == null -> "task.rejected"
         receipt.str("status") == "conflict" || receipt.str("code") in
@@ -94,6 +94,11 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
                 (receipt.str("revision")?.toLongOrNull() ?: 0L) !in 1L..revision) throw CloudError("task.pending")
             if (intent.str("type") in projectCommands && !replica.projectProof(intent, receipt))
                 throw CloudError("task.pending")
+            if (intent.str("type") == "ApplyProposal") {
+                val blockId = intent.getJSONObject("payload").getJSONArray("targets").getJSONObject(0).getString("id")
+                val ids = receipt.optJSONArray("resultIds") ?: throw CloudError("task.pending")
+                if ((0 until ids.length()).none { ids.optString(it) == blockId }) throw CloudError("task.pending")
+            }
             if (matchesTask(intent, id, version)) null else "task.conflict"
         }
         else -> throw CloudError("task.pending")
@@ -112,7 +117,7 @@ internal fun CloudSession.resolveTask(result: JSONObject? = null) {
 }
 
 internal fun JSONObject.expectedTaskVersion() =
-    if (str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText") ||
+    if (str("type") in setOf("CreateTask", "CreateRecurringTask", "CaptureText", "CreateBlock", "ProposeMoves") ||
         str("type") in setOf("CreateProject", "CreateGoal") || str("type") in routineCreates) "1"
     else (getString("baseVersion").toLong() + 1).toString()
 
@@ -121,6 +126,7 @@ internal fun CloudSession.matchesTask(intent: JSONObject, id: String, version: S
     val task = replica.optJSONObject("task")?.optJSONObject(id)
     val slot = replica.optJSONObject("occurrence")?.optJSONObject(id)
     return when (intent.optString("type", "SetOccurrenceState")) {
+        in calendarCommands -> replica.calendarProof(intent, id, version)
         "CaptureText" -> replica.visible("capture")[id]?.str("_version") == version
         "ReviseDraftItem", "DismissDraftItem" -> replica.visible("draft_item")[id]?.str("_version") == version
         "CreateTask", "CreateRecurringTask" -> task?.str("_version") == version &&

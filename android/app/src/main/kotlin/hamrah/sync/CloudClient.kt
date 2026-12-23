@@ -15,7 +15,7 @@ import java.util.UUID
 private val usernamePattern = Regex("[A-Za-z0-9_]{3,32}")
 internal fun validUsername(value: String) = usernamePattern.matches(value)
 
-internal const val REPLICA_PROJECTION = 10
+internal const val REPLICA_PROJECTION = 11
 internal val connectionLock = Mutex()
 
 class CloudClient(
@@ -284,7 +284,7 @@ internal class CloudSession(
             revision == 0L && replica.has("cursor") && q?.reviewItems()?.all { it.classification == "new" } == true,
             taskPending = taskIntent != null, finance = financeState(), edits = queuedEdits(), drafts = replica.draftRows(),
             habits = replica.habitRows(), focus = replica.currentFocus(), writing = privateView(), projects = replica.cloudProjects(),
-            closureSessionId = session.str("sessionId"))
+            calendar = runCatching { calendar() }.getOrNull(), closureSessionId = session.str("sessionId"))
     }
 
     private fun validate(page: JSONObject) {
@@ -295,7 +295,7 @@ internal class CloudSession(
     private fun applyChanges(target: JSONObject, changes: List<JSONObject>) {
         for (row in changes) {
             val kind = row.getString("kind")
-            if (kind !in setOf("task", "occurrence", "reminder", "recurrence", "calendar_state", "entry", "posting",
+            if (kind !in setOf("task", "occurrence", "reminder", "recurrence", "calendar_state", "block", "proposal", "proposed_move", "entry", "posting",
                     "balance_policy", "ledger_account", "category", "capture", "draft_item", "due_slot", "obligation", "obligation_allocation",
                     "habit", "habit_log", "focus_session", "project", "goal", "goal_progress", "saving_goal", "saving_allocation")) continue
             val group = target.child(kind)
@@ -361,7 +361,7 @@ internal class CloudSession(
     }
 
     fun refreshReplica() {
-        // Earlier replicas lack saving goals and allocations. Keep pending intents outside the image.
+        // Earlier replicas lack calendar blocks and move proposals. Keep pending intents outside the image.
         if (!replica.has("cursor") || replica.optInt("projection") != REPLICA_PROJECTION) snapshot()
         try { pull() } catch (e: CloudError) {
             if (e.code != "sync.snapshot_required") throw e

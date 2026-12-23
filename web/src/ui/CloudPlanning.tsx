@@ -1,3 +1,4 @@
+import { CloudBlocks } from './CloudBlocks'
 import { useState } from 'react'
 import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
@@ -62,6 +63,7 @@ export function CloudPlanning(props:Props) {
     })}>{t('تازه‌سازی و کنارگذاشتن نشانگر','Refresh and forget marker')}</button>
   </section>
   return <section key={generation} className="cloud-stack">
+    {commands.some(c=>c==='CreateBlock'||c==='ApplyProposal') && <CloudBlocks {...props} disabled={disabled} send={request}/>}
     {commands.includes('CreateProject') && <CloudProjects key={cloud.workspaceId+'/'+cloud.epoch} cloud={cloud} t={t} commands={commands} disabled={disabled} send={request}/>}
     {commands.includes('CaptureText') && <CloudAssistant {...props} disabled={disabled} send={request}/>}
     {routineCommands.some(type => commands.includes(type)) &&

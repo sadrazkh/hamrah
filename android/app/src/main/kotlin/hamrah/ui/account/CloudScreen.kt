@@ -204,6 +204,7 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
         if (tasks && !session.finance.pending) {
             item { CloudWriting(vm, session, fa) }
             item { CloudRoutines(vm, session, fa) }
+            session.calendar?.let { review -> item { CalendarPanel(vm, session, review, fa) } }
             item { CreatePlanButton(vm, session, fa) }
             item {
                 OutlinedButton(onClick = vm::openTrash, enabled = !vm.busy && !session.taskPending && !vm.deferWrites) {

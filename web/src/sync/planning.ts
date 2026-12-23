@@ -1,3 +1,4 @@
+import { moved, moveReceipt, type MoveReceipt } from './moves'
 import { uuid7 } from '../ids'
 import { pushOne, refresh, Problem, type Api, type Access, type CloudData, type Outcome } from './cloud'
 import { validDay } from './finance-report'
@@ -40,7 +41,7 @@ export function extendSeries(cloud:CloudData,key:string,until:string):PlanComman
     baseVersion:rule.version,payload:{endsOn:until}}
 }
 
-type Intent = {epoch:string;revision:string;operationId:string;entityId:string}
+type Intent = {move?:MoveReceipt;epoch:string;revision:string;operationId:string;entityId:string}
 export function intentKey(a:Access){
   return 'hamrah-plan-v1:'+JSON.stringify([a.actor.userId,a.workspaceId])
 }
@@ -50,14 +51,14 @@ export function accepted(o:Outcome,i:Intent,r:CloudData) {
     BigInt(o.revision)>BigInt(i.revision) && BigInt(o.revision)<=BigInt(r.revision)
 }
 
-// The caller holds the account Web Lock. Keep only opaque IDs if the page closes during a push.
+// The caller holds the account Web Lock. Keep only opaque IDs and counters if the page closes during a push.
 export async function planRequest(api:Api,access:Access,cloud:CloudData,source:string,cmd?:PlanCommand) {
   const key=intentKey(access)
   const pending=localStorage.getItem(key)
   if (cmd && pending) throw Error('plan.pending')
   if (!cmd && !pending) throw Error('plan.missing')
   const intent:Intent=cmd ? {epoch:cloud.epoch,revision:cloud.revision,
-    operationId:cmd.operationId,entityId:cmd.entityId} : JSON.parse(pending!)
+    operationId:cmd.operationId,entityId:cmd.entityId,move:moveReceipt(cmd)} : JSON.parse(pending!)
   if (intent.epoch!==cloud.epoch || !/^[a-f0-9-]{36}$/.test(intent.operationId)) throw Error('plan.epoch')
   // The assistant preview saves only a receipt. A lost preview can be requested again without a write marker.
   if (cmd?.type==='PreviewAssistantChanges') {
@@ -82,6 +83,7 @@ export async function planRequest(api:Api,access:Access,cloud:CloudData,source:s
   if (outcome.operationId!==intent.operationId || replica.workspaceId!==access.workspaceId ||
       replica.deviceId!==access.actor.deviceId) throw Error('plan.uncertain')
   const confirmed=accepted(outcome,intent,replica)
+  if (confirmed && intent.move && !moved(outcome,replica,intent.move)) throw Error('plan.uncertain')
   if (!confirmed && !['alreadyApplied','needsConfirmation','conflict','rejected','invalid','blocked'].includes(outcome.status))
     throw Error('plan.uncertain')
   if (localStorage.getItem(key)===JSON.stringify(intent)) localStorage.removeItem(key)

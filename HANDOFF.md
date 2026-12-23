@@ -45,6 +45,8 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## Current boundaries
 
+- [P4.2 calendar moves](docs/44-planning.md) support one same-day block per review on both clients. Android refreshes projection 11. No migration. Keep receipt checks active during rollback.
+
 - [P2.6 verification](https://github.com/sadrazkh/hamrah/actions/runs/51307131386) passed including Linux connected exchange. Keep Room 6 and all five readers during rollback. Guest project review is read-only.
 
 - The [Mini shell](docs/mini-shell.md), [Android assistant review](docs/android-assistant-review.md), [web assistant review](docs/web-assistant-changes.md) and [recurring scope editor](docs/web-series-scope.md) passed their synthetic client suites. Live Telegram and physical notification evidence remain in their own tasks. [T3.3](docs/mini-draft-prerequisites.md) waits for T3.7 server authorization and receipt acceptance.

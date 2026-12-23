@@ -1386,7 +1386,8 @@
     "verify": "Run python tools/specs/check.py and python -m unittest discover -s tools/conformance -v. With a disposable PostgreSQL 18 hamrah_test in HAMRAH_TEST_DATABASE, run dotnet test Hamrah.slnx from server after locked restore. From android run ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug. From web run npm test && npm run build && npm run test:e2e.",
     "rollback": "Disable move proposals and finish reconciliation of existing receipts.",
     "gate": "",
-    "baseline": "Proposal review exists for tasks and purchases."
+    "baseline": "Proposal review exists for tasks and purchases.",
+    "evidence": "Single-block previews, explicit approval, conflict checks and receipt reconciliation in docs/44-planning.md. Passed 180 PostgreSQL 18 integration and 4 architecture tests, 218 web tests, 49 Chrome cases, web build, 202 Android tests with two conditional skips, debug build and lint."
   },
   {
     "id": "B1.1",

@@ -34,6 +34,7 @@ data class CloudState(
     val edits: List<QueuedEdit> = emptyList(), val drafts: List<CloudDraft> = emptyList(),
     val habits: List<CloudHabit> = emptyList(), val focus: CloudFocus? = null, val writing: PrivateView? = null,
     val projects: List<CloudProject> = emptyList(),
+    val calendar: CalendarReview? = null,
     internal val closureSessionId: String? = null,
 )
 
