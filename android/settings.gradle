@@ -22,6 +22,18 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // sherpa-onnx is not on Maven Central. gradle/verification-metadata.xml pins the checksum of this file.
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = 'sherpaOnnx'
+                    url = 'https://github.com/k2-fsa/sherpa-onnx/releases/download'
+                    patternLayout { artifact 'v[revision]/[module]-[revision].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule('com.k2fsa', 'sherpa-onnx-static-link-onnxruntime') }
+        }
     }
 }
 rootProject.name = 'Hamrah'
