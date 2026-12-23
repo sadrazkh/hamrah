@@ -36,6 +36,7 @@ public sealed class MiniController(ITelegram links, IConfiguration config, Hamra
         long.TryParse(token.AsSpan(0, token.IndexOf(':')), NumberStyles.None, CultureInfo.InvariantCulture,
             out var id) && id > 0 ? id : throw new ApiFault(409, "telegram.unavailable");
 
+    // Testing only until docs/mini-draft-prerequisites.md has its reviewed staging evidence. Flags cannot open this.
     private (string Token, long BotId) DraftBot()
     {
         if (!HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing") ||
@@ -95,8 +96,7 @@ public sealed class MiniController(ITelegram links, IConfiguration config, Hamra
     [HttpPost("add-login"), EnableRateLimiting("accounts"), RequestSizeLimit(32768)]
     public async Task<IActionResult> AddAlternative(AddLogin input, CancellationToken ct)
     {
-        if (!HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing") ||
-            !config.GetValue<bool>("Telegram:EnrollmentEnabled")) return NotFound();
+        if (!config.GetValue<bool>("Telegram:EnrollmentEnabled")) return NotFound();
         var token = RequireBot(config);
         var botId = BotId(token);
         if (botId != config.GetValue<long>("Telegram:BotId") || !input.Confirm ||

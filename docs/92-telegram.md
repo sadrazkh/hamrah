@@ -1,6 +1,6 @@
 # T1 · Link an existing account to a private Telegram user
 
-AC-102 and D-043. First-party account linking with optional private Today and draft review. Implemented in Access, ASP.NET Core MVC and the signed-in web account panel. Linking alone grants no web session, report access or draft consent. [Telegram-only registration](telegram-enrollment.md) is available in isolated tests only. [Private voice messages](#t41--private-voice-messages) are implemented behind their own default-off flag and have never run against live Telegram. Reminders remain future work. Mini App exchange is implemented for synthetic tests behind a separate default-off flag.
+AC-102 and D-043. First-party account linking with optional private Today and draft review. Implemented in Access, ASP.NET Core MVC and the signed-in web account panel. Linking alone grants no web session, report access or draft consent. [Telegram-only registration](telegram-enrollment.md) has its own default-off flag and an operator review before use. [Private voice messages](#t41--private-voice-messages) are implemented behind their own default-off flag and have never run against live Telegram. Reminders remain future work. Mini App exchange is implemented for synthetic tests behind a separate default-off flag.
 
 ## Deployment
 
@@ -98,7 +98,7 @@ The [voice tests](../server/tests/Hamrah.Integration.Tests/TelegramVoiceTests.cs
 
 ## T3.1 · Isolated Mini App launch
 
-The [T3.7 draft adapter](mini-draft-prerequisites.md) uses a separate signed launch purpose and credential in the Testing host only. The following regular Mini grant remains read-only.
+The [T3.7 draft adapter](mini-draft-prerequisites.md) uses a separate signed launch purpose and credential and still runs in the Testing environment only. The following regular Mini grant remains read-only.
 
 This is a test-only server path. Keep Telegram and Mini access disabled in deployments. The Mini shell and real client lifecycle tests remain T3.2 and T3.4. Apply Access migration `20261222102431_TelegramMiniAccess` before using this host. Existing table grants cover its nullable fields. Use synthetic values in the test host only for `Telegram:Enabled`, `Telegram:MiniEnabled` and the separate secret `Telegram:BotToken`. Never reuse a webhook secret or send a bot token to the client.
 

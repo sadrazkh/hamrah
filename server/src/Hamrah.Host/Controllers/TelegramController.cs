@@ -9,7 +9,7 @@ namespace Hamrah.Host.Controllers;
 
 [ApiController, Route("v1/telegram")]
 public sealed class TelegramController(ITelegram links, IConfiguration config, Hamrah.Workflows.RegisteredReads reads,
-    Hamrah.Workflows.Replication replication, IWebHostEnvironment environment) : ControllerBase
+    Hamrah.Workflows.Replication replication) : ControllerBase
 {
     private string? Bot => config["Telegram:Username"];
     private string? Secret => config["Telegram:WebhookSecret"];
@@ -23,7 +23,7 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
     {
         if (!long.TryParse(config["Telegram:BotId"], System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out botId) ||
-            botId is <= 0 or > 4503599627370495 || !environment.IsEnvironment("Testing") ||
+            botId is <= 0 or > 4503599627370495 ||
             !config.GetValue<bool>("Telegram:EnrollmentEnabled")) return false;
 
         // A webhook deployment only needs the webhook secret. A co-hosted Mini App

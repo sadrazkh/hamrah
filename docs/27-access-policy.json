@@ -349,7 +349,7 @@
       "method": "POST",
       "path": "/v1/telegram/mini/add-login",
       "checks": [
-        "testing-only",
+        "operator-flag",
         "purpose-bound-launch",
         "explicit-confirmation",
         "telegram-only-owner",

@@ -2498,9 +2498,9 @@
       "post": {
         "operationId": "telegramAttachIndependentLogin",
         "security": [],
-        "description": "Testing only. Requires a separate signed hamrah_add_login launch for the current Telegram-only principal. No session issued.",
+        "description": "Off unless Telegram:EnrollmentEnabled is set. Requires a separate signed hamrah_add_login launch for the current Telegram-only principal. No session issued.",
         "x-access-checks": [
-          "testing-only",
+          "operator-flag",
           "purpose-bound-launch",
           "explicit-confirmation",
           "telegram-only-owner",

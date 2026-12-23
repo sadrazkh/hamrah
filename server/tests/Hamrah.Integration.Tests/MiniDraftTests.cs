@@ -19,7 +19,7 @@ public sealed partial class DatabaseTests
         var book = new Book(this, key, space, epoch);
         var wallet = await book.Open("bank", "100000");
         await book.Open("expense");
-        await using var app = await StartHost(enrollment: true);
+        await using var app = await StartHost(environment: "Testing");
         const long id = 13790000346;
         const long botId = 123456;
         var bot = botId + ":" + Guid.NewGuid().ToString("N");

@@ -198,5 +198,9 @@ internal sealed class TelegramRetention(AccessDb db, TimeProvider clock) : ITele
         // Two days is past the counted civil day in every time zone.
         var idle = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-2);
         await db.Set<TelegramVoice>().Where(v => v.State == null && v.Day < idle).ExecuteDeleteAsync(ct);
+        // Abandoned enrollment offers. A returning sender already replaces a row after five minutes under the subject
+        // lock, so waiting ten keeps the replay fence and never competes with that. Bound rows have an owner and stay.
+        var abandoned = now.AddMinutes(-10);
+        await db.Set<TelegramRegistration>().Where(r => r.UserId == null && r.ExpiresAt < abandoned).ExecuteDeleteAsync(ct);
     }
 }

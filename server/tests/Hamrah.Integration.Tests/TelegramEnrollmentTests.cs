@@ -112,11 +112,11 @@ public sealed partial class DatabaseTests
     }
 
     [Fact]
-    public async Task TelegramEnrollmentWebhookRequiresTestingAndFreshPrivateAcceptance()
+    public async Task TelegramEnrollmentWebhookRequiresItsFlagAndFreshPrivateAcceptance()
     {
         var subject = NewBotSubject();
         var key = Guid.NewGuid().ToString("N");
-        await using var app = await StartHost(enrollment: true);
+        await using var app = await StartHost(environment: "Production");
         app.Configuration["Telegram:Enabled"] = "true";
         app.Configuration["Telegram:Username"] = "synthetic_bot";
         app.Configuration["Telegram:WebhookSecret"] = key;
@@ -170,6 +170,39 @@ public sealed partial class DatabaseTests
         Assert.Equal(HttpStatusCode.NoContent, (await Send("/today", 9)).StatusCode);
         Assert.Equal(owner, await Sql("SELECT user_id FROM access.telegram_pair WHERE subject=$1", subject));
         Assert.Equal(workspace, await Sql("SELECT workspace_id FROM access.membership WHERE user_id=$1", owner));
+    }
+
+    [Fact]
+    public async Task AbandonedEnrollmentOffersAreRemovedOnATimerAndOwnersStay()
+    {
+        const long bot = 54321;
+        async Task<long> Left(long subject) =>
+            (long)(await Sql("SELECT count(*) FROM access.telegram_registration WHERE subject=$1", subject))!;
+        async Task Age(long subject, int minutes) =>
+            await Sql("UPDATE access.telegram_registration SET expires_at=now()-make_interval(mins => $2) WHERE subject=$1", subject, minutes);
+        async Task Sweep()
+        {
+            await using var scope = root.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ITelegramRetention>().Sweep(default);
+        }
+        var (waiting, abandoned, declined, owned) = (NewBotSubject(), NewBotSubject(), NewBotSubject(), NewBotSubject());
+        var offer = Assert.IsType<TelegramEnrollment>(await Enrollment(bot, waiting, 1, "start"));
+        await Enrollment(bot, abandoned, 1, "start");
+        await Enrollment(bot, declined, 2, "decline", (await Enrollment(bot, declined, 1, "start"))!.Offer);
+        var sole = await Enrollment(bot, owned, 2, "accept", (await Enrollment(bot, owned, 1, "start"))!.Offer);
+        await Age(abandoned, 9);
+        await Age(owned, 60 * 24 * 90);
+        await Sweep();
+        // The replay fence outlives the offer, then the row goes without the person returning.
+        Assert.Equal(1L, await Left(abandoned));
+        await Age(abandoned, 11);
+        await Age(declined, 11);
+        await Sweep();
+        Assert.Equal(0L, await Left(abandoned));
+        Assert.Equal(0L, await Left(declined));
+        Assert.Equal(1L, await Left(owned));
+        Assert.Equal(sole!.OwnerId, (await Enrollment(bot, owned, 3, "start"))?.OwnerId);
+        Assert.Equal("sole", (await Enrollment(bot, waiting, 2, "accept", offer.Offer))?.State);
     }
 
     [Fact]
