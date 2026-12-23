@@ -44,11 +44,6 @@ if (args is ["migrate"])
     return;
 }
 
-if (Directory.Exists(app.Environment.WebRootPath))
-{
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-}
 app.UseApi();
 app.MapControllers();
 await app.RunAsync();

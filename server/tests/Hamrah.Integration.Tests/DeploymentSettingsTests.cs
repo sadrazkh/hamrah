@@ -1,52 +1,18 @@
-using System.Collections.Concurrent;
 using System.Net;
-using Hamrah.Access;
-using Hamrah.Assistant;
-using Hamrah.Contracts;
-using Hamrah.Finance;
-using Hamrah.Host;
-using Hamrah.Persistence;
-using Hamrah.Planning;
-using Hamrah.Sync;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Hamrah.Integration.Tests;
 
-// Real host pipeline without a database. Requests that need one never leave these routes.
 public sealed class DeploymentSettingsTests : IDisposable
 {
     private readonly string keys = Directory.CreateTempSubdirectory("hamrah-keys-").FullName;
-    private readonly Recorder log = new();
+    private readonly PipelineHost.ErrorLog log = new();
 
     public void Dispose() => Directory.Delete(keys, recursive: true);
 
-    private async Task<WebApplication> Start(string environment, string? proxy, string? ring)
-    {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Logging.ClearProviders().AddProvider(log);
-        builder.Configuration["TrustedProxy"] = proxy;
-        builder.Configuration["KeyRingPath"] = ring;
-        builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddDatabase("Host=127.0.0.1;Port=1;Username=unused;Password=never-log-this;Database=unused");
-        builder.Services.AddAccess();
-        builder.Services.AddSync();
-        builder.Services.AddPlanning();
-        builder.Services.AddAssistant();
-        builder.Services.AddFinance();
-        builder.Services.AddScoped<Hamrah.Workflows.Replication>();
-        builder.AddApi();
-        builder.Services.AddSingleton<IDatabaseStatus, Ready>();
-        var app = builder.Build();
-        app.UseApi();
-        app.MapControllers();
-        await app.StartAsync();
-        return app;
-    }
+    private Task<WebApplication> Start(string environment, string? proxy, string? ring) =>
+        PipelineHost.Start(environment, new() { ["TrustedProxy"] = proxy, ["KeyRingPath"] = ring }, log: log);
 
     private static async Task<HttpStatusCode> Get(WebApplication app, string path, bool forwarded = false)
     {
@@ -138,25 +104,5 @@ public sealed class DeploymentSettingsTests : IDisposable
         Assert.Equal(HttpStatusCode.ServiceUnavailable, await Get(app, "/health/ready"));
         // Data protection adds its own startup error. Ours must name the setting and the remedy.
         Assert.Single(log.Errors, error => error.Contains("KeyRingPath") && error.Contains("volume"));
-    }
-
-    private sealed class Ready : IDatabaseStatus
-    {
-        public Task<bool> IsReady(CancellationToken ct) => Task.FromResult(true);
-    }
-
-    private sealed class Recorder : ILoggerProvider, ILogger
-    {
-        private readonly ConcurrentQueue<string> errors = new();
-        public string[] Errors => [.. errors];
-        public ILogger CreateLogger(string categoryName) => this;
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter)
-        {
-            if (IsEnabled(logLevel)) errors.Enqueue(formatter(state, exception) + exception);
-        }
-        public void Dispose() { }
     }
 }

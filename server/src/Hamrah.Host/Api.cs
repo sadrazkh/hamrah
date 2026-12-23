@@ -97,6 +97,12 @@ public static class Api
             foreach (var network in settings.TrustedProxies) options.KnownIPNetworks.Add(network);
             app.UseForwardedHeaders(options);
         }
+        app.UseSecurityHeaders();
+        if (Directory.Exists(app.Environment.WebRootPath))
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
+        }
         app.UseRouting();
         app.Use(async (context, next) =>
         {
