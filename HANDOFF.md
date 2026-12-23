@@ -45,6 +45,8 @@ The brief prints verification instructions. Use the repository root unless a pla
 
 ## Current boundaries
 
+- [A3.1 emulator evidence](https://github.com/sadrazkh/hamrah/actions/runs/51317257160/job/158531160707) passed on 2fa9862. Do not use emulator results as A3.2 hardware measurements. [Harbora package check](deploy/preflight.md) passed on the public alpha.2 asset. A1.2 still requires staging.
+
 - [Mini draft review](docs/mini-shell.md) requires fresh authorization after interruption. Never repeat confirmation based on a missing receipt. Keep deployment disabled and use first-party review after rollback.
 
 - [T3.7 server](docs/mini-draft-prerequisites.md) is Testing-only and disabled by default. Keep ordinary Mini sessions read-only. Reconcile before replacing a capture. Withdraw the draft adapter for rollback. No database migration or live Telegram test.

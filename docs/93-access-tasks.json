@@ -211,7 +211,8 @@
     ],
     "verify": "From android run ./gradlew :app:assembleDebugAndroidTest and validate seed counts on a disposable emulator.",
     "rollback": "Remove the test harness and keep product databases untouched.",
-    "gate": "Run the instrumented seed on a disposable Android emulator. Physical measurements remain A3.2.",
+    "gate": "",
+    "evidence": "GitHub Actions 51317257160, job 158531160707 at 2fa9862 passed API 35 emulator assembly, instrumentation and 50 alternating offline commands with 5000 purchases, 10000 postings and 500 to 550 tasks. See reports/device/README.md. Physical cold launches and responsiveness remain A3.2.",
     "baseline": "The measurement kit and isolated workload are in reports/device/README.md. Instrumentation APK assembly, a focused Robolectric workload and two worksheet tests passed."
   },
   {

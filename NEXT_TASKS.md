@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-110 done · 25 external · 1 optional · 4 waiting
+111 done · 24 external · 1 optional · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -28,7 +28,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | A2.3 | Sol | done | A2.1 | [Compare synthetic Android before and after inventories](docs/93-access-tasks.json) |
 | A2.2 | Sol | external | A2.1, A2.3 | [Verify in-place migrations and document the incompatible-alpha path](docs/93-access-tasks.json) |
 | A3.3 | Sol | done | — | [Import isolated low-memory workload results into the existing worksheet](docs/93-access-tasks.json) |
-| A3.1 | Sol | external | A3.3 | [Verify the prepared low-memory seed and worksheet on a disposable emulator](docs/93-access-tasks.json) |
+| A3.1 | Sol | done | A3.3 | [Verify the prepared low-memory seed and worksheet on a disposable emulator](docs/93-access-tasks.json) |
 | A3.2 | Sol | external | A2.2, A3.1 | [Measure release responsiveness and background survival](docs/93-access-tasks.json) |
 | A4.1 | Sol | done | — | [Cover bilingual keyboard, screen reader and offline shell regressions](docs/93-access-tasks.json) |
 | A4.3 | Sol | done | A4.1 | [Validate the bilingual installed PWA acceptance matrix offline](docs/93-access-tasks.json) |
