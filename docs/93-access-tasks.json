@@ -78,7 +78,8 @@
     "gate": "",
     "baseline": "The reader checks revision syntax only.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop before any live health check or deployment. Report any failing existing behavior separately. Do not close A1.2 with this evidence."
+    "stop": "Stop before any live health check or deployment. Report any failing existing behavior separately. Do not close A1.2 with this evidence.",
+    "evidence": "docs/sol/A1.4.md records four focused tests, 54 deploy tests and exact expected revision checking. A1.2 still requires live staging evidence."
   },
   {
     "id": "A1.2",
