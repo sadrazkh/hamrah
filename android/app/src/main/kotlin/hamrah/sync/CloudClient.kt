@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.time.Instant
@@ -223,27 +224,30 @@ internal class CloudSession(
         save()
     }
 
+    // The server consumes a grant once. It repeats a rotation only for the same attempt, until the new
+    // pair is first used. Keep both durably until the outcome is known, so a lost reply can be retried.
     private fun rotate() {
-        // The server rotates single-use grants. Erase the previous grant durably before sending.
-        val refresh = session.str("refreshToken") ?: throw CloudError("access.denied")
-        session.remove("refreshToken")
-        save()
-        try {
-            val result = transport.request(origin, "/v1/auth/refresh", JSONObject().put("refreshToken", refresh), null)
+        val grant = session.str("refreshToken") ?: throw CloudError("access.denied")
+        val attempt = session.str("rotationId") ?: UUID.randomUUID().toString().also {
+            session.put("rotationId", it)
+            save()
+        }
+        // Only access.denied and access.forbidden end the session, in api(). Anything else keeps it for retry.
+        val pair = try {
+            val result = transport.refresh(origin, grant, attempt)
             val spaces = result.getJSONArray("workspaceIds")
             if (result.getString("userId") != owner || result.getString("channel") != "android" ||
                 result.getString("deviceId") != session.getString("deviceId") ||
                 result.getString("sessionId") != session.getString("sessionId") ||
                 (0 until spaces.length()).none { spaces.getString(it) == workspace })
                 throw CloudError("access.denied")
-            for (field in listOf("accessToken", "refreshToken", "accessExpiresAt", "expiresAt"))
-                session.put(field, result.getString(field))
-            save()
-        } catch (e: Exception) {
-            clear()
-            if (e is CloudError && e.code == "storage") throw e
-            throw CloudError("access.denied")
+            listOf("accessToken", "refreshToken", "accessExpiresAt", "expiresAt").associateWith(result::getString)
+        } catch (_: JSONException) {
+            throw CloudError("server")
         }
+        for ((field, value) in pair) session.put(field, value)
+        session.remove("rotationId")
+        save()
     }
 
     // One explicit disclosure authorizes one request. Never retry a provider POST after 401.
