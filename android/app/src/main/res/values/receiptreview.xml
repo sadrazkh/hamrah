@@ -1,0 +1,18 @@
+<resources>
+    <string name="receipt_review_title">Receipt review preview</string>
+    <string name="receipt_review_amount">Amount</string>
+    <string name="receipt_review_unit">Currency unit</string>
+    <string name="receipt_review_date">Date</string>
+    <string name="receipt_review_merchant">Merchant</string>
+    <string name="receipt_review_waiting">Waiting for sample fields.</string>
+    <string name="receipt_review_review">Review the sample fields.</string>
+    <string name="receipt_review_cancelled">Review cancelled.</string>
+    <string name="receipt_review_expired">The sample review expired.</string>
+    <string name="receipt_review_correct">Apply field correction</string>
+    <string name="receipt_review_confirm">Confirm preview</string>
+    <string name="receipt_review_retry">Retry preview</string>
+    <string name="receipt_review_cancel">Cancel preview</string>
+    <string name="receipt_review_missing">Missing</string>
+    <string name="receipt_review_uncertain">Needs review</string>
+    <string name="receipt_review_edit">Edit field</string>
+</resources>

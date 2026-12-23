@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-124 done · 24 external · 1 optional · 11 ready · 4 waiting
+125 done · 24 external · 1 optional · 10 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -13,7 +13,7 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 
 | Start command | Deliverable | Review or integration follows in |
 |---|---|---|
-| `python tools/specs/execution.py --sol B2.6` | Preview uncertain receipt fields on Android | B2.3 |
+| No isolated assignments ready | Check prerequisites | See full queue |
 
 ## Isolated Astra assignments
 
@@ -194,7 +194,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | B2.1 | Astra 6.3 | external | B2.4 | [Define consent and independent attachment retention fixtures](docs/95-domain-tasks.json) |
 | B2.2 | Astra 6.3 | waiting | B2.1, R1 | [Implement scoped upload, extraction and cleanup](docs/95-domain-tasks.json) |
 | B2.5 | Sol | done | D2.3 | [Preview uncertain receipt fields on web](docs/95-domain-tasks.json) |
-| B2.6 | Sol | ready | D2.4 | [Preview uncertain receipt fields on Android](docs/95-domain-tasks.json) |
+| B2.6 | Sol | done | D2.4 | [Preview uncertain receipt fields on Android](docs/95-domain-tasks.json) |
 | B2.3 | Sol | waiting | B2.2, D2, B2.5, B2.6 | [Review receipt fields before creating commands](docs/95-domain-tasks.json) |
 | B3.1 | Astra 6.3 | done | — | [Define account-wide entitlement policy and lifecycle fixtures](docs/93-access-tasks.json) |
 | B3.6 | Astra 6.3 | ready | B3.1 | [Replay synthetic entitlement events in different orders](docs/93-access-tasks.json) |

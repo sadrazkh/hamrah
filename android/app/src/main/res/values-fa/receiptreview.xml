@@ -1,0 +1,18 @@
+<resources>
+    <string name="receipt_review_title">پیش‌نمایش بررسی رسید</string>
+    <string name="receipt_review_amount">مبلغ</string>
+    <string name="receipt_review_unit">واحد پول</string>
+    <string name="receipt_review_date">تاریخ</string>
+    <string name="receipt_review_merchant">فروشنده</string>
+    <string name="receipt_review_waiting">در انتظار فیلدهای نمونه.</string>
+    <string name="receipt_review_review">فیلدهای نمونه را بررسی کنید.</string>
+    <string name="receipt_review_cancelled">بررسی لغو شد.</string>
+    <string name="receipt_review_expired">مهلت بررسی نمونه تمام شد.</string>
+    <string name="receipt_review_correct">اعمال اصلاح فیلد</string>
+    <string name="receipt_review_confirm">تأیید پیش‌نمایش</string>
+    <string name="receipt_review_retry">تلاش دوباره</string>
+    <string name="receipt_review_cancel">لغو پیش‌نمایش</string>
+    <string name="receipt_review_missing">وارد نشده</string>
+    <string name="receipt_review_uncertain">نیاز به بررسی</string>
+    <string name="receipt_review_edit">ویرایش فیلد</string>
+</resources>
