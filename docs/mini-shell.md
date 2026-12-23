@@ -1,12 +1,18 @@
 # T3.2 · Embedded read-only workspace
 
-This is a test surface for the [isolated Mini launch](92-telegram.md). Keep Telegram and Mini access disabled in deployments. The built client includes the route so a synthetic HTTPS host can exercise the exact release bundle. No Telegram SDK, host script, credential, external service, route publication or operator setting is supplied.
+This is a test surface for the [isolated Mini launch](92-telegram.md). Keep Telegram and Mini access disabled in deployments until T3.4 accepts a real launch. The built client includes the route so a synthetic HTTPS host can exercise the exact release bundle. No credential or bot registration is supplied.
 
 ## Boot and identity
 
-Serve the SPA entry at `/mini` under the same test origin as `/v1/`. The [entry point](../web/src/main.tsx) selects the embedded bundle before importing the normal browser app. It skips browser sign-in, guest storage, sync and worker registration. A host must inject `window.Telegram.WebApp` before boot, with the original signed `initData`, ready, close, onEvent and offEvent. Missing launch data, an untrusted exchange or an unavailable host leads to a bilingual exit. Never use query parameters or unsigned profile data to choose a workspace.
+The host serves the SPA entry at exactly `/mini` under the same origin as `/v1/`, and only while the [exchange](92-telegram.md#t31--isolated-mini-app-launch) is available: `Telegram:Enabled`, `Telegram:MiniEnabled` and a well-formed `Telegram:BotToken`. Otherwise the path returns 404. Other spellings, a trailing slash and subpaths always return 404. The response is never stored. The [entry point](../web/src/main.tsx) selects the embedded bundle before importing the normal browser app. It skips browser sign-in, guest storage, sync and worker registration. On this path the client loads `https://telegram.org/js/telegram-web-app.js`, which provides `window.Telegram.WebApp` with the original signed `initData`, ready, close, onEvent and offEvent. A host injected before boot is used as is, which keeps tests offline. The ordinary app never requests that script. A script that fails or takes longer than ten seconds, missing launch data, an untrusted exchange or an unavailable host leads to a bilingual exit. Without launch data the server is not called. Never use query parameters or unsigned profile data to choose a workspace.
 
 The [adapter](../web/src/sync/mini.ts) sends only `{initData}` to the exchange. HTTPS requests omit cookies and referrers, disallow redirects and bypass caches. Only the server exchange authenticates a workspace. The Mini token is memory-only, sent solely to the registered read endpoint. Local expiry uses the earlier of the supplied expiry and five minutes. Session authority remains with the server.
+
+## Browser policy
+
+The page has its own entry in the [header contract](../tests/fixtures/web-headers.json). It differs from the normal shell in two points: this one foreign script is allowed, and `https://web.telegram.org` may frame the page. Telegram's mobile and desktop apps use a native view, so framing does not concern them. No other page or origin gets either exception.
+
+Telegram updates the script without notice, so it cannot be pinned with an integrity hash. It runs in the page and can read whatever this read-only view shows. It also keeps the launch data in the tab's session storage. It needs no `eval`, other script or network origin. Telegram Web may send a style block, which the policy refuses with only a cosmetic effect. Where telegram.org is filtered, the page can only show the exit message. [Page cases](../web/e2e/mini-page.spec.ts) use a synthetic script and cover the single request, the two failures, the normal app and both framing outcomes. [Host cases](../server/tests/Hamrah.Integration.Tests/SecurityHeadersTests.cs) cover the gate.
 
 ## Views and disposal
 

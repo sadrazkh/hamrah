@@ -20,6 +20,7 @@ public static class Registration
         services.AddScoped<ITelegram, Accounts>();
         services.AddScoped<IAccountSuspension, Accounts>();
         services.AddScoped<IGuestStore, GuestStore>();
+        services.AddScoped<ISessionRetention, SessionRetention>();
         services.Register<AccessDb>("access");
         services.AddIdentityCore<AppUser>(o =>
         {

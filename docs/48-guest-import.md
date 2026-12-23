@@ -51,7 +51,7 @@ The host uses the configured Data Protection key ring. The token covers the fina
 
 ## Rollout and evidence
 
-Apply the Access `GuestTransfer` migration before serving requests. Grant SELECT and INSERT on `access.guest_link`, plus SELECT, INSERT and UPDATE on `access.guest_session`. Keep the existing domain and sync grants. For rollback stop new approvals, drain or cancel pending plans, clear expired staging and retain links, receipts and the schema. Reuse an existing import ID for recovery. Never replay a completed import as an ordinary queue.
+Apply the Access `GuestTransfer` migration before serving requests. Then apply the [runtime grants](../server/src/Hamrah.Host/runtime-grants.sql). For rollback stop new approvals, drain or cancel pending plans, clear expired staging and retain links, receipts and the schema. Reuse an existing import ID for recovery. Never replay a completed import as an ordinary queue.
 
 Run the [HTTP cases](../server/tests/Hamrah.Integration.Tests/GuestTransferTests.cs), [rollback, expiry and recovery checks](../server/tests/Hamrah.Integration.Tests/GuestSafetyTests.cs) and [contract checks](../tools/conformance/test_connected.py). Test real client interruption and account switching before enabling user-facing upload. Large workspaces need profiling because the first preview reads module snapshots under the workspace lock.
 
