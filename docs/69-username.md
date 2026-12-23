@@ -1,6 +1,6 @@
 # Username-first registration and sign-in
 
-Status · Temporary first-party default for web and Android. Supersedes email enrollment for this release. [Password change and recovery codes](#password-change-and-recovery-code) are implemented on the server. Both clients still need their screens. D-005, D-041, D-042 and D-044 still govern optional connectivity and longer-term sign-in methods. No change to session lifetimes, database schema, guest data, or the sync protocol.
+Status · Temporary first-party default for web and Android. Supersedes email enrollment for this release. [Password change and recovery codes](#password-change-and-recovery-code) are implemented on the server, [web](50-web-connected.md#password-recovery-code-and-devices) and [Android](51-android-connected.md#password-recovery-code-and-devices). D-005, D-041, D-042 and D-044 still govern optional connectivity and longer-term sign-in methods. No change to session lifetimes, database schema, guest data, or the sync protocol.
 
 ## Contract
 
@@ -37,6 +37,18 @@ Status · Temporary first-party default for web and Android. Supersedes email en
 6. **Guessing.** Attempts are counted per typed username whether or not it exists, with the same statements for each failure. They never touch the sign-in lockout. Someone who knows a username can still keep its recovery busy while they continue. The address limit slows this and it ends within 15 minutes after they stop.
 7. **Lost replies.** After an unanswered change or recovery, try the new password before repeating. After an unanswered code request, create another code.
 8. **Telegram.** Mini App sessions end with the stamp. An existing Telegram link remains, as in email recovery. Offer to review it after recovery.
+
+### Client rules
+
+1. Signed-in actions report 422 and 429 in place and keep the session, replica and queued edits. A 401 from `recover` is a refused code and clears nothing.
+2. Offer a code after sign-up and once after each sign-in while `supported` is true and `createdAt` is null. The offer never blocks the account. After a password change show whether a code exists and offer to replace it.
+3. Show a new code once, left to right and selectable. Require confirmation that it was saved. Never store it, log it or copy it without a tap. Android shows and accepts passwords and codes for these actions only in secure windows.
+4. After recovery return to sign-in with the username filled. Recovery never signs in.
+5. Hide password change, codes and recovery when their routes answer 404.
+
+### Signed-in devices
+
+`GET /v1/auth/devices` lists live sessions, and `POST /v1/auth/revoke` with a `deviceId` ends one. Each entry has an optional `lastUsedAt`, derived from deadlines that already move with use. A browser moves its idle deadline on every request. Android moves its access deadline on renewal, so real use can be up to one access window later. The calling session reports the current time. Nothing new is stored. An older server omits the field, and clients then show `createdAt` as the sign-in time. A device signed out this way loses its session and cloud copy at its next connection. On Android, queued edits stay sealed until the same owner signs in there again.
 
 ### Storage and rollback
 
