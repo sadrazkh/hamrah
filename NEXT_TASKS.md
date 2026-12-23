@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-116 done · 24 external · 1 optional · 19 ready · 4 waiting
+117 done · 24 external · 1 optional · 18 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -21,7 +21,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#sol-w
 | `python tools/specs/execution.py --sol F1.5` | Verify payment notification click routing | F1.4 |
 | `python tools/specs/execution.py --sol S1.4` | Exercise ambiguous bank message permutations | S1.2 |
 | `python tools/specs/execution.py --sol T3.8` | Test Mini App draft interruption across owners | T3.4 |
-| `python tools/specs/execution.py --sol V1.4` | Generate blank paired speech trial sheets | V1.2 |
 
 ## Isolated Astra assignments
 
@@ -98,7 +97,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | D3.4 | Sol | done | D3.3 | [Web · Present the detached bilingual Today summary](docs/94-channel-tasks.json) |
 | D3.5 | Sol | done | D3.3 | [Android · Present the detached bilingual Today summary](docs/94-channel-tasks.json) |
 | V1.1 | Sol | done | — | [Add a repeatable bilingual speech scoring harness](docs/94-channel-tasks.json) |
-| V1.4 | Sol | ready | V1.1, V1.3 | [Generate blank paired speech trial sheets](docs/94-channel-tasks.json) |
+| V1.4 | Sol | done | V1.1, V1.3 | [Generate blank paired speech trial sheets](docs/94-channel-tasks.json) |
 | V1.2 | Sol | external | V1.1, A3, A4, V1.3, V1.4 | [Compare offline and hosted engines on target devices](docs/94-channel-tasks.json) |
 | V1.3 | Sol | done | V1.1 | [Generate an offline speech comparison report from scored trials](docs/94-channel-tasks.json) |
 | V2.6 | Sol | ready | V2.3 | [Preview Android offline dictation availability](docs/94-channel-tasks.json) |

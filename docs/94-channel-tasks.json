@@ -484,7 +484,8 @@
     "gate": "",
     "baseline": "The paired scorer consumes completed observations.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop before selecting an engine or using a microphone. Report any failing existing behavior separately. Do not close V1.2 with this evidence."
+    "stop": "Stop before selecting an engine or using a microphone. Report any failing existing behavior separately. Do not close V1.2 with this evidence.",
+    "evidence": "docs/sol/V1.4.md records three focused and 76 conformance tests. Blank paired sheets carry no measured values or engine decision."
   },
   {
     "id": "V1.2",
