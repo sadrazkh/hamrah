@@ -778,7 +778,8 @@
     "gate": "",
     "baseline": "Current tests cover fixed synthetic templates.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Report parser gaps without changing money interpretation or approving banks. Report any failing existing behavior separately. Do not close S1.2 with this evidence."
+    "stop": "Report parser gaps without changing money interpretation or approving banks. Report any failing existing behavior separately. Do not close S1.2 with this evidence.",
+    "evidence": "docs/sol/S1.4.md records 45 valid and 210 ambiguous message permutations, 205 Android tests passed, two baseline skips, and debug APK and lint success. Bank qualification remains S1.2."
   },
   {
     "id": "S1.2",
