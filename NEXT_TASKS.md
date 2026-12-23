@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-126 done · 24 external · 1 optional · 9 ready · 4 waiting
+127 done · 24 external · 1 optional · 8 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -24,7 +24,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 | `python tools/specs/execution.py --astra B2.4` | Model independent attachment and extracted-text expiry | B2.1 |
 | `python tools/specs/execution.py --astra B3.6` | Replay synthetic entitlement events in different orders | B3.2 |
 | `python tools/specs/execution.py --astra I1.7` | Model single-use sign-in ceremony transitions | I1.2 |
-| `python tools/specs/execution.py --astra I2.7` | Simulate reconnect and convergence across two instances | I2.3 |
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
 | `python tools/specs/execution.py --astra T2.8` | Implement a detached bilingual Telegram page renderer | T2.4 |
 | `python tools/specs/execution.py --astra T2.9` | Implement an isolated Telegram reminder eligibility function | T2.4 |
@@ -158,7 +157,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | I2.5 | Sol | done | — | [Model Android invalidation coalescing without a hub](docs/93-access-tasks.json) |
 | I2.2 | Sol | done | I2.1, I2.4, I2.5 | [Integrate both hint schedulers with authorized subscriptions and existing pulls](docs/93-access-tasks.json) |
 | I2.6 | Sol | done | — | [Summarize synthetic hint delivery and convergence samples](docs/93-access-tasks.json) |
-| I2.7 | Astra 6.3 | ready | I2.2, I2.6 | [Simulate reconnect and convergence across two instances](docs/93-access-tasks.json) |
+| I2.7 | Astra 6.3 | done | I2.2, I2.6 | [Simulate reconnect and convergence across two instances](docs/93-access-tasks.json) |
 | I2.3 | Astra 6.3 | external | I2.2, A1.2, I2.6, I2.7 | [Measure reconnect and fan-out under staging load](docs/93-access-tasks.json) |
 | P1.1 | Astra 6.3 | done | — | [Define private note, journal and checklist sync lifecycle](docs/95-domain-tasks.json) |
 | P1.2 | Sol | done | — | [Add offline note and dated journal editors](docs/95-domain-tasks.json) |

@@ -1300,7 +1300,8 @@
     "gate": "",
     "baseline": "The report summarizes observations but does not schedule disruptions.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop before choosing production retry settings, transport or replication changes. Report any failing existing behavior separately. Do not close I2.3 with this evidence."
+    "stop": "Stop before choosing production retry settings, transport or replication changes. Report any failing existing behavior separately. Do not close I2.3 with this evidence.",
+    "evidence": "docs/astra/I2.7.md records five focused simulations, 65 deployment tests and 81 conformance tests in isolation. Operator verification remains open."
   },
   {
     "id": "I2.3",
