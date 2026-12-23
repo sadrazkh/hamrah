@@ -7888,6 +7888,14 @@
                 },
                 "current": {
                   "type": "boolean"
+                },
+                "lastUsedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Last known activity. On Android real use can be up to one access window later. Older servers omit it."
                 }
               },
               "required": [

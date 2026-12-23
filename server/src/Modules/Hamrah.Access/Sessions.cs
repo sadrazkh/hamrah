@@ -142,17 +142,27 @@ internal sealed partial class Accounts
         return actor!;
     }
 
+    // Every use of a browser and every renewal on Android moves a deadline. Near the absolute
+    // expiry the deadline is capped, so the result is then the earliest possible time.
+    private DateTimeOffset? LastUsed(Session session)
+    {
+        var used = session.Channel == "web" ? session.IdleUntil?.AddMinutes(-limits.WebIdleMinutes)
+            : session.AccessUntil?.AddMinutes(-limits.AccessMinutes);
+        return used < session.CreatedAt ? session.CreatedAt : used;
+    }
+
     public async Task<Installation[]> Devices(Credential credential, CancellationToken ct)
     {
         Installation[] result = [];
         await transaction.Execute(async token =>
         {
             var session = await Verify(credential, token);
-            result = await db.Set<Session>().Where(s => s.UserId == session.UserId && s.RevokedAt == null
-                    && s.IdleUntil > Now && s.ExpiresAt > Now && s.DeviceId != null)
-                .OrderByDescending(s => s.CreatedAt)
-                .Select(s => new Installation(s.DeviceId!.Value, s.Channel, s.CreatedAt, s.Id == session.Id))
-                .ToArrayAsync(token);
+            var now = Now;
+            var live = await db.Set<Session>().Where(s => s.UserId == session.UserId && s.RevokedAt == null
+                    && s.IdleUntil > now && s.ExpiresAt > now && s.DeviceId != null)
+                .OrderByDescending(s => s.CreatedAt).ToArrayAsync(token);
+            result = live.Select(s => new Installation(s.DeviceId!.Value, s.Channel, s.CreatedAt, s.Id == session.Id,
+                s.Id == session.Id ? now : LastUsed(s))).ToArray();
         }, ct);
         return result;
     }

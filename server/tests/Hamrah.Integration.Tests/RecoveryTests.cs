@@ -323,6 +323,31 @@ public sealed partial class DatabaseTests
         Assert.DoesNotContain(changed, journal.Evidence);
     }
 
+    [Fact]
+    public async Task DeviceListReportsLastUseWithoutStoringIt()
+    {
+        var phone = await StartOwner();
+        var browser = await OwnerLogin(password, "web");
+        var idle = await OwnerLogin(password, "web");
+        // The phone last renewed its 10 minute access three hours ago. The idle browser has 10 of 30 minutes left.
+        await Sql("""
+            UPDATE access.auth_session SET created_at=now()-interval '1 day',
+                access_until=now()-interval '170 minutes' WHERE id=$1
+            """, phone.Actor.SessionId);
+        await Sql("""
+            UPDATE access.auth_session SET created_at=now()-interval '1 day',
+                idle_until=now()+interval '10 minutes' WHERE id=$1
+            """, idle.Actor.SessionId);
+        var devices = (await Call(a => a.Devices(Proof(browser), default))).ToDictionary(d => d.DeviceId);
+        void Near(Issued issued, TimeSpan ago) => Assert.InRange(
+            (DateTimeOffset.UtcNow - devices[issued.Actor.DeviceId].LastUsedAt!.Value - ago).Duration(),
+            TimeSpan.Zero, TimeSpan.FromSeconds(30));
+        Near(phone, TimeSpan.FromHours(3));
+        Near(idle, TimeSpan.FromMinutes(20));
+        Near(browser, TimeSpan.Zero);
+        Assert.Equal(browser.Actor.DeviceId, Assert.Single(devices.Values, d => d.Current).DeviceId);
+    }
+
     private sealed class LogCapture : ILoggerProvider, ILogger
     {
         public ConcurrentQueue<string> Lines { get; } = new();
