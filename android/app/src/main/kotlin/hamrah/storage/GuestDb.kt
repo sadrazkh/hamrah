@@ -1,10 +1,12 @@
 package hamrah.storage
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
@@ -26,7 +28,10 @@ data class WalletPolicy(
     val zeroOpening: Boolean = false,
     val unknown: Policy = Policy.WARN,
     val negative: Policy = Policy.WARN,
-)
+) {
+    /** Money in minus money out. The store fills it when the opening balance is a known zero. */
+    @Ignore var net: Long = 0
+}
 
 @Entity(tableName = "draft")
 data class DraftRow(
@@ -44,6 +49,7 @@ data class Entry(
     val capturedAt: String, val zone: String, val category: String, val wallet: String,
     val kind: String = "purchase", val previous: String? = null,
     val createdAt: String,
+    @ColumnInfo(defaultValue = "0") val income: Boolean = false,
 )
 
 @Entity(
@@ -66,6 +72,7 @@ data class Occurrence(
 
 data class SavedExpense(
     val id: String, val title: String, val businessDate: String, val wallet: String, val category: String, val amountIrr: Long,
+    val income: Boolean = false,
 )
 data class ScheduledTask(val id: String, val title: String, val day: String, val time: String?, val done: Boolean)
 
@@ -111,13 +118,15 @@ interface GuestDao {
     @Query("SELECT * FROM ledger_entry") suspend fun entries(): List<Entry>
     @Insert suspend fun addPosting(row: Posting)
     @Query("SELECT * FROM posting") suspend fun postings(): List<Posting>
+    @Query("SELECT * FROM posting WHERE account = :account") suspend fun postings(account: String): List<Posting>
+    /** Every current expense and income after corrections. */
     @Query("""
-        SELECT l.id, l.title, l.businessDate, l.wallet, l.category, p.amountIrr
+        SELECT l.id, l.title, l.businessDate, l.wallet, l.category, p.amountIrr, l.income
         FROM ledger_entry l JOIN posting p ON p.entryId = l.id AND p.side = 'DEBIT'
         WHERE l.kind != 'reversal'
         AND NOT EXISTS (SELECT 1 FROM ledger_entry later WHERE later.previous = l.id)
         ORDER BY l.businessDate DESC, l.id DESC
-    """) suspend fun purchases(): List<SavedExpense>
+    """) suspend fun money(): List<SavedExpense>
     @Insert suspend fun addTask(row: Task)
     @Query("SELECT * FROM task ORDER BY id") suspend fun tasks(): List<Task>
     @Query("SELECT * FROM occurrence ORDER BY taskId, id") suspend fun occurrences(): List<Occurrence>
@@ -137,8 +146,8 @@ interface GuestDao {
         Posting::class, Task::class, Occurrence::class, DueSlot::class, WritingRow::class, RoutineRow::class, GuestProjectRow::class],
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
         androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5),
-        androidx.room.AutoMigration(from = 5, to = 6)],
-    version = 6, exportSchema = true
+        androidx.room.AutoMigration(from = 5, to = 6), androidx.room.AutoMigration(from = 6, to = 7)],
+    version = 7, exportSchema = true
 )
 abstract class GuestDb : RoomDatabase() {
     abstract fun guest(): GuestDao

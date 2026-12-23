@@ -24,14 +24,13 @@ class PersianPhraseTest {
             val wrong = cases.mapNotNull { case ->
                 val draft = suggest(case.getString("message"), data.at(case))
                 val actual = listOfNotNull(
-                    if (draft.expenseOpen) "expense ${draft.businessDate} ${draft.amount}" else null,
+                    if (draft.expenseOpen) "${if (draft.income) "income" else "expense"} ${draft.businessDate} ${draft.amount}" else null,
                     if (draft.taskOpen) "task ${draft.dueDate} ${draft.dueTime} ${draft.taskTitle}" else null,
                 )
                 val items = case.getJSONArray("items").objects()
-                // Income has no record type yet. It must not become an expense, and nothing beside it may be saved alone.
-                val expected = if (items.any { it.getString("kind") == "income" }) emptyList() else items.map {
+                val expected = items.map {
                     if (it.getString("kind") == "task") "task ${it.getString("date")} ${it.getString("time")} ${it.getString("title")}"
-                    else "expense ${it.getString("date")} ${if (it.isNull("amountIrr")) null else it.getString("amountIrr")}"
+                    else "${it.getString("kind")} ${it.getString("date")} ${if (it.isNull("amountIrr")) null else it.getString("amountIrr")}"
                 }
                 "${case.getString("id")}: expected $expected but got $actual".takeIf { expected != actual }
             }
@@ -41,9 +40,10 @@ class PersianPhraseTest {
 
     @Test fun manualChoiceNeverHidesAnUnreadDay() {
         for (case in extended.getJSONArray("manualCases").objects()) {
-            val expense = case.getString("kind") == "expense"
-            val draft = suggest(case.getString("message"), extended.at(), if (expense) InputKind.EXPENSE else InputKind.TASK)
-            assertEquals(case.getString("id"), case.getString("date"), if (expense) draft.businessDate else draft.dueDate)
+            val kind = InputKind.valueOf(case.getString("kind").uppercase())
+            val draft = suggest(case.getString("message"), extended.at(), kind)
+            assertEquals(case.getString("id"), case.getString("date"), if (kind == InputKind.TASK) draft.dueDate else draft.businessDate)
+            assertEquals(case.getString("id"), kind == InputKind.INCOME, draft.income)
         }
     }
 

@@ -76,8 +76,8 @@ internal fun BackupPanel(vm: GuestModel) {
             Text(t("پشتیبان و بازیابی", "Backup and restore"))
         }
         if (expanded) {
-            Text(t("فایل شامل کارها، پروژه‌ها، تاریخچهٔ اهداف، خریدها، سررسیدها، نوشته‌ها، عادت‌ها، وضعیت تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.",
-                "The file includes guest tasks, projects, goal history, purchases, payment schedules, writings, habits, the focus checkpoint and account settings. It excludes drafts and cloud data. A lost password cannot be recovered."))
+            Text(t("فایل شامل کارها، پروژه‌ها، تاریخچهٔ اهداف، خریدها، درآمدها، سررسیدها، نوشته‌ها، عادت‌ها، وضعیت تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.",
+                "The file includes guest tasks, projects, goal history, purchases, income, payment schedules, writings, habits, the focus checkpoint and account settings. It excludes drafts and cloud data. A lost password cannot be recovered."))
             val preview = plan
             if (preview == null) {
                 if (!restoring) BackupProjects(vm)
@@ -98,6 +98,7 @@ internal fun BackupPanel(vm: GuestModel) {
                 Text(preview.savedAt)
                 Text(t("${preview.taskCount} کار و ${preview.purchases} خرید. فقط در فضای مهمان تازه و خالی.",
                     "Tasks · ${preview.taskCount}   Purchases · ${preview.purchases}. Requires a fresh guest space."))
+                if (preview.incomes > 0) Text(t("درآمدها · ${preview.incomes}", "Income · ${preview.incomes}"))
                 if (preview.writingCount > 0) Text(t("نوشته‌ها · ${preview.writingCount}", "Writings · ${preview.writingCount}"))
                 if (preview.projectCount > 0) Text(t("پروژه‌ها · ${preview.projectCount}", "Projects · ${preview.projectCount}"))
                 if (preview.dueCount > 0) Text(t("سررسیدها · ${preview.dueCount}", "Payment slots · ${preview.dueCount}"))

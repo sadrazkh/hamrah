@@ -91,6 +91,7 @@ internal fun Feedback(vm: GuestModel) {
         val completion = when (vm.notice) {
             R.string.saved_task -> AssistantReply.TASK
             R.string.saved_expense -> AssistantReply.EXPENSE
+            R.string.saved_income -> AssistantReply.INCOME
             R.string.saved_both -> AssistantReply.BOTH
             else -> null
         }
@@ -162,12 +163,15 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
     val purchases = remember(home, today, section) {
         if (section == 0) home.purchases.filter { it.businessDate == today.toString() } else home.purchases
     }
+    val incomes = remember(home, today, section) {
+        if (section == 0) home.incomes.filter { it.businessDate == today.toString() } else home.incomes
+    }
     val tasks = remember(home, today, section) {
         if (section == 0) home.tasks.filter { it.day == today.toString() } else home.tasks
     }
-    val summary = remember(purchases) {
-        purchases.fold(BigInteger.ZERO) { total, row -> total + row.amountIrr.toBigInteger() }
-    }
+    fun total(rows: List<SavedExpense>) = rows.fold(BigInteger.ZERO) { sum, row -> sum + row.amountIrr.toBigInteger() }
+    val spent = remember(purchases) { total(purchases) }
+    val received = remember(incomes) { total(incomes) }
     Row(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
         listOf(R.string.today, R.string.agenda, R.string.expenses, R.string.cloud_tab).forEachIndexed { index, text ->
             TextButton(
@@ -202,7 +206,9 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                 Block(Pine) {
                     Text(formatDay(today.toString(), fa), color = Sun, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.outflow), color = Color.White)
-                    Text(price(summary, fa), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(price(spent, fa), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.inflow), color = Color.White)
+                    Text(price(received, fa), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
             item {
@@ -217,7 +223,8 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                         placeholder = { Text(stringResource(R.string.hint)) }, shape = RoundedCornerShape(14.dp)
                     )
                     Options(
-                        listOf("AUTO" to R.string.auto, "EXPENSE" to R.string.expense, "TASK" to R.string.task),
+                        listOf("AUTO" to R.string.auto, "EXPENSE" to R.string.expense, "INCOME" to R.string.income,
+                            "TASK" to R.string.task),
                         vm.mode.name
                     ) { vm.mode = InputKind.valueOf(it) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -245,7 +252,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                     }
                 }
             }
-            if (home.drafts.isEmpty() && home.tasks.isEmpty() && home.purchases.isEmpty() && home.dues.isEmpty()) {
+            if (home.drafts.isEmpty() && home.tasks.isEmpty() && home.purchases.isEmpty() && home.incomes.isEmpty() && home.dues.isEmpty()) {
                 item {
                     Block(Mint) {
                         Heading(R.string.untitled)
@@ -280,21 +287,22 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         if (section != 1 && (section == 2 || purchases.isNotEmpty())) {
             item { Heading(R.string.expenses) }
             if (home.purchases.isEmpty()) item { Text(stringResource(R.string.no_expenses), color = Muted) }
-            items(purchases, key = { it.id }) { entry ->
-                Block {
-                    Text(entry.title, fontWeight = FontWeight.Bold)
-                    Text(price(entry.amountIrr.toBigInteger(), fa), color = Pine, fontSize = 19.sp)
-                    Text(
-                        listOf(formatDay(entry.businessDate, fa), stringResource(walletName(entry.wallet)),
-                            stringResource(categoryName(entry.category))).joinToString(" · "), color = Muted
-                    )
-                    TextButton(onClick = { editing = entry }, enabled = !vm.busy) {
-                        Text(stringResource(R.string.correct))
-                    }
-                }
-            }
+            items(purchases, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { editing = it } }
+        }
+        if (section != 1 && incomes.isNotEmpty()) {
+            item { Heading(R.string.incomes) }
+            items(incomes, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { editing = it } }
         }
     }
+}
+
+@Composable
+private fun MoneyRow(entry: SavedExpense, fa: Boolean, enabled: Boolean, correct: () -> Unit) = Block {
+    Text(entry.title, fontWeight = FontWeight.Bold)
+    Text(price(entry.amountIrr.toBigInteger(), fa), color = Pine, fontSize = 19.sp)
+    Text(listOf(formatDay(entry.businessDate, fa), stringResource(walletName(entry.wallet)),
+        stringResource(if (entry.income) R.string.income else categoryName(entry.category))).joinToString(" · "), color = Muted)
+    TextButton(onClick = correct, enabled = enabled) { Text(stringResource(R.string.correct)) }
 }
 
 @Composable
@@ -306,6 +314,7 @@ internal fun walletName(id: String) = if (id == "wallet") R.string.cash else R.s
 internal fun categoryName(id: String) = when (id) {
     "food" -> R.string.food
     "transport" -> R.string.transit
+    "income" -> R.string.income
     else -> R.string.misc
 }
 

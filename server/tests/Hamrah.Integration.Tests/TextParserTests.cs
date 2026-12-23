@@ -189,7 +189,7 @@ public sealed class TextParserTests
                     ? $"expense {d.BusinessDay ?? today:yyyy-MM-dd} {d.Payload.GetValueOrDefault("amount")}"
                     : $"task {d.Payload["dueDate"]} {d.Payload.GetValueOrDefault("dueTime")} {d.Payload["title"]} {string.Join(',', d.Missing)}");
             var records = item.GetProperty("items").EnumerateArray().ToArray();
-            // Income has no draft type yet. It must not become an expense, and nothing beside it may be proposed alone.
+            // Income has no draft type here. It must not become an expense, and nothing beside it may be proposed alone.
             var expected = records.Any(r => r.GetProperty("kind").GetString() == "income") ? [] : records.Select(r =>
                 r.GetProperty("kind").GetString() == "task"
                     ? $"task {r.GetProperty("date")} {r.GetProperty("time")} {r.GetProperty("title")} {(r.TryGetProperty("unreadTime", out _) ? "dueTime" : "")}"

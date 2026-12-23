@@ -41,7 +41,7 @@ internal fun Editor(vm: GuestModel, draft: Review) {
     val readyExpense = c.expenseOpen && c.amount != null && c.expenseTitle.isNotBlank() && spentOn != null
     val readyTask = c.taskOpen && parsePlan(c.taskTitle, c.dueDate, c.dueTime) != null
     val account = vm.home?.policy(c.wallet)
-    val guard = c.amount?.let { account?.guard(it) } ?: Check.UNKNOWN
+    val guard = if (c.income) Check.OK else c.amount?.let { account?.guard(it) } ?: Check.UNKNOWN
     var warning by remember(draft, account) { mutableStateOf<Choice?>(null) }
     var discard by remember(draft) { mutableStateOf<Choice?>(null) }
 
@@ -63,16 +63,20 @@ internal fun Editor(vm: GuestModel, draft: Review) {
         Block(Mint) { Text(c.text, color = Pine) }
         if (c.expenseOpen) {
             Block {
-                Heading(R.string.expense)
-                Field(c.expenseTitle, R.string.description, enabled) {
+                Heading(if (c.income) R.string.income else R.string.expense)
+                Options(listOf("EXPENSE" to R.string.expense, "INCOME" to R.string.income), if (c.income) "INCOME" else "EXPENSE") {
+                    val income = it == "INCOME"
+                    if (enabled && income != c.income) edit(c.copy(income = income, category = "other"))
+                }
+                Field(c.expenseTitle, if (c.income) R.string.income_title else R.string.description, enabled) {
                     if (it.length <= 120) edit(c.copy(expenseTitle = it))
                 }
                 AmountPicker(c, vm.persian, enabled) { edit(c.copy(amount = it)) }
-                Text(stringResource(R.string.suggested), color = Muted)
+                Text(stringResource(if (c.income) R.string.suggested_account else R.string.suggested), color = Muted)
                 Options(listOf("wallet" to R.string.cash, "bank" to R.string.bank), c.wallet) {
                     edit(c.copy(wallet = it))
                 }
-                Options(
+                if (!c.income) Options(
                     listOf("food" to R.string.food, "transport" to R.string.transit, "other" to R.string.misc), c.category
                 ) { edit(c.copy(category = it)) }
                 Field(c.businessDate, R.string.date, enabled, true) {
@@ -81,7 +85,7 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                 if (spentOn != null) {
                     Text(formatDay(spentOn.toString(), vm.persian) + " · " + c.zone, color = Pine)
                 } else {
-                    Text(stringResource(R.string.invalid_expense_day), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(if (c.income) R.string.invalid_income_day else R.string.invalid_expense_day), color = MaterialTheme.colorScheme.error)
                 }
                 TextButton(onClick = { discard = Choice.EXPENSE }, enabled = enabled) {
                     Text(stringResource(R.string.dismiss_item))
@@ -123,7 +127,11 @@ internal fun Editor(vm: GuestModel, draft: Review) {
         }
         if (c.expenseOpen && c.amount != null) {
             OutlinedButton(onClick = { submit(Choice.EXPENSE) }, enabled = enabled && readyExpense, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(if (c.taskOpen) R.string.only_expense else R.string.save_expense))
+                Text(stringResource(when {
+                    c.income -> if (c.taskOpen) R.string.only_income else R.string.save_income
+                    c.taskOpen -> R.string.only_expense
+                    else -> R.string.save_expense
+                }))
             }
         }
         TextButton(onClick = { vm.keep() }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
@@ -253,7 +261,7 @@ internal fun Correction(vm: GuestModel, entry: SavedExpense, policy: WalletPolic
     var unit by remember { mutableStateOf(if (original % 10 == 0L) UnitOfMoney.TOMAN else UnitOfMoney.RIAL) }
     var input by remember { mutableStateOf((original / unit.factor).toString()) }
     val amount = (parseAmount(input, unit) as? MoneyResult.Valid)?.irr
-    val check = amount?.let { policy.guard(it) } ?: Check.OK
+    val check = amount?.let { policy.guard(entry, it) } ?: Check.OK
     var warning by remember(policy.version, amount, unit) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = close,
@@ -261,7 +269,7 @@ internal fun Correction(vm: GuestModel, entry: SavedExpense, policy: WalletPolic
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(entry.title + " · " + formatDay(entry.businessDate, vm.persian))
-                Text(stringResource(R.string.original_day), color = Muted)
+                Text(stringResource(if (entry.income) R.string.original_income_day else R.string.original_day), color = Muted)
                 Text(price(original.toBigInteger(), vm.persian), color = Pine)
                 if (!warning) {
                     OutlinedTextField(
@@ -279,10 +287,14 @@ internal fun Correction(vm: GuestModel, entry: SavedExpense, policy: WalletPolic
                     Text(stringResource(R.string.invalid_amount), color = MaterialTheme.colorScheme.error)
                 } else if (amount != original) {
                     Text(price(amount.toBigInteger(), vm.persian), color = Pine, fontSize = 21.sp)
-                    if (check == Check.BLOCKED) Text(stringResource(R.string.blocked_title))
-                    if (warning) Text(stringResource(
-                        if (check == Check.NEGATIVE) R.string.negative_message else R.string.warning_body
+                    if (check == Check.BLOCKED) Text(stringResource(
+                        if (entry.income) R.string.blocked_correction else R.string.blocked_title
                     ))
+                    if (warning) Text(stringResource(when {
+                        check == Check.NEGATIVE -> if (entry.income) R.string.negative_correction else R.string.negative_message
+                        entry.income -> R.string.unknown_correction
+                        else -> R.string.warning_body
+                    }))
                 }
             }
         },

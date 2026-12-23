@@ -12,6 +12,7 @@ import org.json.JSONObject
 internal const val FILE_LIMIT = 8 * 1024 * 1024
 private val header = "HMRB1".encodeToByteArray()
 private val writingHeader = "HMRB2".encodeToByteArray()
+private val incomeHeader = "HMRB6".encodeToByteArray()
 private val projectsHeader = "HMRB5".encodeToByteArray()
 private val duesHeader = "HMRB4".encodeToByteArray()
 private val routinesHeader = "HMRB3".encodeToByteArray()
@@ -32,8 +33,13 @@ private fun cipher(mode: Int, prefix: ByteArray, password: String): Cipher {
     } finally { bytes.fill(0) }
 }
 
+private fun JSONObject.hasIncome() = getJSONArray("entries").let { rows ->
+    (0 until rows.length()).any { rows.getJSONObject(it).has("income") }
+}
+
 internal fun seal(payload: JSONObject, password: String): ByteArray {
     val version = when {
+        payload.hasIncome() -> incomeHeader
         payload.has("projects") -> projectsHeader
         payload.has("dues") -> duesHeader
         payload.has("routines") -> routinesHeader
@@ -53,9 +59,12 @@ internal fun unseal(bytes: ByteArray, password: String): JSONObject {
     val writings = version.contentEquals(writingHeader)
     val dues = version.contentEquals(duesHeader)
     val projects = version.contentEquals(projectsHeader)
-    require(projects || dues || routines || writings || version.contentEquals(header))
+    val income = version.contentEquals(incomeHeader)
+    require(income || projects || dues || routines || writings || version.contentEquals(header))
     val raw = cipher(Cipher.DECRYPT_MODE, bytes.copyOfRange(0, 33), password).doFinal(bytes, 33, bytes.size - 33)
     return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString()).also {
+        require(it.hasIncome() == income)
+        if (income) return@also
         require(it.has("projects") == projects)
         if (projects) return@also
         require(it.has("dues") == dues)

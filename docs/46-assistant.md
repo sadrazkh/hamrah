@@ -35,7 +35,7 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 
 **Day**
 
-| Expression | Completed expense | Task |
+| Expression | Completed expense or income | Task |
 |---|---|---|
 | Yesterday, last night, the day before yesterday | That day | Review |
 | Today, tonight, or no day | Capture day | Capture day |
@@ -45,8 +45,8 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 | Jalali or English month with a day number | The latest one up to today | The next one from today |
 
 - The name of the current weekday means today only for a task whose hour is still ahead. Otherwise it is seven days away in the direction of the item.
-- A stated year is used as written. Without a year, choose by the direction in the table. A date that passed a few days ago is therefore next year for a task, so the review must show the year. An expense on a date that is at most 30 days ahead needs review, because it is more likely a slip than a payment from last year. A date that does not exist, such as day 31 of Mehr, needs review.
-- A weekday, a calendar date or tonight does not show whether money was already spent. Such an expense also needs a completed verb. An expense “for” or “by” a day needs review.
+- A stated year is used as written. Without a year, choose by the direction in the table. A date that passed a few days ago is therefore next year for a task, so the review must show the year. An expense or income on a date that is at most 30 days ahead needs review, because it is more likely a slip than a payment from last year. A date that does not exist, such as day 31 of Mehr, needs review.
+- A weekday, a calendar date or tonight does not show whether money was already spent. Such an expense also needs a completed verb. An income always needs one. An expense “for” or “by” a day needs review.
 - Several day words must agree on one date.
 
 **Clock**
@@ -62,7 +62,11 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 
 **Direction**
 
-- Salary, received or deposited money, transfers, withdrawals, loans, debts, savings, refunds and sales are never drafted as an expense. A negated purchase or a payment by another person is not an expense either. All of them need review.
+- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. The guest clients draft it. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
+- “Got” alone is not enough, because the same Persian verb means “bought”. “Got 50 thousand from Ali” is an income. “Got bread for 50 thousand” needs review.
+- Transfers between the person's own accounts, card-to-card transfers without a direction, withdrawals, loans, debts, savings, refunds and discounts are neither an expense nor an income. Expected, conditional, negated or monthly income and questions are not records either. All of them need review.
+- A negated purchase or a payment by another person is not an expense.
+- An income and an expense in one message, or two of either, need review. A local draft holds one money item and one task.
 - An intention with an amount is a task. The amount stays in the title.
 - Repetition needs review, as do relative periods such as next week or three days later, numeric dates, a day of the month without its month, and months of other calendars. The message never becomes a single task for today.
 
@@ -73,11 +77,24 @@ Capture: Thursday 2026-12-24 14:00, Asia/Tehran
 ساعت ۱۲ شب ...                     -> task 2026-12-25 00:00
 فردا ساعت ۱۲ شب ...                -> review
 شنبه ساعت ۱۰ ...                   -> task 2026-12-26 10:00
-حقوقم ۳۰ میلیون تومان واریز شد     -> review
+حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR in a guest client, review on the server
+شنبه حقوقم واریز می‌شه             -> task 2026-12-26
 هر روز ساعت ۸ یادآوری کن ورزش      -> review
 ```
 
 The connected draft stores a past expense day as `occurredAt` at 12:00 in the capture zone, because the text gives no time. The ledger derives `businessDate` from it. `ReviseDraftItem` has no field for this date. To correct it on the server, dismiss the draft and capture the text again, or record the expense with its own command. An editable date would need a new `occurredAt` value in the `field` enum of the contract.
+
+## Income
+
+Guest mode on [web](../web/src/finance/money.ts) and [Android](../android/app/src/main/kotlin/hamrah/finance/Money.kt) records income from the same message box as expenses and tasks. Dictated text goes into that box, so it reaches the same rules and the same review. Nothing is saved without confirmation.
+
+- The review shows the type and lets the person switch between expense and income. A switch resets the category to `other`. When the text is unclear, the person can also choose income before the review. An income needs a title, an amount and a day up to today. It has no expense category.
+- Posting debits the wallet and credits income. A correction appends a reversal with swapped sides and a replacement, both marked as income.
+- An income never needs a balance decision. With a known zero opening, the guest balance is the money received minus the money spent. A larger expense or a smaller income is checked against the account policy, because both take money out of the account. An unknown opening stays unknown.
+- Today shows the money received next to the money spent. The history lists both. The totals are never netted.
+- A purchase and an income are separate types in the [encrypted archive](57-portable-backup.md) and in the [cloud transfer](50-web-connected.md), which sends `RecordIncome` with an income category. An income cannot settle a payment schedule.
+
+The connected draft supports only `CreateTask` and `RecordExpense`. An income draft is not an additive change today. Draft rows replicate to every client of the workspace, and the released Android client labels each draft that is not a task as a suggested expense. Leaving the row out for older clients would break their revision check. Before the server drafts income, it needs a capability that each client declares, a migration of the `assistant.draft_item` intent constraint, and a review for income in the web, Android, Telegram and Mini App clients. The `RecordIncome` ledger command already works on its own.
 
 ## Concurrency and recovery
 

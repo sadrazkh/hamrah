@@ -80,7 +80,7 @@ internal suspend fun GuestDb.selection(
     }
     if (queue.getBoolean("money")) {
         val entries = dao.entries().associateBy { it.id }
-        val purchases = dao.purchases().filter {
+        val purchases = dao.money().filter {
             val entry = entries.getValue(it.id)
             val eligible = entry.kind == "purchase" && it.title.length <= 500 && occurredAt(entry) != null
             if (!eligible) excluded++
@@ -99,17 +99,19 @@ internal suspend fun GuestDb.selection(
             }
             add(id("wallet:$key"), "CreateAccount", fields)
         }
-        for (key in purchases.map { it.category }.toSortedSet()) {
-            add(id("category:$key"), "CreateAccount", mapOf("name" to key, "kind" to "expense", "currency" to "IRR"))
+        fun category(item: hamrah.storage.SavedExpense) = if (item.income) "income" else item.category
+        for (key in purchases.map(::category).toSortedSet()) {
+            add(id("category:$key"), "CreateAccount", mapOf("name" to key,
+                "kind" to if (key == "income") "income" else "expense", "currency" to "IRR"))
         }
         for (item in purchases) {
             val entry = entries.getValue(item.id)
             val occurred = requireNotNull(occurredAt(entry)).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
             val fields = mutableMapOf("accountId" to id("wallet:${item.wallet}"),
-                "categoryId" to id("category:${item.category}"), "amount" to item.amountIrr.toString(),
+                "categoryId" to id("category:${category(item)}"), "amount" to item.amountIrr.toString(),
                 "currency" to "IRR", "timeZone" to entry.zone, "occurredAt" to occurred)
             if (item.title.isNotBlank()) fields["description"] = item.title
-            add(item.id, "RecordExpense", fields)
+            add(item.id, if (item.income) "RecordIncome" else "RecordExpense", fields)
         }
     }
     if (queue.optBoolean("plans")) {

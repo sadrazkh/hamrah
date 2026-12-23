@@ -156,10 +156,10 @@ test('the review shows the named day and saves the expense on it', async ({ page
   await expect(page.getByTestId('expense-row')).toContainText('چهارشنبه ۲۵ آذر')
 })
 
-test('income is not drafted, and an unread day must be chosen before saving', async ({ page }) => {
+test('an own transfer is not drafted, and an unread day must be chosen before saving', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await start(page, true)
-  await page.locator('#message').fill('حقوقم ۳۰ میلیون تومان واریز شد')
+  await page.locator('#message').fill('۲ میلیون تومان کارت به کارت کردم')
   await page.getByTestId('review').click()
   await expect(page.getByTestId('as-purchase')).toBeVisible()
   await expect(page.locator('.review')).toHaveCount(0)

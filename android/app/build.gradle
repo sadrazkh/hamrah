@@ -60,7 +60,7 @@ android {
         test.resources.srcDir '../../tests/fixtures'
         test.resources.srcDir '../../docs'
         test.resources.srcDir 'schemas'
-        test.resources.include 'hamrah.storage.GuestDb/1.json', 'payment-plans.json', 'persian-phrases.json', 'persian-phrases-extended.json', 'guest.json', '39-confirmation-cases.json', 'cloud/guest-digests.json', 'robolectric.properties', 'free-time.json'
+        test.resources.include 'hamrah.storage.GuestDb/1.json', 'hamrah.storage.GuestDb/6.json', 'payment-plans.json', 'persian-phrases.json', 'persian-phrases-extended.json', 'guest.json', '39-confirmation-cases.json', 'cloud/guest-digests.json', 'robolectric.properties', 'free-time.json'
     }
     if (bankSms) {
         buildTypes.debug.applicationIdSuffix '.sms'

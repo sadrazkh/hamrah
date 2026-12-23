@@ -5,8 +5,8 @@
 ## User contract
 
 - Export from guest account settings on Android or History on web. A separate password and its repeat must match. Store the file and password safely. Neither support nor account recovery can reconstruct the password. Web uses the browser download location. Android uses the system document picker. A chosen third-party destination has its own retention policy.
-- Include the guest space ID, wallet policies, saved one-time tasks including completion state, expenses, all correction pairs and [guest payment schedules](81-payment-review.md). Exclude assistant style, unconfirmed draft content, unsaved edits, operation receipts, sync cursors, transfer queues, local session keys and cloud records. A backup does not migrate a pending cloud operation. Finish reconciliation on the original device before starting a new transfer.
-- Restore uses a fresh guest destination. Decrypt and validate before showing the timestamp, original purchase count and task count. Require a second action before writing. Recheck destination emptiness inside the transaction. Existing drafts, saved records or account configuration block restoration. No automatic upload, merge, overwrite or deletion. Retain the original installation and file until the restored data is checked.
+- Include the guest space ID, wallet policies, saved one-time tasks including completion state, expenses, income, all correction pairs and [guest payment schedules](81-payment-review.md). Exclude assistant style, unconfirmed draft content, unsaved edits, operation receipts, sync cursors, transfer queues, local session keys and cloud records. A backup does not migrate a pending cloud operation. Finish reconciliation on the original device before starting a new transfer.
+- Restore uses a fresh guest destination. Decrypt and validate before showing the timestamp, original purchase count, income count and task count. Require a second action before writing. Recheck destination emptiness inside the transaction. Existing drafts, saved records or account configuration block restoration. No automatic upload, merge, overwrite or deletion. Retain the original installation and file until the restored data is checked.
 - The current export is a point-in-time snapshot. For automatic destinations and screen locks see [Android](65-android-protection.md) and [web](64-browser-protection.md). Password recovery, cloud recovery and automatic rotation remain separate work. The file protects exported content. This does not encrypt the live guest database.
 
 Guest projects, task membership and local manual progress use [version 5](project-backup.md). Cloud projects and Finance-backed progress stay in the connected replica.
@@ -17,7 +17,7 @@ The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do
 
 | Byte range | Contents |
 |---|---|
-| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, `HMRB4` for payment schedules with optional routines and writing, or `HMRB5` for local projects with optional earlier collections |
+| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, `HMRB4` for payment schedules with optional routines and writing, `HMRB5` for local projects with optional earlier collections, or `HMRB6` for income with any of these collections |
 | 5–20 | 16-byte salt |
 | 21–32 | 12-byte IV |
 | 33–end | AES-256-GCM ciphertext followed by its 16-byte tag. Authenticate the first 33 bytes as additional data. |
@@ -40,9 +40,18 @@ Each slot carries a unique `id`, shared `planId`, `type` (installment, check, re
 
 Only paid slots require and permit `paymentId`. Each references a distinct original purchase in category other with the exact title and original amount. Corrections change the effective amount while preserving the original link. A replacement, reversal, missing purchase or reused purchase fails validation. Closed slots stay out of reminders and cannot be settled again. Cancellation now retains a hidden record on both clients. Android Room 5 adds a default-false cancellation flag by automatic migration. Web keeps closed records separately in the guest space and assigns new purchases a distinct ID. Older archives retain their original scope.
 
+## Version 6 · Guest income
+
+Use this header only when at least one entry is an income. Reject an income entry under every earlier header, and a version 6 file without one. All earlier collections stay optional. A client from before version 6 refuses the file before key derivation, so it cannot read received money as spending.
+
+An income entry has the field `income` with the literal value `true` and the category `other`. An expense never has this field. A reversal and its replacement carry the same type as their parent. The checked entry derives the postings: an income debits the wallet and credits income, and a reversal swaps both sides. A paid schedule slot cannot reference an income.
+
+Android Room 7 adds a default-false `income` column to `ledger_entry` and `draft` by [automatic migration](../android/app/schemas/hamrah.storage.GuestDb/7.json). The web guest database moves from version 1 to version 2 without changing a store. The new version number keeps older code from opening the data and dropping the type. Existing rows are not rewritten.
+
 ## Verification and rollback
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
 - The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
-- The version 5 exchange also verifies archived projects, linked tasks, manual history in insertion order, a leap-day deadline and an exact target above the JavaScript safe integer range. The version 4 coverage verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
-- Retain Android Room schema 6 and the existing IndexedDB guest record. There is no server dependency. Rollback may disable new exports while keeping all five archive versions readable and retaining previously downloaded files and installed data.
+- The exchange file also contains an income in version 6. The [web](../web/tests/income.test.ts) and [Android](../android/app/src/test/kotlin/hamrah/IncomeTest.kt) income tests cover the header, mixed correction chains, both upgrades and the restored balance.
+- The exchange also verifies archived projects, linked tasks, manual history in insertion order, a leap-day deadline and an exact target above the JavaScript safe integer range. The version 4 coverage verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
+- Retain Android Room schema 7 and version 2 of the web guest database. There is no server dependency. Rolling back to a build with an older database version leaves the guest data unreadable until the newer build returns, but it does not change the data. A rollback build must therefore keep both versions and may only hide the income entry points. It may disable new exports while keeping all six archive versions readable and retaining previously downloaded files and installed data.

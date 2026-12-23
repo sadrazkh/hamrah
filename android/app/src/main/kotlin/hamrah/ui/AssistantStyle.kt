@@ -60,7 +60,7 @@ internal fun assistantPresentation(scope: String = "guest"): AssistantPresentati
     return presentation
 }
 
-internal enum class AssistantReply { CLARIFY, TASK, EXPENSE, BOTH, REVIEW }
+internal enum class AssistantReply { CLARIFY, TASK, EXPENSE, INCOME, BOTH, REVIEW }
 
 internal fun assistantReply(presentation: AssistantPresentation, appFa: Boolean, reply: AssistantReply): String {
     fun t(fa: String, en: String) = if (presentation.persian(appFa)) fa else en
@@ -68,7 +68,8 @@ internal fun assistantReply(presentation: AssistantPresentation, appFa: Boolean,
         AssistantReply.CLARIFY -> t("جزئیات مشخص‌نشده را تکمیل کن.", "Complete the missing details.")
         AssistantReply.TASK -> t("کار ثبت شد", "Task saved")
         AssistantReply.EXPENSE -> t("خرید ثبت شد", "Purchase saved")
-        AssistantReply.BOTH -> t("خرید و کار ثبت شدند", "Purchase and task saved")
+        AssistantReply.INCOME -> t("درآمد ثبت شد", "Income saved")
+        AssistantReply.BOTH -> t("هر دو مورد ثبت شدند", "Both items saved")
         AssistantReply.REVIEW -> t("پیشنهادها آمادهٔ بررسی‌اند.", "Suggestions are ready for review.")
     }
     if (presentation.brief || reply == AssistantReply.CLARIFY) return text

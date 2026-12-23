@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Draft } from '../assistant/parse'
 import { question, type Selection, type Space } from '../confirmation/decision'
-import { assess, effective, paid, postings, type Entry } from '../finance/money'
+import { assess, effective, paid, postings, reassess, type Entry } from '../finance/money'
 import type { Task } from '../planning/calendar'
 import { validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
@@ -62,8 +62,10 @@ export async function saveWriting(db: DB, expected: Space, previous: Writing | u
 }
 
 export async function connect(onStale: () => void = () => {}) {
-  const db = await openDB<GuestDB>('hamrah-local', 1, {
-    upgrade(db) {
+  // Version 2 changes no store. It keeps an older client from opening data in which it would read income as spending.
+  const db = await openDB<GuestDB>('hamrah-local', 2, {
+    upgrade(db, version) {
+      if (version) return
       db.createObjectStore('space')
       db.createObjectStore('tasks', { keyPath: 'id' })
       db.createObjectStore('occurrences', { keyPath: ['taskId', 'slot'] })
@@ -226,7 +228,7 @@ export async function execute(
       if (selection !== 'task') {
         const p = draft.purchase!
         await tx.objectStore('consumed').add({ itemId: p.id, operationId })
-        await insert({ ...p, irr: p.irr!, root: p.id, version: 1, kind: 'purchase', createdAt, capturedAt: draft.capturedAt })
+        await insert({ ...p, ...(p.income && { category: 'other' }), irr: p.irr!, root: p.id, version: 1, kind: 'purchase', createdAt, capturedAt: draft.capturedAt })
         delete draft.purchase
       }
       if (selection !== 'purchase') {
@@ -242,11 +244,7 @@ export async function execute(
       const entries = effective(await tx.objectStore('entries').getAll())
       const current = entries.find((x) => x.id === command.id)
       if (!current) throw Error('stale')
-      const policy = assess(
-        space.accounts[current.wallet],
-        paid(entries, current.wallet) - BigInt(current.irr),
-        command.irr,
-      ).policy
+      const { policy } = reassess(space.accounts[current.wallet], entries, current, command.irr)
       if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
       const next = { ...current, previous: current.id, createdAt, version: current.version + 1 }
       await insert({ ...next, kind: 'reversal', id: uuid7() })

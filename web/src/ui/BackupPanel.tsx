@@ -56,7 +56,8 @@ export function BackupPanel({db, space, t, changed}: Props) {
           : t('رمز یا فایل معتبر نیست.', 'Invalid password or file.'))
     } finally { setBusy(false) }
   }
-  const count = preview?.entries.filter(e => e.kind === 'purchase').length
+  const count = preview?.entries.filter(e => e.kind === 'purchase' && !e.income).length
+  const received = preview?.entries.filter(e => e.kind === 'purchase' && e.income).length
   return <section>
     {!mode ? <>
       <button className="subtle full" data-testid="backup-open" onClick={() => {reset(); setMode('save')}}>
@@ -64,8 +65,8 @@ export function BackupPanel({db, space, t, changed}: Props) {
       </button>
     </> : <form onSubmit={e => {e.preventDefault(); void submit()}}>
       <h3>{t('پشتیبان رمزگذاری‌شده', 'Encrypted backup')}</h3>
-        <p>{t('فایل شامل کارها، پروژه‌ها، تاریخچهٔ اهداف، خریدها، سررسیدها، نوشته‌ها، عادت‌ها، زمان تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
-        'The file includes guest tasks, projects, goal history, purchases, payment schedules, writing, habits, focus and account settings. It excludes drafts and cloud data. A lost password cannot be recovered.')}</p>
+        <p>{t('فایل شامل کارها، پروژه‌ها، تاریخچهٔ اهداف، خریدها، درآمدها، سررسیدها، نوشته‌ها، عادت‌ها، زمان تمرکز و تنظیمات مهمان است. پیش‌نویس و اطلاعات ابری در فایل نیست. رمز قابل بازیابی نیست.',
+        'The file includes guest tasks, projects, goal history, purchases, income, payment schedules, writing, habits, focus and account settings. It excludes drafts and cloud data. A lost password cannot be recovered.')}</p>
       {mode === 'save' && space.projects && <details>
         <summary>{t('پروژه‌های مهمان، شامل بایگانی', 'Guest projects including archived')} ({space.projects.length})</summary>
         {space.projects.map(project => <details key={project.id}>
@@ -91,7 +92,7 @@ export function BackupPanel({db, space, t, changed}: Props) {
             value={again} disabled={busy} onChange={e => confirm(e.target.value)}/></label>}
       </> : <p data-testid="backup-preview">
         {new Date(preview.savedAt).toLocaleString(t('fa-IR','en-US'))} · {preview.tasks.length} {t('کار',preview.tasks.length === 1 ? 'task' : 'tasks')} ·
-        {' '}{count} {t('خرید',count === 1 ? 'purchase' : 'purchases')}.{' '}
+        {' '}{count} {t('خرید',count === 1 ? 'purchase' : 'purchases')}{!!received && <> · {received} {t('درآمد', 'income')}</>}.{' '}
         {preview.projects && <>{preview.projects.length} {t('پروژه', preview.projects.length === 1 ? 'project' : 'projects')}.{' '}</>}
         {preview.dues && <>{preview.dues.length} {t('سررسید', 'payment slots')}.{' '} </>}
         {preview.routines && <>{preview.routines.habits.length} {t('عادت', 'habits')}.{' '}

@@ -34,16 +34,46 @@ public static class TextParser
     /// <summary>Colloquial completed purchases. Needed only when the day alone does not show the direction.</summary>
     private static readonly Regex Settled = TextDates.Words("گرفتم|گرفتیم|زدم|زدیم|دادیم|خریدیم|کردیم|شد|cost");
     private static readonly Regex Negated = TextDates.Words(
-        @"(?:ن(?:داد|خرید|کرد|پرداخت|گرفت)|نشد)\S*|didn['’]?t|did\s+not|haven['’]?t|have\s+not|never");
+        @"(?:ن(?:داد|خرید|کرد|پرداخت|گرفت|ریخت|رسید|فرستاد)|نشد)\S*|didn['’]?t|did\s+not|haven['’]?t|have\s+not|never");
     private static readonly Regex Moved = TextDates.Words(
         @"واریز\S*|انتقال\S*|حواله\S*|برداشت\S*|کارت[\s\u200c]*به[\s\u200c]*کارت|به\s+(?:حساب|کارت)\S*",
-        @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*",
+        @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*|برگشت\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\S*\s+(?:[\s\S]*\s)?(?:گرفتم|گرفتیم)",
         @"می[\s\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)",
         @"داد(?:ی|ید|ند|ن)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*",
         @"(?:got|get|was|were|been)\s+paid|paid\s+(?:me|us)|received|earned|refund(?:ed)?|deposit(?:ed)?|sold|income",
         @"transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|gave\s+(?:me|us)|got\s+[0-9][\s\S]*\s+from");
     private static readonly Regex Income = TextDates.Words(
-        @"حقوق(?:م|ت|ش|مان|مون)?|دستمزد\S*|پاداش\S*|عیدی\S*|یارانه\S*|سود|درآمد\S*|مستمری\S*|دریافت\S*|salary|wages?|bonus");
+        @"حقوق(?:م|ت|ش|مان|مون)?|دستمزد\S*|پاداش\S*|عیدی\S*|یارانه\S*|سود(?:م|ش|مون|مان)?|درآمد\S*|مستمری\S*|دریافت\S*|salary|wages?|bonus");
+    // Money that has arrived. A completed verb is required, so a plan, a habit or a condition never counts as income.
+    private const string Wage = "(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)";
+    private const string My = @"\u200c?(?:ا?م|مو|مان|مون|مونو)";
+    private const string Counted = @"(?:[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|پول)";
+    private const string Wired = @"(?:واریز|حواله|پرداخت|انتقال|کارت[\s\u200c]*به[\s\u200c]*کارت)\s+(?:کرد(?:ن|ند)?|شد)";
+    private static readonly Regex Wages = TextDates.Words(Wage + "(?:" + My + ")?|salary|wages?|bonus");
+    private static readonly Regex Landed = TextDates.Words(
+        @"گرفتم|گرفتیم|رسید|اومد|آمد|شد|داشتم|داشتیم|(?:was|were|got)\s+(?:paid|deposited)|came|arrived|received|got");
+    private static readonly Regex ToMe = TextDates.Words(Wage + My,
+        @"بهم|بهمون|بهمان|به\s+(?:من|ما)|(?:به|تو|توی|در)\s+(?:حساب|کارت)(?:" + My + @"|\s+(?:من|ما))");
+    private static readonly Regex Given = TextDates.Words("(?:داد|ریخت|فرستاد|زد)(?:ن|ند)?|رسید", Wired);
+    private static readonly Regex Received = TextDates.Words(
+        "فروخت(?:م|یم)|sold", @"برا(?:م|مون|مان)\s(?:[\s\S]*\s)?" + Wired,
+        @"دریافت\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\s+کرد(?:م|یم)",
+        @"پول\S*\s+(?:\S+\s+)?(?:(?:را|رو)\s+)?(?:گرفتم|گرفتیم)|پول\S*\s+(?:\S+\s+)?(?:\S+\s+)?(?:اومد|آمد|رسید)",
+        // "Got 50 thousand from Ali" is money. "Got bread for 50 thousand" is a purchase, so nothing may stand before it.
+        @"^(?:من\s+)?(?:از\s+\S+\s+" + Counted + "|" + Counted + @"\s+(?:(?:را|رو)\s+)?از\s+\S+|" + Counted +
+            @"\s+بابت\s[\s\S]*)\s+(?:(?:را|رو|هدیه|کادو|اجاره|کرایه|خسارت)\s+)?(?:گرفتم|گرفتیم|رسید)",
+        @"^(?:درآمد(?:م|مون|مان)?|دریافتی|income)[\s:][\s\S]*[0-9]",
+        @"(?:got|was|were)\s+paid|paid\s+(?:me|us)|(?:gave|sent)\s+(?:me|us)\s+(?:[0-9][0-9,]*|money)|received\s+from",
+        @"(?:received|earned|made)\s+(?:[0-9][0-9,]*|money)|got\s+(?:[0-9][\s\S]*|money)\s+from");
+    /// <summary>"I worked" is only about money when an amount stands next to it.</summary>
+    private static readonly Regex NeedsAmount = TextDates.Words(@"(?:دریافت|کار|سود)\s+کرد(?:م|یم)|درآورد(?:م|یم)|received\s+from");
+    private static readonly Regex Cash = Pattern("[0-9]{3,}|پول|هزار|میلیون|تومان|تومن|ریال");
+    private static readonly Regex NotIncome = TextDates.Words(
+        @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|برداشت\S*",
+        @"عابر\S*|خودپرداز|از\s+(?:بانک|حساب|کارت)\S*|تخفیف\S*|هزینه\S*|خرج\S*|خرید(?:م|یم|ن|ند)?|(?:داد|پرداخت\s+کرد)(?:م|یم)",
+        @"ضرر\S*|جریمه\S*|اگه|اگر|وقتی|ماهانه|ماهیانه|loans?|borrowed|lent|owed?|debt|repaid|back|refund(?:ed)?|discount",
+        @"spent|bought|(?:i|and|then)\s+paid|if|when|once|monthly");
+    private static readonly Regex Question = Pattern("[?؟]");
     private static readonly Regex Happened = TextDates.Words("کردم|کردیم|زدم|زدیم|رفتم|رفتیم|گرفتم|گرفتیم|دیدم|دیدیم|داشتم|داشتیم|" +
         "بودم|بودیم|خوردم|خوردیم|گفتم|گفتیم|called|met|had|went|spoke|talked");
     private static readonly Regex RemindMe = Pattern(@"\bremind me to\b");
@@ -89,12 +119,24 @@ public static class TextParser
         return result;
     }
 
+    private static bool IsIncome(string text, TextDates.When when)
+    {
+        if (NotIncome.IsMatch(text) || Negated.IsMatch(text) || Intention.IsMatch(text) || FutureAction.IsMatch(text) ||
+            Planning.IsMatch(text) || Question.IsMatch(text)) return false;
+        var priced = Cash.IsMatch(text);
+        var wage = Wages.IsMatch(text);
+        return (Received.IsMatch(when.WithoutDays.Trim()) && (priced || !NeedsAmount.IsMatch(text))) ||
+            (wage && Landed.IsMatch(text)) || (ToMe.IsMatch(text) && Given.IsMatch(text) && (priced || wage));
+    }
+
     /// <summary>
     /// True for a completed expense and false for a task. Null means that the clause is unclear or cannot be
     /// represented. Never fall back to an expense.
     /// </summary>
     private static bool? Classify(string text, TextDates.When when)
     {
+        // Released clients label every money draft as an expense, so income stays unread here. See docs/46-assistant.md.
+        if (IsIncome(text, when)) return null;
         var spent = Spending.IsMatch(text);
         var done = Completed.IsMatch(text);
         var planned = FutureAction.IsMatch(text) || (spent && Intention.IsMatch(text));
