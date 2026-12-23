@@ -410,7 +410,8 @@
     "gate": "",
     "baseline": "The worker removes obsolete caches by prefix.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop if real installed browser access is needed. Report any failing existing behavior separately. Do not close A4.2 with this evidence."
+    "stop": "Stop if real installed browser access is needed. Report any failing existing behavior separately. Do not close A4.2 with this evidence.",
+    "evidence": "docs/sol/A4.4.md records selective worker cache retirement and guest reload. All 62 cases passed in the combined local browser suite. External acceptance remains open."
   },
   {
     "id": "A4.2",
