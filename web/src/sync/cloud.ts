@@ -3,7 +3,7 @@ import { backupDues } from '../storage/backup'
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { effective, type Category, type Wallet } from '../finance/money'
-import { localDay } from '../planning/calendar'
+import { localDay, noon } from '../planning/calendar'
 import { read } from '../storage/local'
 import {
   approveTransfer, nextChunk, prepareTransfer,
@@ -241,10 +241,16 @@ export async function toggleOccurrence(api: Api, access: Access, cloud: CloudDat
 
 const zone = 'Asia/Tehran'
 const names = { wallet: 'Wallet', bank: 'Bank card', food: 'Food', transport: 'Transport', other: 'Other' }
+// The server derives the business date from this instant. A purchase dated in the review has no known hour, so use
+// noon of its own day, like the connected draft. A legacy row without a capture time stays local if the days differ.
+function occurredAt(e: Guest['entries'][number]) {
+  const at = e.capturedAt ?? e.createdAt
+  if (localDay(new Date(at), zone) === e.businessDate) return at
+  return e.capturedAt && noon(e.businessDate, zone)
+}
 export function eligible(guest: Guest) {
   const tasks = guest.tasks.filter(t => !t.done && t.title.length <= 240)
-  const expenses = effective(guest.entries).filter(e => e.kind === 'purchase' && e.title.length <= 500 &&
-    localDay(new Date(e.capturedAt ?? e.createdAt), zone) === e.businessDate)
+  const expenses = effective(guest.entries).filter(e => e.kind === 'purchase' && e.title.length <= 500 && occurredAt(e))
   return { tasks, expenses }
 }
 
@@ -301,9 +307,8 @@ export function sources(guest: Guest, selection: Selection): Source[] {
       payload: { name: names[category], kind: 'expense', currency: 'IRR' } } })
   }
   for (const e of items) {
-    const occurredAt = e.capturedAt ?? e.createdAt
     rows.push({ version: String(e.version), command: { ...base(e.root), type: 'RecordExpense', payload: {
-      amount: e.irr, occurredAt, timeZone: zone, description: e.title,
+      amount: e.irr, occurredAt: occurredAt(e)!, timeZone: zone, description: e.title,
       currency: 'IRR', accountId: keys[e.wallet], categoryId: keys[e.category],
     } } })
   }

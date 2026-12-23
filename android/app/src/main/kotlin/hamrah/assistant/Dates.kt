@@ -15,7 +15,7 @@ internal sealed interface DayRef {
     data class Dated(val jalali: Boolean, val day: Int, val month: Int, val year: Int?) : DayRef
 }
 
-internal data class ClockTime(val time: LocalTime, val marked: Boolean, val night: Boolean)
+internal data class ClockTime(val time: LocalTime, val night: Boolean)
 
 /**
  * [unreadable] marks a clause that repeats or names a day without one supported date. [vague] only matters for a
@@ -158,7 +158,7 @@ private fun readClock(text: String, stop: Int, value: String, parts: List<String
     if (first.toInt() > 23 || minute > 59) return null
     val hour = if (parts.isEmpty()) first.toInt()
         else parts.map { hourIn(it, first.toInt()) }.distinct().singleOrNull() ?: return null
-    return ClockTime(LocalTime.of(hour, minute), parts.isNotEmpty(), hour < 5 && parts.any(night::containsMatchIn))
+    return ClockTime(LocalTime.of(hour, minute), hour < 5 && parts.any(night::containsMatchIn))
 }
 
 internal fun without(text: String, spans: List<IntRange>) = spans.sortedByDescending { it.first }
@@ -228,8 +228,8 @@ private fun dated(ref: DayRef.Dated, today: LocalDate, past: Boolean): LocalDate
     val next = all.firstOrNull { it >= today }
     val chosen = (if (past) last else next)?.takeIf { abs(DAYS.between(today, it)) <= 365 } ?: return null
     val other = if (past) next else last
-    // "I have a meeting on the 1st", said on the 3rd, is a slip. Do not move it by a whole year.
-    return chosen.takeUnless { chosen != today && other != null && abs(DAYS.between(today, other)) <= 30 }
+    // "I paid on the 15th", said on the 3rd, is more likely a slip than a payment from last year.
+    return chosen.takeUnless { past && chosen != today && other != null && DAYS.between(today, other) <= 30 }
 }
 
 /** The one day that the clause names, today if it names none, or null if it needs review. */
@@ -252,11 +252,15 @@ internal fun resolveDay(w: When, today: LocalDate, past: Boolean): LocalDate? {
     return result.takeIf { if (past) it <= today else it >= today }
 }
 
-/** The calendar day of a task. A night belongs to the day before it, so its small hours fall on the next date. */
+/** The calendar day of a task, or null if it needs review. */
 internal fun resolveTaskDay(w: When, today: LocalDate, now: LocalTime): LocalDate? {
+    val clock = w.time
+    // "Tomorrow at 2 at night" can mean two dates. Tonight and no day at all mean the next such hour.
+    if (clock?.night == true && w.refs.any { it !is DayRef.Offset || it.days != 0L || !it.night }) return null
     val result = resolveDay(w, today, false) ?: return null
-    val clock = w.time ?: return result
-    if (result > today) return if (clock.night) result.plusDays(1) else result
-    if (!clock.night && (!clock.marked || w.refs.isNotEmpty())) return result
-    return if (clock.time >= now.withSecond(0).withNano(0)) result else result.plusDays(1)
+    if (clock == null) return result
+    val ahead = clock.time >= now.withSecond(0).withNano(0)
+    if (clock.night) return if (ahead) result else result.plusDays(1)
+    // Today's own weekday name means today while the hour is still ahead.
+    return if (ahead && result == today.plusDays(7) && w.refs.all { it is DayRef.Weekday }) today else result
 }

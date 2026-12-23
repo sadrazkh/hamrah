@@ -12,6 +12,12 @@ export function localDay(date: Date, zone: string) {
   })
   return fmt.format(date)
 }
+/** The instant of 12:00 on a civil day in a zone. */
+export function noon(day: string, zone: string) {
+  const utc = new Date(day + 'T12:00:00Z')
+  const local = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'medium' }).format(utc)
+  return new Date(2 * utc.getTime() - Date.parse(local.replace(' ', 'T') + 'Z')).toISOString()
+}
 export function nextDay(day: string) {
   const date = new Date(day + 'T12:00:00Z')
   date.setUTCDate(date.getUTCDate() + 1)

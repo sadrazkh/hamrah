@@ -7,7 +7,8 @@ type Weekday = { kind: 'weekday'; weekday: number; past: boolean }
 type Dated = { kind: 'date'; jalali: boolean; day: number; month: number; year?: number }
 export type Ref = Offset | Weekday | Dated
 type Span = [start: number, end: number]
-type Time = { hour: number; minute: number; marked: boolean; night: boolean }
+/** night marks 12 and 1 to 4 at night, which are after midnight. */
+type Time = { hour: number; minute: number; night: boolean }
 export type When = {
   refs: Ref[]
   /** The clause repeats, or names a day that these rules cannot turn into one date. */
@@ -151,7 +152,7 @@ function readClock(text: string, stop: number, value: string, parts: string[]): 
   const values = new Set(parts.map((name) => hourIn(name, Number(first))))
   if (values.size > 1 || values.has(undefined)) return
   const hour = parts.length ? [...values][0]! : Number(first)
-  return { hour, minute, marked: parts.length > 0, night: hour < 5 && parts.some((name) => /شب|night/i.test(name)) }
+  return { hour, minute, night: hour < 5 && parts.some((name) => /شب|night/i.test(name)) }
 }
 
 export function without(text: string, spans: Span[]) {
@@ -233,8 +234,8 @@ function dated(ref: Dated, today: number, past: boolean) {
   const next = all.find((n) => n >= today)
   const [chosen, other] = past ? [last, next] : [next, last]
   if (chosen === undefined || Math.abs(chosen - today) > 365) return
-  // "I have a meeting on the 1st", said on the 3rd, is a slip. Do not move it by a whole year.
-  return chosen !== today && other !== undefined && Math.abs(other - today) <= 30 ? undefined : chosen
+  // "I paid on the 15th", said on the 3rd, is more likely a slip than a payment from last year.
+  return past && chosen !== today && other !== undefined && other - today <= 30 ? undefined : chosen
 }
 
 /** The one day that the clause names, today if it names none, or undefined if it needs review. */
@@ -259,12 +260,15 @@ export function resolveDay(when: When, today: number, past: boolean): number | u
   return past ? (result <= today ? result : undefined) : result >= today ? result : undefined
 }
 
-/** The calendar day of a task. A night belongs to the day before it, so its small hours fall on the next date. */
+/** The calendar day of a task, or undefined if it needs review. */
 export function resolveTaskDay(when: When, now: Now): number | undefined {
+  const { time, refs } = when
+  // "Tomorrow at 2 at night" can mean two dates. Tonight and no day at all mean the next such hour.
+  if (time?.night && refs.some((ref) => ref.kind !== 'offset' || ref.days !== 0 || !ref.night)) return
   const result = resolveDay(when, now.today, false)
-  const { time } = when
   if (result === undefined || !time) return result
-  if (result > now.today) return time.night ? result + 1 : result
-  if (!time.night && (!time.marked || when.refs.length)) return result
-  return time.hour * 60 + time.minute >= now.minute ? result : result + 1
+  const ahead = time.hour * 60 + time.minute >= now.minute
+  if (time.night) return ahead ? result : result + 1
+  // Today's own weekday name means today while the hour is still ahead.
+  return ahead && result === now.today + 7 && refs.every((ref) => ref.kind === 'weekday') ? now.today : result
 }

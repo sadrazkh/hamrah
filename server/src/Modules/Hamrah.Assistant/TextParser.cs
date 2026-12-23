@@ -38,9 +38,10 @@ public static class TextParser
     private static readonly Regex Moved = TextDates.Words(
         @"واریز\S*|انتقال\S*|حواله\S*|برداشت\S*|کارت[\s\u200c]*به[\s\u200c]*کارت|به\s+(?:حساب|کارت)\S*",
         @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*",
+        @"می[\s\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)",
         @"داد(?:ی|ید|ند|ن)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*",
         @"(?:got|get|was|were|been)\s+paid|paid\s+(?:me|us)|received|earned|refund(?:ed)?|deposit(?:ed)?|sold|income",
-        @"transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|got\s+[0-9][\s\S]*\s+from");
+        @"transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|gave\s+(?:me|us)|got\s+[0-9][\s\S]*\s+from");
     private static readonly Regex Income = TextDates.Words(
         @"حقوق(?:م|ت|ش|مان|مون)?|دستمزد\S*|پاداش\S*|عیدی\S*|یارانه\S*|سود|درآمد\S*|مستمری\S*|دریافت\S*|salary|wages?|bonus");
     private static readonly Regex Happened = TextDates.Words("کردم|کردیم|زدم|زدیم|رفتم|رفتیم|گرفتم|گرفتیم|دیدم|دیدیم|داشتم|داشتیم|" +

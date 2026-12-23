@@ -13,7 +13,8 @@ internal static class TextDates
     internal sealed record Offset(int Days, bool Night) : Ref;
     internal sealed record Weekday(DayOfWeek Day, bool Past) : Ref;
     internal sealed record Dated(bool Jalali, int Day, int Month, int? Year) : Ref;
-    internal sealed record ClockTime(TimeOnly Time, bool Marked, bool Night);
+    /// <summary>Night marks 12 and 1 to 4 at night, which are after midnight.</summary>
+    internal sealed record ClockTime(TimeOnly Time, bool Night);
 
     /// <summary>One read clause.</summary>
     /// <param name="Unreadable">The clause repeats, or names a day without one supported date.</param>
@@ -160,7 +161,7 @@ internal static class TextDates
         var hours = parts.Select(part => HourIn(part, first)).Distinct().ToArray();
         if (hours.Length > 1 || (hours.Length == 1 && hours[0] == null)) return null;
         var hour = hours.Length == 1 ? hours[0]!.Value : first;
-        return new(new TimeOnly(hour, minute), parts.Count > 0, hour < 5 && parts.Any(Night.IsMatch));
+        return new(new TimeOnly(hour, minute), hour < 5 && parts.Any(Night.IsMatch));
     }
 
     private static string Without(string text, IEnumerable<(int From, int To)> spans)
@@ -235,8 +236,8 @@ internal static class TextDates
         var (chosen, other) = past ? (last, next) : (next, last);
         int Distance(DateOnly d) => Math.Abs(d.DayNumber - today.DayNumber);
         if (chosen is not { } result || Distance(result) > 365) return null;
-        // "I have a meeting on the 1st", said on the 3rd, is a slip. Do not move it by a whole year.
-        return result != today && other is { } near && Distance(near) <= 30 ? null : result;
+        // "I paid on the 15th", said on the 3rd, is more likely a slip than a payment from last year.
+        return past && result != today && other is { } near && Distance(near) <= 30 ? null : result;
     }
 
     /// <summary>The one day that the clause names, today if it names none, or null if it needs review.</summary>
@@ -264,16 +265,17 @@ internal static class TextDates
         return (past ? result <= today : result >= today) ? result : null;
     }
 
-    /// <summary>
-    /// The calendar day of a task. A night belongs to the day before it, so its small hours fall on the next date.
-    /// </summary>
+    /// <summary>The calendar day of a task, or null if it needs review.</summary>
     internal static DateOnly? ResolveTaskDay(When when, DateTime local)
     {
+        // "Tomorrow at 2 at night" can mean two dates. Tonight and no day at all mean the next such hour.
+        if (when.Time is { Night: true } && when.Refs.Any(r => r is not Offset { Days: 0, Night: true })) return null;
         var today = DateOnly.FromDateTime(local);
         if (ResolveDay(when, today, false) is not { } result) return null;
         if (when.Time is not { } clock) return result;
-        if (result > today) return clock.Night ? result.AddDays(1) : result;
-        if (!clock.Night && (!clock.Marked || when.Refs.Count > 0)) return result;
-        return clock.Time >= new TimeOnly(local.Hour, local.Minute) ? result : result.AddDays(1);
+        var ahead = clock.Time >= new TimeOnly(local.Hour, local.Minute);
+        if (clock.Night) return ahead ? result : result.AddDays(1);
+        // Today's own weekday name means today while the hour is still ahead.
+        return ahead && result == today.AddDays(7) && when.Refs.All(r => r is Weekday) ? today : result;
     }
 }

@@ -86,6 +86,15 @@ test('selection excludes corrections, unknown purchase times and completed tasks
   assert.equal(await queued(access, guest.space.id), undefined)
 })
 
+test('a purchase dated in the review moves on its own day', async () => {
+  const { guest, cloud, access, id } = scenario()
+  guest.entries[0].businessDate = '2026-12-15'
+  const job = await preview(new Mock((_, body) => plan(body)), access, cloud, guest, [id])
+  const expense = sources(guest, job.selection).find(row => row.command.type === 'RecordExpense')!.command
+  assert.ok(expense.type === 'RecordExpense')
+  assert.equal(expense.payload.occurredAt, '2026-12-15T08:30:00.000Z')
+})
+
 test('balance warning needs explicit consent. Lost final reply resumes by status and verifies each receipt', async () => {
   const { guest, cloud, access, id, snapshot, changes } = scenario()
   let state: Status['state'] = 'preview'

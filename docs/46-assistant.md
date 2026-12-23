@@ -29,7 +29,7 @@ For example, “Spent 250 on coffee. Call Sara tomorrow at 9 am.” produces an 
 
 ## Days, clock times and direction
 
-The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), web ([dates.ts](../web/src/assistant/dates.ts)) and Android ([Dates.kt](../android/app/src/main/kotlin/hamrah/assistant/Dates.kt)) repeat the same rules. [persian-phrases.json](../tests/fixtures/persian-phrases.json) is the shared acceptance fixture. Add a case there before changing a rule, then change all three.
+The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), web ([dates.ts](../web/src/assistant/dates.ts)) and Android ([Dates.kt](../android/app/src/main/kotlin/hamrah/assistant/Dates.kt)) repeat the same rules. [persian-phrases.json](../tests/fixtures/persian-phrases.json) is the shared acceptance fixture and [persian-phrases-extended.json](../tests/fixtures/persian-phrases-extended.json) adds more cases in the same shape. Add a case before changing a rule, then change all three.
 
 “Review” below means that nothing is proposed. The server returns `draft.rephrase`. A local client keeps the text and asks whether it is an expense or a task.
 
@@ -44,8 +44,8 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 | Weekday name with “last” | The latest one before today | Review |
 | Jalali or English month with a day number | The latest one up to today | The next one from today |
 
-- The name of the current weekday never means today. It is seven days away in the direction of the item.
-- A stated year is used as written. Without a year, choose by the direction in the table. If the same date is also within 30 days on the other side of today, ask for review, because that is more likely a slip than a plan for next year. A date that does not exist, such as day 31 of Mehr, needs review.
+- The name of the current weekday means today only for a task whose hour is still ahead. Otherwise it is seven days away in the direction of the item.
+- A stated year is used as written. Without a year, choose by the direction in the table. A date that passed a few days ago is therefore next year for a task, so the review must show the year. An expense on a date that is at most 30 days ahead needs review, because it is more likely a slip than a payment from last year. A date that does not exist, such as day 31 of Mehr, needs review.
 - A weekday, a calendar date or tonight does not show whether money was already spent. Such an expense also needs a completed verb. An expense “for” or “by” a day needs review.
 - Several day words must agree on one date.
 
@@ -54,8 +54,9 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 - The part of the day can stand before or after the hour, or belong to the day word. Hours one to twelve can be written as words.
 - Morning keeps the hour, with 12 as midnight. Noon accepts 11, 12 and 1 to 3. Afternoon and evening add twelve hours. Before dawn also keeps the hour, with 12 as 00:00, on the named date.
 - Night with 5 to 11 is 17:00 to 23:00. Night or midnight with 12 or 1 to 4 is after midnight.
-- **A night belongs to the day before it.** Its small hours therefore fall on the next calendar date. With “tomorrow”, “12 at night” is 00:00 on the day after tomorrow. With “today”, “tonight” or no day, it is the first such time at or after the capture minute.
-- A clock with a part of the day but no day word means its next occurrence. “8 in the morning”, captured at 14:00, is tomorrow.
+- With “tonight” or no day, these small night hours mean the first such time at or after the capture minute. That is usually the next date.
+- **A named day with a small night hour needs review.** “Tomorrow at 2 at night” can mean the night before or after that day. The hours before dawn are clear and stay on the named date.
+- No other hour moves the day. “8 in the morning”, captured at 14:00 without a day, stays today.
 - An hour without a part of the day keeps its 24-hour reading. “Hour 5” is 05:00. The default for ambiguous hours is still an open product decision.
 - Half and quarter hours in words, ranges, two clocks and contradictory parts of the day are not read. The words stay in the task title and the server lists `dueTime` as missing.
 
@@ -69,7 +70,8 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 Capture: Thursday 2026-12-24 14:00, Asia/Tehran
 دیروز ۲۰۰ هزار تومان ناهار خریدم   -> expense 2026-12-23, 2000000 IRR
 فردا ساعت ۵ بعدازظهر جلسه دارم     -> task 2026-12-25 17:00
-فردا ساعت ۱۲ شب ...                -> task 2026-12-26 00:00
+ساعت ۱۲ شب ...                     -> task 2026-12-25 00:00
+فردا ساعت ۱۲ شب ...                -> review
 شنبه ساعت ۱۰ ...                   -> task 2026-12-26 10:00
 حقوقم ۳۰ میلیون تومان واریز شد     -> review
 هر روز ساعت ۸ یادآوری کن ورزش      -> review
