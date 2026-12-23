@@ -48,10 +48,10 @@ Run the existing `migrate` step before traffic. Keep Kestrel private. Set `Trust
 
 ### Browser response headers
 
-The host sets the browser policy itself, so the reverse proxy must pass these headers through unchanged. The [header contract](../tests/fixtures/web-headers.json) lists the exact values for the web shell and for the API. [Host tests](../server/tests/Hamrah.Integration.Tests/SecurityHeadersTests.cs) check the server against it and the [browser suite](../web/e2e/security-headers.spec.ts) runs every specification on the production bundle under the same values.
+The host sets the browser policy itself, so the reverse proxy must pass these headers through unchanged. The [header contract](../tests/fixtures/web-headers.json) lists the exact values for the web shell, the API and the [Mini App page](mini-shell.md#browser-policy). [Host tests](../server/tests/Hamrah.Integration.Tests/SecurityHeadersTests.cs) check the server against it and the [browser suite](../web/e2e/security-headers.spec.ts) runs every specification on the production bundle under the same values.
 
 - The Content Security Policy starts from `default-src 'none'` and allows same-origin scripts, styles, fonts, images, connections, the service worker and the manifest. Inline scripts, inline styles, `eval`, plugins, form submission and foreign origins are refused. Do not add `unsafe-inline`. Move the code or style into the bundle.
-- Every response carries `nosniff` and `Referrer-Policy: no-referrer`. No page may be framed.
+- Every response carries `nosniff` and `Referrer-Policy: no-referrer`. No page may be framed, with one exception. While the Mini App is enabled, `https://web.telegram.org` may frame `/mini`, and only that page may load the one Telegram script.
 - `Strict-Transport-Security` is sent for 30 days without subdomains, only when the request is HTTPS after the trusted proxy restored the scheme and never for a loopback host. Do not deploy on a host name that must also serve plain HTTP.
 - An installed web app keeps the headers of its cached shell until the browser activates a new worker. A policy change therefore needs a new web build to reach installed copies.
 
