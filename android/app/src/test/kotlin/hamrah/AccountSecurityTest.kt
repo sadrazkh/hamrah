@@ -10,10 +10,12 @@ import hamrah.storage.GuestDb
 import hamrah.sync.CloudClient
 import hamrah.sync.CloudError
 import hamrah.sync.UrlTransport
+import hamrah.sync.serverTime
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -251,6 +253,12 @@ class AccountSecurityTest {
         assertEquals(R.string.cloud_denied, model.problem)
         assertNull(model.security.panel)
         assertNotEquals(fresh, server.password)
+    }
+
+    @Test fun serverTimesNeedNoZuluSuffix() {
+        // Robolectric runs on a newer Java than older phones, so check the parser that every version has.
+        assertEquals(Instant.ofEpochSecond(1798880400, 123456700), serverTime("2027-01-02T09:00:00.1234567+00:00"))
+        assertEquals(serverTime("2027-01-02T09:00:00Z"), serverTime("2027-01-02T09:00:00+00:00"))
     }
 
     private class Reply(url: URL, private val status: Int, private val body: String) : HttpURLConnection(url) {

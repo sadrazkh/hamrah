@@ -16,7 +16,7 @@ private const val OFFERED = "codeOffered"
 
 internal suspend fun CloudClient.recoveryStatus() = inspect {
     val answer = api("auth/recovery-code")
-    RecoveryStatus(answer.getBoolean("supported"), answer.str("createdAt")?.let(Instant::parse),
+    RecoveryStatus(answer.getBoolean("supported"), answer.str("createdAt")?.let(::serverTime),
         !root.getJSONObject("session").optBoolean(OFFERED))
 }
 
@@ -34,7 +34,7 @@ internal suspend fun CloudClient.changePassword(current: String, fresh: String) 
 
 internal suspend fun CloudClient.createCode(password: String) = inspect {
     val answer = api("auth/recovery-code", JSONObject().put("password", password))
-    RecoverySecret(answer.getString("code"), Instant.parse(answer.getString("createdAt")))
+    RecoverySecret(answer.getString("code"), serverTime(answer.getString("createdAt")))
 }
 
 internal suspend fun CloudClient.recover(address: String, username: String, code: String, fresh: String) = inspect {
@@ -47,7 +47,7 @@ internal suspend fun CloudClient.recover(address: String, username: String, code
 internal suspend fun CloudClient.devices() = inspect {
     api("auth/devices").getJSONArray("devices").objects().map {
         CloudDevice(identifier(it.getString("deviceId")), it.getString("channel") == "android",
-            Instant.parse(it.getString("createdAt")), it.str("lastUsedAt")?.let(Instant::parse), it.getBoolean("current"))
+            serverTime(it.getString("createdAt")), it.str("lastUsedAt")?.let(::serverTime), it.getBoolean("current"))
     }.sortedByDescending { it.current }
 }
 

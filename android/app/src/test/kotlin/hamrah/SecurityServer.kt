@@ -38,6 +38,9 @@ internal class SecurityServer : CloudTransport, CloudStorage {
     override fun read() = saved
     override fun write(data: String) { saved = data }
 
+    /** The format that System.Text.Json gives a UTC DateTimeOffset. */
+    private fun wire(time: Instant) = time.toString().replace("Z", "+00:00")
+
     private fun id() = UUID.randomUUID().toString()
 
     // The real transport drops a problem's text, so only the stable code reaches the client.
@@ -50,8 +53,8 @@ internal class SecurityServer : CloudTransport, CloudStorage {
         bearer = id()
         return JSONObject().put("userId", owner).put("channel", "android").put("sessionId", session)
             .put("deviceId", device).put("workspaceIds", JSONArray().put(space))
-            .put("expiresAt", Instant.now().plusSeconds(86_400).toString())
-            .put("accessExpiresAt", Instant.now().plusSeconds(600).toString())
+            .put("expiresAt", wire(Instant.now().plusSeconds(86_400)))
+            .put("accessExpiresAt", wire(Instant.now().plusSeconds(600)))
             .put("accessToken", bearer).put("refreshToken", id())
     }
 
@@ -85,12 +88,12 @@ internal class SecurityServer : CloudTransport, CloudStorage {
             }
             "auth/recovery-code" -> {
                 if (body == null) return answer.put("supported", !email)
-                    .put("createdAt", codeCreated?.toString() ?: JSONObject.NULL)
+                    .put("createdAt", codeCreated?.let(::wire) ?: JSONObject.NULL)
                 if (email) throw CloudError("recovery.unsupported")
                 prove(body.getString("password"))
                 code = "2345-6789-ABCD-EFGH-JKMN-PQRS-TVW" + "XYZ23456789"[made++]
                 codeCreated = Instant.parse("2027-01-02T09:00:00Z")
-                answer.put("code", code).put("createdAt", codeCreated.toString())
+                answer.put("code", code).put("createdAt", wire(codeCreated!!))
             }
             "auth/recover" -> {
                 refusal?.let { throw CloudError(it) }
@@ -102,8 +105,8 @@ internal class SecurityServer : CloudTransport, CloudStorage {
             }
             "auth/devices" -> answer.put("devices", JSONArray(devices.map {
                 JSONObject().put("deviceId", it).put("channel", if (it == device) "android" else "web")
-                    .put("createdAt", "2027-01-01T09:00:00Z").put("current", it == device)
-                    .apply { if (!older) put("lastUsedAt", "2027-01-03T10:30:00Z") }
+                    .put("createdAt", "2027-01-01T09:00:00+00:00").put("current", it == device)
+                    .apply { if (!older) put("lastUsedAt", "2027-01-03T10:30:00.1234567+00:00") }
             }))
             "auth/revoke" -> devices = devices - body!!.getString("deviceId")
             "capabilities" -> answer.put("liveEnabled", false).put("supportedSchemas", JSONArray().put(1))
