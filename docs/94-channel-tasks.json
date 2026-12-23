@@ -404,7 +404,8 @@
     "gate": "",
     "baseline": "Testing-only Mini drafts require current authorization.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Keep real Telegram and production Mini writes disabled. Report any failing existing behavior separately. Do not close T3.4 with this evidence."
+    "stop": "Keep real Telegram and production Mini writes disabled. Report any failing existing behavior separately. Do not close T3.4 with this evidence.",
+    "evidence": "docs/sol/T3.8.md records two bilingual Mini App interruption cases with a fake host. All 62 cases passed in the combined local browser suite. External acceptance remains open."
   },
   {
     "id": "T3.4",
