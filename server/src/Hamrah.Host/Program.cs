@@ -33,6 +33,7 @@ builder.Services.AddScoped<GuestTransfer>();
 builder.Services.AddHostedService<TrashSweeper>();
 builder.Services.AddHostedService<GuestSweeper>();
 builder.Services.AddHostedService<TelegramSweeper>();
+builder.Services.AddHostedService<SessionSweeper>();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 
 var app = builder.Build();

@@ -12,13 +12,17 @@ namespace Hamrah.Host.Controllers;
 [ApiController, Route("v1/telegram/mini")]
 public sealed class MiniController(ITelegram links, IConfiguration config, Hamrah.Workflows.Replication replication) : ControllerBase
 {
-    internal static string RequireBot(IConfiguration config)
+    internal static string RequireBot(IConfiguration config) =>
+        FindBot(config) ?? throw new ApiFault(409, "telegram.unavailable");
+
+    // The embedded page and its exchange share this gate, so neither exists without the other.
+    internal static string? FindBot(IConfiguration config)
     {
         if (!config.GetValue<bool>("Telegram:Enabled") || !config.GetValue<bool>("Telegram:MiniEnabled") ||
             config["Telegram:BotToken"] is not { Length: >= 32 and <= 256 } token ||
             token.Split(':') is not [var id, { Length: >= 30 } key] || !id.All(char.IsAsciiDigit) ||
             id.Length == 0 || !key.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
-            throw new ApiFault(409, "telegram.unavailable");
+            return null;
         return token;
     }
 
