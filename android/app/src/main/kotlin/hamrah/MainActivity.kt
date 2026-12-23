@@ -3,6 +3,7 @@ package hamrah
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -56,6 +57,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GuestApp(model: GuestModel = viewModel()) {
     val context = LocalContext.current
+    // The translated context below no longer leads back to the activity. Resolve its result registry first.
+    val results = checkNotNull(LocalActivityResultRegistryOwner.current)
     val configuration = LocalConfiguration.current
     val fa = model.persian
     val owner = LocalLifecycleOwner.current
@@ -75,6 +78,7 @@ private fun GuestApp(model: GuestModel = viewModel()) {
     val translated = remember(context, local) { context.createConfigurationContext(local) }
     CompositionLocalProvider(
         LocalContext provides translated,
+        LocalActivityResultRegistryOwner provides results,
         LocalConfiguration provides local,
         LocalLayoutDirection provides if (fa) LayoutDirection.Rtl else LayoutDirection.Ltr
     ) {
