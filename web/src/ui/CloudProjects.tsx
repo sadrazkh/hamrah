@@ -3,6 +3,7 @@ import { uuid7 } from '../ids'
 import { validDay } from '../planning/calendar'
 import { counter, linkCommand, linkFor, progressCommand, type ProjectLink } from '../sync/projects'
 import type { Send } from './CloudPlanning'
+import { Changed, useSeen } from './editing'
 import type { CloudData } from '../sync/cloud'
 
 type Props = { cloud: CloudData; t: (fa: string, en: string) => string
@@ -40,7 +41,7 @@ export function CloudProjects(props: Props) {
         <div>{project.value?.state === 'archived' ? t('بایگانی‌شده', 'Archived') : t('فعال', 'Active')}</div>
         {!!project.value?.startsOn && <div>{t('شروع', 'Start')} · <bdi>{String(project.value.startsOn)}</bdi></div>}
         {!!project.value?.dueOn && <div>{t('مهلت', 'Due')} · <bdi>{String(project.value.dueOn)}</bdi></div>}
-        {project.value?.state==='active' && <section key={project.id+'/'+project.version} className="cloud-stack">
+        {project.value?.state==='active' && <section key={project.id} className="cloud-stack">
           {send && commands.includes('ArchiveProject') &&
             <button disabled={disabled} data-testid="project-archive" onClick={()=>{
               if(window.confirm(t('ارتباط کارها و ثبت پیشرفت برای این پروژه بسته می‌شود. بایگانی شود؟',
@@ -71,7 +72,7 @@ export function CloudProjects(props: Props) {
             {goal.value?.source === 'manual' && <>
               <div>{t('پیشرفت', 'Progress')} · <bdi>{String(goal.value.manualTotal)}</bdi></div>
               {project.value?.state==='active' && send && commands.includes('LogGoalProgress') &&
-                <Progress key={goal.id+'/'+goal.version} {...props} id={goal.id} version={goal.version}/>}
+                <Progress key={goal.id} {...props} id={goal.id} version={goal.version}/>}
               {history.length > 0 && <ol aria-label={t('سوابق پیشرفت', 'Progress history')}>
                 {history.map(row => <li key={row.id}><bdi>{String(row.value?.milestoneDay)} · +{String(row.value?.delta)}</bdi></li>)}
               </ol>}
@@ -123,11 +124,12 @@ function CreateRecord({t,send,disabled,project}:Props & {project?:{id:string;ver
   const valid=title.trim() && (!due||validDay(due)) && (!start||validDay(start)) && (!due||!start||due>=start)
     && (!project||amount&&(finance||unit.trim()))
   const label=project?t('هدف جدید','New goal'):t('پروژهٔ جدید','New project')
+  const {changed,accept}=useSeen(project?.version??'',[title,due,target,unit].some(Boolean)||finance)
   return <details>
     <summary>{label}</summary>
     <form className="cloud-stack" onSubmit={event=>{
       event.preventDefault()
-      if(disabled || !valid || !send) return
+      if(disabled || changed || !valid || !send) return
       const common={title:title.trim(),...(due && {dueOn:due})}
       const payload=project?{...common,projectId:project.id,projectVersion:project.version,
         source:finance?'finance':'manual',target:amount,unit:finance?'IRR':unit.trim()}:
@@ -149,7 +151,8 @@ function CreateRecord({t,send,disabled,project}:Props & {project?:{id:string;ver
       </>:<label>{t('شروع','Start')}<input type="date" disabled={disabled} value={start}
         onChange={e=>begin(e.target.value)}/></label>}
       <label>{t('مهلت','Due')}<input type="date" disabled={disabled} value={due} onChange={e=>end(e.target.value)}/></label>
-      <button disabled={disabled||!valid}>{project?t('ثبت هدف','Save goal'):t('ثبت پروژه','Save project')}</button>
+      {changed && <Changed t={t} accept={accept}/>}
+      <button disabled={disabled||changed||!valid}>{project?t('ثبت هدف','Save goal'):t('ثبت پروژه','Save project')}</button>
     </form>
   </details>
 }
@@ -157,15 +160,17 @@ function CreateRecord({t,send,disabled,project}:Props & {project?:{id:string;ver
 function Progress({cloud,t,disabled,send,id,version}:Props & {id:string;version:string}){
   const [delta,change]=useState('')
   const [day,date]=useState('')
+  const {changed,accept}=useSeen(version,!!delta||!!day)
   return <form className="cloud-stack" onSubmit={e=>{
     e.preventDefault()
     const command=progressCommand(cloud,id,version,delta,day)
-    if(command && !disabled) send?.(command,()=>{change('');date('')})
+    if(command && !disabled && !changed) send?.(command,()=>{change('');date('')})
   }}>
     <label>{t('مقدار افزایش','Add progress')}<input inputMode="numeric" maxLength={19} required
       disabled={disabled} value={delta} onChange={e=>change(e.target.value)}/></label>
     <label>{t('تاریخ پیشرفت','Milestone day')}<input type="date" value={day} required
       disabled={disabled} onChange={e=>date(e.target.value)}/></label>
-    <button disabled={disabled||!counter(delta)||!validDay(day)}>{t('ثبت پیشرفت','Log progress')}</button>
+    {changed && <Changed t={t} accept={accept}/>}
+    <button disabled={disabled||changed||!counter(delta)||!validDay(day)}>{t('ثبت پیشرفت','Log progress')}</button>
   </form>
 }

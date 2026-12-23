@@ -6,14 +6,17 @@ import { Problem, type Access, type Api, type CloudData } from '../sync/cloud'
 import { resolveFinance, type FinanceReview, command, ledger, pendingFinance, postFinance, recoverFinance, rial,
   type Entry, type MoneyCommand } from '../sync/cloud-finance'
 import { FinanceReport, FinancePolicy } from './FinanceReport'
-import { policiesFor } from '../sync/finance-report'
+import { policiesFor, type Policy } from '../sync/finance-report'
+import { Changed } from './editing'
 import { discardPayment, savePayment, sendPayment } from '../sync/cloud-finance'
 import './cloud-finance.css'
 import { CloudDues } from './CloudDues'
 
 type Props = {
   api: Api; access: Access; cloud: CloudData; source: string; commands: readonly string[]
-  offline?: boolean; busy: boolean; blocked: boolean; run: (action: () => Promise<void>) => Promise<void>
+  offline?: boolean; busy: boolean; blocked: boolean; run: (action: () => Promise<void>) => Promise<unknown>
+  /** Why a new review cannot start now. Forms stay open for typing. */
+  held: string
   setCloud: (data: CloudData) => void; setError: (message: string) => void; setNotice: (message: string) => void
   t: (fa: string, en: string) => string; price: (value: string) => string
 }
@@ -26,13 +29,20 @@ const types: Record<string, string> = {
   category: 'CreateAccount', change: 'CorrectEntry', void: 'CancelEntry',
 }
 
-export function CloudFinance({ api, access, cloud, source, commands, busy, offline=false, blocked, run,
+export function CloudFinance({ api, access, cloud, source, commands, busy, offline=false, blocked, held, run,
   setCloud, setNotice, setError, price, t }: Props) {
   const { wallets, categories, entries } = useMemo(() => ledger(cloud), [cloud])
   const [reportOpen, reports] = useState(false)
-  const [settings, configure] = useState<string>()
+  // The policy version on which the settings form was opened.
+  const [opened, configure] = useState<{ wallet: string; policy: Policy }>()
+  const settings = !offline && opened
   const policies = useMemo(() => policiesFor(cloud), [cloud])
-  const policy = settings ? policies.get(settings) : undefined
+  const policy = opened && policies.get(opened.wallet)
+  const policyChanged = opened && policy?.version !== opened.policy.version
+  const [saved, finish] = useState(0)
+  // Forms that were in use before the connection was lost stay on screen.
+  const [wasOnline, online] = useState(!offline)
+  if (!offline && !wasOnline) online(true)
   const [queued, queue] = useState<Review>()
   const [form, setForm] = useState<Form>()
   const [review, setReview] = useState<Review>()
@@ -45,13 +55,8 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
     queue(x?.local && { ...x.local, epoch:x.epoch })
   }).catch(() => setUnavailable(true))
   useEffect(() => { void check() }, [access.actor.userId, access.workspaceId])
-  useEffect(() => {
-    setReview(undefined)
-    if (offline) {
-      configure(undefined)
-      setForm(f => f && ['expense','income','transfer'].includes(f.mode) ? f : undefined)
-    }
-  }, [offline])
+  // A review belongs to the connection state it was made in. What was typed for it stays.
+  useEffect(() => setReview(undefined), [offline])
   const labels: Record<string, string> = {
     expense: t('هزینه', 'Expense'), income: t('درآمد', 'Income'), transfer: t('انتقال بین حساب‌ها', 'Transfer'),
     wallet: t('حساب تازه', 'New account'), category: t('دستهٔ تازه', 'New category'),
@@ -64,15 +69,24 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   const payment = action === 'expense' || action === 'income'
   const targets = transfer ? wallets.filter(a => a.id !== form?.source) : categories.filter(c => c.kind === action)
   const irr = form && rial(form.amount, form.unit === 'toman', action === 'wallet')
-  const ready = form && (!create || !!form.name.trim()) &&
+  const entry = form?.entry && entries.find(e => e.root === form.entry!.root)
+  const entryChanged = form?.entry && (entry?.id !== form.entry.id || entry.version !== form.entry.version)
+  const later = offline && !payment && !transfer
+  const ready = form && !entryChanged && !later && (!create || !!form.name.trim()) &&
     (action === 'void' || action === 'category' || (action === 'wallet' && !form.amount.trim()) || irr) &&
     (!(payment || transfer) || (wallets.some(a => a.id === form.source) && targets.some(a => a.id === form.target)))
   const stale = review && (review.epoch !== cloud.epoch || review.revision !== cloud.revision)
   const warning = review?.draft.warnings?.[0]
-  const disabled = busy || blocked || unavailable || pending !== false
+  const frozen = busy || unavailable || pending !== false
+  const disabled = frozen || blocked
   const label = (e: Entry) => labels[e.kind] ?? t('سند مالی', 'Ledger entry')
   const account = (id: string) => wallets.find(w => w.id === id)?.name
   const reset = () => { setReview(undefined); setForm(undefined); configure(undefined) }
+  const done = () => { reset(); finish(n => n + 1) }
+  function propose(draft: MoneyCommand, summary: string) {
+    if (held) setError(held)
+    else setReview({ draft, summary, revision: cloud.revision, epoch: cloud.epoch })
+  }
   function edit(mode: string, entry?: Entry) {
     setReview(undefined)
     setForm({ mode, entry, kind: mode === 'category' ? 'expense' : 'cash', source: '', target: '',
@@ -111,7 +125,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       if (offline) {
         if (current && current !== queued && !warning) {
           await savePayment(access,cloud,current.draft,current.summary)
-          reset()
+          done()
         }
         return
       }
@@ -123,33 +137,37 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
         setReview({ ...current, draft: result.review, revision: result.replica.revision })
         return
       }
-      reset()
+      // A queued payment and a checked receipt have no form of their own. A refused record keeps what was typed.
+      if (current && current !== queued) {
+        if (['conflict', 'blocked', 'rejected'].includes(result.result)) setReview(undefined)
+        else done()
+      }
       if (result.result === 'review') return
       if (result.result === 'saved') setNotice(t('در دفتر ابری ثبت شد.', 'Saved to the cloud ledger.'))
       else setError(result.result === 'blocked' ? t('قوانین حساب اجازهٔ این تغییر را نمی‌دهند.', 'Account policy blocks this change.')
         : result.result === 'rejected' ? t('ثبت پذیرفته نشد. جزئیات را بررسی کن.', 'Record declined. Check the details.') : conflict)
     } catch (e) {
-      reset()
+      if (current && current !== queued) done()
       if (e instanceof Problem && [401, 403, 429].includes(e.status)) throw e
       setError(t('نتیجه مشخص نیست. پیش از هر ثبت تازه رسید را بررسی کن.', 'Result uncertain. Check the receipt before entering a new record.'))
     } finally { await check() }
   }
   const choices = ['expense', 'income', 'transfer', 'wallet', 'category'].filter(mode =>
-    commands.includes(types[mode]) && (!offline || !['wallet','category'].includes(mode)))
+    commands.includes(types[mode]) && (!offline || mode === action || !['wallet','category'].includes(mode)))
+  const elsewhere = { display: form || settings || review ? 'none' : undefined }
   return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
-    <div hidden={!!form||!!settings||!!review}>
-      {(offline||!blocked)&&<CloudSavings key={cloud.epoch} {...{cloud,disabled,t,price,wallets,offline,commands}}
-        review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
+    <div style={elsewhere}>
+      <CloudSavings key={cloud.epoch} {...{cloud,disabled:frozen,t,price,wallets,offline:offline && !wasOnline,commands}} review={propose}/>
     </div>
-    {!form && !settings && !review && !offline && obligationCommands.every(c=>commands.includes(c)) &&
-      <CloudObligations key={[cloud.workspaceId,cloud.epoch,cloud.revision].join('/')} {...{cloud,disabled,t,price,wallets}}
-        categories={categories.filter(c=>c.kind==='expense')}
-        review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
-    {!form && !settings && !review && !offline && ['ScheduleDues','SettleDue','CancelDue'].every(c=>commands.includes(c)) &&
-      <CloudDues key={cloud.workspaceId+'/'+cloud.epoch} {...{cloud,disabled,t,price,wallets,commands}}
-        categories={categories.filter(c=>c.kind==='expense')}
-        review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
+    {wasOnline && <div className="cloud-stack" style={elsewhere}>
+      {obligationCommands.every(c=>commands.includes(c)) &&
+        <CloudObligations key={[cloud.workspaceId,cloud.epoch,saved].join('/')} {...{cloud,disabled:frozen,t,price,wallets}}
+          categories={categories.filter(c=>c.kind==='expense')} review={propose}/>}
+      {['ScheduleDues','SettleDue','CancelDue'].every(c=>commands.includes(c)) &&
+        <CloudDues key={[cloud.workspaceId,cloud.epoch,'dues',saved].join('/')} {...{cloud,disabled:frozen,t,price,wallets,commands}}
+          categories={categories.filter(c=>c.kind==='expense')} review={propose}/>}
+    </div>}
     <button className="subtle" data-testid="finance-report" aria-expanded={reportOpen}
       onClick={()=>reports(!reportOpen)}>{t('گزارش درآمد و هزینه','Income and expense report')}</button>
     {reportOpen && <FinanceReport {...{cloud,t,price}} ownerId={access.actor.userId}/>}
@@ -158,11 +176,13 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       <span>{w.known ? price(w.net) : t('مانده نامعلوم · خالص گردش ', 'Unknown balance · Net movement ') + price(w.net)}</span>
       {commands.includes('SetBalancePolicy') && !form && !review && !offline && <button className="subtle"
         data-testid="finance-policy" disabled={disabled || !policies.has(w.id)}
-        onClick={()=>configure(w.id)}>{t('تنظیمات','Settings')}</button>}
+        onClick={()=>configure({ wallet: w.id, policy: policies.get(w.id)! })}>{t('تنظیمات','Settings')}</button>}
     </div>)}</div>}
-    {settings && policy && !review && !offline && <FinancePolicy key={settings+'/'+cloud.epoch+'/'+policy.version}
-      {...{policy,disabled,t,price}} name={account(settings) ?? ''} close={reset}
-      review={(draft,summary)=>setReview({draft,summary,revision:cloud.revision,epoch:cloud.epoch})}/>}
+    {opened && <div className="cloud-stack" style={{ display: review || offline ? 'none' : undefined }}>
+      {policyChanged && <Changed t={t} accept={policy && (() => configure({ ...opened, policy }))}/>}
+      <FinancePolicy key={opened.wallet+'/'+cloud.epoch} policy={opened.policy} {...{t,price}} disabled={disabled || !!policyChanged}
+        name={account(opened.wallet) ?? ''} close={reset} review={propose}/>
+    </div>}
     {unavailable && <p role="alert">{t('ذخیرهٔ رسید در این مرورگر در دسترس نیست.', 'Receipt storage unavailable.')}</p>}
     {queued && <div className="cloud-stack cloud-target" data-testid="finance-outbox">
       <strong>{t('ارسال نشده و در مانده نیست','Not sent or included in balances')}</strong>
@@ -226,6 +246,10 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
         </select></label>
         {form.amount.trim() && !irr && <small role="alert">{t('مبلغ معتبر و صحیح وارد کن.', 'Enter a valid whole amount.')}</small>}
       </>}
+      {entryChanged && <Changed t={t} accept={entry && (() => setForm({ ...form, entry }))}>
+        {entry && <bdi>{[entry.title || label(entry), entry.date, price(entry.amount)].join(' · ')}</bdi>}
+      </Changed>}
+      {later && <small role="status">{t('این ثبت پس از اتصال ممکن است.', 'This record needs a connection.')}</small>}
       <button className="primary" data-testid="finance-review" disabled={disabled || !ready}>{t('بررسی', 'Review')}</button>
       <button type="button" className="subtle" disabled={busy} onClick={reset}>{t('لغو', 'Cancel')}</button>
     </form>}
@@ -241,7 +265,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       <button type="button" className="primary" data-testid={warning ? 'finance-accept' : 'finance-confirm'}
         disabled={disabled || !!stale || (offline && (!!warning || !['RecordExpense','RecordIncome','Transfer'].includes(review.draft.type)))} onClick={() => void run(() => submit(review))}>
         {offline ? t('ذخیره برای ارسال','Save for later') : warning ? t('پذیرش هشدار و ثبت', 'Accept warning and record') : t('تأیید و ثبت', 'Confirm and record')}</button>
-      <button type="button" className="subtle" disabled={busy} onClick={reset}>{t('لغو', 'Cancel')}</button>
+      <button type="button" className="subtle" disabled={busy} onClick={() => setReview(undefined)}>{t('لغو', 'Cancel')}</button>
     </div>}
     <div className="cloud-list">{entries.map(e => <div className="ledger-entry" key={e.id} data-testid={'cloud-' + e.kind}>
       <strong dir="auto">{e.title || label(e)}</strong><span>{price(e.amount)}</span>

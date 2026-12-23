@@ -3,11 +3,12 @@ import { Circle, CircleCheck, CalendarClock, Trash2 } from 'lucide-react'
 import type { Pending } from '../sync/outbox'
 import { Problem, toggleOccurrence, type Access, type Api, type CloudData } from '../sync/cloud'
 import { calendarVersion, editTask, listTrash, type TaskEdit, type TrashPage } from '../sync/cloud-tasks'
+import { Changed } from './editing'
 
 type Props = {
-  offline: boolean; outbox: Pending[]; stage: (target: TaskEdit | string) => void
+  offline: boolean; outbox: Pending[]; stage: (target: TaskEdit | string, done: () => void) => void
   api: Api; cloud: CloudData; access: Access; busy: boolean; blocked: boolean; source: string
-  run: (action: () => Promise<void>) => Promise<void>; commands: readonly string[]
+  run: (action: () => Promise<void>) => Promise<unknown>; commands: readonly string[]
   setCloud: (cloud?: CloudData) => void; setError: (message: string) => void; setNotice: (message: string) => void
   t: (fa: string, en: string) => string
 }
@@ -33,8 +34,7 @@ export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, b
   })
   const submit = (target: TaskEdit | string) => {
     if (offline) {
-      stage(target)
-      setEdit(undefined)
+      stage(target, () => setEdit(undefined))
       return
     }
     void send(target)
@@ -46,8 +46,9 @@ export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, b
         ? await toggleOccurrence(api, access, cloud, source, target)
         : await editTask(api, access, cloud, source, target)
       setCloud(result.replica)
-      setEdit(undefined)
       setTrash(undefined)
+      // A typed date survives a refused move. The form then shows whether the occurrence changed.
+      if (result.confirmed || typeof target === 'string' || target.type !== 'MoveOccurrence') setEdit(undefined)
       if (result.confirmed) {
         setNotice(typeof target !== 'string' && target.type === 'TrashTask'
           ? t('کار به سطل زباله منتقل شد.', 'Task moved to trash.')
@@ -73,6 +74,8 @@ export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, b
           'Outcome unknown. Refresh the workspace before making another change.'))
     }
   })
+  const moving = edit?.type === 'MoveOccurrence' ? cloud.rows.get('occurrence/' + edit.id) : undefined
+  const changed = edit?.type === 'MoveOccurrence' && (moving?.version !== edit.baseVersion || edit.epoch !== cloud.epoch)
   return <>
     <div className="cloud-list">
       {tasks.map(task => {
@@ -131,7 +134,7 @@ export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, b
     </>}
     {edit && <form className="cloud-stack" onSubmit={event => {
       event.preventDefault()
-      if (!locked) submit(edit)
+      if (!locked && !changed) submit(edit)
     }}>
       <strong dir="auto">{edit.title}</strong>
       {edit.type === 'MoveOccurrence' ? <>
@@ -142,12 +145,17 @@ export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, b
         <label>{t('ساعت اختیاری', 'Time (optional)')}
           <input dir="ltr" type="time" data-testid="cloud-move-time" value={edit.time}
             onChange={e => setEdit({ ...edit, time: e.target.value })}/></label>
+        {changed && <Changed t={t} accept={moving?.value?.state === 'open' ? () =>
+          setEdit({ ...edit, epoch: cloud.epoch, baseVersion: moving.version }) : undefined}>
+          <bdi>{moving?.value ? [moving.value.plannedDate, moving.value.plannedTime].filter(Boolean).join(' ')
+            : t('این نوبت دیگر وجود ندارد.', 'This occurrence no longer exists.')}</bdi>
+        </Changed>}
         {!edit.time && <small>{t('بدون ساعت، یادآوری این نوبت لغو می‌شود.', 'Removing the time cancels this reminder.')}</small>}
       </> : <small>{edit.type === 'TrashTask'
         ? t('کار و همهٔ نوبت‌هایش به سطل زباله منتقل شوند؟ تا ۳۰ روز امکان بازیابی داری.',
           'Move the task and all its occurrences to trash? You can restore it within 30 days.')
         : t('این کار و نوبت‌هایش بازیابی شوند؟', 'Restore this task and its occurrences?')}</small>}
-      <button className="primary" data-testid="cloud-edit-confirm" disabled={locked || (offline && edit.type === 'RestoreTask')}>{t('تأیید تغییر', 'Confirm change')}</button>
+      <button className="primary" data-testid="cloud-edit-confirm" disabled={locked || changed || (offline && edit.type === 'RestoreTask')}>{t('تأیید تغییر', 'Confirm change')}</button>
       <button type="button" className="subtle" data-testid="cloud-edit-cancel" disabled={busy}
         onClick={() => setEdit(undefined)}>{t('لغو', 'Cancel')}</button>
     </form>}

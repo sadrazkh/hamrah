@@ -43,7 +43,7 @@ test('offline project link stays separate from the task when its project is arch
   await expect(id('cloud-queue-apply')).toHaveCount(0)
   await id('cloud-queue-drop').click()
   await expect(id('cloud-task')).toContainText('Read')
-  await id('projects').locator('summary').first().click()
+  // Reconnecting keeps the open panel open.
   await id('projects').getByLabel('Show archived projects').check()
   await id('project-picker').selectOption(project)
   await expect(id('project-task')).toHaveCount(0)
