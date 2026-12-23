@@ -5,7 +5,7 @@ Use `python tools/specs/execution.py --ready Sol` or `python tools/specs/executi
 
 Ready means implementation can start within the brief. External indicates a decision, device or operator step. Waiting requires other work. Optional is outside the estimate. Completion of a parent also requires every parent gate in the [plan](docs/67-phase-planning.md).
 
-125 done · 24 external · 1 optional · 10 ready · 4 waiting
+126 done · 24 external · 1 optional · 9 ready · 4 waiting
 
 ## Isolated Sol assignments
 
@@ -25,7 +25,6 @@ Pick one row per clean worktree. Read the [worker instructions](HANDOFF.md#astra
 | `python tools/specs/execution.py --astra B3.6` | Replay synthetic entitlement events in different orders | B3.2 |
 | `python tools/specs/execution.py --astra I1.7` | Model single-use sign-in ceremony transitions | I1.2 |
 | `python tools/specs/execution.py --astra I2.7` | Simulate reconnect and convergence across two instances | I2.3 |
-| `python tools/specs/execution.py --astra R2.4` | Reconcile restore identities beyond aggregate counts | R2.2 |
 | `python tools/specs/execution.py --astra R3.6` | Exercise accepted receipts after a restored epoch | R3.4 |
 | `python tools/specs/execution.py --astra T2.8` | Implement a detached bilingual Telegram page renderer | T2.4 |
 | `python tools/specs/execution.py --astra T2.9` | Implement an isolated Telegram reminder eligibility function | T2.4 |
@@ -62,7 +61,7 @@ Only the rows above have an exact file scope. A ready integration row still requ
 | R1.4 | Astra 6.3 | done | R1.3 | [Add an idempotent, disabled-by-default account erasure worker](docs/93-access-tasks.json) |
 | R2.1 | Astra 6.3 | done | — | [Prepare an isolated base-backup and WAL retention rehearsal](docs/93-access-tasks.json) |
 | R2.3 | Sol | done | R2.1, R1.1 | [Check simulated recovery timing and quarantine reports offline](docs/93-access-tasks.json) |
-| R2.4 | Astra 6.3 | ready | R2.3, R1.4 | [Reconcile restore identities beyond aggregate counts](docs/93-access-tasks.json) |
+| R2.4 | Astra 6.3 | done | R2.3, R1.4 | [Reconcile restore identities beyond aggregate counts](docs/93-access-tasks.json) |
 | R2.2 | Astra 6.3 | external | R2.1, A1.2, R1.4, R2.3, R2.4 | [Prove point-in-time recovery without reviving closed accounts](docs/93-access-tasks.json) |
 | R3.1 | Astra 6.3 | done | — | [Implement restore-generation and retention-floor reconciliation fixtures](docs/93-access-tasks.json) |
 | R3.2 | Astra 6.3 | done | R3.1 | [Implement reviewed web recovery after a changed epoch](docs/93-access-tasks.json) |

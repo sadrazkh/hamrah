@@ -706,7 +706,8 @@
     "gate": "",
     "baseline": "Current recovery evidence compares aggregate counts.",
     "avoid": "No live services, personal data, new dependencies, activation, persistence changes or edits outside the listed files. Synthetic local inputs only.",
-    "stop": "Stop on ambiguous reconciliation semantics. No database, recovery action or reactivation. Report any failing existing behavior separately. Do not close R2.2 with this evidence."
+    "stop": "Stop on ambiguous reconciliation semantics. No database, recovery action or reactivation. Report any failing existing behavior separately. Do not close R2.2 with this evidence.",
+    "evidence": "docs/astra/R2.4.md records five focused simulations, 65 deployment tests and 81 conformance tests in isolation. Operator verification remains open."
   },
   {
     "id": "R2.2",
