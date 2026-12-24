@@ -63,19 +63,21 @@ class PhoneTest {
     }
 
     @Test fun guestSectionsOpenAndSpokenIncomeIsRecorded() {
-        val sentence = "علی ۵۰۰ هزار تومن بهم داد"
+        // The saved title uses the digits that the amount reader produced.
+        val title = "علی 500 هزار تومن بهم داد"
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             press("گفتار به متن")
             press("لغو")
             val message = await("message field") { nodes -> nodes.firstOrNull { it.isEditable } }
             assertTrue(message.performAction(ACTION_SET_TEXT,
-                Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, sentence) }))
+                Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "علی ۵۰۰ هزار تومن بهم داد") }))
             press("بررسی")
             press("ثبت درآمد")
             press("کارها")
             see("یادآوری روی همین گوشی")
             press("خریدها")
-            see(sentence)
+            see(title)
+            see("۵۰۰٬۰۰۰ تومان")
             // These panels ask Android for files and permissions as soon as they are composed.
             see("پشتیبان و بازیابی")
             see("حریم خصوصی و زمان‌بندی")
@@ -83,7 +85,7 @@ class PhoneTest {
             see("ساخت حساب")
             scenario.recreate()
             press("خریدها")
-            see(sentence)
+            see(title)
         }
     }
 
