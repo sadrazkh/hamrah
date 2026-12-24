@@ -301,7 +301,7 @@ html[dir='rtl'] textarea:placeholder-shown {
 }
 .stats {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin: 23px 0;
   border-bottom: 1px solid var(--line);
@@ -310,6 +310,11 @@ html[dir='rtl'] textarea:placeholder-shown {
 .stats div + div {
   border-inline-start: 1px solid var(--line);
   padding-inline-start: 20px;
+}
+.stats div:nth-child(3) {
+  grid-column: 1 / -1;
+  border-inline-start: 0;
+  padding-inline-start: 0;
 }
 .stats strong {
   font-size: 20px;
@@ -577,7 +582,7 @@ select {
   .stats strong {
     font-size: 17px;
   }
-  .stats div + div {
+  .stats div:nth-child(2) {
     padding-inline-start: 12px;
   }
   .label {

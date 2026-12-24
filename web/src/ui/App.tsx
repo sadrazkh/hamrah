@@ -1,6 +1,7 @@
 import { AssistantStyle, assistantReply, useAssistantStyle } from './AssistantStyle'
 import { useEffect, useRef, useState } from 'react'
 import {
+  ArrowDownToLine,
   ArrowUp,
   CalendarDays,
   Check,
@@ -26,10 +27,11 @@ import {
   money,
   paid,
   type Category,
+  type Entry,
   type Unit,
   type Wallet as WalletName,
 } from '../finance/money'
-import { localDay, nextDay, validTask } from '../planning/calendar'
+import { localDay, nextDay, validDay, validTask } from '../planning/calendar'
 import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
@@ -87,13 +89,14 @@ export function App() {
     BigInt(irr) % 10n
       ? n(BigInt(irr)) + t(' ریال', ' rials')
       : n(BigInt(irr) / 10n) + t(' تومان', ' tomans')
-  const date = (day: string) =>
-    new Date(day + 'T12:00:00Z').toLocaleDateString(en ? 'en-US' : 'fa-IR', {
-      timeZone: zone,
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-    })
+  const calendar = (day: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(day + 'T12:00:00Z').toLocaleDateString(en ? 'en-US' : 'fa-IR', { timeZone: zone, ...options })
+  // Name the year only when it is not the current one.
+  const date = (day: string) => {
+    const [year, current] = [day, today].map((value) => calendar(value, { year: 'numeric' }))
+    return calendar(day, { weekday: 'long', month: 'long', day: 'numeric' }) +
+      (year === current ? '' : t(' ', ', ') + year)
+  }
   const relative = (day: string) =>
     day === today ? t('امروز', 'Today') : day === nextDay(today) ? t('فردا', 'Tomorrow') : date(day)
   const draft = model?.space.draft
@@ -101,6 +104,8 @@ export function App() {
   const task = draft?.task
   const entries = effective(model?.entries ?? [])
   const displayed = entries.filter((e) => history || e.businessDate === today)
+  const expenses = displayed.filter((e) => !e.income)
+  const incomes = displayed.filter((e) => e.income)
   const tasks = (model?.tasks ?? [])
     .filter((e) => history || e.dueDate === today)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.dueTime.localeCompare(b.dueTime))
@@ -112,6 +117,8 @@ export function App() {
       : k === 'transport'
         ? t('رفت‌وآمد', 'Transport')
         : t('سایر', 'Other')
+  const spent = !!p?.irr && validDay(p.businessDate)
+  const planned = !!task && validTask(task)
   const warning = selection && model ? question(model.space, model.entries, selection) : null
 
   useEffect(() => {
@@ -216,7 +223,7 @@ export function App() {
     }
   }
 
-  function review(as?: 'task' | 'purchase') {
+  function review(as?: 'task' | 'purchase' | 'income') {
     if (!message.trim()) return
     const proposal = parse(message.trim(), en, new Date(), zone, as)
     if (!proposal.purchase && !proposal.task) return setManual(true)
@@ -226,6 +233,11 @@ export function App() {
     if (!draft) return
     const updated = { ...draft, ...partial, version: draft.version + 1 }
     void run({ kind: 'draft', draft: updated.purchase || updated.task ? updated : undefined })
+  }
+  function chooseType(income: boolean) {
+    if (!p || !!p.income === income) return
+    const { income: _, ...rest } = p
+    change({ purchase: { ...rest, category: 'other', ...(income && { income }) } })
   }
   function updateAmount(irr: string) {
     if (p) change({ purchase: { ...p, irr } })
@@ -251,7 +263,7 @@ export function App() {
     }
     void run(
       { kind: 'confirm', operationId: uuid7(), selection: mode, approve },
-      mode === 'task' ? 'task' : mode === 'purchase' ? 'expense' : 'both',
+      mode === 'task' ? 'task' : mode === 'both' ? 'both' : p?.income ? 'income' : 'expense',
     )
   }
   const action = (id: string, label: string, onClick: () => void, style = 'subtle') => (
@@ -259,6 +271,30 @@ export function App() {
       id={id === 'manual' ? 'review-amount-button' : undefined} onClick={onClick}>
       {label}
     </button>
+  )
+  const record = (e: Entry) => (
+    <div className="record" key={e.id} data-testid={e.income ? 'income-row' : 'expense-row'}>
+      <span className={e.income ? 'tile' : 'tile amber'}>
+        {e.income ? <ArrowDownToLine size={17} /> : <Wallet size={17} />}
+      </span>
+      <div className="grow">
+        <strong dir="auto">{e.title}</strong>
+        <small>
+          {relative(e.businessDate)} · {accountText(e.wallet)}
+        </small>
+      </div>
+      <bdi>{price(e.irr)}</bdi>
+      {history && !editor && !selection && !panel && (
+        <button
+          data-testid="correct"
+          className="icon"
+          aria-label={e.income ? t('اصلاح مبلغ درآمد', 'Correct income amount') : t('اصلاح مبلغ خرید', 'Correct purchase amount')}
+          onClick={() => setPanel(e.id)}
+        >
+          <Pencil size={15} />
+        </button>
+      )}
+    </div>
   )
   const remove = (kind: 'task' | 'purchase') => (
     <button
@@ -272,7 +308,8 @@ export function App() {
     </button>
   )
   const suggested = p?.suggestion ? BigInt(p.suggestion) : 0n
-  const choices = [suggested * 1000n, suggested].filter(
+  // "250" often means 250 thousand. A number that already reaches a million does not.
+  const choices = [suggested < 1_000_000n ? suggested * 1000n : 0n, suggested].filter(
     (value) => value > 0 && 'irr' in money(String(value), 'toman'),
   )
   const status = fatal
@@ -291,7 +328,7 @@ export function App() {
             'Check your saved items and available storage, then try again.',
           )
         : ''
-  const saved = notice === 'both' || notice === 'task' || notice === 'expense'
+  const saved = notice === 'both' || notice === 'task' || notice === 'expense' || notice === 'income'
   const success = saved ? assistantReply(assistantStyle.p, t, notice) : notice
   return (
     <>
@@ -413,6 +450,7 @@ export function App() {
                         () => review('purchase'),
                         'secondary',
                       )}
+                      {action('as-income', t('درآمد', 'Income'), () => review('income'), 'secondary')}
                       {action('as-task', t('کار', 'Task'), () => review('task'), 'secondary')}
                     </div>
                   )}
@@ -431,21 +469,21 @@ export function App() {
                 {p && (
                   <div className="item">
                     <div className="row">
-                      <span className="tile amber">
-                        <Coffee />
+                      <span className={p.income ? 'tile' : 'tile amber'}>
+                        {p.income ? <ArrowDownToLine /> : <Coffee />}
                       </span>
                       <div className="grow">
                         <h3 dir="auto">{p.title}</h3>
                         <small>
-                          {accountText(p.wallet)} · {categoryText(p.category)} ·{' '}
-                          {relative(p.businessDate)}
+                          {accountText(p.wallet)} · {p.income ? t('درآمد', 'Income') : categoryText(p.category)} ·{' '}
+                          {validDay(p.businessDate) ? relative(p.businessDate) : t('روز نامشخص', 'No day yet')}
                         </small>
                       </div>
                       {!editor && !selection && (
                         <>
                           <button
                             className="icon"
-                            aria-label={t('ویرایش خرید', 'Edit expense')}
+                            aria-label={p.income ? t('ویرایش درآمد', 'Edit income') : t('ویرایش خرید', 'Edit expense')}
                             onClick={() => openEditor('purchase')}
                           >
                             <Pencil size={16} />
@@ -454,6 +492,17 @@ export function App() {
                         </>
                       )}
                     </div>
+                    {!editor && !selection && (
+                      <div className="choices" role="group" aria-label={t('نوع این مورد', 'Type of this item')}>
+                        {([false, true] as const).map((income) => (
+                          <button key={String(income)} type="button" disabled={busy} aria-pressed={!!p.income === income}
+                            className={!!p.income === income ? 'secondary' : 'subtle'}
+                            data-testid={income ? 'type-income' : 'type-expense'} onClick={() => chooseType(income)}>
+                            {income ? t('درآمد', 'Income') : t('خرید', 'Expense')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {editor === 'purchase' && editDraft?.purchase && (
                       <form
                         className="fields"
@@ -463,7 +512,7 @@ export function App() {
                         }}
                       >
                         <label>
-                          {t('عنوان خرید', 'Expense title')}
+                          {p.income ? t('عنوان درآمد', 'Income title') : t('عنوان خرید', 'Expense title')}
                           <input
                             autoFocus
                             required
@@ -498,7 +547,7 @@ export function App() {
                               ))}
                             </select>
                           </label>
-                          <label>
+                          {!p.income && <label>
                             {t('دسته', 'Category')}
                             <select
                               value={editDraft.purchase.category}
@@ -518,13 +567,42 @@ export function App() {
                                 </option>
                               ))}
                             </select>
-                          </label>
+                          </label>}
                         </div>
-                        <button className="primary" disabled={!editDraft.purchase.title.trim() || busy}>
+                        <label>
+                          {p.income ? t('تاریخ دریافت (میلادی)', 'Income date') : t('تاریخ خرید (میلادی)', 'Expense date')}
+                          <input
+                            type="date"
+                            required
+                            max={today}
+                            value={editDraft.purchase.businessDate}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                purchase: { ...editDraft.purchase!, businessDate: e.target.value },
+                              })
+                            }
+                          />
+                        </label>
+                        <button
+                          className="primary"
+                          disabled={
+                            !editDraft.purchase.title.trim() ||
+                            !validDay(editDraft.purchase.businessDate) ||
+                            editDraft.purchase.businessDate > today ||
+                            busy
+                          }
+                        >
                           {t('اعمال تغییر', 'Apply changes')}
                         </button>
                         {action('back', t('انصراف', 'Cancel'), () => openEditor(null))}
                       </form>
+                    )}
+                    {!validDay(p.businessDate) && !editor && !selection && (
+                      <>
+                        <p className="question">{p.income ? t('این پول چه روزی رسید؟', 'Which day did you receive this?') : t('این خرید چه روزی بود؟', 'Which day was this expense?')}</p>
+                        {action('expense-day', t('انتخاب روز', 'Choose the day'), () => openEditor('purchase'), 'secondary')}
+                      </>
                     )}
                     {editor === 'amount' ? (
                       <form
@@ -627,7 +705,8 @@ export function App() {
                       <div className="grow">
                         <h3 dir="auto">{task.title}</h3>
                         <small>
-                          {date(task.dueDate)} {task.dueTime && '· ' + task.dueTime}
+                          {validDay(task.dueDate) ? date(task.dueDate) : t('روز نامشخص', 'No day yet')}{' '}
+                          {task.dueTime && '· ' + task.dueTime}
                         </small>
                       </div>
                       {!editor && !selection && (
@@ -643,6 +722,12 @@ export function App() {
                         </>
                       )}
                     </div>
+                    {!validDay(task.dueDate) && !editor && !selection && (
+                      <>
+                        <p className="question">{t('این کار برای چه روزی است؟', 'Which day is this task for?')}</p>
+                        {action('task-day', t('انتخاب روز', 'Choose the day'), () => openEditor('task'), 'secondary')}
+                      </>
+                    )}
                     {editor === 'task' && editDraft?.task && (
                       <form
                         className="fields"
@@ -710,7 +795,7 @@ export function App() {
                     {p &&
                       action(
                         'dismiss-expense',
-                        t('خرید', 'Expense'),
+                        p.income ? t('درآمد', 'Income') : t('خرید', 'Expense'),
                         () => change({ purchase: undefined }),
                         'secondary',
                       )}
@@ -774,24 +859,24 @@ export function App() {
                 )}
                 {!editor && !warning && (
                   <div className="actions">
-                    {p?.irr &&
-                      task &&
+                    {spent &&
+                      planned &&
                       action(
                         'save-both',
                         t('ثبت هر دو مورد', 'Save both'),
                         () => confirm('both'),
                         'primary full',
                       )}
-                    {p?.irr &&
+                    {spent &&
                       action(
-                        'save-expense',
-                        task
-                          ? t('فقط ثبت خرید', 'Save just the expense')
-                          : t('ثبت خرید', 'Save expense'),
+                        p.income ? 'save-income' : 'save-expense',
+                        p.income
+                          ? task ? t('فقط ثبت درآمد', 'Save just the income') : t('ثبت درآمد', 'Save income')
+                          : task ? t('فقط ثبت خرید', 'Save just the expense') : t('ثبت خرید', 'Save expense'),
                         () => confirm('purchase'),
                         task ? 'subtle' : 'primary full',
                       )}
-                    {task &&
+                    {planned &&
                       action(
                         'save-task',
                         p ? t('فقط ثبت کار', 'Save just the task') : t('ثبت کار', 'Save task'),
@@ -833,7 +918,13 @@ export function App() {
                 <small>
                   {history ? t('مجموع هزینه‌ها', 'Total spending') : t('هزینهٔ امروز', 'Spent today')}
                 </small>
-                <strong>{price(paid(displayed))}</strong>
+                <strong data-testid="spent">{price(paid(expenses))}</strong>
+              </div>
+              <div>
+                <small>
+                  {history ? t('مجموع درآمدها', 'Total income') : t('درآمد امروز', 'Received today')}
+                </small>
+                <strong data-testid="received">{price(-paid(incomes))}</strong>
               </div>
               <div>
                 <small>{t('کارهای انجام‌شده', 'Tasks done')}</small>
@@ -871,36 +962,15 @@ export function App() {
               </div>
             ))}
             <h3 className="label">{t('خریدها', 'Expenses')}</h3>
-            {!displayed.length && (
+            {!expenses.length && (
               <p className="empty">
                 <Wallet size={19} />
                 {t('هنوز خریدی ثبت نشده.', 'No expenses saved yet.')}
               </p>
             )}
-            {displayed.map((e) => (
-              <div className="record" key={e.id} data-testid="expense-row">
-                <span className="tile amber">
-                  <Wallet size={17} />
-                </span>
-                <div className="grow">
-                  <strong dir="auto">{e.title}</strong>
-                  <small>
-                    {relative(e.businessDate)} · {accountText(e.wallet)}
-                  </small>
-                </div>
-                <bdi>{price(e.irr)}</bdi>
-                {history && !editor && !selection && !panel && (
-                  <button
-                    data-testid="correct"
-                    className="icon"
-                    aria-label={t('اصلاح مبلغ خرید', 'Correct purchase amount')}
-                    onClick={() => setPanel(e.id)}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                )}
-              </div>
-            ))}
+            {expenses.map(record)}
+            {!!incomes.length && <h3 className="label">{t('درآمدها', 'Income')}</h3>}
+            {incomes.map(record)}
             {!history &&
               tasks.length < (model?.tasks.length ?? 0) &&
               action(

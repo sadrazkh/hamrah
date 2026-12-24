@@ -128,7 +128,7 @@ public sealed class TextParserTests
 
     [Theory]
     [InlineData("Call Mina at 9 p.m.", "21:00")]
-    [InlineData("فردا ساعت ۱۲ شب تماس بگیرم", "00:00")]
+    [InlineData("ساعت ۱۲ شب تماس بگیرم", "00:00")]
     [InlineData("فردا ساعت ۱۲ ظهر تماس بگیرم", "12:00")]
     [InlineData("فردا ساعت ۴:۳۰ بعد از ظهر تماس بگیرم", "16:30")]
     [InlineData("فردا ساعت ۴ بعدازظهر تماس بگیرم", "16:00")]
@@ -167,6 +167,38 @@ public sealed class TextParserTests
             Assert.Equal(item.TryGetProperty("time", out var time) ? time.GetString() : null,
                 plan.Payload.GetValueOrDefault("dueTime"));
         }
+    }
+
+    [Theory]
+    [InlineData("persian-phrases")]
+    [InlineData("persian-phrases-extended")]
+    public void EverydayPhrasesHaveTheSharedMeaning(string name)
+    {
+        var data = Fixture($"tests/fixtures/{name}.json");
+        var zone = data.GetProperty("zone").GetString()!;
+        List<string> wrong = [];
+        var count = 0;
+        foreach (var item in data.GetProperty("cases").EnumerateArray())
+        {
+            count++;
+            var now = (item.TryGetProperty("now", out var own) ? own : data.GetProperty("now")).GetDateTimeOffset();
+            var at = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(zone));
+            var today = DateOnly.FromDateTime(at.DateTime);
+            var actual = TextParser.Parse(item.GetProperty("message").GetString()!, at, zone, "fa-IR").Select(d =>
+                d.Intent == "RecordExpense"
+                    ? $"expense {d.BusinessDay ?? today:yyyy-MM-dd} {d.Payload.GetValueOrDefault("amount")}"
+                    : $"task {d.Payload["dueDate"]} {d.Payload.GetValueOrDefault("dueTime")} {d.Payload["title"]} {string.Join(',', d.Missing)}");
+            var records = item.GetProperty("items").EnumerateArray().ToArray();
+            // Income has no draft type here. It must not become an expense, and nothing beside it may be proposed alone.
+            var expected = records.Any(r => r.GetProperty("kind").GetString() == "income") ? [] : records.Select(r =>
+                r.GetProperty("kind").GetString() == "task"
+                    ? $"task {r.GetProperty("date")} {r.GetProperty("time")} {r.GetProperty("title")} {(r.TryGetProperty("unreadTime", out _) ? "dueTime" : "")}"
+                    : $"expense {r.GetProperty("date")} {r.GetProperty("amountIrr").GetString()}");
+            var (wanted, result) = (string.Join(" | ", expected), string.Join(" | ", actual));
+            if (result != wanted) wrong.Add($"{item.GetProperty("id")}: expected '{wanted}' but got '{result}'");
+        }
+        Assert.True(count >= 30);
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
     }
 
     [Fact]

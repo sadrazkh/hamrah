@@ -23,6 +23,11 @@ private fun JSONObject.timestamp(name: String) = text(name).also {
     require(it.endsWith("Z") && it.length <= 30)
     Instant.parse(it)
 }
+/** Absent on an expense. Only the literal true marks money that was received. */
+private fun JSONObject.income() = has("income").also { if (it) require(get("income") == true) }
+private fun Entry.voucher(amount: Long) =
+    (if (income) Voucher.income(wallet, amount) else Voucher.expense(category, wallet, amount))
+        .let { if (kind == "reversal") it.reversed() else it }
 private fun JSONObject.title() = text("title").also { require(it.isNotBlank() && it.length <= 4000) }
 
 internal class RestorePlan private constructor(
@@ -34,7 +39,8 @@ internal class RestorePlan private constructor(
     val projectCount get() = projects.size
     val dueCount get() = dues.size
     val taskCount get() = tasks.size
-    val purchases get() = entries.count { it.first.kind == "purchase" }
+    val purchases get() = entries.count { it.first.kind == "purchase" && !it.first.income }
+    val incomes get() = entries.count { it.first.kind == "purchase" && it.first.income }
     val writingCount get() = writings.size
     val habitCount get() = routines?.habits?.size ?: 0
     val hasFocus get() = routines?.focus != null
@@ -59,9 +65,7 @@ internal class RestorePlan private constructor(
         if (projects.isNotEmpty()) dao.addProjects(projects)
         for ((entry, amount) in entries) {
             dao.addEntry(entry)
-            val lines = Voucher.expense(entry.category, entry.wallet, amount).let {
-                if (entry.kind == "reversal") it.reversed() else it
-            }
+            val lines = entry.voucher(amount)
             for (p in listOf(lines.debit, lines.credit)) dao.addPosting(Posting(entry.id, p.side.name, p.account, p.amount))
         }
     }
@@ -111,9 +115,11 @@ internal class RestorePlan private constructor(
                 }
                 val time = r.timestamp("createdAt")
                 val captured = if (r.isNull("capturedAt")) "" else r.timestamp("capturedAt")
-                require(r.text("wallet") in wallets && r.text("category") in listOf("other", "food", "transport"))
+                val income = r.income()
+                require(r.text("wallet") in wallets &&
+                    r.text("category") in if (income) listOf("other") else listOf("other", "food", "transport"))
                 Entry(key, r.title(), r.day("businessDate"), captured, zone, r.text("category"), r.text("wallet"),
-                    kind, previous, time) to amount
+                    kind, previous, time, income) to amount
             }
             for ((entry, _) in entries) if (entry.previous != null) {
                 val parent = byId.getValue(entry.previous)
@@ -122,6 +128,7 @@ internal class RestorePlan private constructor(
                     parent.getInt("version") + 1 == row.getInt("version"))
                 for (field in listOf("root", "title", "businessDate", "category", "wallet"))
                     require(parent.text(field) == row.text(field))
+                require(parent.income() == row.income())
                 require(parent.optional("capturedAt") == row.optional("capturedAt"))
                 if (entry.kind == "reversal") require(parent.text("irr") == row.text("irr"))
             }
@@ -157,7 +164,7 @@ internal class RestorePlan private constructor(
                         slot.number in 1..slot.total && slot.total in 1..120 && (kind != DueKind.CHECK || slot.total == 1))
                     if (payment != null) {
                         val purchase = byId.getValue(payment)
-                        require(payments.add(payment) && purchase.text("kind") == "purchase" &&
+                        require(payments.add(payment) && purchase.text("kind") == "purchase" && !purchase.income() &&
                             purchase.text("category") == "other" && purchase.title() == slot.title &&
                             purchase.text("irr") == row.text("irr"))
                     }
@@ -210,13 +217,11 @@ internal suspend fun GuestDb.archive(): JSONObject = withTransaction {
         for (node in trail.asReversed()) roots[node.id] = root to ++version
         val lines = postings.getValue(entry.id)
         val amount = lines.first().amountIrr
-        val voucher = Voucher.expense(entry.category, entry.wallet, amount).let {
-            if (entry.kind == "reversal") it.reversed() else it
-        }
+        val voucher = entry.voucher(amount)
         require(entry.zone == zone && lines.size == 2 && listOf(voucher.debit, voucher.credit).all {
             Posting(entry.id, it.side.name, it.account, it.amount) in lines
         })
-        rows.put(JSONObject().put("id", entry.id).put("root", root).put("version", version)
+        rows.put(JSONObject().apply { if (entry.income) put("income", true) }.put("id", entry.id).put("root", root).put("version", version)
             .put("kind", entry.kind).put("previous", entry.previous).put("title", entry.title)
             .put("businessDate", entry.businessDate).put("wallet", entry.wallet).put("category", entry.category)
             .put("irr", amount.toString()).put("createdAt", entry.createdAt)

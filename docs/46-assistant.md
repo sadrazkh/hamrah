@@ -22,10 +22,79 @@ For example, “Spent 250 on coffee. Call Sara tomorrow at 9 am.” produces an 
 ## Extraction and clarification
 
 - [TextParser](../server/src/Modules/Hamrah.Assistant/TextParser.cs) is a bounded, deterministic rule set. It accepts up to 4,000 UTF-16 code units and proposes at most one expense and one task. It normalizes Persian, Arabic and Latin digits. Unknown or conflicting clauses can return `draft.rephrase`. Ask for shorter separate inputs. No network call or model runs in this transaction, even if external processing was allowed.
-- Capture time converted to the named zone anchors the civil day. The parser supports simple today, tomorrow and day-after-tomorrow tasks. See the [payment intent cases](../tests/fixtures/payment-plans.json). Explicit intentions such as “Remind me to pay 1000 rials tomorrow” create a task proposal only. The amount stays in the title. No payable schedule, expense or transfer is created. Conflicting day words or an explicit plan mixed with a completed purchase in one clause require rephrasing. Separate clauses may still be reviewed together. Web and Android apply these rules to automatic local capture. A manual selection overrides routing. The expense uses capture time. Always show the proposed date, amount and time before approval. Dates outside this grammar can be misunderstood. The user can correct a task date. Historical expenses require a separate ledger command.
+- Capture time converted to the named zone anchors the civil day. [Days, clock times and direction](#days-clock-times-and-direction) lists the supported expressions. See the [payment intent cases](../tests/fixtures/payment-plans.json). Explicit intentions such as “Remind me to pay 1000 rials tomorrow” create a task proposal only. The amount stays in the title. No payable schedule, expense or transfer is created. Conflicting day words or an explicit plan mixed with a completed purchase in one clause require rephrasing. Separate clauses may still be reviewed together. Web and Android apply these rules to automatic local capture. A manual selection overrides routing. If the text then names a day that cannot be resolved, the local draft has no day and cannot be saved until the user enters one. Always show the proposed date, amount and time before approval. The local clients can change both dates.
 - An amount needs an explicit supported unit. `250 thousand tomans` means `2500000` IRR. Unitless input, nonpositive numbers, overflow and conflicting amounts stay unresolved. For `amount` send a canonical positive integer IRR string in `choice` mode or a unit-bearing expression in `freeText`. Never infer scale from the display unit.
 - A sole eligible source account or expense category can be preselected. Otherwise require `accountId` or `categoryId` as authorized UUIDs. The user can change a suggested value. Task edits accept `title` up to 240 characters, `dueDate` as ISO civil date and `dueTime` as `HH:mm`. Ambiguous recognized clocks need a correction. The timed-task default is [ten minutes before](44-planning.md).
 - Raw capture text and dismissal reasons are not stored as separate fields. Derived titles can contain input fragments. Treat item payloads, change batches and snapshots as private user content. The server sees submitted text. The flow has no speech, Telegram, background learning or third-party processing.
+
+## Days, clock times and direction
+
+The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), web ([dates.ts](../web/src/assistant/dates.ts)) and Android ([Dates.kt](../android/app/src/main/kotlin/hamrah/assistant/Dates.kt)) repeat the same rules. [persian-phrases.json](../tests/fixtures/persian-phrases.json) is the shared acceptance fixture and [persian-phrases-extended.json](../tests/fixtures/persian-phrases-extended.json) adds more cases in the same shape. Add a case before changing a rule, then change all three.
+
+“Review” below means that nothing is proposed. The server returns `draft.rephrase`. A local client keeps the text and asks whether it is an expense or a task.
+
+**Day**
+
+| Expression | Completed expense or income | Task |
+|---|---|---|
+| Yesterday, last night, the day before yesterday | That day | Review |
+| Today, tonight, or no day | Capture day | Capture day |
+| Tomorrow, the day after tomorrow | Review | That day |
+| Weekday name | The latest one before today | The next one after today |
+| Weekday name with “last” | The latest one before today | Review |
+| Jalali or English month with a day number | The latest one up to today | The next one from today |
+
+- The name of the current weekday means today only for a task whose hour is still ahead. Otherwise it is seven days away in the direction of the item.
+- A stated year is used as written. Without a year, choose by the direction in the table. A date that passed a few days ago is therefore next year for a task, so the review must show the year. An expense or income on a date that is at most 30 days ahead needs review, because it is more likely a slip than a payment from last year. A date that does not exist, such as day 31 of Mehr, needs review.
+- A weekday, a calendar date or tonight does not show whether money was already spent. Such an expense also needs a completed verb. An income always needs one. An expense “for” or “by” a day needs review.
+- Several day words must agree on one date.
+
+**Clock**
+
+- The part of the day can stand before or after the hour, or belong to the day word. Hours one to twelve can be written as words.
+- Morning keeps the hour, with 12 as midnight. Noon accepts 11, 12 and 1 to 3. Afternoon and evening add twelve hours. Before dawn also keeps the hour, with 12 as 00:00, on the named date.
+- Night with 5 to 11 is 17:00 to 23:00. Night or midnight with 12 or 1 to 4 is after midnight.
+- With “tonight” or no day, these small night hours mean the first such time at or after the capture minute. That is usually the next date.
+- **A named day with a small night hour needs review.** “Tomorrow at 2 at night” can mean the night before or after that day. The hours before dawn are clear and stay on the named date.
+- No other hour moves the day. “8 in the morning”, captured at 14:00 without a day, stays today.
+- An hour without a part of the day keeps its 24-hour reading. “Hour 5” is 05:00. The default for ambiguous hours is still an open product decision.
+- Half and quarter hours in words, ranges, two clocks and contradictory parts of the day are not read. The words stay in the task title and the server lists `dueTime` as missing.
+
+**Direction**
+
+- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. The guest clients draft it. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
+- “Got” alone is not enough, because the same Persian verb means “bought”. “Got 50 thousand from Ali” is an income. “Got bread for 50 thousand” needs review.
+- Transfers between the person's own accounts, card-to-card transfers without a direction, withdrawals, loans, debts, savings, refunds and discounts are neither an expense nor an income. Expected, conditional, negated or monthly income and questions are not records either. All of them need review.
+- A negated purchase or a payment by another person is not an expense.
+- An income and an expense in one message, or two of either, need review. A local draft holds one money item and one task.
+- An intention with an amount is a task. The amount stays in the title.
+- Repetition needs review, as do relative periods such as next week or three days later, numeric dates, a day of the month without its month, and months of other calendars. The message never becomes a single task for today.
+
+```text
+Capture: Thursday 2026-12-24 14:00, Asia/Tehran
+دیروز ۲۰۰ هزار تومان ناهار خریدم   -> expense 2026-12-23, 2000000 IRR
+فردا ساعت ۵ بعدازظهر جلسه دارم     -> task 2026-12-25 17:00
+ساعت ۱۲ شب ...                     -> task 2026-12-25 00:00
+فردا ساعت ۱۲ شب ...                -> review
+شنبه ساعت ۱۰ ...                   -> task 2026-12-26 10:00
+حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR in a guest client, review on the server
+شنبه حقوقم واریز می‌شه             -> task 2026-12-26
+هر روز ساعت ۸ یادآوری کن ورزش      -> review
+```
+
+The connected draft stores a past expense day as `occurredAt` at 12:00 in the capture zone, because the text gives no time. The ledger derives `businessDate` from it. `ReviseDraftItem` has no field for this date. To correct it on the server, dismiss the draft and capture the text again, or record the expense with its own command. An editable date would need a new `occurredAt` value in the `field` enum of the contract.
+
+## Income
+
+Guest mode on [web](../web/src/finance/money.ts) and [Android](../android/app/src/main/kotlin/hamrah/finance/Money.kt) records income from the same message box as expenses and tasks. Dictated text goes into that box, so it reaches the same rules and the same review. Nothing is saved without confirmation.
+
+- The review shows the type and lets the person switch between expense and income. A switch resets the category to `other`. When the text is unclear, the person can also choose income before the review. An income needs a title, an amount and a day up to today. It has no expense category.
+- Posting debits the wallet and credits income. A correction appends a reversal with swapped sides and a replacement, both marked as income.
+- An income never needs a balance decision. With a known zero opening, the guest balance is the money received minus the money spent. A larger expense or a smaller income is checked against the account policy, because both take money out of the account. An unknown opening stays unknown.
+- Today shows the money received next to the money spent. The history lists both. The totals are never netted.
+- A purchase and an income are separate types in the [encrypted archive](57-portable-backup.md) and in the [cloud transfer](50-web-connected.md), which sends `RecordIncome` with an income category. An income cannot settle a payment schedule.
+
+The connected draft supports only `CreateTask` and `RecordExpense`. An income draft is not an additive change today. Draft rows replicate to every client of the workspace, and the released Android client labels each draft that is not a task as a suggested expense. Leaving the row out for older clients would break their revision check. Before the server drafts income, it needs a capability that each client declares, a migration of the `assistant.draft_item` intent constraint, and a review for income in the web, Android, Telegram and Mini App clients. The `RecordIncome` ledger command already works on its own.
 
 ## Concurrency and recovery
 

@@ -86,6 +86,43 @@ public sealed partial class DatabaseTests
         return cmd with { OperationId = Guid.CreateVersion7(), Warnings = [outcome.Warning] };
     }
 
+    [Fact]
+    public async Task AssistantExpenseKeepsTheNamedPastDayAndNeverDraftsIncome()
+    {
+        var (key, space, epoch, cursor) = await StartStream();
+        var plan = new Planner(this, key, space, epoch, cursor);
+        var book = new Book(this, key, space, epoch);
+        var cash = await book.Open("cash");
+        var food = await book.Open("expense");
+        Command Capture(string text) => Make("CaptureText", new
+            { text, locale = "fa-IR", capturedAt = CaptureInstant, timeZone = Zone, allowExternalProcessing = false });
+        foreach (var text in new[] { "حقوقم ۳۰ میلیون تومان واریز شد", "هر روز ساعت ۸ یادآوری کن ورزش" })
+        {
+            var refused = await plan.Push(Capture(text));
+            Assert.Equal("rejected", refused.Status);
+            Assert.Equal("draft.rephrase", refused.Code);
+        }
+        Assert.Empty(Kind(await plan.Records(), "draft_item"));
+
+        var capture = Capture("دیروز ۲۰۰ هزار تومان ناهار خریدم");
+        Assert.Equal("accepted", (await plan.Push(capture)).Status);
+        var item = Draft(await plan.Records(), "RecordExpense");
+        Assert.Equal("ready", item.GetProperty("value").GetProperty("state").GetString());
+        Assert.Equal(DateTimeOffset.Parse("2026-12-16T12:00:00+03:30"),
+            item.GetProperty("value").GetProperty("payload").GetProperty("occurredAt").GetDateTimeOffset());
+        var confirm = Make("ConfirmDraftItems", new
+        {
+            items = new[] { new { itemId = item.GetProperty("id").GetGuid(), version = "1" } },
+            targets = new Target[] { new("ledger_account", cash.Id, "1"), new("category", food.Reference, "1"),
+                new("ledger_account", food.Id, "1") }
+        }, capture.EntityId, "1");
+        var approved = AcceptWarning(confirm, await plan.Push(confirm));
+        Assert.Equal("accepted", (await plan.Push(approved)).Status);
+        var entry = Assert.Single(Kind(await plan.Records(), "entry")).GetProperty("value");
+        Assert.Equal("2026-12-16", entry.GetProperty("businessDate").GetString());
+        Assert.Equal(2000000m, await book.Balance(food));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -159,7 +159,11 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     fun correct(previous: SavedExpense, amount: Long, version: Long, acknowledged: Boolean) = perform {
         val result = store.correct(previous, amount, version, acknowledged)
         home = store.home()
-        notice = if (result == Outcome.SAVED) R.string.saved_expense else R.string.outdated
+        notice = when {
+            result != Outcome.SAVED -> R.string.outdated
+            previous.income -> R.string.saved_income
+            else -> R.string.saved_expense
+        }
     }
 
     fun confirm(snapshot: Review, choice: Choice, acknowledged: Boolean) {
@@ -170,7 +174,7 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
             refresh(outcome, true, when (choice) {
                 Choice.BOTH -> R.string.saved_both
                 Choice.TASK -> R.string.saved_task
-                Choice.EXPENSE -> R.string.saved_expense
+                Choice.EXPENSE -> if (snapshot.capture.income) R.string.saved_income else R.string.saved_expense
             })
         }
     }

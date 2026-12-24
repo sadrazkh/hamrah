@@ -77,6 +77,11 @@ internal sealed partial class Drafts(AssistantDb db, TimeProvider clock) : IAssi
         catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return new([], "draft.rephrase"); }
     }
 
+    // The ledger derives the business date from this instant. The text names a day without a time, and noon stays
+    // on that day in every zone. Clients show the full date before confirmation.
+    private static DateTimeOffset Noon(DateOnly day, string zone) =>
+        new(TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(new TimeOnly(12, 0)), TimeZoneInfo.FindSystemTimeZoneById(zone)));
+
     private async Task<Effect> CaptureInput(Guid workspace, string channel, Command cmd, MoneyChoices choices,
         CancellationToken ct)
     {
@@ -111,7 +116,8 @@ internal sealed partial class Drafts(AssistantDb db, TimeProvider clock) : IAssi
                 else missing.Add("accountId");
                 if (choices.Categories.Count == 1) fields["categoryId"] = choices.Categories.Keys.Single().ToString();
                 else missing.Add("categoryId");
-                fields["occurredAt"] = stamp.ToString("O", CultureInfo.InvariantCulture);
+                fields["occurredAt"] = (draft.BusinessDay is { } day ? Noon(day, zone) : stamp)
+                    .ToString("O", CultureInfo.InvariantCulture);
                 fields["timeZone"] = zone;
             }
             var item = new Item(workspace, Guid.CreateVersion7(), source.Id, ++position, draft.Intent)

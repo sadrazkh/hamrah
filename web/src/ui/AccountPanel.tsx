@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { assess, money, paid, type Entry, type Policy, type Wallet } from '../finance/money'
+import { money, reassess, type Entry, type Policy, type Wallet } from '../finance/money'
 import type { Space } from '../confirmation/decision'
 import type { Command } from '../storage/local'
 import { uuid7 } from '../ids'
@@ -22,7 +22,7 @@ export function AccountPanel({ accounts, entries, entry, t, busy, submit, close 
   const amount = money(irr, 'rial')
   const warning =
     entry && 'irr' in amount
-      ? assess(accounts[wallet], paid(entries, wallet) - BigInt(entry.irr), amount.irr)
+      ? reassess(accounts[wallet], entries, entry, amount.irr)
       : null
   const picker = (key: 'unknown' | 'negative') => (
     <label>
@@ -68,10 +68,9 @@ export function AccountPanel({ accounts, entries, entry, t, busy, submit, close 
             {t('اصلاح مبلغ', 'Correct amount')} · {entry.title}
           </h3>
           <p>
-            {t(
-              'گزارش روز اصلی خرید تغییر می‌کند.',
-              'This updates the original purchase date’s report.',
-            )}
+            {entry.income
+              ? t('گزارش روز اصلی درآمد تغییر می‌کند.', 'This updates the report of the day you received it.')
+              : t('گزارش روز اصلی خرید تغییر می‌کند.', 'This updates the original purchase date’s report.')}
           </p>
           <label>
             {t('مبلغ جدید به ریال', 'New amount in rials')}

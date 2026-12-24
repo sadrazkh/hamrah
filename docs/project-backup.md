@@ -4,7 +4,7 @@
 
 ## Contract
 
-The smallest compatible writer uses `HMRB5` only when there are projects. Require a nonempty `projects` array with this header. Reject that field under every earlier header. Preserve all earlier readers, the 8 MiB limit, authenticated header, key derivation and explicit confirmation. Payment schedules, routines and writing remain optional. All project objects have closed fields. The [exchange vector](../web/live/backup.ts) and [reader rules](../web/src/storage/guest-projects.ts) are executable examples.
+The smallest compatible writer uses `HMRB5` only when there are projects and no income. A file with income uses [version 6](57-portable-backup.md), where projects are optional. Require a nonempty `projects` array with this header. Reject that field under every earlier header. Preserve all earlier readers, the 8 MiB limit, authenticated header, key derivation and explicit confirmation. Payment schedules, routines and writing remain optional. All project objects have closed fields. The [exchange vector](../web/live/backup.ts) and [reader rules](../web/src/storage/guest-projects.ts) are executable examples.
 
 | Object | Required keys and invariants |
 |---|---|

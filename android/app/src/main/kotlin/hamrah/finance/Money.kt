@@ -21,6 +21,9 @@ data class Voucher(val debit: Line, val credit: Line) {
         fun expense(category: String, wallet: String, amount: Long) = Voucher(
             Line("expense/$category", Side.DEBIT, amount), Line("asset/$wallet", Side.CREDIT, amount)
         )
+        fun income(wallet: String, amount: Long) = Voucher(
+            Line("asset/$wallet", Side.DEBIT, amount), Line("income/other", Side.CREDIT, amount)
+        )
     }
 }
 

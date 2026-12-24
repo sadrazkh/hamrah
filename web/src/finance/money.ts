@@ -40,6 +40,8 @@ export type Purchase = {
   irr: string | null
   suggestion: string | null
   businessDate: string
+  /** Money received. Absent on an expense, as in every record from before income was supported. */
+  income?: true
 }
 export type Entry = Purchase & {
   irr: string
@@ -53,20 +55,21 @@ export type Entry = Purchase & {
 export function postings(entry: Entry) {
   const parsed = money(entry.irr, 'rial')
   if (!('irr' in parsed) || parsed.irr !== entry.irr) throw Error('amount')
-  const reverse = entry.kind === 'reversal'
+  // An expense debits its category and credits the wallet. An income and a reversal each swap the sides.
+  const swap = (entry.kind === 'reversal') !== !!entry.income
   return [
     {
       entryId: entry.id,
       line: 1,
-      account: entry.category,
-      side: reverse ? 'credit' : 'debit',
+      account: entry.income ? 'income' : entry.category,
+      side: swap ? 'credit' : 'debit',
       irr: entry.irr,
     },
     {
       entryId: entry.id,
       line: 2,
       account: entry.wallet,
-      side: reverse ? 'debit' : 'credit',
+      side: swap ? 'debit' : 'credit',
       irr: entry.irr,
     },
   ]
@@ -78,10 +81,18 @@ export function effective(entries: Entry[]) {
   }
   return [...latest.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
+/** Money out minus money in. Negative when more was received than spent. */
 export function paid(entries: Entry[], wallet?: Wallet) {
   return entries.reduce(
     (sum, e) =>
-      wallet && e.wallet !== wallet ? sum : sum + BigInt(e.irr) * (e.kind === 'reversal' ? -1n : 1n),
+      wallet && e.wallet !== wallet ? sum : sum + BigInt(e.irr) * ((e.kind === 'reversal') !== !!e.income ? -1n : 1n),
     0n,
   )
+}
+/** A larger expense or a smaller income takes money out of the wallet, so the account policy decides. */
+export function reassess(account: Account, entries: Entry[], current: Entry, amount: string) {
+  const out = paid(entries, current.wallet)
+  if (!current.income) return assess(account, out - BigInt(current.irr), amount)
+  const less = BigInt(current.irr) - BigInt(amount)
+  return less > 0n ? assess(account, out, String(less)) : ({ code: 'ok', policy: 'allow' } as const)
 }

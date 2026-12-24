@@ -2,12 +2,15 @@ package hamrah.sync
 
 import androidx.room.withTransaction
 import hamrah.storage.DuePlan
+import hamrah.storage.Entry
 import hamrah.storage.GuestDb
 import hamrah.storage.WalletPolicy
 import hamrah.storage.newId
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 internal class GuestSelection(val scope: GuestScope, val rows: List<GuestCommand>, val excluded: Int) {
@@ -31,6 +34,18 @@ internal class GuestSelection(val scope: GuestScope, val rows: List<GuestCommand
         }
         return labels
     }
+}
+
+/**
+ * The server derives the business date from this instant. A purchase dated in the review has no known hour, so use noon
+ * of its own day, like the connected draft. A legacy row without a capture time stays local if the days differ.
+ */
+private fun occurredAt(entry: Entry): OffsetDateTime? {
+    val zone = ZoneId.of(entry.zone)
+    val at = OffsetDateTime.parse(entry.capturedAt.ifBlank { entry.createdAt })
+    val day = LocalDate.parse(entry.businessDate)
+    return at.takeIf { it.atZoneSameInstant(zone).toLocalDate() == day }
+        ?: day.atTime(12, 0).atZone(zone).toOffsetDateTime().takeIf { entry.capturedAt.isNotBlank() }
 }
 
 // Read one consistent guest snapshot. Keep account identity stable across repeated merges and policy edits.
@@ -66,11 +81,9 @@ internal suspend fun GuestDb.selection(
     }
     if (queue.getBoolean("money")) {
         val entries = dao.entries().associateBy { it.id }
-        val purchases = dao.purchases().filter {
+        val purchases = dao.money().filter {
             val entry = entries.getValue(it.id)
-            val date = OffsetDateTime.parse(entry.capturedAt.ifBlank { entry.createdAt })
-                .atZoneSameInstant(java.time.ZoneId.of(entry.zone)).toLocalDate()
-            val eligible = entry.kind == "purchase" && it.title.length <= 500 && date.toString() == entry.businessDate
+            val eligible = entry.kind == "purchase" && it.title.length <= 500 && occurredAt(entry) != null
             if (!eligible) excluded++
             eligible
         }.sortedBy { it.id }
@@ -87,17 +100,19 @@ internal suspend fun GuestDb.selection(
             }
             add(id("wallet:$key"), "CreateAccount", fields)
         }
-        for (key in purchases.map { it.category }.toSortedSet()) {
-            add(id("category:$key"), "CreateAccount", mapOf("name" to key, "kind" to "expense", "currency" to "IRR"))
+        fun category(item: hamrah.storage.SavedExpense) = if (item.income) "income" else item.category
+        for (key in purchases.map(::category).toSortedSet()) {
+            add(id("category:$key"), "CreateAccount", mapOf("name" to key,
+                "kind" to if (key == "income") "income" else "expense", "currency" to "IRR"))
         }
         for (item in purchases) {
             val entry = entries.getValue(item.id)
-            val occurred = OffsetDateTime.parse(entry.capturedAt.ifBlank { entry.createdAt }).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            val occurred = requireNotNull(occurredAt(entry)).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
             val fields = mutableMapOf("accountId" to id("wallet:${item.wallet}"),
-                "categoryId" to id("category:${item.category}"), "amount" to item.amountIrr.toString(),
+                "categoryId" to id("category:${category(item)}"), "amount" to item.amountIrr.toString(),
                 "currency" to "IRR", "timeZone" to entry.zone, "occurredAt" to occurred)
             if (item.title.isNotBlank()) fields["description"] = item.title
-            add(item.id, "RecordExpense", fields)
+            add(item.id, if (item.income) "RecordIncome" else "RecordExpense", fields)
         }
     }
     if (queue.optBoolean("plans")) {

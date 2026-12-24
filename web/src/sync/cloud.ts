@@ -3,7 +3,7 @@ import { backupDues } from '../storage/backup'
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { effective, type Category, type Wallet } from '../finance/money'
-import { localDay } from '../planning/calendar'
+import { localDay, noon } from '../planning/calendar'
 import { read } from '../storage/local'
 import {
   approveTransfer, nextChunk, prepareTransfer,
@@ -29,7 +29,7 @@ export type CloudData = {
   deviceId: string; workspaceId: string; epoch: string; revision: string; cursor: string
   rows: Map<string, Change>
 }
-type WalletMap = Record<Wallet | Category, string> & { openings?: Partial<Record<Wallet, string>> }
+type WalletMap = Record<Wallet | Category, string> & { income?: string; openings?: Partial<Record<Wallet, string>> }
 type Selection = { planSlots?: Record<string, {id:string;paymentId?:string}[]>; ids: string[]; keys: WalletMap; operations: Record<string, string> }
 type Approved = Awaited<ReturnType<typeof approveTransfer>>
 export type Job = {
@@ -240,17 +240,24 @@ export async function toggleOccurrence(api: Api, access: Access, cloud: CloudDat
 }
 
 const zone = 'Asia/Tehran'
-const names = { wallet: 'Wallet', bank: 'Bank card', food: 'Food', transport: 'Transport', other: 'Other' }
+const names = { wallet: 'Wallet', bank: 'Bank card', food: 'Food', transport: 'Transport', other: 'Other', income: 'Income' }
+// The server derives the business date from this instant. A purchase dated in the review has no known hour, so use
+// noon of its own day, like the connected draft. A legacy row without a capture time stays local if the days differ.
+function occurredAt(e: Guest['entries'][number]) {
+  const at = e.capturedAt ?? e.createdAt
+  if (localDay(new Date(at), zone) === e.businessDate) return at
+  return e.capturedAt && noon(e.businessDate, zone)
+}
+/** Expenses here include income rows. sources() chooses the command for each. */
 export function eligible(guest: Guest) {
   const tasks = guest.tasks.filter(t => !t.done && t.title.length <= 240)
-  const expenses = effective(guest.entries).filter(e => e.kind === 'purchase' && e.title.length <= 500 &&
-    localDay(new Date(e.capturedAt ?? e.createdAt), zone) === e.businessDate)
+  const expenses = effective(guest.entries).filter(e => e.kind === 'purchase' && e.title.length <= 500 && occurredAt(e))
   return { tasks, expenses }
 }
 
 // Validate whole plans independently. A damaged or partial plan must not block unrelated tasks.
 export function guestPlans(guest:Guest){
-  const purchases=new Map(eligible(guest).expenses.map(e=>[e.root,e]))
+  const purchases=new Map(eligible(guest).expenses.filter(e=>!e.income).map(e=>[e.root,e]))
   const groups=new Map<string,ArchivedDue[]>()
   const payments=new Set<string>(), repeated=new Set<string>(), seen=new Set<string>()
   const rows=backupDues(guest.space)??[]
@@ -297,15 +304,20 @@ export function sources(guest: Guest, selection: Selection): Source[] {
       ...(a.opening !== null && { openingAmount: a.opening, openingDate }),
     } } })
   }
-  for (const category of new Set(items.map(e => e.category))) {
-    rows.push({ version: '1', command: { ...base(keys[category]), type: 'CreateAccount',
-      payload: { name: names[category], kind: 'expense', currency: 'IRR' } } })
+  const categoryOf = (e: Guest['entries'][number]) => e.income ? 'income' : e.category
+  const categoryId = (category: Category | 'income') => {
+    const id = keys[category]
+    ensure(id)
+    return id
+  }
+  for (const category of new Set(items.map(categoryOf))) {
+    rows.push({ version: '1', command: { ...base(categoryId(category)), type: 'CreateAccount',
+      payload: { name: names[category], kind: category === 'income' ? 'income' : 'expense', currency: 'IRR' } } })
   }
   for (const e of items) {
-    const occurredAt = e.capturedAt ?? e.createdAt
-    rows.push({ version: String(e.version), command: { ...base(e.root), type: 'RecordExpense', payload: {
-      amount: e.irr, occurredAt, timeZone: zone, description: e.title,
-      currency: 'IRR', accountId: keys[e.wallet], categoryId: keys[e.category],
+    rows.push({ version: String(e.version), command: { ...base(e.root), type: e.income ? 'RecordIncome' : 'RecordExpense', payload: {
+      amount: e.irr, occurredAt: occurredAt(e)!, timeZone: zone, description: e.title,
+      currency: 'IRR', accountId: keys[e.wallet], categoryId: categoryId(categoryOf(e)),
     } } })
   }
   for (const task of tasks.filter(t => ids.includes(t.id))) {
@@ -343,6 +355,8 @@ export async function preview(api: Api, access: Access, cloud: CloudData, guest:
   if (!keys) {
     keys = { wallet: uuid7(), bank: uuid7(), food: uuid7(), transport: uuid7(), other: uuid7() }
   }
+  // A key set from before income was supported has no income category yet.
+  keys.income ??= uuid7()
   keys.openings ??= {}
   for (const w of ['wallet', 'bank'] as const) {
     if (guest.space.accounts[w].opening === null) continue
@@ -351,7 +365,7 @@ export async function preview(api: Api, access: Access, cloud: CloudData, guest:
   }
   await tx.store.put(keys, key)
   await tx.done
-  const dependencies = [keys.wallet, keys.bank, keys.food, keys.transport, keys.other]
+  const dependencies = [keys.wallet, keys.bank, keys.food, keys.transport, keys.other, keys.income]
   const selection = {
     planSlots:Object.fromEntries(guestPlans(guest).filter(p=>ids.includes(p.planId))
       .map(p=>[p.planId,p.slots.map(({id,paymentId})=>({id,paymentId}))])),

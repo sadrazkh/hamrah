@@ -1,0 +1,325 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "description": "Shared text parser oracle. An empty items list means the parser must not propose a record and the user chooses the type. A null amountIrr means the amount needs review.",
+  "now": "2026-12-24T08:00:00Z",
+  "zone": "Asia/Tehran",
+  "cases": [
+    {
+      "id": "expense-yesterday",
+      "message": "دیروز ۲۰۰ هزار تومان ناهار خریدم",
+      "items": [
+        {
+          "kind": "expense",
+          "date": "2026-12-23",
+          "amountIrr": "2000000"
+        }
+      ]
+    },
+    {
+      "id": "expense-two-days-ago",
+      "message": "پریروز ۵۰ هزار تومان تاکسی دادم",
+      "items": [
+        {
+          "kind": "expense",
+          "date": "2026-12-22",
+          "amountIrr": "500000"
+        }
+      ]
+    },
+    {
+      "id": "expense-last-weekday",
+      "message": "سه‌شنبه ۳۰۰ هزار تومان بنزین خریدم",
+      "items": [
+        {
+          "kind": "expense",
+          "date": "2026-12-22",
+          "amountIrr": "3000000"
+        }
+      ]
+    },
+    {
+      "id": "expense-past-jalali-day",
+      "message": "۲۸ آذر ۱۰۰ هزار تومان دارو خریدم",
+      "items": [
+        {
+          "kind": "expense",
+          "date": "2026-12-19",
+          "amountIrr": "1000000"
+        }
+      ]
+    },
+    {
+      "id": "expense-given-to-someone",
+      "message": "به علی ۵۰۰ هزار تومن دادم",
+      "items": [
+        {
+          "kind": "expense",
+          "date": "2026-12-24",
+          "amountIrr": "5000000"
+        }
+      ]
+    },
+    {
+      "id": "task-afternoon",
+      "message": "فردا ساعت ۵ بعدازظهر جلسه دارم",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-25",
+          "time": "17:00",
+          "title": "جلسه دارم"
+        }
+      ]
+    },
+    {
+      "id": "task-midnight",
+      "message": "ساعت ۱۲ شب زنگ بزنم به علی",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-25",
+          "time": "00:00",
+          "title": "زنگ بزنم به علی"
+        }
+      ]
+    },
+    {
+      "id": "task-after-midnight",
+      "message": "ساعت ۱ شب یادآوری کن قرص",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-25",
+          "time": "01:00",
+          "title": "یادآوری کن قرص"
+        }
+      ]
+    },
+    {
+      "id": "task-evening",
+      "message": "امروز ساعت ۹ شب با سارا تماس بگیرم",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-24",
+          "time": "21:00",
+          "title": "تماس با سارا"
+        }
+      ]
+    },
+    {
+      "id": "task-next-saturday",
+      "message": "شنبه ساعت ۱۰ با رضا تماس بگیرم",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-26",
+          "time": "10:00",
+          "title": "تماس با رضا"
+        }
+      ]
+    },
+    {
+      "id": "task-same-weekday-later-today",
+      "message": "پنجشنبه ساعت ۶ عصر با رضا تماس بگیرم",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-24",
+          "time": "18:00",
+          "title": "تماس با رضا"
+        }
+      ]
+    },
+    {
+      "id": "task-same-weekday-already-past",
+      "message": "پنج‌شنبه ساعت ۹ صبح با رضا تماس بگیرم",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-31",
+          "time": "09:00",
+          "title": "تماس با رضا"
+        }
+      ]
+    },
+    {
+      "id": "task-jalali-day",
+      "message": "۱۵ دی ساعت ۱۰ یادآوری کن بیمه",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2027-01-05",
+          "time": "10:00",
+          "title": "یادآوری کن بیمه"
+        }
+      ]
+    },
+    {
+      "id": "task-jalali-day-next-year",
+      "message": "۲۰ آذر ساعت ۱۰ یادآوری کن بیمه",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2027-12-11",
+          "time": "10:00",
+          "title": "یادآوری کن بیمه"
+        }
+      ]
+    },
+    {
+      "id": "task-english-weekday",
+      "message": "Friday at 5 pm call Sara",
+      "items": [
+        {
+          "kind": "task",
+          "date": "2026-12-25",
+          "time": "17:00",
+          "title": "call Sara"
+        }
+      ]
+    },
+    {
+      "id": "income-received-from-person",
+      "message": "علی بهم ۵۰۰ هزار تومن داد",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": "5000000"
+        }
+      ]
+    },
+    {
+      "id": "income-salary-deposited",
+      "message": "حقوقم ۳۰ میلیون تومان واریز شد",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": "300000000"
+        }
+      ]
+    },
+    {
+      "id": "income-salary-received",
+      "message": "حقوق گرفتم ۳۰ میلیون تومان",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": "300000000"
+        }
+      ]
+    },
+    {
+      "id": "income-sale-yesterday",
+      "message": "دیروز دوچرخه‌ام رو فروختم ۱۰ میلیون تومان",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-23",
+          "amountIrr": "100000000"
+        }
+      ]
+    },
+    {
+      "id": "income-sale-without-unit",
+      "message": "گوشیم رو فروختم ۱۰ میلیون",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": null
+        }
+      ]
+    },
+    {
+      "id": "income-english-received",
+      "message": "Ali gave me 500 thousand tomans",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": "5000000"
+        }
+      ]
+    },
+    {
+      "id": "income-english-sale",
+      "message": "I sold my phone for 10 million tomans",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": "100000000"
+        }
+      ]
+    },
+    {
+      "id": "income-and-task",
+      "message": "علی بهم ۵۰۰ هزار تومن داد، فردا ساعت ۹ با سارا تماس بگیرم",
+      "items": [
+        {
+          "kind": "income",
+          "date": "2026-12-24",
+          "amountIrr": "5000000"
+        },
+        {
+          "kind": "task",
+          "date": "2026-12-25",
+          "time": "09:00",
+          "title": "تماس با سارا"
+        }
+      ]
+    },
+    {
+      "id": "expense-and-task-unchanged",
+      "message": "۲۵۰ برای قهوه دادم، فردا ساعت ۹ با سارا تماس بگیرم",
+      "items": [
+        {
+          "kind": "expense",
+          "date": "2026-12-24",
+          "amountIrr": null
+        },
+        {
+          "kind": "task",
+          "date": "2026-12-25",
+          "time": "09:00",
+          "title": "تماس با سارا"
+        }
+      ]
+    },
+    {
+      "id": "loan-given-is-not-expense",
+      "message": "به علی ۵۰۰ هزار تومن قرض دادم",
+      "items": []
+    },
+    {
+      "id": "loan-taken-is-not-income",
+      "message": "از علی ۵۰۰ هزار تومن قرض گرفتم",
+      "items": []
+    },
+    {
+      "id": "own-transfer-is-not-expense",
+      "message": "۲ میلیون تومان کارت به کارت کردم",
+      "items": []
+    },
+    {
+      "id": "future-income-is-not-posted",
+      "message": "فردا علی ۵۰۰ هزار تومن بهم می‌ده",
+      "items": []
+    },
+    {
+      "id": "repetition-is-not-dropped",
+      "message": "هر روز ساعت ۸ یادآوری کن ورزش",
+      "items": []
+    },
+    {
+      "id": "named-day-with-small-night-hour",
+      "message": "فردا ساعت ۲ شب قرص بخورم",
+      "items": []
+    }
+  ]
+}

@@ -24,7 +24,7 @@ import hamrah.ui.*
 internal fun SelectSources(vm: AccountModel, home: Home) {
     var expanded by remember { mutableStateOf(false) }
     val tasks = home.tasks.count { !it.done }
-    val money = home.purchases.size
+    val money = home.purchases.size + home.incomes.size
     var includePlans by remember { mutableStateOf(false) }
     var includeTasks by remember(tasks) { mutableStateOf(false) }
     var includeMoney by remember(money) { mutableStateOf(false) }
@@ -85,7 +85,8 @@ private fun policyLabel(policy: String) = when (policy) {
 }
 
 @Composable
-private fun ItemSummary(item: ReviewItem, fa: Boolean) {
+private fun ItemSummary(item: ReviewItem, rows: List<ReviewItem>, fa: Boolean) {
+    val income = rows.any { it.id in item.references && it.kind == "category" && it.label == "income" }
     val name = when (item.kind) {
         "ledger_account" -> stringResource(walletName(item.label))
         "category" -> stringResource(categoryName(item.label))
@@ -94,7 +95,7 @@ private fun ItemSummary(item: ReviewItem, fa: Boolean) {
     val type = when (item.kind) {
         "ledger_account" -> R.string.cloud_wallet
         "category" -> R.string.cloud_category
-        "entry" -> R.string.expense
+        "entry" -> if (income) R.string.income else R.string.expense
         "due_plan" -> R.string.import_plan
         else -> R.string.task
     }
@@ -144,7 +145,7 @@ internal fun TransferReview(vm: AccountModel, session: CloudState, fa: Boolean, 
                 Block(Amber) {
                     Heading(if (alert.code == "balance.negative") R.string.negative_title else R.string.warning)
                     if (wallet != null) Text(stringResource(walletName(wallet.label)))
-                    if (purchase != null) ItemSummary(purchase, fa)
+                    if (purchase != null) ItemSummary(purchase, rows, fa)
                     Text(stringResource(R.string.cloud_warning))
                     Button(onClick = vm::acceptWarning, enabled = !vm.busy && purchase?.kind == "entry" &&
                         wallet?.kind == "ledger_account" && wallet.id in purchase.references &&
@@ -183,7 +184,7 @@ internal fun TransferReview(vm: AccountModel, session: CloudState, fa: Boolean, 
             items(rows, key = { it.id }) { row ->
                 val suggested = suggestions.getValue(row.id)
                 Block(if (suggested == "skip") Amber else androidx.compose.ui.graphics.Color.White) {
-                    ItemSummary(row, fa)
+                    ItemSummary(row, rows, fa)
                     if (row.kind == "entry") {
                         val details = rows.filter { it.id in row.references }.map {
                             stringResource(if (it.kind == "ledger_account") walletName(it.label) else categoryName(it.label))

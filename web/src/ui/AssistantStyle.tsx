@@ -16,7 +16,7 @@ export function style(value:unknown){
 }
 
 type Style = ReturnType<typeof style>
-type Reply = 'clarify' | 'task' | 'expense' | 'both' | 'review' | 'saved'
+type Reply = 'clarify' | 'task' | 'expense' | 'income' | 'both' | 'review' | 'saved'
 function replyLanguage(p: Style, t: Translate): Translate {
   return p.language === 'app' ? t : (fa, en) => p.language === 'fa' ? fa : en
 }
@@ -27,6 +27,7 @@ export function assistantReply(p: Style, t: Translate, reply: Reply) {
     clarify: translate('جزئیات مشخص‌نشده را تکمیل کن.', 'Complete the missing details.'),
     task: translate('کار ثبت شد', 'Task saved'),
     expense: translate('خرید ثبت شد', 'Expense saved'),
+    income: translate('درآمد ثبت شد', 'Income saved'),
     both: translate('هر دو مورد ثبت شدند', 'Both items saved'),
     review: translate('پیشنهادها آمادهٔ بررسی‌اند.', 'Suggestions are ready for review.'),
     saved: translate('انتخابت ثبت شد.', 'Your selection was saved.'),

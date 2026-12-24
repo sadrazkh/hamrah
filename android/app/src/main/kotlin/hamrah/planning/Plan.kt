@@ -10,14 +10,19 @@ data class Plan(val title: String, val date: LocalDate, val time: LocalTime?) {
     val slotKey = "once"
 }
 
+fun parseDay(text: String): LocalDate? {
+    val day = asciiDigits(text.trim())
+    if (!day.matches(Regex("""[0-9]{4}-[0-9]{2}-[0-9]{2}"""))) return null
+    return try { LocalDate.parse(day) } catch (_: DateTimeParseException) { null }
+}
+
 fun parsePlan(title: String, date: String, time: String): Plan? {
     if (title.isBlank() || title.length > 240) return null
-    val day = asciiDigits(date.trim())
+    val day = parseDay(date) ?: return null
     val clock = asciiDigits(time.trim())
-    if (!day.matches(Regex("""[0-9]{4}-[0-9]{2}-[0-9]{2}"""))) return null
     if (clock.isNotEmpty() && !clock.matches(Regex("""[0-9]{2}:[0-9]{2}"""))) return null
     return try {
-        Plan(title.trim(), LocalDate.parse(day), clock.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it) })
+        Plan(title.trim(), day, clock.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it) })
     } catch (_: DateTimeParseException) {
         null
     }

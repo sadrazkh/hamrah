@@ -27,7 +27,7 @@
 | `ledger_account` | `CreateAccount` | Cash or bank. Review opening state and policies. |
 | `category` | `CreateAccount` | Expense or income. The category retains the reviewed ID. Finance allocates its backing account. |
 | `due_plan` | `ImportDuePlan` | Review all dates together. Include referenced expenses first. |
-| `entry` | `RecordExpense` or `RecordIncome` | Reference the chosen account and category in this manifest. Put dependencies before their entries. |
+| `entry` | `RecordExpense` or `RecordIncome` | Both guest clients send saved income as `RecordIncome`. Reference the chosen account and category in this manifest. Put dependencies before their entries. |
 
 The server applies up to 250 distinct sources in manifest order. Standalone occurrences and drafts remain blocked. For notes and journals require both `includePrivate` and `writingVersion: 1` and use the [private final chunk](105-writing-api.md). Skip them explicitly in merge or leave them local. Completed tasks, historical edits and recurrence require additional workflows. A transfer of a completed task as an open task would change its meaning. Clients must exclude it. Never fabricate an opening balance or weaken a policy to bypass a warning.
 

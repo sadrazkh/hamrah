@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { seal, unseal, type Backup } from '../src/storage/backup'
-import { effective } from '../src/finance/money'
+import { effective, paid } from '../src/finance/money'
 
 const dir = process.env.HAMRAH_BACKUP_TEST!
 const password = 'رمز ساختگی آزمون ۱۲۳'
@@ -27,15 +27,18 @@ const routines = {
 }
 if (process.argv.includes('--read')) {
   const file = await readFile(join(dir, 'android.hmrb'))
-  assert.equal(file.subarray(0, 5).toString('ascii'), 'HMRB5')
+  assert.equal(file.subarray(0, 5).toString('ascii'), 'HMRB6')
   const snapshot = await unseal(file, password)
   assert.equal(snapshot.tasks[0].done, true)
-  assert.equal(snapshot.entries.length, 5)
-  assert.equal(effective(snapshot.entries)[0].irr, '2500001')
+  assert.equal(snapshot.entries.length, 8)
+  const amounts = (income: boolean) => effective(snapshot.entries).filter(e => !!e.income === income).map(e => e.irr)
+  assert.deepEqual(amounts(false), ['2500001'])
+  assert.deepEqual(amounts(true), ['7000000'])
+  assert.equal(paid(snapshot.entries), 2500001n - 7000000n)
   assert.equal(snapshot.accounts.bank.negative, 'block')
   assert.deepEqual(snapshot.projects, projects)
   assert.deepEqual(snapshot.routines, routines)
-  const root = snapshot.entries.find(e => e.kind === 'purchase')!
+  const root = snapshot.entries.find(e => e.kind === 'purchase' && !e.income)!
   assert.deepEqual(snapshot.dues?.map(d => [d.number, d.state, d.paymentId]).sort(), [
     [1,'paid',root.id], [2,'cancelled',undefined], [3,'open',undefined],
   ])
@@ -69,5 +72,7 @@ if (process.argv.includes('--read')) {
   const correction = {...file.entries[0], previous:root, version:2}
   file.entries.push({...correction,id:crypto.randomUUID(),kind:'reversal'},
     {...correction,id:crypto.randomUUID(),kind:'replacement',irr:'2500000'})
+  const received = crypto.randomUUID()
+  file.entries.push({...file.entries[0], id:received, root:received, title:'حقوق', wallet:'bank', irr:'6000000', income:true})
   await writeFile(join(dir, 'web.hmrb'), await seal(file, password))
 }

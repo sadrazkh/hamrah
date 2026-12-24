@@ -1,7 +1,7 @@
 import type { Draft } from '../assistant/parse'
 import type { ArchivedDue, Due } from '../finance/dues'
 import { assess, paid, type Account, type Entry, type Wallet } from '../finance/money'
-import { validTask } from '../planning/calendar'
+import { validDay, validTask } from '../planning/calendar'
 import type { Routines } from '../storage/routines'
 
 export type Selection = 'both' | 'purchase' | 'task'
@@ -22,6 +22,8 @@ export function question(space: Space, entries: Entry[], selection: Selection) {
   if (selection === 'task') return null
   const p = d?.purchase
   if (!p?.irr || !p.title.trim()) throw Error('amount')
+  if (!validDay(p.businessDate)) throw Error('date')
+  if (p.income) return null
   const result = assess(space.accounts[p.wallet], paid(entries, p.wallet), p.irr)
   return result.policy === 'allow' ? null : result
 }

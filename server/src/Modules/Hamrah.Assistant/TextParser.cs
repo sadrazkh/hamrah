@@ -3,7 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace Hamrah.Assistant;
 
-public sealed record Suggestion(string Intent, Dictionary<string, string> Payload, string[] Missing);
+/// <param name="BusinessDay">The past day that an expense names. Null means the day of the capture.</param>
+public sealed record Suggestion(string Intent, Dictionary<string, string> Payload, string[] Missing,
+    DateOnly? BusinessDay = null);
 
 /// <summary>Derives reviewable drafts only. The caller resolves authorized account and category IDs.</summary>
 public static class TextParser
@@ -12,23 +14,69 @@ public static class TextParser
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     private static readonly Regex Separator = Pattern(@"[،؛;\n]+|[.,]\s+");
-    private static readonly Regex Joiner = Pattern(@"\s+(?:و|and)\s+(پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|تماس|ساعت|call\b|tomorrow\b)");
+    // These expressions are repeated in parse.ts and Capture.kt. The shared phrase fixture covers all three.
+    private static readonly Regex Joiner = Pattern(@"\s+(?:و|and)\s+(پس[ \u200c]*فردا|(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امشب|دیروز|" +
+        @"تماس|ساعت|یادم|یادآوری|(?:(?:یک|دو|سه|چهار|چار|پنج)[\s\u200c]*)?شنبه|جمعه|(?:call|remind|tomorrow|tonight|yesterday)\b|" +
+        @"(?:on\s+)?(?:sun|mon|tues|wednes|thurs|fri|satur)day\b)");
     private static readonly Regex Spending = Pattern(@"خرید|دادم|پرداخت|خرج|تومان|تومن|ریال|\b(?:spent|paid|bought|tomans?|rials?)\b");
-    private static readonly Regex Planning = Pattern(@"فردا|ساعت|تماس|زنگ|یادآوری|انجام|\b(?:call|tomorrow|remind|task)\b");
+    private static readonly Regex Planning = Pattern(@"ساعت|تماس|زنگ|یادآوری|انجام|\b(?:call|remind|task)\b");
     private static readonly Regex Numbers = Pattern(@"[0-9][0-9,]*");
     private static readonly Regex BadAmount = Pattern(@"(?:[-−+./٫:]|\bminus\b|منفی)\s*[0-9]|[0-9][.٫:/][0-9]");
     private static readonly Regex Grouping = Pattern(@"^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$");
     private const string Unit = @"(?:تومان|تومن|ریال|tomans?|rials?)\b";
     private static readonly Regex Units = Pattern(Unit);
     private static readonly Regex ScaleUnit = Pattern(@"^\s*(هزار|میلیون|thousand|million|k)?\s*(" + Unit + ")");
-    private static readonly Regex Clock = Pattern(@"(?:ساعت\s*|\bat\s+)([0-9:]+)(?:\s*([ap]\.?m\.?|صبح\b|عصر\b|شب\b|بعد[\s\u200C]*(?:از[\s\u200C]*)?ظهر\b|ظهر\b))?");
-    private static readonly Regex ClockContinuation = Pattern(@"^\s*(?:[-–—/٫:.,]\s*[0-9]|(?:to|or|and|تا|یا|و)\s+(?:[0-9]|نیم|ربع)|(?:am|pm|صبح|ظهر|عصر|شب)\b)");
     private static readonly Regex FutureAction = Pattern(@"پرداخت\s*(?:کنم|کنید|کن)|بپردازم|پاس\s*کنم|یاد(?:م\s*بنداز|آوری)|\b(?:pay|remind)\b");
     private static readonly Regex Completed = Pattern(@"دادم|پرداخت\s*کردم|خریدم|خرج\s*کردم|\b(?:paid|spent|bought)\b");
-    private static readonly Regex Day = Pattern(@"پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امروز|\b(?:today|tomorrow)\b");
-    private static readonly Regex Later = Pattern(@"پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b");
-    private static readonly Regex Tomorrow = Pattern(@"فردا|\btomorrow\b");
-    private static readonly Regex DateWords = Pattern(@"پس[ ‌]*فردا|\b(?:the\s+)?day\s+after\s+tomorrow\b|فردا|امروز|\b(?:tomorrow|today|remind me to)\b");
+    /// <summary>With an amount, these announce a future purchase or payment.</summary>
+    private static readonly Regex Intention = TextDates.Words(
+        @"باید|می[\s\u200c]*خوا(?:م|هم|یم|هیم)|قراره|بخر(?:م|یم|ید)?|بد(?:م|هم|یم|هیم)|buy|must|should|(?:need|want|going|have)\s+to");
+    /// <summary>Colloquial completed purchases. Needed only when the day alone does not show the direction.</summary>
+    private static readonly Regex Settled = TextDates.Words("گرفتم|گرفتیم|زدم|زدیم|دادیم|خریدیم|کردیم|شد|cost");
+    private static readonly Regex Negated = TextDates.Words(
+        @"(?:ن(?:داد|خرید|کرد|پرداخت|گرفت|ریخت|رسید|فرستاد)|نشد)\S*|didn['’]?t|did\s+not|haven['’]?t|have\s+not|never");
+    private static readonly Regex Moved = TextDates.Words(
+        @"واریز\S*|انتقال\S*|حواله\S*|برداشت\S*|کارت[\s\u200c]*به[\s\u200c]*کارت|به\s+(?:حساب|کارت)\S*",
+        @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*|برگشت\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\S*\s+(?:[\s\S]*\s)?(?:گرفتم|گرفتیم)",
+        @"می[\s\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)",
+        @"داد(?:ی|ید|ند|ن)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*",
+        @"(?:got|get|was|were|been)\s+paid|paid\s+(?:me|us)|received|earned|refund(?:ed)?|deposit(?:ed)?|sold|income",
+        @"transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|gave\s+(?:me|us)|got\s+[0-9][\s\S]*\s+from");
+    private static readonly Regex Income = TextDates.Words(
+        @"حقوق(?:م|ت|ش|مان|مون)?|دستمزد\S*|پاداش\S*|عیدی\S*|یارانه\S*|سود(?:م|ش|مون|مان)?|درآمد\S*|مستمری\S*|دریافت\S*|salary|wages?|bonus");
+    // Money that has arrived. A completed verb is required, so a plan, a habit or a condition never counts as income.
+    private const string Wage = "(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)";
+    private const string My = @"\u200c?(?:ا?م|مو|مان|مون|مونو)";
+    private const string Counted = @"(?:[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|پول)";
+    private const string Wired = @"(?:واریز|حواله|پرداخت|انتقال|کارت[\s\u200c]*به[\s\u200c]*کارت)\s+(?:کرد(?:ن|ند)?|شد)";
+    private static readonly Regex Wages = TextDates.Words(Wage + "(?:" + My + ")?|salary|wages?|bonus");
+    private static readonly Regex Landed = TextDates.Words(
+        @"گرفتم|گرفتیم|رسید|اومد|آمد|شد|داشتم|داشتیم|(?:was|were|got)\s+(?:paid|deposited)|came|arrived|received|got");
+    private static readonly Regex ToMe = TextDates.Words(Wage + My,
+        @"بهم|بهمون|بهمان|به\s+(?:من|ما)|(?:به|تو|توی|در)\s+(?:حساب|کارت)(?:" + My + @"|\s+(?:من|ما))");
+    private static readonly Regex Given = TextDates.Words("(?:داد|ریخت|فرستاد|زد)(?:ن|ند)?|رسید", Wired);
+    private static readonly Regex Received = TextDates.Words(
+        "فروخت(?:م|یم)|sold", @"برا(?:م|مون|مان)\s(?:[\s\S]*\s)?" + Wired,
+        @"دریافت\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\s+کرد(?:م|یم)",
+        @"پول\S*\s+(?:\S+\s+)?(?:(?:را|رو)\s+)?(?:گرفتم|گرفتیم)|پول\S*\s+(?:\S+\s+)?(?:\S+\s+)?(?:اومد|آمد|رسید)",
+        // "Got 50 thousand from Ali" is money. "Got bread for 50 thousand" is a purchase, so nothing may stand before it.
+        @"^(?:من\s+)?(?:از\s+\S+\s+" + Counted + "|" + Counted + @"\s+(?:(?:را|رو)\s+)?از\s+\S+|" + Counted +
+            @"\s+بابت\s[\s\S]*)\s+(?:(?:را|رو|هدیه|کادو|اجاره|کرایه|خسارت)\s+)?(?:گرفتم|گرفتیم|رسید)",
+        @"^(?:درآمد(?:م|مون|مان)?|دریافتی|income)[\s:][\s\S]*[0-9]",
+        @"(?:got|was|were)\s+paid|paid\s+(?:me|us)|(?:gave|sent)\s+(?:me|us)\s+(?:[0-9][0-9,]*|money)|received\s+from",
+        @"(?:received|earned|made)\s+(?:[0-9][0-9,]*|money)|got\s+(?:[0-9][\s\S]*|money)\s+from");
+    /// <summary>"I worked" is only about money when an amount stands next to it.</summary>
+    private static readonly Regex NeedsAmount = TextDates.Words(@"(?:دریافت|کار|سود)\s+کرد(?:م|یم)|درآورد(?:م|یم)|received\s+from");
+    private static readonly Regex Cash = Pattern("[0-9]{3,}|پول|هزار|میلیون|تومان|تومن|ریال");
+    private static readonly Regex NotIncome = TextDates.Words(
+        @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|برداشت\S*",
+        @"عابر\S*|خودپرداز|از\s+(?:بانک|حساب|کارت)\S*|تخفیف\S*|هزینه\S*|خرج\S*|خرید(?:م|یم|ن|ند)?|(?:داد|پرداخت\s+کرد)(?:م|یم)",
+        @"ضرر\S*|جریمه\S*|اگه|اگر|وقتی|ماهانه|ماهیانه|loans?|borrowed|lent|owed?|debt|repaid|back|refund(?:ed)?|discount",
+        @"spent|bought|(?:i|and|then)\s+paid|if|when|once|monthly");
+    private static readonly Regex Question = Pattern("[?؟]");
+    private static readonly Regex Happened = TextDates.Words("کردم|کردیم|زدم|زدیم|رفتم|رفتیم|گرفتم|گرفتیم|دیدم|دیدیم|داشتم|داشتیم|" +
+        "بودم|بودیم|خوردم|خوردیم|گفتم|گفتیم|called|met|had|went|spoke|talked");
+    private static readonly Regex RemindMe = Pattern(@"\bremind me to\b");
     private static readonly Regex Spaces = Pattern(@"\s+");
     private static readonly Regex Phone = Pattern(@"^با (.+?) (?:تماس بگیرم|زنگ بزنم)$");
 
@@ -37,8 +85,9 @@ public static class TextParser
         if (string.IsNullOrWhiteSpace(text) || text.Length > 4000 || text.Contains('\0') ||
             locale is not ("fa-IR" or "en") || string.IsNullOrWhiteSpace(timeZone) ||
             !TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone) || !zone.HasIanaId) return [];
-        var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(capturedAt, zone).DateTime);
-        if (date.Year is < 1900 or > 2200) return [];
+        var local = TimeZoneInfo.ConvertTime(capturedAt, zone).DateTime;
+        var today = DateOnly.FromDateTime(local);
+        if (today.Year is < 1900 or > 2200) return [];
 
         var normalized = string.Create(text.Length, text, static (buffer, source) =>
         {
@@ -47,7 +96,7 @@ public static class TextParser
                 {
                     >= '۰' and <= '۹' => (char)('0' + source[i] - '۰'),
                     >= '٠' and <= '٩' => (char)('0' + source[i] - '٠'),
-                    '٬' => ',', 'ي' => 'ی', 'ك' => 'ک', _ => source[i]
+                    '٬' => ',', 'ي' => 'ی', 'ك' => 'ک', '\u00a0' or '\u202f' => ' ', _ => source[i]
                 };
         });
 
@@ -56,17 +105,54 @@ public static class TextParser
         {
             var part = clause.Trim();
             if (part.Length == 0) continue;
-            var planned = FutureAction.IsMatch(part);
-            if (Day.Count(part) > 1 || (planned && Completed.IsMatch(part))) return [];
-            var expense = !planned && Spending.IsMatch(part);
-            var task = planned || Planning.IsMatch(part);
+            var when = TextDates.Read(part);
             // Never drop a clause or turn a reminder to pay into a completed purchase.
-            if (expense == task || result.Count == 2) return [];
-            var draft = expense ? Purchase(part) : Plan(part, date, timeZone);
+            if (Classify(part, when) is not { } expense || result.Count == 2) return [];
+            var day = expense ? TextDates.ResolveDay(when, today, past: true) : TextDates.ResolveTaskDay(when, local);
+            if (day is not { Year: >= 1900 and <= 2200 } date) return [];
+            var draft = expense
+                ? Purchase(when.WithoutDays) with { BusinessDay = date == today ? null : date }
+                : Plan(part, when, date, timeZone);
             if (draft == null || result.Any(item => item.Intent == draft.Intent)) return [];
             result.Add(draft);
         }
         return result;
+    }
+
+    private static bool IsIncome(string text, TextDates.When when)
+    {
+        if (NotIncome.IsMatch(text) || Negated.IsMatch(text) || Intention.IsMatch(text) || FutureAction.IsMatch(text) ||
+            Planning.IsMatch(text) || Question.IsMatch(text)) return false;
+        var priced = Cash.IsMatch(text);
+        var wage = Wages.IsMatch(text);
+        return (Received.IsMatch(when.WithoutDays.Trim()) && (priced || !NeedsAmount.IsMatch(text))) ||
+            (wage && Landed.IsMatch(text)) || (ToMe.IsMatch(text) && Given.IsMatch(text) && (priced || wage));
+    }
+
+    /// <summary>
+    /// True for a completed expense and false for a task. Null means that the clause is unclear or cannot be
+    /// represented. Never fall back to an expense.
+    /// </summary>
+    private static bool? Classify(string text, TextDates.When when)
+    {
+        // Released clients label every money draft as an expense, so income stays unread here. See docs/46-assistant.md.
+        if (IsIncome(text, when)) return null;
+        var spent = Spending.IsMatch(text);
+        var done = Completed.IsMatch(text);
+        var planned = FutureAction.IsMatch(text) || (spent && Intention.IsMatch(text));
+        if ((spent || planned) && Negated.IsMatch(text)) return null;
+        if (spent && !planned)
+        {
+            if (Planning.IsMatch(text) || Moved.IsMatch(text) || (Income.IsMatch(text) && !done)) return null;
+            // "Friday 200 tomans" can be a plan or a payment. A completed verb settles it.
+            var open = when.Refs.Any(r => r is not TextDates.Offset or TextDates.Offset { Days: 0, Night: true });
+            return open && !done && !Settled.IsMatch(text) ? null : true;
+        }
+        if (planned ? done : Happened.IsMatch(text)) return null;
+        var dated = when.Refs.Any(r => r is not TextDates.Offset or TextDates.Offset { Days: > 0 }
+            or TextDates.Offset { Days: 0, Night: true });
+        if (!planned && !Planning.IsMatch(text) && !dated) return null;
+        return when.Vague && when.Refs.Count == 0 ? null : false;
     }
 
     private static Suggestion Purchase(string text)
@@ -93,16 +179,11 @@ public static class TextParser
         return new("RecordExpense", fields, []);
     }
 
-    private static Suggestion? Plan(string text, DateOnly date, string zone)
+    private static Suggestion? Plan(string text, TextDates.When when, DateOnly date, string zone)
     {
-        if (Later.IsMatch(text)) date = date.AddDays(2);
-        else if (Tomorrow.IsMatch(text)) date = date.AddDays(1);
-        if (date.Year > 2200) return null;
-        var clock = Clock.Match(text);
-        var dueTime = clock.Success && Clock.Count(text) == 1 ? ReadClock(text, clock) : null;
-        var title = dueTime == null ? text : Clock.Replace(text, " ");
-        title = Spaces.Replace(DateWords.Replace(title, " "), " ").Trim().TrimEnd('.', '!', '،').Trim();
-        title = Phone.Replace(title, "تماس با $1");
+        // Leave an unread time visible in the title.
+        var title = Spaces.Replace(RemindMe.Replace(when.Title, " "), " ").Trim().TrimEnd('.', '!', '،').Trim();
+        title = Phone.Replace(title.Length == 0 ? text : title, "تماس با $1");
         if (title.Length is 0 or > 240) return null;
 
         var fields = new Dictionary<string, string>
@@ -111,28 +192,7 @@ public static class TextParser
             ["dueDate"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["timeZone"] = zone
         };
-        if (dueTime != null) fields["dueTime"] = dueTime;
-        return new("CreateTask", fields, clock.Success && dueTime == null ? ["dueTime"] : []);
-    }
-
-    private static string? ReadClock(string text, Match match)
-    {
-        int end = match.Index + match.Length;
-        if (end < text.Length && char.IsLetterOrDigit(text[end])) return null;
-        if (ClockContinuation.IsMatch(text[end..])) return null;
-        var parts = match.Groups[1].Value.Split(':');
-        if (parts.Length > 2 || parts[0].Length is 0 or > 2 ||
-            (parts.Length == 2 && parts[1].Length != 2)) return null;
-        int hour = int.Parse(parts[0], CultureInfo.InvariantCulture);
-        int minute = parts.Length == 1 ? 0 : int.Parse(parts[1], CultureInfo.InvariantCulture);
-        var suffix = match.Groups[2].Value.Replace(".", "").ToLowerInvariant();
-        if (hour > 23 || minute > 59 || (suffix.Length > 0 && hour is < 1 or > 12)) return null;
-        if (suffix == "ظهر" && hour != 12) return null;
-        if (suffix.Length > 0)
-        {
-            var beforeNoon = suffix is "am" or "صبح" || (suffix == "شب" && hour == 12);
-            hour = hour % 12 + (beforeNoon ? 0 : 12);
-        }
-        return new TimeOnly(hour, minute).ToString("HH:mm", CultureInfo.InvariantCulture);
+        if (when.Time is { } clock) fields["dueTime"] = clock.Time.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return new("CreateTask", fields, when.UnreadTime ? ["dueTime"] : []);
     }
 }
