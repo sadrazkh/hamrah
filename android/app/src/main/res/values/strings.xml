@@ -55,6 +55,9 @@
     <string name="saved_task">Task saved</string>
     <string name="saved_expense">Purchase saved</string>
     <string name="saved_income">Income saved</string>
+    <string name="task_updated">Task updated</string>
+    <string name="task_deleted">Task deleted</string>
+    <string name="item_changed">This item changed in the meantime. Check it and try again.</string>
     <string name="saved_both">Both items saved</string>
     <string name="no_expenses">No purchases recorded yet.</string>
     <string name="no_tasks">No tasks recorded yet.</string>

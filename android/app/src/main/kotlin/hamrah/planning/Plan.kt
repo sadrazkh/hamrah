@@ -37,9 +37,9 @@ fun parsePlan(title: String, date: String, time: String): Plan? {
     if (title.isBlank() || title.length > 240) return null
     val day = parseDay(date) ?: return null
     val clock = asciiDigits(time.trim())
-    if (clock.isNotEmpty() && !clock.matches(Regex("""[0-9]{2}:[0-9]{2}"""))) return null
+    if (clock.isNotEmpty() && !clock.matches(Regex("""[0-9]{1,2}:[0-9]{2}"""))) return null
     return try {
-        Plan(title.trim(), day, clock.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it) })
+        Plan(title.trim(), day, clock.takeIf { it.isNotEmpty() }?.let { LocalTime.parse(it.padStart(5, '0')) })
     } catch (_: DateTimeParseException) {
         null
     }

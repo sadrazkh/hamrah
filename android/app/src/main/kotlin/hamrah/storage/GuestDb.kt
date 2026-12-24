@@ -84,6 +84,7 @@ interface GuestDao {
     @Query("SELECT * FROM guest_project ORDER BY position")
     suspend fun projects(): List<GuestProjectRow>
     @Insert suspend fun addProjects(rows: List<GuestProjectRow>)
+    @Update suspend fun updateProject(row: GuestProjectRow)
     @Query("SELECT EXISTS(SELECT 1 FROM draft_use)") suspend fun hasUses(): Boolean
     @Query("SELECT * FROM routines WHERE workspace = :workspace") suspend fun routines(workspace: String): RoutineRow?
     @Upsert suspend fun upsertRoutines(row: RoutineRow)
@@ -133,6 +134,12 @@ interface GuestDao {
     @Insert suspend fun addOccurrence(row: Occurrence)
     @Query("UPDATE occurrence SET done = :done WHERE id = :id")
     suspend fun mark(id: String, done: Boolean)
+    @Query("SELECT * FROM occurrence WHERE id = :id") suspend fun occurrence(id: String): Occurrence?
+    @Query("UPDATE occurrence SET day = :day, time = :time WHERE id = :id")
+    suspend fun moveOccurrence(id: String, day: String, time: String?)
+    @Query("UPDATE task SET title = :title WHERE id = :id") suspend fun renameTask(id: String, title: String)
+    @Query("DELETE FROM occurrence WHERE taskId = :taskId") suspend fun deleteOccurrences(taskId: String)
+    @Query("DELETE FROM task WHERE id = :id") suspend fun deleteTask(id: String)
 
     @Query("""
         SELECT o.id, t.title, o.day, o.time, o.done

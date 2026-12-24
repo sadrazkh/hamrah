@@ -1,0 +1,133 @@
+package hamrah
+
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.ViewModelProvider
+import hamrah.composition.GuestModel
+import hamrah.storage.*
+import java.time.Duration
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+
+/**
+ * Edits saved records through the real activity, the way a guest without a network does. The extra package name gives
+ * this class its own Robolectric sandbox, because Compose keeps one frame clock per class loader.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "fa-w411dp-h2400dp", instrumentedPackages = ["hamrah.editingscreen"])
+class EditingScreenTest {
+    private val controller = Robolectric.buildActivity(MainActivity::class.java)
+    private val model get() = ViewModelProvider(controller.get())[GuestModel::class.java]
+
+    @After fun close() { controller.close() }
+
+    private fun compose(view: View): List<ViewRootForTest> = when (view) {
+        is ViewRootForTest -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { compose(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+    private fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
+    private fun dialog() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
+    private fun visible() = listOfNotNull(dialog()?.window?.decorView, controller.get().window.decorView)
+        .flatMap(::compose).flatMap { nodes(it.semanticsOwner.rootSemanticsNode) }
+    private fun SemanticsNode.label() = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
+        ?: config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
+
+    /** Room answers from another thread, so advance frames until the expected state is on the screen. */
+    private fun until(what: String, ready: () -> Boolean) {
+        repeat(200) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(32))
+            if (ready()) return
+            Thread.sleep(25)
+        }
+        throw AssertionError("Missing $what in ${visible().map { it.label() }.filter(String::isNotBlank)}")
+    }
+    private fun find(text: String): SemanticsNode {
+        until("\"$text\"") { visible().any { it.label() == text } }
+        return visible().first { it.label() == text }
+    }
+    private fun press(text: String) {
+        val node = find(text)
+        assertFalse("\"$text\" is disabled", SemanticsProperties.Disabled in node.config)
+        requireNotNull(node.config.getOrNull(SemanticsActions.OnClick)?.action) { "\"$text\" is not a button" }.invoke()
+    }
+    private fun field(label: String): SemanticsNode {
+        fun match() = visible().firstOrNull { node ->
+            SemanticsActions.SetText in node.config && nodes(node).any { it.label().startsWith(label) }
+        }
+        until("field \"$label\"") { match() != null }
+        return requireNotNull(match())
+    }
+    private fun content(label: String) = field(label).config.getOrNull(SemanticsProperties.EditableText)?.text
+    private fun type(label: String, text: String) {
+        field(label).config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text))
+    }
+    private fun closed() = until("a closed form") { dialog() == null && !model.busy }
+
+    @Test fun aGuestRepairsSavedRecords() {
+        controller.setup()
+        until("guest space") { model.home != null && !model.busy }
+        runBlocking {
+            val dao = model.backupDb.guest()
+            dao.addTask(Task("0198a000-0000-7000-8000-000000000001", "تماس با سرا", "Asia/Tehran"))
+            dao.addOccurrence(Occurrence("0198a000-0000-7000-8000-000000000002", "0198a000-0000-7000-8000-000000000001",
+                "once", "2026-12-26", "09:00", false))
+        }
+        model.load()
+        press("کارها")
+        editTask()
+        deleteTask()
+    }
+
+    private fun editTask() {
+        press("ویرایش کار · تماس با سرا")
+        assertEquals("۱۴۰۵/۱۰/۰۵", content("تاریخ"))
+        type("عنوان کار", "تماس با سارا")
+        type("تاریخ", "1405/10/0")
+        // Unfinished text stays, cannot be saved, and Back only asks before dropping it.
+        assertEquals("1405/10/0", content("تاریخ"))
+        find("عنوان، تاریخ و زمان را بررسی کن.")
+        requireNotNull(dialog()).onBackPressed()
+        press("دور ریختن تغییرها")
+        closed()
+        assertEquals("تماس با سرا", model.home!!.tasks.single().title)
+
+        press("ویرایش کار · تماس با سرا")
+        type("عنوان کار", "تماس با سارا")
+        type("تاریخ", "1405/10/06")
+        assertEquals("1405/10/06", content("تاریخ"))
+        type("ساعت تهران", "۱۰:۱۵")
+        press("ذخیرهٔ تغییر")
+        closed()
+        val task = model.home!!.tasks.single()
+        assertEquals(listOf("تماس با سارا", "2026-12-27", "10:15"), listOf(task.title, task.day, task.time))
+        find("کار به‌روز شد")
+    }
+
+    private fun deleteTask() {
+        press("حذف کار · تماس با سارا")
+        press("انصراف")
+        closed()
+        assertEquals(1, model.home!!.tasks.size)
+        press("حذف کار · تماس با سارا")
+        press("حذف کار")
+        closed()
+        assertTrue(model.home!!.tasks.isEmpty())
+        find("کار حذف شد")
+    }
+}

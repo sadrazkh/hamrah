@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hamrah.R
@@ -88,7 +87,7 @@ internal fun Options(options: List<Pair<String, Int>>, selected: String, choose:
 internal fun Feedback(vm: GuestModel) {
     if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     else if (vm.notice != 0) {
-        val error = vm.notice == R.string.failed || vm.notice == R.string.outdated
+        val error = formProblem(vm.notice) != 0
         val completion = when (vm.notice) {
             R.string.saved_task -> AssistantReply.TASK
             R.string.saved_expense -> AssistantReply.EXPENSE
@@ -156,6 +155,11 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         Correction(vm, row, home.policy(row.wallet)) { editing = null }
     }
     var today by remember { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
+    // Only identifiers are kept, so an open form survives a restart and always works on the current record.
+    var editedTask by rememberSaveable { mutableStateOf<String?>(null) }
+    var removedTask by rememberSaveable { mutableStateOf<String?>(null) }
+    home.tasks.find { it.id == editedTask }?.let { TaskEditor(vm, it, today) { editedTask = null } }
+    home.tasks.find { it.id == removedTask }?.let { TaskRemoval(vm, it) { removedTask = null } }
     LaunchedEffect(Unit) {
         while (true) {
             today = LocalDate.now(ZoneId.of("Asia/Tehran"))
@@ -270,18 +274,8 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
             item { Heading(R.string.agenda) }
             if (home.tasks.isEmpty()) item { Text(stringResource(R.string.no_tasks), color = Muted) }
             items(tasks, key = { it.id }) { task ->
-                Surface(shape = Radius, color = Color.White) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(checked = task.done, enabled = !vm.busy, onCheckedChange = { vm.mark(task.id, it) })
-                        Column {
-                            Text(task.title, textDecoration = if (task.done) TextDecoration.LineThrough else null)
-                            Text(formatDay(task.day, fa) + (task.time?.let { " · $it" } ?: ""), color = Muted)
-                        }
-                    }
-                }
+                TaskRow(task, today.toString(), fa, !vm.busy, { vm.mark(task.id, it) },
+                    { vm.quiet(); editedTask = task.id }, { vm.quiet(); removedTask = task.id })
             }
         }
         if (section == 0 && home.tasks.size > tasks.size) {

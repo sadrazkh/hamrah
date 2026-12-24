@@ -55,6 +55,9 @@
     <string name="saved_task">کار ثبت شد</string>
     <string name="saved_expense">خرید ثبت شد</string>
     <string name="saved_income">درآمد ثبت شد</string>
+    <string name="task_updated">کار به‌روز شد</string>
+    <string name="task_deleted">کار حذف شد</string>
+    <string name="item_changed">این مورد در این فاصله تغییر کرده است. بررسی کن و دوباره تلاش کن.</string>
     <string name="saved_both">هر دو مورد ثبت شدند</string>
     <string name="no_expenses">هنوز خریدی ثبت نشده است.</string>
     <string name="no_tasks">هنوز کاری ثبت نشده است.</string>

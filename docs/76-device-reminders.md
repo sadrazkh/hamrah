@@ -25,7 +25,7 @@ The notification is private and has no account, amount, title or slot identifier
 
 - An open task with a time uses that Tehran time. An open task without a time and an open due payment use the clock time chosen in the setting. Completed tasks and paid or cancelled dues never alert.
 - The app stores the opaque keys of triggers that are still ahead. A trigger alerts only if it was waiting before its own time, up to 12 hours late. A record saved after its time stays silent. A repeated evaluation does not alert again.
-- One Room observer reconciles after every guest change, including restore. The alarm, a reboot and an app update reconcile without opening the app. A revoked system permission stops delivery and keeps the choice.
+- One Room observer reconciles after every guest change, including restore. [Editing or deleting a task](android-offline-editing.md#edit-move-and-delete-a-task) therefore moves or cancels its alarm. The alarm, a reboot and an app update reconcile without opening the app. A revoked system permission stops delivery and keeps the choice.
 - The notification contains only counts. Titles, amounts and identifiers stay in the app. The app lock does not block this generic signal. Completing the last listed item clears it.
 - [GuestAlertsTest](../android/app/src/test/kotlin/hamrah/GuestAlertsTest.kt) covers the time rules, a late alarm, silence for late records, wording and the notification in a simulated device. Doze delay, reboot and vendor battery limits need a real phone. To roll back, turn the reminders off. No record or schema depends on them.
 

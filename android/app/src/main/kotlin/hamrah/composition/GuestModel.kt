@@ -19,6 +19,8 @@ import hamrah.storage.Home
 import hamrah.storage.Outcome
 import hamrah.storage.WalletPolicy
 import hamrah.storage.SavedExpense
+import hamrah.storage.ScheduledTask
+import hamrah.planning.Plan
 import java.time.ZonedDateTime
 import java.time.ZoneId
 import hamrah.protection.reloadGuestAlerts
@@ -178,6 +180,22 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
             })
         }
     }
+
+    /** [done] runs only after the change is stored, so a form keeps its text when saving fails. */
+    private fun change(@StringRes saved: Int, done: () -> Unit, action: suspend () -> Outcome) = perform {
+        val outcome = action()
+        home = store.home()
+        notice = if (outcome == Outcome.SAVED) saved else R.string.item_changed
+        if (outcome == Outcome.SAVED) done()
+    }
+
+    fun editTask(row: ScheduledTask, plan: Plan, done: () -> Unit) =
+        change(R.string.task_updated, done) { store.editTask(row, plan) }
+
+    fun deleteTask(row: ScheduledTask, done: () -> Unit) =
+        change(R.string.task_deleted, done) { store.deleteTask(row) }
+
+    fun quiet() { if (!busy) notice = 0 }
 
     fun mark(id: String, done: Boolean) = perform {
         store.markTask(id, done)

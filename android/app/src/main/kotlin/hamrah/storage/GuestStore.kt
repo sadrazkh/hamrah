@@ -9,11 +9,14 @@ import hamrah.finance.Check
 import hamrah.finance.BalancePolicy
 import hamrah.finance.Side
 import hamrah.finance.Voucher
+import hamrah.planning.Plan
 import hamrah.planning.parseDay
 import java.math.BigInteger
 import java.time.Instant
 import java.security.SecureRandom
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val random = SecureRandom()
 
@@ -120,6 +123,30 @@ class GuestStore(private val db: GuestDb) {
     }
 
     suspend fun markTask(id: String, done: Boolean) = dao.mark(id, done)
+
+    /** A guest task has one occurrence, so the title, day and time belong together. The shown row must still be current. */
+    suspend fun editTask(shown: ScheduledTask, plan: Plan): Outcome = db.withTransaction {
+        val slot = dao.occurrence(shown.id)
+        if (slot == null || shown !in dao.agenda()) return@withTransaction Outcome.STALE
+        dao.renameTask(slot.taskId, plan.title)
+        dao.moveOccurrence(slot.id, plan.date.toString(), plan.time?.toString())
+        Outcome.SAVED
+    }
+
+    /** Projects name their tasks, so a deleted task leaves them too. Otherwise the next backup would be invalid. */
+    suspend fun deleteTask(shown: ScheduledTask): Outcome = db.withTransaction {
+        val slot = dao.occurrence(shown.id)
+        if (slot == null || shown !in dao.agenda()) return@withTransaction Outcome.STALE
+        for (row in dao.projects()) {
+            val project = JSONObject(row.payload)
+            val members = project.getJSONArray("taskIds").let { ids -> List(ids.length()) { ids.getString(it) } }
+            if (slot.taskId in members)
+                dao.updateProject(row.copy(payload = project.put("taskIds", JSONArray(members - slot.taskId)).toString()))
+        }
+        dao.deleteOccurrences(slot.taskId)
+        dao.deleteTask(slot.taskId)
+        Outcome.SAVED
+    }
 
     private suspend fun post(entry: Entry, voucher: Voucher) {
         dao.addEntry(entry)
