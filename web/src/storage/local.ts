@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Draft } from '../assistant/parse'
 import { question, type Selection, type Space } from '../confirmation/decision'
 import { assess, effective, paid, postings, reassess, type Entry } from '../finance/money'
-import type { Task } from '../planning/calendar'
+import { editableTask, sameTask, type Task } from '../planning/calendar'
 import { validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
 import { createDues, type Plan } from '../finance/dues'
@@ -153,6 +153,8 @@ export type Command =
   | { kind: 'draft'; draft?: Draft }
   | { kind: 'confirm'; selection: Selection; operationId: string; approve: boolean }
   | { kind: 'toggle'; id: string }
+  | { kind: 'editTask'; before: Task; title: string; dueDate: string; dueTime: string }
+  | { kind: 'deleteTask'; before: Task }
   | { kind: 'correct'; id: string; irr: string; operationId: string; approve: boolean }
   | { kind: 'accounts'; accounts: Space['accounts'] }
 
@@ -219,6 +221,21 @@ export async function execute(
       const task = await tx.objectStore('tasks').get(command.id)
       if (!task) throw Error('stale')
       await tx.objectStore('tasks').put({ ...task, done: !task.done })
+    } else if (command.kind === 'editTask' || command.kind === 'deleteTask') {
+      const { before } = command
+      const task = await tx.objectStore('tasks').get(before.id)
+      if (!task || !sameTask(task, before)) throw Error('stale')
+      if (command.kind === 'editTask') {
+        const next = { ...task, title: command.title.trim(), dueDate: command.dueDate, dueTime: command.dueTime }
+        if (!editableTask(next, task)) throw Error('task')
+        await tx.objectStore('tasks').put(next)
+      } else {
+        await tx.objectStore('tasks').delete(task.id)
+        await tx.objectStore('occurrences').delete([task.id, 'once'])
+        // A backup is valid only when every project link names a saved task.
+        if (space.projects) space.projects = space.projects.map(project =>
+          ({ ...project, taskIds: project.taskIds.filter(id => id !== task.id) }))
+      }
     } else if (command.kind === 'confirm') {
       const draft = space.draft
       if (!draft) throw Error('stale')

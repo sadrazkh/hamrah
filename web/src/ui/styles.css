@@ -361,7 +361,7 @@ html[dir='rtl'] textarea:placeholder-shown {
   color: #447365;
 }
 .timeline .icon {
-  min-width: 29px;
+  min-width: 44px;
   padding-inline: 0;
 }
 .full {

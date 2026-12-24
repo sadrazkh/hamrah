@@ -31,7 +31,7 @@ import {
   type Unit,
   type Wallet as WalletName,
 } from '../finance/money'
-import { localDay, nextDay, validDay, validTask } from '../planning/calendar'
+import { localDay, nextDay, validDay, validTask, type Task } from '../planning/calendar'
 import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
@@ -43,6 +43,7 @@ import { AccountPanel } from './AccountPanel'
 import { Dues } from './Dues'
 import { CloudAccount } from './CloudAccount'
 import { DateField } from './DateField'
+import { TaskPanel } from './TaskPanel'
 
 type Model = Awaited<ReturnType<typeof read>>
 type DB = Awaited<ReturnType<typeof connect>>
@@ -83,6 +84,8 @@ export function App() {
   const channel = useRef<BroadcastChannel>(undefined)
   const pending = useRef(false)
   const focusAfterUpdate = useRef<string>(undefined)
+  const latest = useRef<Model>(undefined)
+  const [visited, setVisited] = useState(false)
   const lang = en ? 'en' : 'fa'
   const t = (fa: string, english: string) => (en ? english : fa)
   const n = (value: bigint | number) => value.toLocaleString(lang)
@@ -126,8 +129,19 @@ export function App() {
     const target = focusAfterUpdate.current
     if (!target) return
     focusAfterUpdate.current = undefined
-    document.getElementById(target)?.focus()
-  }, [model, editor, selection])
+    ;(document.getElementById(target) ?? document.getElementById('notice'))?.focus()
+  }, [model, editor, selection, panel])
+
+  // Another tab or a finished write supplies a newer model. An open record form stays, because it checks its own
+  // record. The review editor stays while its draft is the same.
+  function show(next: Model) {
+    const previous = latest.current
+    if (previous?.space.id === next.space.id && next.space.version < previous.space.version) return
+    latest.current = next
+    setModel(next)
+    setSelection(undefined)
+    if (JSON.stringify(previous?.space.draft) !== JSON.stringify(next.space.draft)) setEditor(null)
+  }
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -145,11 +159,7 @@ export function App() {
       setDay(currentDay())
       if (!db.current || stop || pending.current) return
       try {
-        const next = await read(db.current)
-        setModel((prev) => (!prev || next.space.version >= prev.space.version ? next : prev))
-        setSelection(undefined)
-        setEditor(null)
-        setPanel(undefined)
+        show(await read(db.current))
       } catch {
         setFatal(true)
       }
@@ -201,22 +211,18 @@ export function App() {
         focusAfterUpdate.current = !next.space.draft ? 'message'
           : editor === 'amount' ? 'review-amount-button' : 'review-heading'
       }
-      setModel(next)
-      setEditor(null)
-      setPanel(undefined)
-      setSelection(undefined)
+      show(next)
+      if (cmd.kind === 'draft' || cmd.kind === 'confirm') {
+        setEditor(null)
+        setManual(false)
+      }
+      if (['accounts', 'correct', 'editTask', 'deleteTask'].includes(cmd.kind)) closePanel()
       setNotice(result)
-      setManual(false)
       if (cmd.kind === 'draft') setMessage('')
       return true
     } catch (e) {
       const stale = e instanceof Error && e.message === 'stale'
-      if (stale) {
-        setSelection(undefined)
-        setEditor(null)
-        setPanel(undefined)
-        setModel(await read(db.current))
-      }
+      if (stale) show(await read(db.current))
       setError(stale ? 'stale' : 'write')
     } finally {
       pending.current = false
@@ -224,6 +230,16 @@ export function App() {
     }
   }
 
+  function openPanel(name: string) {
+    setError('')
+    setNotice('')
+    setPanel(name)
+  }
+  // Return to the button that opened the form. When its row is gone, the saved message takes the focus.
+  function closePanel() {
+    if (panel) focusAfterUpdate.current = panel === 'settings' ? 'settings-button' : 'edit-' + panel
+    setPanel(undefined)
+  }
   function review(as?: 'task' | 'purchase' | 'income') {
     if (!message.trim()) return
     const proposal = parse(message.trim(), en, new Date(), zone, as)
@@ -269,7 +285,7 @@ export function App() {
   }
   const action = (id: string, label: string, onClick: () => void, style = 'subtle') => (
     <button className={style} type="button" disabled={busy} data-testid={id}
-      id={id === 'manual' ? 'review-amount-button' : undefined} onClick={onClick}>
+      id={id === 'manual' ? 'review-amount-button' : id === 'settings' ? 'settings-button' : undefined} onClick={onClick}>
       {label}
     </button>
   )
@@ -285,18 +301,29 @@ export function App() {
         </small>
       </div>
       <bdi>{price(e.irr)}</bdi>
-      {history && !editor && !selection && !panel && (
+      {free && (
         <button
+          id={'edit-' + e.root}
           data-testid="correct"
           className="icon"
-          aria-label={e.income ? t('اصلاح مبلغ درآمد', 'Correct income amount') : t('اصلاح مبلغ خرید', 'Correct purchase amount')}
-          onClick={() => setPanel(e.id)}
+          disabled={busy}
+          aria-label={(e.income ? t('اصلاح درآمد', 'Correct income') : t('اصلاح خرید', 'Correct purchase')) + ' · ' + e.title}
+          onClick={() => openPanel(e.root)}
         >
           <Pencil size={15} />
         </button>
       )}
     </div>
   )
+  const describe = (item: Task) => [item.title, relative(item.dueDate), item.dueTime].filter(Boolean).join(' · ')
+  const openHistory = () => {
+    setVisited(true)
+    setHistory(true)
+  }
+  const free = !editor && !selection && !panel
+  // A correction gives the entry a new ID. Its root stays.
+  const corrected = entries.find((e) => e.root === panel)
+  const editedTask = panel?.startsWith('task-') ? panel.slice(5) : undefined
   const remove = (kind: 'task' | 'purchase') => (
     <button
       className="icon"
@@ -372,7 +399,7 @@ export function App() {
               </div>
             )}
             {success && (
-              <div role="status" className="notice">
+              <div role="status" className="notice" id="notice" tabIndex={-1}>
                 <CheckCheck size={20} />
                 <bdi lang={!saved || assistantStyle.p.language === 'app' ? undefined : assistantStyle.p.language}>{success}</bdi>
                 {' · '}{t('روی این دستگاه', 'On this device')}
@@ -884,15 +911,12 @@ export function App() {
               <button
                 data-testid="home"
                 aria-pressed={!history}
-                onClick={() => {
-                  setPanel(undefined)
-                  setHistory(false)
-                }}
+                onClick={() => setHistory(false)}
               >
                 <CalendarDays size={17} />
                 {t('امروز', 'Today')}
               </button>
-              <button data-testid="history" aria-pressed={history} onClick={() => setHistory(true)}>
+              <button data-testid="history" aria-pressed={history} onClick={openHistory}>
                 <History size={17} />
                 {t('همهٔ ثبت‌ها', 'All records')}
               </button>
@@ -930,9 +954,9 @@ export function App() {
               <div className="record" key={item.id} data-testid="task-row">
                 <button
                   className="icon"
-                  disabled={busy || !!selection || !!editor}
+                  disabled={busy || !!selection || !!editor || editedTask === item.id}
                   aria-pressed={item.done}
-                  aria-label={t('تغییر وضعیت کار', 'Toggle task')}
+                  aria-label={t('انجام شد', 'Completed') + ' · ' + describe(item)}
                   onClick={() => run({ kind: 'toggle', id: item.id })}
                 >
                   {item.done ? <Check /> : <Circle />}
@@ -943,6 +967,18 @@ export function App() {
                 <small>
                   {relative(item.dueDate)} {item.dueTime}
                 </small>
+                {free && (
+                  <button
+                    id={'edit-task-' + item.id}
+                    className="icon"
+                    disabled={busy}
+                    data-testid="task-edit"
+                    aria-label={t('ویرایش کار', 'Edit task') + ' · ' + describe(item)}
+                    onClick={() => openPanel('task-' + item.id)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                )}
               </div>
             ))}
             <h3 className="label">{t('خریدها', 'Expenses')}</h3>
@@ -960,46 +996,58 @@ export function App() {
               action(
                 'show-more',
                 t('دیدن کارهای روزهای دیگر', 'See tasks for other days'),
-                () => setHistory(true),
+                openHistory,
                 'subtle full',
               )}
             {history &&
               model &&
-              !panel &&
-              !editor &&
-              !selection &&
+              free &&
               action(
                 'settings',
                 t('تنظیمات حساب‌ها', 'Account settings'),
-                () => setPanel('settings'),
+                () => openPanel('settings'),
                 'subtle full',
               )}
-            {history && model && db.current && !panel && !editor && !selection && (
-              <><Privacy space={model.space.id} t={t}/>
+            {visited && model && db.current && (
+              // Hide instead of unmounting, so a half-written note survives opening another form or view.
+              <div hidden={!history || !free}><Privacy space={model.space.id} t={t}/>
               <PrivateWriting key={model.space.id} db={db.current} space={model.space} today={today} t={t} changed={async () => {
                 channel.current?.postMessage('changed')
-                setModel(await read(db.current!))
+                show(await read(db.current!))
               }}/>
               <GuestRoutines key={model.space.id} space={model.space} t={t} save={async next => {
                 await saveRoutines(db.current!, model.space, next)
                 channel.current?.postMessage('changed')
-                setModel(await read(db.current!))
+                show(await read(db.current!))
               }}/>
               <BackupPanel db={db.current} t={t} space={model.space} changed={async () => {
                 channel.current?.postMessage('changed')
-                setModel(await read(db.current!))
-              }} /></>
+                show(await read(db.current!))
+              }} /></div>
             )}
-            {panel && model && !editor && !selection && (
+            {editedTask && model && (
+              <TaskPanel
+                key={panel}
+                task={model.tasks.find((x) => x.id === editedTask)}
+                today={today}
+                t={t}
+                describe={describe}
+                busy={busy}
+                submit={(cmd, message) => void run(cmd, message)}
+                close={closePanel}
+              />
+            )}
+            {model && (panel === 'settings' || corrected) && (
               <AccountPanel
                 key={panel}
                 accounts={model.space.accounts}
-                entry={entries.find((x) => x.id === panel)}
+                entry={corrected}
                 entries={entries}
                 t={t}
                 busy={busy}
-                submit={(cmd) => void run(cmd)}
-                close={() => setPanel(undefined)}
+                submit={(cmd) => void run(cmd, cmd.kind === 'accounts'
+                  ? t('تنظیم حساب‌ها ذخیره شد.', 'Account settings saved.') : t('اصلاح ثبت شد.', 'Correction saved.'))}
+                close={closePanel}
               />
             )}
           </section>

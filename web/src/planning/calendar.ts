@@ -32,3 +32,12 @@ export function validTask(task: Task) {
     (!task.dueTime || /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime))
   )
 }
+export const taskTitleLimit = 240
+/** Older saved titles can be longer than the limit. They may stay, but a new one may not exceed it. */
+export function editableTask(next: Task, before: Task) {
+  return validTask(next) && validDay(next.dueDate) &&
+    (next.title.length <= taskTitleLimit || next.title === before.title.trim())
+}
+export function sameTask(a: Task, b: Task) {
+  return a.id === b.id && a.title === b.title && a.dueDate === b.dueDate && a.dueTime === b.dueTime && a.done === b.done
+}
