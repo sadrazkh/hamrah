@@ -38,12 +38,13 @@ export function assistantReply(p: Style, t: Translate, reply: Reply) {
   return prefix + labels[reply]
 }
 
+const persian = (count: number) => count.toLocaleString('fa-IR')
 export function guidance(p:ReturnType<typeof style>,t:Translate,n:number,m:number,cloud=false){
   t = replyLanguage(p, t)
   const title=p.tone==='formal'?t('لطفاً برنامهٔ خود را وارد کنید','Please enter your plan'):
     p.tone==='warm'?t('بیا با هم برنامه بچینیم!','Let’s plan together!'):t('امروز چه خبر؟','What’s happening today?')
-  const count=cloud?t(`آماده ${n} · نیاز به تکمیل ${m}`,`Ready ${n} · Needs details ${m}`):
-    t(`باقی‌ماندهٔ امروز ${n} · عقب‌افتاده ${m}`,`Open today ${n} · Overdue ${m}`)
+  const count=cloud?t(`آماده ${persian(n)} · نیاز به تکمیل ${persian(m)}`,`Ready ${n} · Needs details ${m}`):
+    t(`باقی‌ماندهٔ امروز ${persian(n)} · عقب‌افتاده ${persian(m)}`,`Open today ${n} · Overdue ${m}`)
   const hint=cloud?t('ابتدا قسمت‌های مبهم را تکمیل کن.','Resolve missing details first.'):
     t('خرج و برنامه‌ات را در یک پیام بنویس.','Enter an expense and a task in one message.')
   return [title+(p.emoji?' ✨':''),p.short?count:count+' · '+hint]

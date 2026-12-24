@@ -17,6 +17,7 @@ class AssistantStyleTest {
         assertEquals("Open today 3 · Overdue 2", assistantGuide(false, true, false, 3, 2))
         assertTrue(assistantGuide(false, false, true, 1, 2).startsWith("Ready 1 · Needs details 2"))
         assertTrue(assistantGuide(true, false, false, 0, 0).contains("هزینه"))
+        assertTrue(assistantGuide(true, true, false, 12, 0).contains("باقی‌ماندهٔ امروز ۱۲ · عقب‌افتاده ۰"))
     }
 
     @Test fun briefAndHiddenPreferencesDoNotRemoveEssentialReplies() {

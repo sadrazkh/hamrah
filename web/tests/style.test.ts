@@ -20,4 +20,5 @@ test('brief summaries keep outstanding counts and isolate cloud from local',()=>
   const t=(_:string,en:string)=>en
   assert.deepEqual(guidance(style({short:true,tone:'formal'}),t,3,2),['Please enter your plan','Open today 3 · Overdue 2'])
   assert.match(guidance(style({emoji:true}),t,1,2,true)[1],/Ready 1 · Needs details 2/)
+  assert.match(guidance(style({}),fa=>fa,12,0)[1],/باقی‌ماندهٔ امروز ۱۲ · عقب‌افتاده ۰/)
 })

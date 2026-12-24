@@ -80,10 +80,12 @@ internal fun assistantReply(presentation: AssistantPresentation, appFa: Boolean,
     }
 }
 
+private fun persian(count: Int) = count.toString().map { '۰' + (it - '0') }.joinToString("")
+
 internal fun assistantGuide(fa: Boolean, brief: Boolean, cloud: Boolean, count: Int, pending: Int): String {
     fun t(p: String, e: String) = if (fa) p else e
-    val summary = if (cloud) t("آماده $count · نیاز به تکمیل $pending", "Ready $count · Needs details $pending")
-        else t("باقی‌ماندهٔ امروز $count · عقب‌افتاده $pending", "Open today $count · Overdue $pending")
+    val summary = if (cloud) t("آماده ${persian(count)} · نیاز به تکمیل ${persian(pending)}", "Ready $count · Needs details $pending")
+        else t("باقی‌ماندهٔ امروز ${persian(count)} · عقب‌افتاده ${persian(pending)}", "Open today $count · Overdue $pending")
     val hint = if (cloud) t("ابتدا قسمت‌های مبهم را تکمیل کن. هر پیشنهاد را جداگانه هم می‌توان تأیید کرد.",
         "Resolve missing details first. You can approve each suggestion separately.")
         else t("کار و هزینه را با هم بنویس. واحد مبلغ را هم مشخص کن.",
