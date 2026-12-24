@@ -30,7 +30,7 @@ private val focusState = mapOf("StartFocus" to "running", "PauseFocus" to "pause
     "ResumeFocus" to "running", "StopFocus" to "stopped")
 
 private fun String?.date() = this?.let { runCatching { LocalDate.parse(it).toString() }.getOrNull() }
-private fun String?.instant() = this?.let { runCatching { Instant.parse(it) }.getOrNull() }
+private fun String?.instant() = this?.let { runCatching { serverTime(it) }.getOrNull() }
 
 internal fun JSONObject.habitRows(): List<CloudHabit> {
     val rules = visible("recurrence")

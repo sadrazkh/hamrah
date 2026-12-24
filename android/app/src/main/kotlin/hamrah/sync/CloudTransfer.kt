@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.time.Instant
 
 private fun JSONObject.plan() = GuestPlan(
-    identifier(getString("importId")), getString("reviewDigest"), Instant.parse(getString("expiresAt")),
+    identifier(getString("importId")), getString("reviewDigest"), serverTime(getString("expiresAt")),
     getString("revision"), getJSONArray("items").mappings()
 )
 

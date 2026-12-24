@@ -100,7 +100,7 @@ internal fun CloudDraft.description(ledger: CloudFinanceState): String {
     if (intent == "CreateTask") return listOfNotNull(data["title"], data["dueDate"], data["dueTime"],
         data["timeZone"]).joinToString(" · ")
     val whenSpent = data["occurredAt"]?.let {
-        Instant.parse(it).atZone(ZoneId.of(data["timeZone"] ?: "Asia/Tehran")).toLocalDateTime()
+        serverTime(it).atZone(ZoneId.of(data["timeZone"] ?: "Asia/Tehran")).toLocalDateTime()
             .withSecond(0).withNano(0).toString().replace('T', ' ')
     }
     return listOfNotNull(data["amount"]?.let { "$it IRR" }, whenSpent, data["timeZone"],

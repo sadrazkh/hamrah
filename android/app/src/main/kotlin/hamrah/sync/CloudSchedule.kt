@@ -58,8 +58,8 @@ internal fun CloudSession.trashScreen(): CloudState {
             val id = identifier(row.getString("taskId"))
             val version = row.getString("version")
             if (!seen.add(id) || (version.toLongOrNull() ?: 0L) < 1L) throw CloudError("server")
-            items += CloudTrashItem(id, row.getString("title"), version, Instant.parse(row.getString("deletedAt")),
-                Instant.parse(row.getString("expiresAt")), taskScope)
+            items += CloudTrashItem(id, row.getString("title"), version, serverTime(row.getString("deletedAt")),
+                serverTime(row.getString("expiresAt")), taskScope)
         }
         val next = page.str("nextAfter") ?: break
         if (next != items.lastOrNull()?.taskId || after == "&after=$next") throw CloudError("server")

@@ -44,7 +44,7 @@ private suspend fun TodayKey.pages(
         val snapshot = page.getJSONObject("snapshot")
         if (snapshot.str("workspaceId") != workspace || snapshot.str("epoch") != epoch ||
             snapshot.str("revision") != revision.toString() ||
-            workspaceDay(Instant.parse(snapshot.getString("asOf"))) != day) stale()
+            workspaceDay(serverTime(snapshot.getString("asOf"))) != day) stale()
         val rows = page.getJSONObject(connection)
         val nodes = rows.getJSONArray("nodes").objects()
         val info = rows.getJSONObject("pageInfo")
