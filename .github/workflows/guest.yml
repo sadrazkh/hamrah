@@ -255,9 +255,10 @@ jobs:
 
           - اندروید با امضای آزمایشی ساخته شده است. پیش از تغییر نصب از داده‌ها پشتیبان بگیرید. امضای نسخه‌های آزمایشی ممکن است متفاوت باشد.
           - بستهٔ وب آمادهٔ میزبانی است. بستهٔ هاربورا ورودی ساخت سرور و وب است و استقرار با مالک سرور است.
+          - در ارتقای سرور اول پشتیبان بگیرید، بعد مهاجرت و فایل مجوزها را اجرا کنید و سپس کلاینت‌ها را به‌روز کنید.
           - فایل سورس شامل مستندات فنی است. برای بررسی سلامت چهار فایل از SHA256SUMS.txt استفاده کنید.
 
-          [راهنمای نصب و آزمون](https://github.com/$GH_REPO/blob/$tag/deploy/README.md) · [گزارش ساخت](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
+          [تغییرات این نسخه](https://github.com/$GH_REPO/blob/$tag/HANDOFF.md) · [راهنمای نصب و آزمون](https://github.com/$GH_REPO/blob/$tag/deploy/README.md) · [گزارش ساخت](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
           EOF
           gh release create "$tag" --verify-tag --prerelease --latest=false \
             --title "Hamrah $tag" --notes-file ../notes.md "${files[@]}" SHA256SUMS.txt

@@ -199,7 +199,7 @@ python -c 'from deploy.staging_report import validate;import sys,pathlib;sys.exi
 
 ## 9. Upgrade
 
-1. Read the release notes for new migrations. `v0.2.0-alpha.2` added 16 after `v0.2.0-alpha.1`, and later builds add more. Assume every upgrade has some.
+1. Read the release notes for new migrations. `v0.2.0-alpha.2` added 16 after `v0.2.0-alpha.1`. `v0.2.0-alpha.3` adds `RefreshRetry` and `TelegramVoice` in Access. Assume every upgrade has some.
 2. Take a database backup, prove that it restores, and keep the matching key volume. Record the current image ID.
 3. Repeat sections 2 and 4 with the new release and the existing volume: build, migrate, then apply the grants from the new image. Withdraw traffic during the migration unless the release notes say the running version may stay. The new image reports 503 until the migration and grants are complete.
 4. Deploy and repeat section 7. Do not run two migrations at once.
