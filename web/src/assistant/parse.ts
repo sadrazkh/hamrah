@@ -180,7 +180,7 @@ function localNow(at: Date, zone: string): Now {
 
 type Manual = 'task' | 'purchase' | 'income'
 /** The draft and every clause that it does not cover. An unclear clause never drops a clear one beside it. */
-function read(message: string, en: boolean, at: Date, zone: string, manual?: Manual): { draft: Draft; unread: string[] } {
+function read(message: string, en: boolean, at: Date, zone: string, manual?: Manual) {
   const now = localNow(at, zone)
   const draft: Draft = { id: uuid7(), version: 1, message, zone, capturedAt: at.toISOString() }
   const pieces: string[] = []
@@ -218,7 +218,7 @@ function read(message: string, en: boolean, at: Date, zone: string, manual?: Man
     if (!scoped && items.length === 1 && !(priced && item && !item.irr && !item.suggestion)) Object.assign(draft, { [slot]: items[0][slot] })
     else unread.push(...items.map(({ piece }) => piece))
   }
-  return { draft, unread: pieces.filter((piece) => unread.includes(piece)) }
+  return { draft, unread: pieces.filter((piece) => unread.includes(piece)), pieces, found, scoped }
 }
 
 export const parse = (message: string, en: boolean, at: Date, zone: string, manual?: Manual) =>
@@ -228,4 +228,16 @@ export const parse = (message: string, en: boolean, at: Date, zone: string, manu
 export function unreadParts({ message, capturedAt, zone, purchase, task }: Draft): string[] {
   const { draft, unread } = read(message, false, new Date(capturedAt), zone)
   return (purchase && !draft.purchase) || (task && !draft.task) ? [] : unread
+}
+
+/**
+ * The first income in a message and every other clause in its original wording. The connected assistant uses it, because
+ * the server does not draft income. A condition can change the meaning of its neighbor, so that message is not read.
+ */
+export function readIncome(message: string, en: boolean, at: Date, zone: string): { income: Purchase; rest: string[] } | undefined {
+  const { found, pieces, scoped } = read(message, en, at, zone)
+  const item = found.find(({ purchase }) => purchase?.income)
+  if (!item?.purchase || scoped) return
+  const own = pieces.indexOf(item.piece)
+  return { income: item.purchase, rest: pieces.filter((_, i) => i !== own) }
 }

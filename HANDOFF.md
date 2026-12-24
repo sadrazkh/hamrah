@@ -9,7 +9,7 @@ Everything below is on `main` since `v0.2.0-alpha.2`. Each line names the docume
 | Area | Now on `main` | Contract |
 | --- | --- | --- |
 | Android stability | Purchases, voice and permission panels no longer crash. Unfinished notes survive a tab change. Server times are read on every supported Android version. | [Android connected](docs/51-android-connected.md) |
-| Text to records | Persian phrases with dates, times and spoken amounts on web, Android and server. Received money becomes a guest income. An unclear amount is never guessed. | [Assistant](docs/46-assistant.md), [shared phrases](tests/fixtures/persian-phrases-extended.json) |
+| Text to records | Persian phrases with dates, times and spoken amounts on web, Android and server. Received money becomes an income for guests and, on web and Android, in a cloud account. An unclear amount is never guessed. | [Assistant](docs/46-assistant.md), [shared phrases](tests/fixtures/persian-phrases-extended.json) |
 | Guest editing without a network | Edit, move and delete tasks. Correct or delete purchases and incomes through reversals. Type Persian dates. Replace or erase guest data after two confirmations. | [Android](docs/android-offline-editing.md), [web](docs/web-guest-editing.md), [backup version 7](docs/57-portable-backup.md) |
 | Schedules | Monthly plans on the Persian or Gregorian calendar | [Payment review](docs/81-payment-review.md) |
 | Speech | Optional Persian pack that runs on the phone. Hosted transcription with a key on web, Android and Telegram, off by default. | [Dictation](docs/84-voice.md), [operator guide](deploy/speech/README.md) |

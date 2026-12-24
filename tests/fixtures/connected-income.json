@@ -1,0 +1,23 @@
+{
+  "comment": "What a connected client reads as income on the device, before it sends a message to the server. rest lists the clauses that stay in the box. Synthetic messages.",
+  "now": "2026-12-24T14:00:00+03:30",
+  "zone": "Asia/Tehran",
+  "cases": [
+    { "id": "clear", "message": "علی ۵۰۰ هزار تومن بهم داد", "date": "2026-12-24", "amountIrr": "5000000", "choices": [], "rest": [] },
+    { "id": "sale-without-unit", "message": "دوچرخه رو فروختم ۳ میلیون", "date": "2026-12-24", "amountIrr": null, "choices": ["30000000"], "rest": [] },
+    { "id": "small-amount", "message": "۸۰ تومن از علی گرفتم", "date": "2026-12-24", "amountIrr": null, "choices": ["800000", "800"], "rest": [] },
+    { "id": "no-amount", "message": "حقوقم واریز شد", "date": "2026-12-24", "amountIrr": null, "choices": [], "rest": [] },
+    { "id": "yesterday", "message": "دیروز حقوقم ۳۰ میلیون تومان واریز شد", "date": "2026-12-23", "amountIrr": "300000000", "choices": [], "rest": [] },
+    { "id": "english", "message": "Ali gave me 500 thousand tomans", "date": "2026-12-24", "amountIrr": "5000000", "choices": [], "rest": [] },
+    { "id": "with-task", "message": "علی بهم ۵۰۰ هزار تومان داد، فردا ساعت ۹ با سارا تماس بگیرم", "date": "2026-12-24", "amountIrr": "5000000", "choices": [], "rest": ["فردا ساعت ۹ با سارا تماس بگیرم"] },
+    { "id": "with-expense", "message": "۲۰۰ هزار تومان ناهار خریدم، حقوقم ۳۰ میلیون تومان واریز شد", "date": "2026-12-24", "amountIrr": "300000000", "choices": [], "rest": ["۲۰۰ هزار تومان ناهار خریدم"] },
+    { "id": "two-incomes", "message": "حقوقم ۳۰ میلیون تومان واریز شد، علی ۵۰۰ هزار تومن بهم داد", "date": "2026-12-24", "amountIrr": "300000000", "choices": [], "rest": ["علی ۵۰۰ هزار تومن بهم داد"] },
+    { "id": "with-unread", "message": "سلام خوبی، حقوقم ۳۰ میلیون تومان واریز شد", "date": "2026-12-24", "amountIrr": "300000000", "choices": [], "rest": ["سلام خوبی"] },
+    { "id": "amount-in-next-clause", "message": "گوشیم رو فروختم، ۱۰ میلیون", "date": "2026-12-24", "amountIrr": null, "choices": [], "rest": ["۱۰ میلیون"] },
+    { "id": "condition", "message": "اگه خونه رو بخرم، علی ۵۰۰ هزار تومن بهم داد" },
+    { "id": "expense", "message": "۲۰۰ هزار تومان ناهار خریدم" },
+    { "id": "task", "message": "فردا ساعت ۵ بعدازظهر جلسه دارم" },
+    { "id": "expected", "message": "شنبه حقوقم واریز می‌شه" },
+    { "id": "own-transfer", "message": "۲ میلیون تومان کارت به کارت کردم" }
+  ]
+}

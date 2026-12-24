@@ -8,6 +8,7 @@ import { DateField } from './DateField'
 import { CloudProjects } from './CloudProjects'
 import { CloudSeriesScope } from './CloudSeriesScope'
 import { CloudAssistant } from './CloudAssistant'
+import type { IncomeRequest } from './CloudFinance'
 import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
 
@@ -18,6 +19,7 @@ type Props = {
   run:(action:()=>Promise<void>)=>Promise<unknown>;setCloud:(next:CloudData)=>void
   setNotice:(s:string)=>void; setError:(s:string)=>void
   t:(fa:string,en:string)=>string;price:(amount:string)=>string
+  record?:(income:IncomeRequest)=>void
 }
 export type SeriesScopeProps = Props & {disabled:boolean;send:Send}
 export type Send = (command:PlanCommand,success:()=>void,warn?:(o:Outcome,data:CloudData)=>void)=>void

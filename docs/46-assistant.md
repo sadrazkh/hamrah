@@ -84,7 +84,7 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 
 **Direction**
 
-- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. So is money that somebody returned, a debt that somebody paid to the person, and a deposit by somebody else that names no receiver. A deposit for an installment, bill, rent or price is not. The guest clients draft it. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
+- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. So is money that somebody returned, a debt that somebody paid to the person, and a deposit by somebody else that names no receiver. A deposit for an installment, bill, rent or price is not. The web and Android clients read it on the device, for guests and for signed-in users. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
 - “Got” alone is not enough, because the same Persian verb means “bought”. “Got 50 thousand from Ali” is an income. “Got bread for 50 thousand” needs review.
 - Money that the person sent to somebody else, by deposit, card or transfer, is an expense. A bank as the receiver means an own account, unless its name is also a first name.
 - Transfers between the person's own accounts, transfers without a receiver, withdrawals, new loans, repaid debts, savings, refunds and discounts are neither an expense nor an income. Expected, conditional, negated or monthly income and questions are not records either. All of them need review.
@@ -100,10 +100,10 @@ Capture: Thursday 2026-12-24 14:00, Asia/Tehran
 ساعت ۱۲ شب ...                     -> task 2026-12-25 00:00
 فردا ساعت ۱۲ شب ...                -> review
 شنبه ساعت ۱۰ ...                   -> task 2026-12-26 10:00
-حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR in a guest client, review on the server
+حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR on web and Android, review on the server
 شنبه حقوقم واریز می‌شه             -> task 2026-12-26
 هر روز ساعت ۸ یادآوری کن ورزش      -> review
-مامان یک میلیون تومن برام ریخت     -> income 10000000 IRR in a guest client, review on the server
+مامان یک میلیون تومن برام ریخت     -> income 10000000 IRR on web and Android, review on the server
 برای علی یک میلیون تومن ریختم      -> expense 10000000 IRR
 ۲ میلیون و ۳۰۰ هزار تومن گوشی خریدم -> expense 23000000 IRR
 پس‌فردا صبح ساعت هفت و نیم ورزش     -> task 2026-12-26 07:30
@@ -115,6 +115,8 @@ The connected draft stores a past expense day as `occurredAt` at 12:00 in the ca
 
 ## Income
 
+### Guest
+
 Guest mode on [web](../web/src/finance/money.ts) and [Android](../android/app/src/main/kotlin/hamrah/finance/Money.kt) records income from the same message box as expenses and tasks. Dictated text goes into that box, so it reaches the same rules and the same review. Nothing is saved without confirmation.
 
 - The review shows the type and lets the person switch between expense and income. A switch resets the category to `other`. When the text is unclear, the person can also choose income before the review. An income needs a title, an amount and a day up to today. It has no expense category.
@@ -122,6 +124,26 @@ Guest mode on [web](../web/src/finance/money.ts) and [Android](../android/app/sr
 - An income never needs a balance decision. With a known zero opening, the guest balance is the money received minus the money spent. A larger expense or a smaller income is checked against the account policy, because both take money out of the account. An unknown opening stays unknown.
 - Today shows the money received next to the money spent. The history lists both. The totals are never netted.
 - A purchase and an income are separate types in the [encrypted archive](57-portable-backup.md) and in the [cloud transfer](50-web-connected.md), which sends `RecordIncome` with an income category. An income cannot settle a payment schedule.
+
+### Connected account
+
+The connected assistant on [web](../web/src/assistant/income.ts) and [Android](../android/app/src/main/kotlin/hamrah/assistant/Capture.kt) reads the message on the device before it sends anything. If a part of it is an income, the client opens the existing ledger form filled from the text. No text goes to the server for that step. The form posts the existing `RecordIncome` command, so receipts, retries and the offline queue follow the [ledger rules](56-ledger-clients.md). [connected-income.json](../tests/fixtures/connected-income.json) holds the shared cases for both clients.
+
+- The form shows the description, amount, day, cash or bank account and income category. The person reviews and confirms as for any other entry. A sole account or income category is preselected.
+- An unclear amount stays empty. The form offers the same readings as the guest review and never picks one.
+- An earlier day is sent as 12:00 in Tehran, because the text gives no time. Today keeps the real time. A future day is refused.
+- If the workspace has no cash or bank account or no income category, the form says so and leads to the place where the person creates it. Creating one needs a connection and its own confirmation. The income stays open.
+- One income is entered at a time. The form lists every other part of the message as not included. After the income is saved, only those parts stay in the box, and the person submits them as a new message.
+- A message with a condition is not read as an income. It goes to the server like any other text.
+- The person can say that the message is not an income. The client then sends the full text as `CaptureText` and does not ask again for the same text.
+- The text stays in the box until the entry is in the ledger or in the queue of this device. After a lost answer, the receipt or a later sync finishes the message. Until the result is known, no second income can be entered.
+- Offline, the income waits in the one-entry queue. Task and expense suggestions still need a connection, and their text stays in the box.
+- Dictated and transcribed text goes into the same box and takes the same path. It adds no upload and no consent.
+- The web client uses this path only if the server lists `RecordIncome` in its capabilities. Otherwise it sends the text as before.
+
+Telegram and the Mini App do not record income. For any text that is not read, Telegram asks for a task or an expense and says that received money is recorded in the Hamrah app. The Mini App asks the person to rephrase.
+
+### Server drafts
 
 The connected draft supports only `CreateTask` and `RecordExpense`. An income draft is not an additive change today. Draft rows replicate to every client of the workspace, and the released Android client labels each draft that is not a task as a suggested expense. Leaving the row out for older clients would break their revision check. Before the server drafts income, it needs a capability that each client declares, a migration of the `assistant.draft_item` intent constraint, and a review for income in the web, Android, Telegram and Mini App clients. The `RecordIncome` ledger command already works on its own.
 

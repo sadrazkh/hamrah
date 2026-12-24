@@ -207,6 +207,9 @@ public sealed partial class DatabaseTests
             Assert.Equal(success, await Send(charge));
             Assert.Equal(-25000m, await book.Balance(wallet));
 
+            // The bot does not record income. It says where to do that instead of asking for an amount again.
+            Assert.Contains("Record money you received in the Hamrah app", await Send("Ali gave me 500 thousand tomans"));
+
             var next = await Send("Spent 125000 rials. Call Sara tomorrow at 9 am.");
             var both = await Send(Line(next, "/both"));
             Assert.Contains("125000 IRR", both);

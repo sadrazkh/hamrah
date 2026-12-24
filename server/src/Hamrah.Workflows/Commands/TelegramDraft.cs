@@ -81,6 +81,9 @@ public sealed partial class Replication
             {
                 reply = effect.Error == "draft.changed"
                     ? (en ? "Draft changed. Open Hamrah to review it." : "پیش‌نویس تغییر کرده است. آن را در همراه بررسی کنید.")
+                    : effect.Error == "draft.rephrase"
+                    ? (en ? "I could not read that. Send a task or an expense with its amount and unit. Record money you received in the Hamrah app."
+                        : "متوجه نشدم. کار یا هزینه را با مبلغ و واحد بنویسید. پولی را که دریافت کرده‌اید در برنامهٔ همراه ثبت کنید.")
                     : (en ? "Please rephrase with an explicit value." : "لطفاً دوباره با مقدار مشخص بنویسید.");
                 if (effect.Error == "draft.changed") links.StoreDraftCards(cards);
                 return;
