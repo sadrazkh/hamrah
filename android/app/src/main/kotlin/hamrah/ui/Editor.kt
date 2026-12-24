@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hamrah.R
 import hamrah.assistant.Capture
+import hamrah.assistant.unreadParts
 import hamrah.composition.GuestModel
 import hamrah.confirmation.Choice
 import hamrah.confirmation.Review
@@ -61,6 +62,8 @@ internal fun Editor(vm: GuestModel, draft: Review) {
             Text(assistantReply(assistantPresentation(), vm.persian, AssistantReply.CLARIFY))
         }
         Block(Mint) { Text(c.text, color = Pine) }
+        val unread = remember(c.text, c.expenseOpen, c.taskOpen) { unreadParts(c) }
+        if (unread.isNotEmpty()) Text(stringResource(R.string.unread_parts, unread.joinToString(" · ")), color = Muted)
         if (c.expenseOpen) {
             Block {
                 Heading(if (c.income) R.string.income else R.string.expense)
@@ -242,7 +245,8 @@ private fun AmountPicker(c: Capture, fa: Boolean, enabled: Boolean, change: (Lon
         }
     } else if (amount == null && shortcut != null) {
         Text(stringResource(R.string.prompt), color = Pine)
-        listOfNotNull((parseAmount(c.suggestedNumber, UnitOfMoney.TOMAN, 1000) as? MoneyResult.Valid)?.irr, shortcut)
+        // "250" often means 250 thousand. A number that already reaches a million does not.
+        listOfNotNull((parseAmount(c.suggestedNumber, UnitOfMoney.TOMAN, 1000) as? MoneyResult.Valid)?.irr?.takeIf { shortcut < 10_000_000 }, shortcut)
             .forEach { value ->
                 OutlinedButton(onClick = { change(value) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                     Text(price(value.toBigInteger(), fa))

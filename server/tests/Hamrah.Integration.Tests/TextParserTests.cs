@@ -115,7 +115,7 @@ public sealed class TextParserTests
     [InlineData("Call Mina at 9-10")]
     [InlineData("Call Mina at 9 or 10 pm")]
     [InlineData("Call Mina at 9:30 pm or 11")]
-    [InlineData("فردا ساعت ۹ و نیم تماس بگیرم")]
+    [InlineData("فردا ساعت ۹ و ۵ تماس بگیرم")]
     [InlineData("فردا ساعت ۹ تا ۱۰ تماس بگیرم")]
     [InlineData("فردا ساعت ۹:۰۰ صبح یا ۱۰ تماس بگیرم")]
     public void AmbiguousClockKeepsOriginalTimeInTheTitle(string input)
@@ -189,11 +189,12 @@ public sealed class TextParserTests
                     ? $"expense {d.BusinessDay ?? today:yyyy-MM-dd} {d.Payload.GetValueOrDefault("amount")}"
                     : $"task {d.Payload["dueDate"]} {d.Payload.GetValueOrDefault("dueTime")} {d.Payload["title"]} {string.Join(',', d.Missing)}");
             var records = item.GetProperty("items").EnumerateArray().ToArray();
-            // Income has no draft type here. It must not become an expense, and nothing beside it may be proposed alone.
-            var expected = records.Any(r => r.GetProperty("kind").GetString() == "income") ? [] : records.Select(r =>
+            // Income has no draft type here. It must not become an expense, and nothing beside it or beside another unread
+            // clause may be proposed alone, because the connected review does not show the message.
+            var expected = item.TryGetProperty("unread", out _) || records.Any(r => r.GetProperty("kind").GetString() == "income") ? [] : records.Select(r =>
                 r.GetProperty("kind").GetString() == "task"
                     ? $"task {r.GetProperty("date")} {r.GetProperty("time")} {r.GetProperty("title")} {(r.TryGetProperty("unreadTime", out _) ? "dueTime" : "")}"
-                    : $"expense {r.GetProperty("date")} {r.GetProperty("amountIrr").GetString()}");
+                    : $"expense {r.GetProperty("date")} {(r.TryGetProperty("connectedIrr", out var exact) ? exact : r.GetProperty("amountIrr")).GetString()}");
             var (wanted, result) = (string.Join(" | ", expected), string.Join(" | ", actual));
             if (result != wanted) wrong.Add($"{item.GetProperty("id")}: expected '{wanted}' but got '{result}'");
         }

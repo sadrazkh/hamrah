@@ -1,6 +1,7 @@
 import { digits, money, type Purchase } from '../finance/money'
 import { localDay, type Task } from '../planning/calendar'
 import { uuid7 } from '../ids'
+import { spokenNumbers } from './spokenNumbers'
 import { dayNumber, isoDay, normalize, readWhen, resolveDay, resolveTaskDay, without, words, type Now, type When } from './dates'
 
 export type Draft = {
@@ -24,7 +25,10 @@ const intention = words('باید|می[\\s\\u200c]*خوا(?:م|هم|یم|هیم)
 /** Colloquial completed purchases. Needed only when the day alone does not show the direction. */
 const settled = words('گرفتم|گرفتیم|زدم|زدیم|دادیم|خریدیم|کردیم|شد|cost')
 const negated = words("(?:ن(?:داد|خرید|کرد|پرداخت|گرفت|ریخت|رسید|فرستاد)|نشد)\\S*|didn['’]?t|did\\s+not|haven['’]?t|have\\s+not|never")
+// A bank as the receiver means a transfer between own accounts. Bank names that are also first names are left out.
+const bank = '(?:(?:حساب|کارت|بانک)\\s+)?(?:ملت|ملی|صادرات|تجارت|سپه|پاسارگاد|پارسیان|رفاه|مسکن|کشاورزی|آینده|رسالت|اقتصاد|کارآفرین|گردشگری|ویپاد|باجه|بلو(?:[\\s\\u200c]*بانک)?)'
 const moved = words([
+  `به\\s+${bank}\\s(?:[\\s\\S]*\\s)?(?:زدم|زدیم)|(?:زدم|زدیم)\\s+به\\s+${bank}`,
   'واریز\\S*|انتقال\\S*|حواله\\S*|برداشت\\S*|کارت[\\s\\u200c]*به[\\s\\u200c]*کارت|به\\s+(?:حساب|کارت)\\S*',
   'وام\\S*|قرض\\S*|بدهی\\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\\s\\u200c]*انداز\\S*|پس\\s+(?:داد|گرفت|فرستاد)\\S*|فروخت\\S*|برگشت\\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\\S*\\s+(?:[\\s\\S]*\\s)?(?:گرفتم|گرفتیم)',
   'می[\\s\\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)',
@@ -36,13 +40,30 @@ const income = words('حقوق(?:م|ت|ش|مان|مون)?|دستمزد\\S*|پا�
 // Money that has arrived. A completed verb is required, so a plan, a habit or a condition never becomes income.
 const wage = '(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)'
 const my = '\\u200c?(?:ا?م|مو|مان|مون|مونو)'
-const counted = '(?:[0-9][0-9,]*(?:\\s*(?:هزار|میلیون))?(?:\\s*(?:تومان|تومن|ریال))?|پول)'
+// An unclear amount stays in words, so "twenty or thirty thousand toman" must count as money too.
+const counted = '(?:[0-9][0-9,]*(?:\\s*(?:هزار|میلیون))?(?:\\s*(?:تومان|تومن|ریال))?|\\S+\\s+(?:تومان|تومن|ریال)|پول)'
 const taken = '(?:گرفتم|گرفتیم|رسید)'
 const wired = '(?:واریز|حواله|پرداخت|انتقال|کارت[\\s\\u200c]*به[\\s\\u200c]*کارت)\\s+(?:کرد(?:ن|ند)?|شد)'
 const wages = words(`${wage}(?:${my})?|salary|wages?|bonus`)
-const landed = words('گرفتم|گرفتیم|رسید|اومد|آمد|شد|داشتم|داشتیم|(?:was|were|got)\\s+(?:paid|deposited)|came|arrived|received|got')
-const toMe = words(`${wage}${my}|بهم|بهمون|بهمان|به\\s+(?:من|ما)|(?:به|تو|توی|در)\\s+(?:حساب|کارت)(?:${my}|\\s+(?:من|ما))`)
-const given = words('(?:داد|ریخت|فرستاد|زد)(?:ن|ند)?|رسید|' + wired)
+const landed = words('گرفتم|گرفتیم|رسید|اومد|آمد|نشست|شد|داشتم|داشتیم|(?:was|were|got)\\s+(?:paid|deposited)|came|arrived|received|got')
+const toMe = words(`${wage}${my}|بهم|بهمون|بهمان|به\\s+(?:من|ما)|(?:به|تو|توی|در|رو|روی)\\s+(?:حساب|کارت)(?:${my}|\\s+(?:من|ما))`)
+const given = words('(?:داد|ریخت|فرستاد|زد)(?:ن|ند)?|رسید|اومد|آمد|نشست|' + wired)
+const forMe = words('برا(?:م|مون|مان)|واس(?:م|مون)|(?:برای|واسه)\\s+(?:من|ما)')
+const poured = words(`ریخت(?:ن|ند)?|(?:${counted}\\s+(?:(?:را|رو)\\s+)?(?:برا(?:م|مون|مان)\\s+)?)فرستاد(?:ن|ند)?|` + wired)
+/** Somebody else deposited or returned money and names no receiver. The person who writes this received it. */
+const unaddressed = words('(?:واریز|حواله)\\s+کرد(?:ن|ند)?|واریز\\s+شد|ریخت(?:ن|ند)?|پس\\s+داد(?:ن|ند)?|نشست')
+const receiver = words('(?:به|برای|واسه)\\s+\\S+|(?:تو|توی|رو|روی)\\s+(?:حساب|کارت)\\S*|(?:برا|به|واس)(?:ش|شون|شان|ت|تون|تان)')
+const billed = words('(?:قسط|قبض|شهریه|اجاره|کرایه|شارژ|مالیات|بیمه|قیمت|نرخ|دلار|یورو|سکه|طلا|بورس|سهام)\\S*')
+/** Card to card holds the words "to card", so it is read as a deposit before the receiver is looked for. */
+const cardToCard = /کارت[\s\u200c]*به[\s\u200c]*کارت/g
+// "He paid what he owed me" is money received. "He gave me a loan" is not.
+const claim = words('طلب(?:م|مون|مان)\\S*(?:\\s+\\S+){0,8}\\s+داد(?:ن|ند)?|(?:قرض|بدهی)(?:م|ش|مون|مان|شون|شان)\\S*(?:\\s+\\S+){0,8}\\s+داد(?:ن|ند)?|' +
+  '(?:قرض|بدهی)(?:و|\\s+(?:را|رو))?\\s+پس\\s+داد(?:ن|ند)?|(?:paid|gave)\\s+(?:me|us)\\s+back')
+/** Money that the person sent to somebody else. A transfer to an own account is not an expense. */
+const sent = words('(?:ریخت|فرستاد|(?:واریز|حواله)\\s+کرد|انتقال\\s+داد)(?:م|یم)|(?:حساب|کارت)\\s[\\s\\S]*\\sزد(?:م|یم)')
+const owned = words(`به\\s+${bank}|` + '(?:برای|واسه|به)\\s+(?:خود|صندوق|بانک|کیف|سپرده|سرمایه)\\S*|(?:حساب|کارت)(?:م|مون|مان|ها\\S*)|' +
+  '(?:حساب|کارت)\\s+(?:\\S*(?:م|مون|مان)|دیگ\\S*|بانک\\S*|خود\\S*|سپرده\\S*|پس\\S*|واریز|حواله|پول|[0-9]\\S*)')
+const lent = words('وام\\S*|قرض\\S*|بدهی\\S*|طلب\\S*|نسیه|امانت\\S*|پس[\\s\\u200c]*انداز\\S*|پس\\s+(?:داد|فرستاد)\\S*|اگه|اگر|وقتی|ماهانه|ماهیانه')
 const received = words([
   'فروخت(?:م|یم)|sold', `برا(?:م|مون|مان)\\s(?:[\\s\\S]*\\s)?${wired}`, 'دریافت\\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\\s+کرد(?:م|یم)',
   'پول\\S*\\s+(?:\\S+\\s+)?(?:(?:را|رو)\\s+)?(?:گرفتم|گرفتیم)|پول\\S*\\s+(?:\\S+\\s+)?(?:\\S+\\s+)?(?:اومد|آمد|رسید)',
@@ -56,13 +77,15 @@ const received = words([
 const needsAmount = words('(?:دریافت|کار|سود)\\s+کرد(?:م|یم)|درآورد(?:م|یم)|received\\s+from')
 const cash = /[0-9]{3,}|پول|هزار|میلیون|تومان|تومن|ریال/
 const notIncome = words([
-  'وام\\S*|قرض\\S*|بدهی\\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\\s\\u200c]*انداز\\S*|پس\\s+(?:داد|گرفت|فرستاد)\\S*|برداشت\\S*',
+  'وام\\S*|قرض\\S*|بدهی\\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\\s\\u200c]*انداز\\S*|پس\\s+(?:داد(?:م|یم)|(?:گرفت|فرستاد)\\S*)|برداشت\\S*',
   'عابر\\S*|خودپرداز|از\\s+(?:بانک|حساب|کارت)\\S*|تخفیف\\S*|هزینه\\S*|خرج\\S*|خرید(?:م|یم|ن|ند)?|(?:داد|پرداخت\\s+کرد)(?:م|یم)',
   'ضرر\\S*|جریمه\\S*|اگه|اگر|وقتی|ماهانه|ماهیانه|loans?|borrowed|lent|owed?|debt|repaid|back|refund(?:ed)?|discount',
   'spent|bought|(?:i|and|then)\\s+paid|if|when|once|monthly',
 ].join('|'))
 const happened = words('کردم|کردیم|زدم|زدیم|رفتم|رفتیم|گرفتم|گرفتیم|دیدم|دیدیم|داشتم|داشتیم|بودم|بودیم|خوردم|خوردیم|گفتم|گفتیم|' +
   'called|met|had|went|spoke|talked')
+/** Such a clause changes the meaning of the clauses beside it. */
+const condition = words('اگه|اگر|وقتی|if|when|once|unless')
 const joined = new RegExp('[،؛;\\n]|[.,]\\s+|\\s+(?:و|and)\\s+(?=پس[ \\u200c]*فردا|(?:the\\s+)?day\\s+after\\s+tomorrow|فردا|امشب|دیروز|' +
   'تماس|ساعت|یادم|یادآوری|(?:(?:یک|دو|سه|چهار|چار|پنج)[\\s\\u200c]*)?شنبه|جمعه|call|remind|tomorrow|tonight|yesterday|' +
   '(?:on\\s+)?(?:sun|mon|tues|wednes|thurs|fri|satur)day)', 'i')
@@ -88,7 +111,8 @@ function purchase(original: string, text: string, when: When, day: string, en: b
     title: coffee ? (en ? 'Coffee' : 'خرید قهوه') : (day && without(original, when.days)) || original,
     wallet: (income ? /کارت|بانک|حساب|واریز|bank|card|account|deposit/i : /کارت|بانک|bank|card/i).test(text) ? 'bank' : 'wallet',
     category: coffee || food ? 'food' : transport ? 'transport' : 'other',
-    irr: unit && exact && 'irr' in exact ? exact.irr : null,
+    // People leave out "thousand". Below 1,000 tomans the review asks which amount was meant.
+    irr: unit && exact && 'irr' in exact && (scale || value! >= 1000n || /ریال|rial/i.test(unit)) ? exact.irr : null,
     suggestion: value ? String(value) : null,
     businessDate: day,
     ...(income && { income }),
@@ -108,16 +132,31 @@ function task(text: string, when: When, day: string): Task {
   return { id: uuid7(), title: title || text, dueDate: day, dueTime, done: false }
 }
 
-function isIncome(text: string, when: When) {
+const deposits = (text: string) => text.replace(cardToCard, 'واریز')
+
+function isIncome(source: string, when: When) {
+  const owed = claim.test(source)
+  const text = source.replace(claim, ' ')
   if ([notIncome, negated, intention, futureAction, planning, /[?؟]/].some((rule) => rule.test(text))) return false
-  const priced = cash.test(text)
+  const priced = cash.test(source)
+  if (owed || (priced && forMe.test(text) && poured.test(text))) return true
+  const plain = deposits(text)
+  if (priced && unaddressed.test(plain) && !receiver.test(plain) && !billed.test(plain)) return true
   return received.test(without(text, when.days).trim()) && (priced || !needsAmount.test(text)) ||
     (wages.test(text) && landed.test(text)) || (toMe.test(text) && given.test(text) && (priced || wages.test(text)))
+}
+
+const fromMine = new RegExp(words('از\\s+(?:حساب|کارت)(?:م|مون|مان)').source, 'giu')
+function isSent(source: string) {
+  const text = deposits(source).replace(fromMine, ' ')
+  return cash.test(text) && sent.test(text) && receiver.test(text) &&
+    ![owned, lent, negated, intention, futureAction, planning, /[?؟]/].some((rule) => rule.test(text))
 }
 
 /** Undefined means that the clause is unclear or cannot be represented. Never fall back to an expense. */
 function classify(text: string, when: When): 'purchase' | 'income' | 'task' | undefined {
   if (isIncome(text, when)) return 'income'
+  if (isSent(text)) return 'purchase'
   const spent = spending.test(text)
   const planned = futureAction.test(text) || (spent && intention.test(text))
   if ((spent || planned) && negated.test(text)) return
@@ -128,7 +167,7 @@ function classify(text: string, when: When): 'purchase' | 'income' | 'task' | un
     return open && !completed.test(text) && !settled.test(text) ? undefined : 'purchase'
   }
   if (planned ? completed.test(text) : happened.test(text)) return
-  const dated = when.refs.some((ref) => ref.kind !== 'offset' || ref.days > 0 || (ref.days === 0 && ref.night))
+  const dated = when.after !== undefined || when.refs.some((ref) => ref.kind !== 'offset' || ref.days > 0 || (ref.days === 0 && ref.night))
   if (!planned && !planning.test(text) && !dated) return
   return when.vague && !when.refs.length ? undefined : 'task'
 }
@@ -139,27 +178,54 @@ function localNow(at: Date, zone: string): Now {
   return { today: dayNumber(localDay(at, zone)), minute: hour * 60 + minute }
 }
 
-export function parse(
-  message: string,
-  en: boolean,
-  at: Date,
-  zone: string,
-  manual?: 'task' | 'purchase' | 'income',
-): Draft {
+type Manual = 'task' | 'purchase' | 'income'
+/** The draft and every clause that it does not cover. An unclear clause never drops a clear one beside it. */
+function read(message: string, en: boolean, at: Date, zone: string, manual?: Manual): { draft: Draft; unread: string[] } {
   const now = localNow(at, zone)
   const draft: Draft = { id: uuid7(), version: 1, message, zone, capturedAt: at.toISOString() }
-  for (const piece of manual ? [message] : message.split(joined)) {
-    const original = piece.trim()
-    if (!original) continue
+  const pieces: string[] = []
+  const unread: string[] = []
+  const found: { piece: string; purchase?: Purchase; task?: Task }[] = []
+  let [scoped, priced] = [false, false]
+  for (const part of manual ? [message] : message.split(joined)) {
+    const piece = part.trim()
+    if (!piece) continue
+    pieces.push(piece)
+    const original = spokenNumbers(piece, true)
     const text = normalize(original)
     const when = readWhen(text)
     const type = manual ?? classify(text, when)
-    const slot = type === 'income' ? 'purchase' : type
-    const day = slot === 'purchase' ? resolveDay(when, now.today, true) : resolveTaskDay(when, now)
-    if (!slot || draft[slot] || (day === undefined && !manual)) return { ...draft, task: undefined, purchase: undefined }
+    let day = type === 'task' ? resolveTaskDay(when, now) : resolveDay(when, now.today, true)
+    if (type === 'task' && day !== undefined && when.after !== undefined) {
+      const due = localNow(new Date(at.getTime() + when.after * 60_000), zone)
+      day = due.today
+      when.time = { hour: Math.floor(due.minute / 60), minute: due.minute % 60, night: false }
+    }
+    if (!type || (day === undefined && !manual)) {
+      unread.push(piece)
+      priced ||= cash.test(text)
+      scoped ||= condition.test(text) || (when.unreadable && text.split(/\s+/).length < 4)
+      continue
+    }
     const iso = day === undefined ? '' : isoDay(day)
-    if (slot === 'purchase') draft.purchase = purchase(original, text, when, iso, en, type === 'income')
-    else draft.task = task(text, when, iso)
+    found.push(type === 'task' ? { piece, task: task(text, when, iso) }
+      : { piece, purchase: purchase(original, text, when, iso, en, type === 'income') })
   }
-  return draft
+  // A draft holds one money item and one task. Two of a kind need review, and so does "fruit" beside "200 thousand".
+  for (const slot of ['purchase', 'task'] as const) {
+    const items = found.filter((item) => item[slot])
+    const item = items[0]?.purchase
+    if (!scoped && items.length === 1 && !(priced && item && !item.irr && !item.suggestion)) Object.assign(draft, { [slot]: items[0][slot] })
+    else unread.push(...items.map(({ piece }) => piece))
+  }
+  return { draft, unread: pieces.filter((piece) => unread.includes(piece)) }
+}
+
+export const parse = (message: string, en: boolean, at: Date, zone: string, manual?: Manual) =>
+  read(message, en, at, zone, manual).draft
+
+/** The clauses that automatic reading leaves out of a draft. Empty if the person chose the type instead. */
+export function unreadParts({ message, capturedAt, zone, purchase, task }: Draft): string[] {
+  const { draft, unread } = read(message, false, new Date(capturedAt), zone)
+  return (purchase && !draft.purchase) || (task && !draft.task) ? [] : unread
 }

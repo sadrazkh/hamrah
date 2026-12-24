@@ -20,11 +20,11 @@ internal data class ClockTime(val time: LocalTime, val night: Boolean)
 /**
  * [unreadable] marks a clause that repeats or names a day without one supported date. [vague] only matters for a
  * task that names no other day, for example "weekly report". [aimed] is "for Friday" or "by Friday", which never
- * says when money was spent.
+ * says when money was spent. [after] is a number of minutes from now, for example "in half an hour".
  */
 internal data class When(
     val refs: List<DayRef>, val unreadable: Boolean, val vague: Boolean, val aimed: Boolean,
-    val time: ClockTime?, val days: List<IntRange>, val title: String,
+    val time: ClockTime?, val days: List<IntRange>, val title: String, val after: Long? = null,
 )
 
 internal fun normalize(text: String) = asciiDigits(text)
@@ -70,6 +70,26 @@ private val unsupported = words(listOf(
     """in\s+(?:an?\s+)?[a-z0-9]+\s+(?:minute|hour|day|week|month|year)s?""",
     """(?:minute|hour|day|week|month|year)s?\s+(?:ago|later|from\s+now)""",
 ).joinToString("|"))
+private val count = "[0-9]{1,3}|یه|${cardinals.joinToString("|")}"
+/** Groups: hours, half an hour, and a half, and a quarter, more minutes, minutes, a quarter, then the English ones. */
+private val ahead = words("""(?:(?:تا|برای|واسه|حدود)\s+)*(?:(?:($count)|(نیم))\s+ساعت(?:\s+و\s+(?:(نیم)|(ربع))|\s+(?:و\s+)?($count)\s+دقیقه)?|""" +
+    """($count)\s+دقیقه|(?:(?:یک|یه)\s+)?(ربع))\s+دیگ[هر]|in\s+(?:(half\s+an\s+hour)|(an?|[0-9]{1,3})\s+(minute|hour)s?)""")
+/** "A day and two hours from now" or "in an hour and a half" says more than these rules read. */
+private val cutBefore = Regex("""(?:[0-9]|(?:^|\s)(?:و|یا|تا|$count))\s*$""")
+private val cutAfter = Regex("""^\s*(?:و|یا|and|or)\s""", RegexOption.IGNORE_CASE)
+private fun minutesAhead(groups: List<String>): Long {
+    val (hours, half, halfMore, quarterMore, more) = groups.drop(1)
+    val (minutes, quarter, halfHour, number, unit) = groups.drop(6)
+    fun value(text: String) = spokenNumber(text).toLong()
+    return when {
+        number.isNotEmpty() -> (number.toLongOrNull() ?: 1) * if (unit.lowercase() == "hour") 60 else 1
+        quarter.isNotEmpty() -> 15
+        minutes.isNotEmpty() -> value(minutes)
+        else -> (if (half.isNotEmpty() || halfHour.isNotEmpty()) 30 else value(hours) * 60) +
+            if (halfMore.isNotEmpty()) 30 else if (quarterMore.isNotEmpty()) 15 else if (more.isNotEmpty()) value(more) else 0
+    }
+}
+
 // "Friday after lunch" is a normal day. "The Friday after" is not, because it can mean two dates.
 private val following = words("(?:$weekday)$EZAFE(?:بعدی?|آینده|دیگ[هر])" + """(\s+از$END)?""")
 private val dayOfMonth = words("""[0-9]{1,2}${GAP}ام|the\s+[0-9]{1,2}(?:st|nd|rd|th)""")
@@ -107,7 +127,7 @@ private val rules: List<Pair<Regex, (List<String>) -> DayRef>> = listOf(
 )
 
 private fun spokenNumber(text: String): Int = text.toIntOrNull() ?: text.split(Regex("""\s+و\s+""")).sumOf {
-    when (it) { "اول" -> 1; "سو" -> 3; "سی" -> 30; else -> cardinals.indexOf(it) + 1 }
+    when (it) { "اول", "یه" -> 1; "سو" -> 3; "سی" -> 30; else -> cardinals.indexOf(it) + 1 }
 }
 
 /** Sunday is 0. */
@@ -171,9 +191,15 @@ internal fun readWhen(text: String): When {
     val days = mutableListOf<IntRange>()
     val spare = mutableListOf<IntRange>()
     var aimed = false
-    var unreadable = repeated.containsMatchIn(text) || unsupported.containsMatchIn(text) ||
-        following.find(text)?.let { it.groupValues[1].isEmpty() } == true
     var rest = text
+    val soon = ahead.findAll(text).toList()
+    for (match in soon) {
+        spare += match.range
+        rest = rest.replaceRange(match.range, " ".repeat(match.value.length))
+    }
+    var unreadable = repeated.containsMatchIn(rest) || unsupported.containsMatchIn(rest) || soon.size > 1 ||
+        following.find(text)?.let { it.groupValues[1].isEmpty() } == true ||
+        soon.any { cutBefore.containsMatchIn(text.substring(0, it.range.first)) || cutAfter.containsMatchIn(text.substring(it.range.last + 1)) }
     for ((pattern, read) in rules) for (match in pattern.findAll(rest).toList()) {
         val groups = match.groupValues
         val (before, open, body) = groups.drop(1)
@@ -194,15 +220,16 @@ internal fun readWhen(text: String): When {
     }
     if (dayOfMonth.containsMatchIn(rest)) unreadable = true
 
-    val time = clocks.findAll(rest).filter { it.groupValues[5].isEmpty() || it.range.first == 0 || rest[it.range.first - 1] !in ".,:/٫−-" }
-        .toList().singleOrNull()?.let { match ->
-            val (before, hour, at, after, bare, bareAfter) = match.destructured
-            readClock(rest, match.range.last + 1, hour + at + bare, parts + listOf(before, after, bareAfter).filter { it.isNotEmpty() })
-                ?.also { spare += match.range }
-        }
+    val found = clocks.findAll(rest).filter { it.groupValues[5].isEmpty() || it.range.first == 0 || rest[it.range.first - 1] !in ".,:/٫−-" }.toList()
+    if (soon.isNotEmpty() && (refs.isNotEmpty() || found.isNotEmpty())) unreadable = true
+    val time = found.singleOrNull()?.let { match ->
+        val (before, hour, at, after, bare, bareAfter) = match.destructured
+        readClock(rest, match.range.last + 1, hour + at + bare, parts + listOf(before, after, bareAfter).filter { it.isNotEmpty() })
+            ?.also { spare += match.range }
+    }
     val kept = days.filterIndexed { i, _ -> time != null || (refs[i] as? DayRef.Offset)?.night != true }
     return When(refs, unreadable, vague.containsMatchIn(rest), aimed, time, days,
-        without(text, if (time != null) days + spare else kept))
+        without(text, if (time != null || soon.isNotEmpty()) days + spare else kept), soon.firstOrNull()?.let { minutesAhead(it.groupValues) })
 }
 
 // Leap years of the Solar Hijri calendar. This agrees with the astronomical calendar from 1300 to 1500.
@@ -234,7 +261,7 @@ private fun dated(ref: DayRef.Dated, today: LocalDate, past: Boolean): LocalDate
 
 /** The one day that the clause names, today if it names none, or null if it needs review. */
 internal fun resolveDay(w: When, today: LocalDate, past: Boolean): LocalDate? {
-    if (w.unreadable || past && w.aimed) return null
+    if (w.unreadable || past && (w.aimed || w.after != null)) return null
     if (!past && w.refs.any { it is DayRef.Weekday && it.past }) return null
     val named = w.refs.filterIsInstance<DayRef.Weekday>().map { it.day }.distinct()
     val fixed = w.refs.filter { it !is DayRef.Weekday }.map {

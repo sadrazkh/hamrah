@@ -1,8 +1,11 @@
 package hamrah.assistant
 
+import hamrah.finance.asciiDigits
+
 /*
  * Rewrites Persian number words as digits only where the meaning is certain. The rules and their reasons are in
  * docs/84-voice.md and every rule has a case in tests/fixtures/spoken-numbers.json. Anything else stays as spoken.
+ * spokenNumbers.ts and SpokenNumbers.cs hold the same rules.
  */
 
 private const val HALF = "نیم"
@@ -39,6 +42,8 @@ private val counters = setOf("تا", "عدد", "نفر", "کیلو", "کیلوگ
 private val calendarCounters = setOf("روز", "هفته", "ماه", "سال")
 private val alternatives = setOf("تا", "الی", "یا")
 private val vague = setOf("چند", "چندین", "ها", "های", "منفی", "ممیز", "اندی", "خرده", "نصف", "یکی")
+private val later = setOf("دیگه", "دیگر")
+private val dayParts = setOf("صبح", "ظهر", "عصر", "غروب", "بعدازظهر", "بعد")
 
 private class Word(val text: String, val start: Int, val end: Int, val stop: Boolean)
 private class Edit(val start: Int, val end: Int, val text: String)
@@ -48,13 +53,17 @@ private val joined = run {
     fun any(vararg names: Collection<String>) = names.flatMap { it }.sortedByDescending { it.length }.joinToString("|")
     val large = any(hundreds.keys, tens.keys, teens.keys)
     val every = any(hundreds.keys, tens.keys, teens.keys, units.keys)
-    Regex("($AND)?(?:($large)|($every)?(${any(scales.keys)})(${any(currency)})?)($AND)?")
+    Regex("($AND)?(?:($large)|($every|[0-9,]+)?(${any(scales.keys)})(${any(currency)})?)($AND)?")
 }
 
-private fun clean(text: String) = text.filterNot { it == '\u200c' || it in '\u064b'..'\u0652' }
+private fun clean(text: String) = asciiDigits(text).replace('٬', ',').filterNot { it == '\u200c' || it in '\u064b'..'\u0652' }
     .replace('ي', 'ی').replace('ك', 'ک')
 
-private fun tokens(text: String): List<Word> = buildList {
+/** A whole number that is already written in digits. Longer numbers are complete amounts, never a part of one. */
+private fun written(word: String) = word.takeIf { it.length < 8 && digitNumber.matches(it) }?.replace(",", "")?.toInt()
+private val digitNumber = Regex("[0-9]{1,6}|[0-9]{1,3},[0-9]{3}")
+
+private fun tokens(text: String, typed: Boolean): List<Word> = buildList {
     val edge = ".,،؛;:!?؟«»()[]\"…"
     for (match in Regex("""\S+""").findAll(text)) {
         val core = match.value.trim { it in edge }
@@ -64,7 +73,7 @@ private fun tokens(text: String): List<Word> = buildList {
             else Regex("[^\u200c]+").findAll(core).map { it.range }.toList()
         for (part in parts) {
             val word = core.substring(part)
-            val pieces = joined.matchEntire(clean(word))?.takeIf { clean(word).length == word.length }
+            val pieces = joined.matchEntire(clean(word))?.takeIf { clean(word).length == word.length && (typed || word.none(Char::isDigit)) }
                 ?.groups?.drop(1)?.mapNotNull { it?.range } ?: listOf(word.indices)
             for (piece in pieces) add(Word(clean(word.substring(piece)), from + part.first + piece.first,
                 from + part.first + piece.last + 1, false))
@@ -84,10 +93,12 @@ private fun persian(value: Long, group: Boolean = true): String {
     }
 }
 
-private class Spoken(val words: List<Word>) {
+private class Spoken(val words: List<Word>, val typed: Boolean) {
     val used = BooleanArray(words.size)
 
     fun at(i: Int) = words.getOrNull(i)?.text
+    /** Digits count as a part of a number only in typed text. */
+    fun digit(i: Int) = if (typed) at(i)?.let(::written) else null
     private fun cardinal(i: Int): Boolean {
         val word = at(i) ?: return false
         return word in units || word in teens || word in tens || word in hundreds || word in scales || word == "صفر" ||
@@ -115,6 +126,7 @@ private class Spoken(val words: List<Word>) {
 
     /** Whole numbers below one hundred that start at [i], with the index after each. */
     fun small(i: Int): List<Pair<Int, Int>> = buildList {
+        digit(i)?.takeIf { it < 100 }?.let { add(it to i + 1) }
         (units[at(i)] ?: teens[at(i)])?.let { add(it to i + 1) }
         tens[at(i)]?.let { value ->
             add(value to i + 1)
@@ -134,7 +146,9 @@ private class Spoken(val words: List<Word>) {
             }
             var value = 0L
             var limit = 1000
-            while (i < to) {
+            val digit = if (i < to) digit(i) else null
+            if (digit != null) { value = digit.toLong(); i++ }
+            else while (i < to) {
                 val split = at(i + 1) == "صد" && i + 1 < to && at(i) in setOf("چهار", "شش", "هفت", "هشت")
                 val part = if (split) units.getValue(at(i)!!) * 100
                     else hundreds[at(i)] ?: tens[at(i)] ?: teens[at(i)] ?: units[at(i)] ?: break
@@ -153,12 +167,12 @@ private class Spoken(val words: List<Word>) {
             var half = false
             if (value > 0 && at(i) == AND && i + 1 < to && at(i + 1) == HALF) { half = true; i += 2 }
             else if (value == 0L && total == 0L && at(i) == HALF) { half = true; i++ }
-            if (value == 0L && !half) return null
+            if (value == 0L && !half || value >= scale) return null
             val unit = if (i < to) scales[at(i)] else null
             if (unit == null) {
                 if (i != to || half || scale == Long.MAX_VALUE && money) return null
                 // Two million and five hundred usually means two and a half million. So does two thousand and five hundred.
-                if (total > 0 && (!thousands || total + value < 10_000)) return null
+                if (total > 0 && value < 1000 && (!thousands || total + value < 10_000)) return null
                 return total + value
             }
             if (unit >= scale) return null
@@ -181,11 +195,23 @@ private class Spoken(val words: List<Word>) {
         if (next == "مانده" || next == "مونده") return true
         return (next == AND || next == "به" || next in alternatives) && (number(i + 1) || at(i + 1) == QUARTER)
     }
+
+    /** True if the counted hours or minutes before [from] end in "from now". */
+    fun ahead(from: Int): Boolean {
+        var i = from
+        while (open(i - 1) && (at(i) in setOf(AND, HALF, QUARTER, MINUTE) || number(i))) i++
+        return open(i - 1) && at(i) in later
+    }
 }
 
-/** Returns [text] with certain number phrases in digits. Text without such a phrase is returned unchanged. */
-fun spokenNumbers(text: String): String {
-    val phrase = Spoken(tokens(text))
+/**
+ * Returns [text] with certain number phrases in digits. Text without such a phrase is returned unchanged.
+ * The parser reads every clause with [typed], because typed text can mix digits and words. Counts and dates then stay
+ * as the person wrote them, an amount does not need its currency, and a small amount without a scale is kept so that
+ * the review can ask about it.
+ */
+fun spokenNumbers(text: String, typed: Boolean = false): String {
+    val phrase = Spoken(tokens(text, typed), typed)
     val words = phrase.words
     val edits = mutableListOf<Edit>()
     fun replace(from: Int, to: Int, value: String) {
@@ -193,13 +219,24 @@ fun spokenNumbers(text: String): String {
         edits += Edit(words[from].start, words[to - 1].end, value)
     }
 
+    fun show(minutes: Int) = persian((minutes / 60).toLong(), false) +
+        if (minutes % 60 == 0) "" else ":" + persian((minutes % 60).toLong(), false).padStart(2, '۰')
+
     for (i in words.indices) {
-        if (words[i].text != HOUR || words[i].stop || phrase.number(i - 1)) continue
-        clock(phrase, i + 1)?.let { (minutes, end) ->
-            val hour = persian((minutes / 60).toLong(), false)
-            replace(i + 1, end, if (minutes % 60 == 0) hour
-                else hour + ":" + persian((minutes % 60).toLong(), false).padStart(2, '۰'))
+        if (words[i].text == HOUR && !words[i].stop && !phrase.number(i - 1)) {
+            clock(phrase, i + 1)?.let { (minutes, end) ->
+                if (end > i + 2 || phrase.digit(i + 1) == null) replace(i + 1, end, show(minutes)) else phrase.used[i + 1] = true
+            }
+            continue
         }
+        if (!typed || phrase.used[i] || phrase.number(i - 1) || phrase.at(i - 1) in setOf(HOUR, AND)) continue
+        // "Half past seven in the morning" and "a quarter to eight" need no word for hour in typed text.
+        if (phrase.number(i) && phrase.at(i + 1) == AND && phrase.at(i + 2) in setOf(HALF, QUARTER) && phrase.at(i + 3) in dayParts && phrase.open(i + 2)) {
+            clock(phrase, i)?.let { (minutes, end) -> replace(i, end, show(minutes)) }
+            continue
+        }
+        if (words[i].text != QUARTER && !(words[i].text in setOf("یک", "یه") && phrase.open(i) && phrase.at(i + 1) == QUARTER)) continue
+        clock(phrase, i)?.takeIf { it.second > i + 2 }?.let { (minutes, end) -> replace(i, end, HOUR + " " + show(minutes)) }
     }
 
     class Found(val from: Int, val to: Int, val value: String)
@@ -215,17 +252,21 @@ fun spokenNumbers(text: String): String {
         val next = if (phrase.open(to - 1)) phrase.at(to) else null
         val before = if (from > 0 && phrase.open(from - 1)) phrase.at(from - 1) else null
         val single = if (to == from + 1) phrase.at(from) else null
+        // Digits with at most a scale are what the parser already reads.
+        if (typed && phrase.at(from)!!.any(Char::isDigit) && (single != null || to == from + 2 && phrase.at(from + 1) in scales)) continue
         val ranged = next in alternatives && phrase.open(to) && phrase.number(to + 1)
         val afterRange = (before in alternatives || before == AND) && phrase.number(from - 2)
         val certain = before !in vague && !ranged && !afterRange
         val leadingNine = phrase.at(from) == NINE_OR_NO
+        // After "and", this can be the end of a larger amount whose beginning was misheard.
+        val priced = certain && before != AND && !(leadingNine && phrase.at(from + 1) !in setOf("میلیون", "میلیارد"))
+        val loose = if (typed && priced && next !in currency && next !in months && next !in counters) phrase.amount(from, to, true) else null
         when {
             next in currency -> {
-                // After "and", this can be the end of a larger amount whose beginning was misheard.
-                val value = phrase.amount(from, to, true)
-                    ?.takeIf { certain && before != AND && !(leadingNine && phrase.at(from + 1) !in setOf("میلیون", "میلیارد")) }
+                val value = if (priced) phrase.amount(from, to, !typed) else null
                 if (value == null) unclear = true else amounts += Found(from, to, persian(value))
             }
+            loose != null -> amounts += Found(from, to, persian(loose))
             next in months -> {
                 val spoken = phrase.at(to - 1)
                 val ordinal = ordinals[spoken]
@@ -245,8 +286,12 @@ fun spokenNumbers(text: String): String {
             }
             next in counters && !ranged -> {
                 val joined = next == HOUR && phrase.open(to) && phrase.number(to + 1) || before == HOUR
-                phrase.amount(from, to, false)?.takeIf { certain && it > 1 && !leadingNine && !joined }
-                    ?.let { others += Found(from, to, persian(it)) }
+                val value = phrase.amount(from, to, false)?.takeIf { certain && it > 1 && !leadingNine }
+                when {
+                    value == null -> Unit
+                    !typed -> if (!joined) others += Found(from, to, persian(value))
+                    (next == HOUR || next == MINUTE) && phrase.ahead(to + 1) -> replace(from, to, persian(value))
+                }
             }
             phrase.at(to - 1) in ordinals -> Unit
             // An unexplained number beside an amount can be a correction, a range or a second price.
@@ -256,7 +301,7 @@ fun spokenNumbers(text: String): String {
     val money = amounts.isNotEmpty() || unclear
     // The parsers accept one number in a purchase. Counts and dates beside money stay in words.
     if (!unclear) amounts.forEach { replace(it.from, it.to, it.value) }
-    if (!money) others.forEach { replace(it.from, it.to, it.value) }
+    if (!money && !typed) others.forEach { replace(it.from, it.to, it.value) }
     if (edits.isEmpty()) return text
     return buildString {
         var end = 0

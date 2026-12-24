@@ -23,6 +23,7 @@
     <string name="income_title">Income title</string>
     <string name="amount">Amount</string>
     <string name="other">Other amount</string>
+    <string name="unread_parts">Not read: %1$s</string>
     <string name="prompt">Which amount did you mean?</string>
     <string name="toman">tomans</string>
     <string name="rial">rials</string>

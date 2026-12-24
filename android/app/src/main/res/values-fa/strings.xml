@@ -23,6 +23,7 @@
     <string name="income_title">عنوان درآمد</string>
     <string name="amount">مبلغ</string>
     <string name="other">مبلغ دیگر</string>
+    <string name="unread_parts">این بخش خوانده نشد: %1$s</string>
     <string name="prompt">منظورت کدام مبلغ بود؟</string>
     <string name="toman">تومان</string>
     <string name="rial">ریال</string>

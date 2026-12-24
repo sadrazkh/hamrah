@@ -8,7 +8,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SpokenNumbersTest {
-    private val cases = JSONObject(checkNotNull(javaClass.getResource("/spoken-numbers.json")).readText()).getJSONArray("cases")
+    private val cases = load("cases")
+    private fun load(name: String) = JSONObject(checkNotNull(javaClass.getResource("/spoken-numbers.json")).readText()).getJSONArray(name)
         .let { rows -> (0 until rows.length()).map(rows::getJSONObject) }
     private val now = ZonedDateTime.parse("2026-12-24T08:00:00+03:30[Asia/Tehran]")
 
@@ -16,6 +17,12 @@ class SpokenNumbersTest {
         assertTrue(cases.size > 80)
         val wrong = cases.filter { spokenNumbers(it.getString("spoken")) != it.getString("written") }
             .map { "${it.getString("id")}: ${spokenNumbers(it.getString("spoken"))}" }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun typedTextCanMixDigitsAndWords() {
+        val wrong = load("typed").filter { spokenNumbers(it.getString("spoken"), true) != it.getString("written") }
+            .map { "${it.getString("id")}: ${spokenNumbers(it.getString("spoken"), true)}" }
         assertEquals(emptyList<String>(), wrong)
     }
 

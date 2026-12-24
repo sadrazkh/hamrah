@@ -6,8 +6,8 @@ namespace Hamrah.Assistant;
 
 /// <summary>
 /// Rewrites Persian number words as digits only where the meaning is certain. Same rules as the Android
-/// SpokenNumbers.kt. Every rule has a case in tests/fixtures/spoken-numbers.json, which both platforms replay.
-/// Only transcripts pass through here, never typed text.
+/// SpokenNumbers.kt and the web spokenNumbers.ts. Every rule has a case in tests/fixtures/spoken-numbers.json, which
+/// all three replay.
 /// </summary>
 public static class SpokenNumbers
 {
@@ -47,6 +47,8 @@ public static class SpokenNumbers
     private static readonly HashSet<string> Alternatives = ["تا", "الی", "یا"];
     private static readonly HashSet<string> Vague = ["چند", "چندین", "ها", "های", "منفی", "ممیز", "اندی", "خرده", "نصف",
         "یکی"];
+    private static readonly HashSet<string> Later = ["دیگه", "دیگر"];
+    private static readonly HashSet<string> DayParts = ["صبح", "ظهر", "عصر", "غروب", "بعدازظهر", "بعد"];
 
     private const char Joiner = '\u200c';
     private const string Edge = ".,،؛;:!?؟«»()[]\"…";
@@ -61,7 +63,7 @@ public static class SpokenNumbers
             string.Join('|', names.SelectMany(n => n).OrderByDescending(n => n.Length));
         var large = Any(Hundreds.Keys, Tens.Keys, Teens.Keys);
         var every = Any(Hundreds.Keys, Tens.Keys, Teens.Keys, Units.Keys);
-        return new($@"\A({And})?(?:({large})|({every})?({Any(Scales.Keys)})({Any(Currency)})?)({And})?\z", RegexOptions.CultureInvariant);
+        return new($@"\A({And})?(?:({large})|({every}|[0-9,]+)?({Any(Scales.Keys)})({Any(Currency)})?)({And})?\z", RegexOptions.CultureInvariant);
     }
 
     private sealed record Word(string Text, int Start, int End, bool Stop);
@@ -73,9 +75,19 @@ public static class SpokenNumbers
 
     private static string Clean(string value) => string.Concat(value
         .Where(c => c != Joiner && c is not (>= '\u064b' and <= '\u0652'))
-        .Select(c => c == 'ي' ? 'ی' : c == 'ك' ? 'ک' : c));
+        .Select(c => c switch
+        {
+            >= '۰' and <= '۹' => (char)('0' + c - '۰'),
+            >= '٠' and <= '٩' => (char)('0' + c - '٠'),
+            '٬' => ',', 'ي' => 'ی', 'ك' => 'ک', _ => c
+        }));
 
-    private static List<Word> Tokens(string text)
+    private static readonly Regex DigitNumber = new(@"\A(?:[0-9]{1,6}|[0-9]{1,3},[0-9]{3})\z", RegexOptions.CultureInvariant);
+    // A whole number that is already written in digits. Longer numbers are complete amounts, never a part of one.
+    private static int? Written(string? word) => word is { Length: < 8 } && DigitNumber.IsMatch(word)
+        ? int.Parse(word.Replace(",", ""), NumberStyles.None, CultureInfo.InvariantCulture) : null;
+
+    private static List<Word> Tokens(string text, bool typed)
     {
         var result = new List<Word>();
         foreach (Match match in Chunks.Matches(text))
@@ -91,7 +103,8 @@ public static class SpokenNumbers
             {
                 var word = core.Substring(part.Start, part.Length);
                 var clean = Clean(word);
-                (int Start, int Length)[] pieces = clean.Length == word.Length && Joined.Match(clean) is { Success: true } join
+                (int Start, int Length)[] pieces = clean.Length == word.Length &&
+                    (typed || !word.Any(char.IsDigit)) && Joined.Match(clean) is { Success: true } join
                     ? [.. join.Groups.Values.Skip(1).Where(g => g.Success).Select(g => (g.Index, g.Length))] : [(0, word.Length)];
                 foreach (var piece in pieces)
                     result.Add(new(Clean(word.Substring(piece.Start, piece.Length)), from + part.Start + piece.Start,
@@ -115,11 +128,14 @@ public static class SpokenNumbers
         return result.ToString();
     }
 
-    private sealed class Spoken(List<Word> words)
+    private sealed class Spoken(List<Word> words, bool typed)
     {
         public readonly bool[] Used = new bool[words.Count];
 
         public string? At(int i) => i >= 0 && i < words.Count ? words[i].Text : null;
+
+        // Digits count as a part of a number only in typed text.
+        public int? Digit(int i) => typed ? Written(At(i)) : null;
 
         private bool Cardinal(int i) => At(i) is { } word && (Units.ContainsKey(word) || Teens.ContainsKey(word) ||
             Tens.ContainsKey(word) || Hundreds.ContainsKey(word) || Scales.ContainsKey(word) || word == "صفر" ||
@@ -155,6 +171,7 @@ public static class SpokenNumbers
         public List<(int Value, int End)> Small(int i)
         {
             var result = new List<(int, int)>();
+            if (Digit(i) is < 100 and { } digit) result.Add((digit, i + 1));
             if ((Find(Units, At(i)) ?? Find(Teens, At(i))) is { } single) result.Add((single, i + 1));
             if (Find(Tens, At(i)) is not { } ten) return result;
             result.Add((ten, i + 1));
@@ -176,7 +193,12 @@ public static class SpokenNumbers
                     return scale >= 1_000_000 ? total + scale / 2 : null;
                 long value = 0;
                 var limit = 1000;
-                while (i < to)
+                if (i < to && Digit(i) is { } digit)
+                {
+                    value = digit;
+                    i++;
+                }
+                else while (i < to)
                 {
                     var split = At(i + 1) == "صد" && i + 1 < to && At(i) is "چهار" or "شش" or "هفت" or "هشت";
                     var found = split ? Units[At(i)!] * 100
@@ -204,12 +226,12 @@ public static class SpokenNumbers
                     half = true;
                     i++;
                 }
-                if (value == 0 && !half) return null;
+                if (value == 0 && !half || value >= scale) return null;
                 if ((i < to ? Find(Scales, At(i)) : null) is not { } unit)
                 {
                     if (i != to || half || scale == long.MaxValue && money) return null;
                     // Two million and five hundred usually means two and a half million. So does two thousand and five hundred.
-                    if (total > 0 && (!thousands || total + value < 10_000)) return null;
+                    if (total > 0 && value < 1000 && (!thousands || total + value < 10_000)) return null;
                     return total + value;
                 }
                 if (unit >= scale) return null;
@@ -232,13 +254,25 @@ public static class SpokenNumbers
             if (next is "مانده" or "مونده") return true;
             return (next is And or "به" || Alternatives.Contains(next)) && (Number(i + 1) || At(i + 1) == Quarter);
         }
+
+        // True if the counted hours or minutes before this end in "from now".
+        public bool Ahead(int i)
+        {
+            while (Open(i - 1) && (At(i) is And or Half or Quarter or Minute || Number(i))) i++;
+            return Open(i - 1) && In(Later, At(i));
+        }
     }
 
-    /// <summary>Returns the text with certain number phrases in digits. Text without one is returned unchanged.</summary>
-    public static string Rewrite(string text)
+    /// <summary>
+    /// Returns the text with certain number phrases in digits. Text without one is returned unchanged. The parser reads
+    /// every clause with <paramref name="typed"/>, because typed text can mix digits and words. Counts and dates then
+    /// stay as the person wrote them and an amount does not need its currency. The guest clients also keep a small
+    /// amount without a scale and ask about it. A connected draft leaves it empty.
+    /// </summary>
+    public static string Rewrite(string text, bool typed = false)
     {
-        var words = Tokens(text);
-        var phrase = new Spoken(words);
+        var words = Tokens(text, typed);
+        var phrase = new Spoken(words, typed);
         var edits = new List<Edit>();
         void Replace(int from, int to, string value)
         {
@@ -248,11 +282,28 @@ public static class SpokenNumbers
 
         for (var at = 0; at < words.Count; at++)
         {
-            if (words[at].Text != Hour || words[at].Stop || phrase.Number(at - 1) ||
-                Clock(phrase, at + 1) is not var (minutes, end)) continue;
-            Replace(at + 1, end, Persian(minutes / 60, false) +
-                (minutes % 60 == 0 ? "" : ":" + Persian(minutes % 60, false).PadLeft(2, '۰')));
+            if (words[at].Text == Hour && !words[at].Stop && !phrase.Number(at - 1))
+            {
+                if (Clock(phrase, at + 1) is not var (minutes, end)) continue;
+                if (end > at + 2 || phrase.Digit(at + 1) == null) Replace(at + 1, end, Show(minutes));
+                else phrase.Used[at + 1] = true;
+                continue;
+            }
+            if (!typed || phrase.Used[at] || phrase.Number(at - 1) || phrase.At(at - 1) is Hour or And) continue;
+            // "Half past seven in the morning" and "a quarter to eight" need no word for hour in typed text.
+            if (phrase.Number(at) && phrase.At(at + 1) == And && phrase.At(at + 2) is Half or Quarter &&
+                In(DayParts, phrase.At(at + 3)) && phrase.Open(at + 2))
+            {
+                if (Clock(phrase, at) is var (time, stop)) Replace(at, stop, Show(time));
+                continue;
+            }
+            if (words[at].Text != Quarter &&
+                !(words[at].Text is "یک" or "یه" && phrase.Open(at) && phrase.At(at + 1) == Quarter)) continue;
+            if (Clock(phrase, at) is var (early, last) && last > at + 2) Replace(at, last, Hour + " " + Show(early));
         }
+
+        static string Show(int minutes) => Persian(minutes / 60, false) +
+            (minutes % 60 == 0 ? "" : ":" + Persian(minutes % 60, false).PadLeft(2, '۰'));
 
         var amounts = new List<(int From, int To, string Value)>();
         var others = new List<(int From, int To, string Value)>();
@@ -267,16 +318,20 @@ public static class SpokenNumbers
             var next = phrase.Open(to - 1) ? phrase.At(to) : null;
             var before = from > 0 && phrase.Open(from - 1) ? phrase.At(from - 1) : null;
             var single = to == from + 1 ? phrase.At(from) : null;
+            // Digits with at most a scale are what the parser already reads.
+            if (typed && phrase.At(from)!.Any(char.IsDigit) &&
+                (single != null || to == from + 2 && Find(Scales, phrase.At(from + 1)) != null)) continue;
             var ranged = In(Alternatives, next) && phrase.Open(to) && phrase.Number(to + 1);
             var afterRange = (In(Alternatives, before) || before == And) && phrase.Number(from - 2);
             var certain = !In(Vague, before) && !ranged && !afterRange;
             var leadingNine = phrase.At(from) == NineOrNo;
-            if (In(Currency, next))
+            // After "and", this can be the end of a larger amount whose beginning was misheard.
+            var priced = certain && before != And && !(leadingNine && phrase.At(from + 1) is not ("میلیون" or "میلیارد"));
+            var free = typed && Find(Months, next) == null && !In(Counters, next);
+            if (In(Currency, next) || free && priced && phrase.Amount(from, to, true) != null)
             {
-                // After "and", this can be the end of a larger amount whose beginning was misheard.
-                var value = phrase.Amount(from, to, true);
-                if (value == null || !certain || before == And || leadingNine && phrase.At(from + 1) is not ("میلیون" or "میلیارد")) unclear = true;
-                else amounts.Add((from, to, Persian(value.Value)));
+                if (priced && phrase.Amount(from, to, true) is { } value) amounts.Add((from, to, Persian(value)));
+                else unclear = true;
             }
             else if (Find(Months, next) is { } last)
             {
@@ -299,15 +354,19 @@ public static class SpokenNumbers
             else if (In(Counters, next) && !ranged)
             {
                 var joined = next == Hour && phrase.Open(to) && phrase.Number(to + 1) || before == Hour;
-                if (phrase.Amount(from, to, false) is { } value && certain && value > 1 && !leadingNine && !joined)
-                    others.Add((from, to, Persian(value)));
+                if (phrase.Amount(from, to, false) is not { } value || !certain || value <= 1 || leadingNine) continue;
+                if (!typed)
+                {
+                    if (!joined) others.Add((from, to, Persian(value)));
+                }
+                else if (next is Hour or Minute && phrase.Ahead(to + 1)) Replace(from, to, Persian(value));
             }
             else if (Find(Ordinals, phrase.At(to - 1)) != null) { }
             // An unexplained number beside an amount can be a correction, a range or a second price.
             else if (ranged || Enumerable.Range(from, to - from).Any(phrase.Large)) unclear = true;
         }
         // The parsers accept one number in a purchase. Counts and dates beside money stay in words.
-        if (!unclear) foreach (var (from, to, value) in amounts.Count > 0 ? amounts : others) Replace(from, to, value);
+        if (!unclear) foreach (var (from, to, value) in amounts.Count > 0 || typed ? amounts : others) Replace(from, to, value);
         if (edits.Count == 0) return text;
 
         var result = new StringBuilder();
