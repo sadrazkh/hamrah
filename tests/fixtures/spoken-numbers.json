@@ -511,5 +511,147 @@
       "written": "سلام امروز هوا خوب است",
       "why": "No number."
     }
+  ],
+  "typed": [
+    {
+      "id": "typed-digits-compound",
+      "spoken": "۲ میلیون و ۳۰۰ هزار تومن",
+      "written": "۲٬۳۰۰٬۰۰۰ تومن"
+    },
+    {
+      "id": "typed-words-compound",
+      "spoken": "دو میلیون و سیصد هزار تومن",
+      "written": "۲٬۳۰۰٬۰۰۰ تومن"
+    },
+    {
+      "id": "typed-mixed",
+      "spoken": "۲ میلیون و پانصد هزار تومان",
+      "written": "۲٬۵۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "typed-digits-remainder",
+      "spoken": "۱۵۰ هزار و ۵۰۰ تومان",
+      "written": "۱۵۰٬۵۰۰ تومان"
+    },
+    {
+      "id": "typed-digits-grouped-remainder",
+      "spoken": "۲ میلیون و ۳۰۰٬۰۰۰ تومان",
+      "written": "۲٬۳۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "typed-digits-half",
+      "spoken": "۲ میلیون و نیم تومان",
+      "written": "۲٬۵۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "typed-digits-joined",
+      "spoken": "۲میلیون و ۳۰۰هزار تومان",
+      "written": "۲٬۳۰۰٬۰۰۰ تومان"
+    },
+    {
+      "id": "typed-without-currency",
+      "spoken": "مامان یک میلیون برام ریخت",
+      "written": "مامان ۱٬۰۰۰٬۰۰۰ برام ریخت"
+    },
+    {
+      "id": "typed-small",
+      "spoken": "هشتاد تومن",
+      "written": "۸۰ تومن"
+    },
+    {
+      "id": "typed-simple-digits",
+      "spoken": "۵۰ هزار تومان نان خریدم",
+      "written": "۵۰ هزار تومان نان خریدم",
+      "why": "The parser already reads digits with one scale."
+    },
+    {
+      "id": "typed-million-then-hundreds",
+      "spoken": "۲ میلیون و ۳۰۰ تومن",
+      "written": "۲ میلیون و ۳۰۰ تومن",
+      "why": "Usually 2,300,000."
+    },
+    {
+      "id": "typed-thousand-then-hundreds",
+      "spoken": "۲ هزار و ۵۰۰ تومن",
+      "written": "۲ هزار و ۵۰۰ تومن",
+      "why": "Can mean 2,500,000."
+    },
+    {
+      "id": "typed-range",
+      "spoken": "۲ تا ۳ میلیون و ۵۰۰ هزار تومان",
+      "written": "۲ تا ۳ میلیون و ۵۰۰ هزار تومان",
+      "why": "A range."
+    },
+    {
+      "id": "typed-estimate",
+      "spoken": "بیست سی هزار تومان",
+      "written": "بیست سی هزار تومان",
+      "why": "Two numbers without the word for and."
+    },
+    {
+      "id": "typed-count",
+      "spoken": "پنج تا نان بخر",
+      "written": "پنج تا نان بخر",
+      "why": "A count stays as written."
+    },
+    {
+      "id": "typed-date",
+      "spoken": "بیست و پنجم آذر جلسه دارم",
+      "written": "بیست و پنجم آذر جلسه دارم",
+      "why": "A date stays as written."
+    },
+    {
+      "id": "typed-clock-half",
+      "spoken": "ساعت ۷ و نیم",
+      "written": "ساعت ۷:۳۰"
+    },
+    {
+      "id": "typed-clock-quarter",
+      "spoken": "ساعت ۵ و ربع",
+      "written": "ساعت ۵:۱۵"
+    },
+    {
+      "id": "typed-clock-hour",
+      "spoken": "ساعت 5 جلسه",
+      "written": "ساعت 5 جلسه",
+      "why": "The parser already reads it."
+    },
+    {
+      "id": "typed-quarter-to",
+      "spoken": "یک ربع به هشت",
+      "written": "ساعت ۷:۴۵"
+    },
+    {
+      "id": "typed-quarter-to-digits",
+      "spoken": "یه ربع به ۸ شب",
+      "written": "ساعت ۷:۴۵ شب"
+    },
+    {
+      "id": "typed-quarter-to-people",
+      "spoken": "یک ربع به هشت نفر وقت دادم",
+      "written": "یک ربع به هشت نفر وقت دادم",
+      "why": "A count of people."
+    },
+    {
+      "id": "typed-half-morning",
+      "spoken": "فردا هفت و نیم صبح ورزش",
+      "written": "فردا ۷:۳۰ صبح ورزش"
+    },
+    {
+      "id": "typed-later",
+      "spoken": "بیست و پنج دقیقه دیگه زنگ بزنم",
+      "written": "۲۵ دقیقه دیگه زنگ بزنم"
+    },
+    {
+      "id": "typed-later-half",
+      "spoken": "دو ساعت و نیم دیگه",
+      "written": "۲ ساعت و نیم دیگه"
+    },
+    {
+      "id": "typed-duration",
+      "spoken": "دو ساعت مطالعه",
+      "written": "دو ساعت مطالعه",
+      "why": "A duration, not a moment."
+    }
   ]
 }

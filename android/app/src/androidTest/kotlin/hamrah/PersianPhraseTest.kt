@@ -2,6 +2,7 @@ package hamrah
 
 import hamrah.assistant.InputKind
 import hamrah.assistant.suggest
+import hamrah.assistant.unreadParts
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import org.json.JSONArray
@@ -32,7 +33,9 @@ class PersianPhraseTest {
                     if (it.getString("kind") == "task") "task ${it.getString("date")} ${it.getString("time")} ${it.getString("title")}"
                     else "${it.getString("kind")} ${it.getString("date")} ${if (it.isNull("amountIrr")) null else it.getString("amountIrr")}"
                 }
-                "${case.getString("id")}: expected $expected but got $actual".takeIf { expected != actual }
+                val unread = case.optJSONArray("unread")?.let { rows -> (0 until rows.length()).map(rows::getString) }.orEmpty()
+                val left = if (items.isEmpty()) unread else unreadParts(draft)
+                "${case.getString("id")}: expected $expected $unread but got $actual $left".takeIf { expected != actual || unread != left }
             }
             assertEquals("", wrong.joinToString("\n"))
         }

@@ -31,7 +31,22 @@ For example, “Spent 250 on coffee. Call Sara tomorrow at 9 am.” produces an 
 
 The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), web ([dates.ts](../web/src/assistant/dates.ts)) and Android ([Dates.kt](../android/app/src/main/kotlin/hamrah/assistant/Dates.kt)) repeat the same rules. [persian-phrases.json](../tests/fixtures/persian-phrases.json) is the shared acceptance fixture and [persian-phrases-extended.json](../tests/fixtures/persian-phrases-extended.json) adds more cases in the same shape. Add a case before changing a rule, then change all three.
 
-“Review” below means that nothing is proposed. The server returns `draft.rephrase`. A local client keeps the text and asks whether it is an expense or a task.
+“Review” below means that nothing is proposed for the clause. The server returns `draft.rephrase`. A local client keeps the text and asks whether it is an expense or a task.
+
+**Clauses that are not read**
+
+- A guest client proposes the clear clauses and lists the others above the proposals as not read. An unclear clause never drops a clear one beside it.
+- Nothing is proposed when the unclear clause can change the meaning of its neighbor: a condition, or a short fragment about days such as “every day”.
+- A draft holds one money item and one task. If two clauses compete for one of these places, that place stays empty and both clauses are listed. A price in an unread clause beside a purchase without an amount also leaves the money place empty.
+- The server returns `draft.rephrase` for the whole message when one clause is unclear. The connected review does not show the message, so a dropped clause would be invisible there.
+- In the shared fixture, `unread` lists these clauses. `connectedIrr` is the amount that the server proposes when it differs from the guest clients.
+
+**Amount**
+
+- Every clause first passes through the [spoken number rules](84-voice.md#spoken-numbers) in typed mode. Numbers in words, digits mixed with words, and compound amounts such as “2 million and 300 thousand” are one number.
+- **A guest client does not accept fewer than 1,000 tomans without a scale word.** People usually leave out “thousand”, so “80 tomans” can mean 80,000. The amount stays unresolved and the review offers both readings, 80 thousand and 80 tomans, in the same step as an amount without a unit. A written scale or a unit of rials is accepted as stated.
+- The server does not apply this rule. The [confirmation cases](39-confirmation-cases.json) of the released contract fix “250 toman” as 2,500 IRR, and `ReviseDraftItem` reads a typed amount through the same parser, so an answer to the question would be asked about again. A small amount in words stays unresolved on the server.
+- After millions, a bare number of hundreds stays unresolved, because “2 million and 300” usually leaves out “thousand”.
 
 **Day**
 
@@ -58,15 +73,23 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 - **A named day with a small night hour needs review.** “Tomorrow at 2 at night” can mean the night before or after that day. The hours before dawn are clear and stay on the named date.
 - No other hour moves the day. “8 in the morning”, captured at 14:00 without a day, stays today.
 - An hour without a part of the day keeps its 24-hour reading. “Hour 5” is 05:00. The default for ambiguous hours is still an open product decision.
-- Half and quarter hours in words, ranges, two clocks and contradictory parts of the day are not read. The words stay in the task title and the server lists `dueTime` as missing.
+- Half past, a quarter past, a quarter to and minutes to an hour are read in words or digits. The word for hour can be left out for “a quarter to eight” and for “half past seven” with a part of the day. A quarter to one is 12:45.
+- Ranges, two clocks and contradictory parts of the day are not read. The words stay in the task title and the server lists `dueTime` as missing.
+
+**Time from now**
+
+- “In an hour”, “in half an hour”, “in 20 minutes”, “in two and a half hours” and “in an hour and 20 minutes” are added to the capture time. The result is converted to the named zone, so it can fall on the next date. Seconds are dropped.
+- This is a task. A completed purchase or an income with such a time needs review.
+- A second day or clock in the clause, two such times, an estimate such as “two or three hours” and longer forms such as “a day and two hours” need review. Days, weeks and months from now need review too.
 
 **Direction**
 
-- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. The guest clients draft it. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
+- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. So is money that somebody returned, a debt that somebody paid to the person, and a deposit by somebody else that names no receiver. A deposit for an installment, bill, rent or price is not. The guest clients draft it. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
 - “Got” alone is not enough, because the same Persian verb means “bought”. “Got 50 thousand from Ali” is an income. “Got bread for 50 thousand” needs review.
-- Transfers between the person's own accounts, card-to-card transfers without a direction, withdrawals, loans, debts, savings, refunds and discounts are neither an expense nor an income. Expected, conditional, negated or monthly income and questions are not records either. All of them need review.
+- Money that the person sent to somebody else, by deposit, card or transfer, is an expense. A bank as the receiver means an own account, unless its name is also a first name.
+- Transfers between the person's own accounts, transfers without a receiver, withdrawals, new loans, repaid debts, savings, refunds and discounts are neither an expense nor an income. Expected, conditional, negated or monthly income and questions are not records either. All of them need review.
 - A negated purchase or a payment by another person is not an expense.
-- An income and an expense in one message, or two of either, need review. A local draft holds one money item and one task.
+- An income and an expense in one message, or two of either, need review.
 - An intention with an amount is a task. The amount stays in the title.
 - Repetition needs review, as do relative periods such as next week or three days later, numeric dates, a day of the month without its month, and months of other calendars. The message never becomes a single task for today.
 
@@ -80,6 +103,12 @@ Capture: Thursday 2026-12-24 14:00, Asia/Tehran
 حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR in a guest client, review on the server
 شنبه حقوقم واریز می‌شه             -> task 2026-12-26
 هر روز ساعت ۸ یادآوری کن ورزش      -> review
+مامان یک میلیون تومن برام ریخت     -> income 10000000 IRR in a guest client, review on the server
+برای علی یک میلیون تومن ریختم      -> expense 10000000 IRR
+۲ میلیون و ۳۰۰ هزار تومن گوشی خریدم -> expense 23000000 IRR
+پس‌فردا صبح ساعت هفت و نیم ورزش     -> task 2026-12-26 07:30
+نیم ساعت دیگه دارو بخورم           -> task 2026-12-24 14:30
+کرایه تاکسی ۸۰ تومن شد             -> expense, the guest review asks for 80 or 80 thousand tomans
 ```
 
 The connected draft stores a past expense day as `occurredAt` at 12:00 in the capture zone, because the text gives no time. The ledger derives `businessDate` from it. `ReviseDraftItem` has no field for this date. To correct it on the server, dismiss the draft and capture the text again, or record the expense with its own command. An editable date would need a new `occurredAt` value in the `field` enum of the contract.

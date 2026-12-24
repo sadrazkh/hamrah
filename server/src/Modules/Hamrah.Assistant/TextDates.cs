@@ -21,9 +21,10 @@ internal static class TextDates
     /// <param name="Vague">Only matters for a task that names no other day, for example "weekly report".</param>
     /// <param name="Aimed">"For Friday" or "by Friday" never says when money was spent.</param>
     /// <param name="UnreadTime">A clock was present but has no single supported value.</param>
+    /// <param name="After">Minutes from now, for example "in half an hour".</param>
     /// <param name="WithoutDays">The clause with every day expression removed.</param>
     internal sealed record When(IReadOnlyList<Ref> Refs, bool Unreadable, bool Vague, bool Aimed, ClockTime? Time,
-        bool UnreadTime, string WithoutDays, string Title);
+        bool UnreadTime, string WithoutDays, string Title, int? After = null);
 
     private static Regex Pattern(string expression) => new(expression,
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
@@ -65,6 +66,29 @@ internal static class TextDates
         @"(?:next|last)\s+(?:week|weekend|month|year)",
         @"in\s+(?:an?\s+)?[a-z0-9]+\s+(?:minute|hour|day|week|month|year)s?",
         @"(?:minute|hour|day|week|month|year)s?\s+(?:ago|later|from\s+now)");
+    private static readonly string Count = "[0-9]{1,3}|یه|" + string.Join('|', Cardinals);
+    /// <summary>
+    /// Groups: hours, half an hour, and a half, and a quarter, more minutes, minutes, a quarter, then the English ones.
+    /// </summary>
+    private static readonly Regex Soon = Words(
+        $@"(?:(?:تا|برای|واسه|حدود)\s+)*(?:(?:({Count})|(نیم))\s+ساعت(?:\s+و\s+(?:(نیم)|(ربع))|\s+(?:و\s+)?({Count})\s+دقیقه)?|" +
+        $@"({Count})\s+دقیقه|(?:(?:یک|یه)\s+)?(ربع))\s+دیگ[هر]",
+        @"in\s+(?:(half\s+an\s+hour)|(an?|[0-9]{1,3})\s+(minute|hour)s?)");
+    // "A day and two hours from now" or "in an hour and a half" says more than these rules read.
+    private static readonly Regex CutBefore = Pattern($@"(?:[0-9]|(?:^|\s)(?:و|یا|تا|{Count}))\s*$");
+    private static readonly Regex CutAfter = Pattern(@"^\s*(?:و|یا|and|or)\s");
+    private static int MinutesAhead(Match match)
+    {
+        string Text(int group) => match.Groups[group].Value;
+        int Value(int group) => Text(group).Length == 0 ? 0 : SpokenNumber(Text(group));
+        if (Text(9) is { Length: > 0 } number)
+            return (char.IsAsciiDigit(number[0]) ? Number(number) : 1) * (Text(10).ToLowerInvariant() == "hour" ? 60 : 1);
+        if (Text(7).Length > 0) return 15;
+        if (Text(6).Length > 0) return Value(6);
+        return (Text(2).Length + Text(8).Length > 0 ? 30 : Value(1) * 60) +
+            (Text(3).Length > 0 ? 30 : Text(4).Length > 0 ? 15 : Value(5));
+    }
+
     // "Friday after lunch" is a normal day. "The Friday after" is not, because it can mean two dates.
     private static readonly Regex Following = Words(
         $@"(?:{WeekdayName}){Ezafe}(?:بعدی?|آینده|دیگ[هر])(\s+از\b)?");
@@ -106,7 +130,7 @@ internal static class TextDates
     private static readonly Regex NumberJoin = Pattern(@"\s+و\s+");
     private static int SpokenNumber(string text) => char.IsAsciiDigit(text[0]) ? Number(text)
         : NumberJoin.Split(text).Sum(word => word switch
-        { "اول" => 1, "سو" => 3, "سی" => 30, _ => Array.IndexOf(Cardinals, word) + 1 });
+        { "اول" or "یه" => 1, "سو" => 3, "سی" => 30, _ => Array.IndexOf(Cardinals, word) + 1 });
     private static readonly Regex Shanbe = Pattern(Gap + "شنبه$");
     private static DayOfWeek ReadWeekday(string name)
     {
@@ -177,9 +201,16 @@ internal static class TextDates
         List<string> parts = [];
         List<(int, int)> days = [], spare = [];
         var next = Following.Match(text);
-        var unreadable = Repeated.IsMatch(text) || Unsupported.IsMatch(text) || (next.Success && !next.Groups[1].Success);
         var aimed = false;
         var rest = text;
+        var soon = Soon.Matches(text).ToArray();
+        foreach (var match in soon)
+        {
+            spare.Add((match.Index, match.Index + match.Length));
+            rest = rest[..match.Index] + new string(' ', match.Length) + rest[(match.Index + match.Length)..];
+        }
+        var unreadable = Repeated.IsMatch(rest) || Unsupported.IsMatch(rest) || (next.Success && !next.Groups[1].Success) ||
+            soon.Length > 1 || soon.Any(m => CutBefore.IsMatch(text[..m.Index]) || CutAfter.IsMatch(text[(m.Index + m.Length)..]));
         foreach (var (pattern, read) in Rules)
             foreach (Match match in pattern.Matches(rest))
             {
@@ -204,6 +235,7 @@ internal static class TextDates
 
         var clocks = Clocks.Matches(rest).Where(m => !m.Groups[5].Success || m.Index == 0 ||
             !".,:/٫−-".Contains(rest[m.Index - 1])).ToArray();
+        unreadable |= soon.Length > 0 && (refs.Count > 0 || clocks.Length > 0);
         ClockTime? time = null;
         if (clocks is [var clock])
         {
@@ -212,10 +244,10 @@ internal static class TextDates
                 clock.Groups[2].Value + clock.Groups[3].Value + clock.Groups[5].Value, [.. parts, .. own]);
             if (time != null) spare.Add((clock.Index, clock.Index + clock.Length));
         }
-        var title = Without(text, time != null ? days.Concat(spare)
+        var title = Without(text, time != null || soon.Length > 0 ? days.Concat(spare)
             : days.Where((_, i) => refs[i] is not Offset { Night: true }));
         return new(refs, unreadable, VagueDay.IsMatch(rest), aimed, time, clocks.Length > 0 && time == null,
-            Without(text, days), title);
+            Without(text, days), title, soon.Length > 0 ? MinutesAhead(soon[0]) : null);
     }
 
     private static readonly PersianCalendar Persian = new();
@@ -243,7 +275,7 @@ internal static class TextDates
     /// <summary>The one day that the clause names, today if it names none, or null if it needs review.</summary>
     internal static DateOnly? ResolveDay(When when, DateOnly today, bool past)
     {
-        if (when.Unreadable || (past && when.Aimed)) return null;
+        if (when.Unreadable || (past && (when.Aimed || when.After != null))) return null;
         var weekdays = when.Refs.OfType<Weekday>().ToArray();
         if (!past && weekdays.Any(w => w.Past)) return null;
         var named = weekdays.Select(w => w.Day).Distinct().ToArray();

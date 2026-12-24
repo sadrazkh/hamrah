@@ -5,6 +5,8 @@ import hamrah.finance.MoneyResult
 import hamrah.finance.UnitOfMoney
 import hamrah.finance.parseAmount
 import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 data class Capture(
@@ -49,7 +51,10 @@ private val intention = words("""باید|می[\s\u200c]*خوا(?:م|هم|یم|�
 /** Colloquial completed purchases. Needed only when the day alone does not show the direction. */
 private val settled = words("گرفتم|گرفتیم|زدم|زدیم|دادیم|خریدیم|کردیم|شد|cost")
 private val negated = words("""(?:ن(?:داد|خرید|کرد|پرداخت|گرفت|ریخت|رسید|فرستاد)|نشد)\S*|didn['’]?t|did\s+not|haven['’]?t|have\s+not|never""")
+// A bank as the receiver means a transfer between own accounts. Bank names that are also first names are left out.
+private const val BANK = """(?:(?:حساب|کارت|بانک)\s+)?(?:ملت|ملی|صادرات|تجارت|سپه|پاسارگاد|پارسیان|رفاه|مسکن|کشاورزی|آینده|رسالت|اقتصاد|کارآفرین|گردشگری|ویپاد|باجه|بلو(?:[\s\u200c]*بانک)?)"""
 private val moved = words(listOf(
+    """به\s+$BANK\s(?:[\s\S]*\s)?(?:زدم|زدیم)|(?:زدم|زدیم)\s+به\s+$BANK""",
     """واریز\S*|انتقال\S*|حواله\S*|برداشت\S*|کارت[\s\u200c]*به[\s\u200c]*کارت|به\s+(?:حساب|کارت)\S*""",
     """وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*|برگشت\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\S*\s+(?:[\s\S]*\s)?(?:گرفتم|گرفتیم)""",
     """می[\s\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)""",
@@ -61,12 +66,31 @@ private val income = words("""حقوق(?:م|ت|ش|مان|مون)?|دستمزد\S
 // Money that has arrived. A completed verb is required, so a plan, a habit or a condition never becomes income.
 private const val WAGE = "(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)"
 private const val MY = """\u200c?(?:ا?م|مو|مان|مون|مونو)"""
-private const val COUNTED = """(?:[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|پول)"""
+// An unclear amount stays in words, so "twenty or thirty thousand toman" must count as money too.
+private const val COUNTED = """(?:[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|\S+\s+(?:تومان|تومن|ریال)|پول)"""
 private const val WIRED = """(?:واریز|حواله|پرداخت|انتقال|کارت[\s\u200c]*به[\s\u200c]*کارت)\s+(?:کرد(?:ن|ند)?|شد)"""
 private val wages = words("$WAGE(?:$MY)?|salary|wages?|bonus")
-private val landed = words("""گرفتم|گرفتیم|رسید|اومد|آمد|شد|داشتم|داشتیم|(?:was|were|got)\s+(?:paid|deposited)|came|arrived|received|got""")
-private val toMe = words("""$WAGE$MY|بهم|بهمون|بهمان|به\s+(?:من|ما)|(?:به|تو|توی|در)\s+(?:حساب|کارت)(?:$MY|\s+(?:من|ما))""")
-private val given = words("(?:داد|ریخت|فرستاد|زد)(?:ن|ند)?|رسید|$WIRED")
+private val landed = words("""گرفتم|گرفتیم|رسید|اومد|آمد|نشست|شد|داشتم|داشتیم|(?:was|were|got)\s+(?:paid|deposited)|came|arrived|received|got""")
+private val toMe = words("""$WAGE$MY|بهم|بهمون|بهمان|به\s+(?:من|ما)|(?:به|تو|توی|در|رو|روی)\s+(?:حساب|کارت)(?:$MY|\s+(?:من|ما))""")
+private val given = words("(?:داد|ریخت|فرستاد|زد)(?:ن|ند)?|رسید|اومد|آمد|نشست|$WIRED")
+private val forMe = words("""برا(?:م|مون|مان)|واس(?:م|مون)|(?:برای|واسه)\s+(?:من|ما)""")
+private val poured = words("""ریخت(?:ن|ند)?|(?:$COUNTED\s+(?:(?:را|رو)\s+)?(?:برا(?:م|مون|مان)\s+)?)فرستاد(?:ن|ند)?|$WIRED""")
+/** Somebody else deposited or returned money and names no receiver. The person who writes this received it. */
+private val unaddressed = words("""(?:واریز|حواله)\s+کرد(?:ن|ند)?|واریز\s+شد|ریخت(?:ن|ند)?|پس\s+داد(?:ن|ند)?|نشست""")
+private val receiver = words("""(?:به|برای|واسه)\s+\S+|(?:تو|توی|رو|روی)\s+(?:حساب|کارت)\S*|(?:برا|به|واس)(?:ش|شون|شان|ت|تون|تان)""")
+private val billed = words("""(?:قسط|قبض|شهریه|اجاره|کرایه|شارژ|مالیات|بیمه|قیمت|نرخ|دلار|یورو|سکه|طلا|بورس|سهام)\S*""")
+/** Card to card holds the words "to card", so it is read as a deposit before the receiver is looked for. */
+private val cardToCard = Regex("""کارت[\s\u200c]*به[\s\u200c]*کارت""")
+// "He paid what he owed me" is money received. "He gave me a loan" is not.
+private val claim = words("""طلب(?:م|مون|مان)\S*(?:\s+\S+){0,8}\s+داد(?:ن|ند)?|(?:قرض|بدهی)(?:م|ش|مون|مان|شون|شان)\S*(?:\s+\S+){0,8}\s+داد(?:ن|ند)?|""" +
+    """(?:قرض|بدهی)(?:و|\s+(?:را|رو))?\s+پس\s+داد(?:ن|ند)?|(?:paid|gave)\s+(?:me|us)\s+back""")
+/** Money that the person sent to somebody else. A transfer to an own account is not an expense. */
+private val sent = words("""(?:ریخت|فرستاد|(?:واریز|حواله)\s+کرد|انتقال\s+داد)(?:م|یم)|(?:حساب|کارت)\s[\s\S]*\sزد(?:م|یم)""")
+private val owned = words("""به\s+$BANK|(?:برای|واسه|به)\s+(?:خود|صندوق|بانک|کیف|سپرده|سرمایه)\S*|(?:حساب|کارت)(?:م|مون|مان|ها\S*)|""" +
+    """(?:حساب|کارت)\s+(?:\S*(?:م|مون|مان)|دیگ\S*|بانک\S*|خود\S*|سپرده\S*|پس\S*|واریز|حواله|پول|[0-9]\S*)""")
+private val lent = words("""وام\S*|قرض\S*|بدهی\S*|طلب\S*|نسیه|امانت\S*|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|فرستاد)\S*|اگه|اگر|وقتی|ماهانه|ماهیانه""")
+/** Such a clause changes the meaning of the clauses beside it. */
+private val condition = words("اگه|اگر|وقتی|if|when|once|unless")
 private val received = words(listOf(
     """فروخت(?:م|یم)|sold""", """برا(?:م|مون|مان)\s(?:[\s\S]*\s)?$WIRED""",
     """دریافت\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\s+کرد(?:م|یم)""",
@@ -82,7 +106,7 @@ private val received = words(listOf(
 private val needsAmount = words("""(?:دریافت|کار|سود)\s+کرد(?:م|یم)|درآورد(?:م|یم)|received\s+from""")
 private val cash = Regex("[0-9]{3,}|پول|هزار|میلیون|تومان|تومن|ریال")
 private val notIncome = words(listOf(
-    """وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|برداشت\S*""",
+    """وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد(?:م|یم)|(?:گرفت|فرستاد)\S*)|برداشت\S*""",
     """عابر\S*|خودپرداز|از\s+(?:بانک|حساب|کارت)\S*|تخفیف\S*|هزینه\S*|خرج\S*|خرید(?:م|یم|ن|ند)?|(?:داد|پرداخت\s+کرد)(?:م|یم)""",
     """ضرر\S*|جریمه\S*|اگه|اگر|وقتی|ماهانه|ماهیانه|loans?|borrowed|lent|owed?|debt|repaid|back|refund(?:ed)?|discount""",
     """spent|bought|(?:i|and|then)\s+paid|if|when|once|monthly""",
@@ -91,18 +115,33 @@ private val question = Regex("[?؟]")
 private val happened = words("کردم|کردیم|زدم|زدیم|رفتم|رفتیم|گرفتم|گرفتیم|دیدم|دیدیم|داشتم|داشتیم|بودم|بودیم|خوردم|خوردیم|گفتم|گفتیم|" +
     "called|met|had|went|spoke|talked")
 
-private fun isIncome(text: String, w: When): Boolean {
+private fun deposits(text: String) = text.replace(cardToCard, "واریز")
+
+private fun isIncome(source: String, w: When): Boolean {
+    val owed = claim.containsMatchIn(source)
+    val text = claim.replace(source, " ")
     if (listOf(notIncome, negated, intention, futureAction, planning, question).any { it.containsMatchIn(text) }) return false
-    val priced = cash.containsMatchIn(text)
+    val priced = cash.containsMatchIn(source)
+    if (owed || priced && forMe.containsMatchIn(text) && poured.containsMatchIn(text)) return true
+    val plain = deposits(text)
+    if (priced && unaddressed.containsMatchIn(plain) && !receiver.containsMatchIn(plain) && !billed.containsMatchIn(plain)) return true
     val wage = wages.containsMatchIn(text)
     return received.containsMatchIn(without(text, w.days).trim()) && (priced || !needsAmount.containsMatchIn(text)) ||
         wage && landed.containsMatchIn(text) ||
         toMe.containsMatchIn(text) && given.containsMatchIn(text) && (priced || wage)
 }
 
+private val fromMine = words("""از\s+(?:حساب|کارت)(?:م|مون|مان)""")
+private fun isSent(source: String): Boolean {
+    val text = deposits(source).replace(fromMine, " ")
+    return cash.containsMatchIn(text) && sent.containsMatchIn(text) && receiver.containsMatchIn(text) &&
+        listOf(owned, lent, negated, intention, futureAction, planning, question).none { it.containsMatchIn(text) }
+}
+
 /** Null means that the clause is unclear or cannot be represented. Never fall back to an expense. */
 private fun classify(text: String, w: When): InputKind? {
     if (isIncome(text, w)) return InputKind.INCOME
+    if (isSent(text)) return InputKind.EXPENSE
     val spent = spending.containsMatchIn(text)
     val done = completed.containsMatchIn(text)
     val planned = futureAction.containsMatchIn(text) || spent && intention.containsMatchIn(text)
@@ -114,37 +153,69 @@ private fun classify(text: String, w: When): InputKind? {
         return InputKind.EXPENSE.takeUnless { open && !done && !settled.containsMatchIn(text) }
     }
     if (if (planned) done else happened.containsMatchIn(text)) return null
-    val dated = w.refs.any { it !is DayRef.Offset || it.days > 0 || it.days == 0L && it.night }
+    val dated = w.after != null || w.refs.any { it !is DayRef.Offset || it.days > 0 || it.days == 0L && it.night }
     if (!planned && !planning.containsMatchIn(text) && !dated) return null
     return InputKind.TASK.takeUnless { w.vague && w.refs.isEmpty() }
 }
 
-private class Part(val text: String, val date: When, val kind: InputKind?, val day: LocalDate?) {
+private class Part(val source: String, val text: String, val date: When, val kind: InputKind?, val day: LocalDate?) {
     val money get() = kind == InputKind.EXPENSE || kind == InputKind.INCOME
+    val clear get() = kind != null && day != null
+    val priced = cash.containsMatchIn(text)
+}
+
+/** The clauses of [text], each with its original wording. */
+private fun parts(text: String, now: ZonedDateTime, kind: InputKind): List<Part> {
+    val source = text.trim()
+    val raw = normalize(source)
+    val cuts = if (kind == InputKind.AUTO) separator.findAll(raw).map { it.range }.toList() else emptyList()
+    val starts = listOf(0) + cuts.map { it.last + 1 }
+    return starts.zip(cuts.map { it.first } + raw.length).map { (from, to) -> source.substring(from, to).trim() }
+        .filter { it.isNotBlank() }.map { piece ->
+            val clause = normalize(spokenNumbers(piece, true))
+            val date = readWhen(clause)
+            val found = if (kind == InputKind.AUTO) classify(clause, date) else kind
+            val money = found == InputKind.EXPENSE || found == InputKind.INCOME
+            val day = if (money) resolveDay(date, now.toLocalDate(), true) else resolveTaskDay(date, now.toLocalDate(), now.toLocalTime())
+            if (money || day == null || date.after == null) return@map Part(piece, clause, date, found, day)
+            val due = now.plusMinutes(date.after)
+            Part(piece, clause, date.copy(time = ClockTime(due.toLocalTime().withSecond(0).withNano(0), false)), found, due.toLocalDate())
+        }
+}
+
+/** The clauses that a draft covers. An unclear clause never drops a clear one beside it. */
+private fun covered(parts: List<Part>): List<Part> {
+    val unread = parts.filter { !it.clear }
+    if (unread.any { condition.containsMatchIn(it.text) || it.date.unreadable && it.text.split(Regex("""\s+""")).size < 4 }) return emptyList()
+    // A draft holds one money item and one task. Two of a kind need review, and so does "fruit" beside "200 thousand".
+    val money = parts.filter { it.clear && it.money }.singleOrNull()
+        ?.takeUnless { unread.any(Part::priced) && amountPattern.findAll(without(it.text, it.date.days).trimEnd('.')).count() != 1 }
+    return listOfNotNull(money, parts.filter { it.clear && !it.money }.singleOrNull())
+}
+
+/** The clauses that automatic reading leaves out of a draft. Empty if the person chose the type instead. */
+fun unreadParts(c: Capture): List<String> {
+    if (c.text.isBlank() || c.text.length > 2000) return emptyList()
+    val all = parts(c.text, OffsetDateTime.parse(c.capturedAt).atZoneSameInstant(ZoneId.of(c.zone)), InputKind.AUTO)
+    val used = covered(all)
+    return if (c.expenseOpen && used.none { it.money } || c.taskOpen && used.all { it.money }) emptyList()
+        else (all - used.toSet()).map { it.source }
 }
 
 /** An empty businessDate or dueDate means the person must choose the day before saving. */
 fun suggest(text: String, now: ZonedDateTime, kind: InputKind = InputKind.AUTO): Capture {
     require(text.isNotBlank() && text.length <= 2000)
-    val raw = normalize(text.trim())
     val today = now.toLocalDate()
-    val parts = (if (kind == InputKind.AUTO) separator.split(raw) else listOf(raw)).map { it.trim() }.filter { it.isNotBlank() }.map {
-        val date = readWhen(it)
-        val found = if (kind == InputKind.AUTO) classify(it, date) else kind
-        val money = found == InputKind.EXPENSE || found == InputKind.INCOME
-        Part(it, date, found, if (money) resolveDay(date, today, true) else resolveTaskDay(date, today, now.toLocalTime()))
-    }
+    val parts = parts(text, now, kind).let { if (kind == InputKind.AUTO) covered(it) else it }
     val spend = parts.firstOrNull { it.money }
     val income = spend?.kind == InputKind.INCOME
     val plan = parts.firstOrNull { it.kind == InputKind.TASK }
-    val manual = kind == InputKind.AUTO &&
-        (parts.size != listOfNotNull(spend, plan).size || parts.any { it.day == null })
     val expense = spend?.text
     val priced = spend?.let { without(it.text, it.date.days) }
     val unsafe = Regex("""[-−]\s*[0-9]|[0-9][.٫:][0-9]""")
     val money = priced?.takeUnless { unsafe.containsMatchIn(it) }
         ?.let { amountPattern.findAll(it.trimEnd('.')).singleOrNull()?.value }?.lowercase().orEmpty()
-    val digits = money.takeWhile { it.isDigit() || it == ',' || it == '٬' }
+    val digits = money.takeWhile { it.isDigit() || it == ',' }
     val unit = when {
         "تومان" in money || "تومن" in money || "toman" in money -> UnitOfMoney.TOMAN
         "ریال" in money || "rial" in money -> UnitOfMoney.RIAL
@@ -155,7 +226,10 @@ fun suggest(text: String, now: ZonedDateTime, kind: InputKind = InputKind.AUTO):
         "میلیون" in money || "million" in money -> 1000000L
         else -> 1L
     }
+    // People leave out "thousand". Below 1,000 tomans the review asks which amount was meant.
     val amount = (parseAmount(digits, unit, scale) as? MoneyResult.Valid)?.irr
+        ?.takeUnless { unit == UnitOfMoney.TOMAN && scale == 1L && it < 10_000 }
+    val number = digits.replace(",", "").toLongOrNull()
     val isCoffee = !income && expense?.let { "قهوه" in it || "coffee" in it.lowercase() } == true
     val title = when {
         expense == null -> ""
@@ -173,8 +247,8 @@ fun suggest(text: String, now: ZonedDateTime, kind: InputKind = InputKind.AUTO):
     return Capture(
         text = text, capturedAt = now.toOffsetDateTime().toString(), zone = now.zone.id,
         businessDate = if (spend == null) today.toString() else spend.day?.toString().orEmpty(),
-        expenseOpen = expense != null && !manual, expenseTitle = title,
-        suggestedNumber = if (scale == 1L) digits else "", amount = amount,
+        expenseOpen = expense != null, expenseTitle = title,
+        suggestedNumber = if (scale == 1L) digits else if (unit == null && number != null && number < 1_000_000_000) "${number * scale}" else "", amount = amount,
         wallet = if (bank.containsMatchIn(expense.orEmpty()) || income && deposited.containsMatchIn(expense.orEmpty())) "bank" else "wallet",
         category = when {
             income -> "other"
@@ -182,7 +256,7 @@ fun suggest(text: String, now: ZonedDateTime, kind: InputKind = InputKind.AUTO):
             transport.containsMatchIn(expense.orEmpty()) -> "transport"
             else -> "other"
         },
-        taskOpen = plan != null && !manual, taskTitle = taskTitle,
+        taskOpen = plan != null, taskTitle = taskTitle,
         dueDate = if (plan == null) today.toString() else plan.day?.toString().orEmpty(),
         dueTime = plan?.date?.time?.time?.toString().orEmpty(),
         income = income,

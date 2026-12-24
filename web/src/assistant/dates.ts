@@ -18,6 +18,8 @@ export type When = {
   /** "For Friday" or "by Friday" is a purpose or a deadline. It never says when money was spent. */
   aimed: boolean
   time?: Time
+  /** Minutes from now, for example "in half an hour". The day and the clock follow from the capture time. */
+  after?: number
   /** Where the day words are. The normalized text keeps the length of the original. */
   days: Span[]
   title: string
@@ -70,6 +72,15 @@ const unsupported = words([
   'in\\s+(?:an?\\s+)?[a-z0-9]+\\s+(?:minute|hour|day|week|month|year)s?',
   '(?:minute|hour|day|week|month|year)s?\\s+(?:ago|later|from\\s+now)',
 ].join('|'))
+const count = `[0-9]{1,3}|یه|${cardinals.join('|')}`
+/** Groups: boundary, hours, half an hour, and a half, and a quarter, more minutes, minutes, a quarter, then the English ones. */
+const ahead = new RegExp(`${start}(?:(?:تا|برای|واسه|حدود)\\s+)*(?:(?:(${count})|(نیم))\\s+ساعت(?:\\s+و\\s+(?:(نیم)|(ربع))|` +
+  `\\s+(?:و\\s+)?(${count})\\s+دقیقه)?|(${count})\\s+دقیقه|(?:(?:یک|یه)\\s+)?(ربع))\\s+دیگ[هر]${end}|` +
+  `${start}in\\s+(?:(half\\s+an\\s+hour)|(an?|[0-9]{1,3})\\s+(minute|hour)s?)${end}`, 'giu')
+/** "A day and two hours from now" or "in an hour and a half" says more than these rules read. */
+const cutBefore = new RegExp(`(?:[0-9]|(?:^|\\s)(?:و|یا|تا|${count}))\\s*$`)
+const cutAfter = /^\s*(?:و|یا|and|or)\s/i
+
 // "Friday after lunch" is a normal day. "The Friday after" is not, because it can mean two dates.
 const following = words(`(?:${weekday})${ezafe}(?:بعدی?|آینده|دیگ[هر])(\\s+از${end})?`)
 const dayOfMonth = words(`[0-9]{1,2}${gap}ام|the\\s+[0-9]{1,2}(?:st|nd|rd|th)`)
@@ -109,7 +120,13 @@ const rules: [RegExp, (groups: string[]) => Ref][] = [
 function spokenNumber(text: string) {
   if (/^[0-9]/.test(text)) return Number(text)
   return text.split(/\s+و\s+/).reduce((sum, word) =>
-    sum + (word === 'اول' ? 1 : word === 'سو' ? 3 : word === 'سی' ? 30 : cardinals.indexOf(word) + 1), 0)
+    sum + (word === 'اول' || word === 'یه' ? 1 : word === 'سو' ? 3 : word === 'سی' ? 30 : cardinals.indexOf(word) + 1), 0)
+}
+function minutesAhead([, , hours, half, halfMore, quarterMore, more, minutes, quarter, , halfHour, number, unit]: RegExpMatchArray) {
+  if (number) return (/^an?$/i.test(number) ? 1 : Number(number)) * (/hour/i.test(unit) ? 60 : 1)
+  if (quarter) return 15
+  if (minutes) return spokenNumber(minutes)
+  return (half || halfHour ? 30 : spokenNumber(hours) * 60) + (halfMore ? 30 : quarterMore ? 15 : more ? spokenNumber(more) : 0)
 }
 function weekdayIndex(name: string) {
   const english = englishDays.indexOf(name.toLowerCase())
@@ -168,8 +185,18 @@ export function readWhen(text: string): When {
   const spare: Span[] = []
   const next = following.exec(text)
   let aimed = false
-  let unreadable = repeated.test(text) || unsupported.test(text) || (!!next && !next[2])
   let rest = text
+  let after: number | undefined
+  const soon = [...text.matchAll(ahead)]
+  for (const match of soon) {
+    const from = match.index + (match[1] ?? match[9]).length
+    const to = match.index + match[0].length
+    after = minutesAhead(match)
+    spare.push([from, to])
+    rest = rest.slice(0, from) + ' '.repeat(to - from) + rest.slice(to)
+    if (cutBefore.test(text.slice(0, from)) || cutAfter.test(text.slice(to))) after = NaN
+  }
+  let unreadable = repeated.test(rest) || unsupported.test(rest) || (!!next && !next[2]) || soon.length > 1 || Number.isNaN(after)
   for (const [pattern, ref] of rules)
     for (const match of rest.matchAll(pattern)) {
       const [whole, boundary, before = '', open, body] = match
@@ -201,10 +228,11 @@ export function readWhen(text: string): When {
     time = readClock(rest, to, hour ?? at ?? bare, [...parts, ...own])
     if (time) spare.push([from, to])
   }
+  if (after !== undefined && (refs.length || found.length)) unreadable = true
   const kept = days.filter((_, i) => time || !('night' in refs[i] && refs[i].night))
   return {
-    refs, unreadable, vague: vague.test(rest), aimed, time, days,
-    title: without(text, time ? [...days, ...spare] : kept),
+    refs, unreadable, vague: vague.test(rest), aimed, time, after, days,
+    title: without(text, time || after ? [...days, ...spare] : kept),
   }
 }
 
@@ -240,7 +268,7 @@ function dated(ref: Dated, today: number, past: boolean) {
 
 /** The one day that the clause names, today if it names none, or undefined if it needs review. */
 export function resolveDay(when: When, today: number, past: boolean): number | undefined {
-  if (when.unreadable || (past && when.aimed)) return
+  if (when.unreadable || (past && (when.aimed || when.after !== undefined))) return
   const fixed = new Set<number | undefined>()
   const named = new Set<number>()
   for (const ref of when.refs) {

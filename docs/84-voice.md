@@ -49,7 +49,14 @@ The owner decided on 2026-12-24 that speech becomes text on the user's own phone
 
 ## Spoken numbers
 
-The model writes numbers as words, and the parsers read digits. [spokenNumbers](../android/app/src/main/kotlin/hamrah/assistant/SpokenNumbers.kt) rewrites a phrase only where one reading is possible, and the user sees the result in the preview. The [shared fixture](../tests/fixtures/spoken-numbers.json) has a case for every rule and is the contract for a later server version.
+The model writes numbers as words, and the parsers read digits. [spokenNumbers](../android/app/src/main/kotlin/hamrah/assistant/SpokenNumbers.kt) rewrites a phrase only where one reading is possible, and the user sees the result in the preview. The [server](../server/src/Modules/Hamrah.Assistant/SpokenNumbers.cs) and the [web client](../web/src/assistant/spokenNumbers.ts) hold the same rules. The [shared fixture](../tests/fixtures/spoken-numbers.json) has a case for every rule, and all three replay it.
+
+A transcript is rewritten before the user sees it. The text parsers then read every clause in **typed mode**, for dictated and typed text alike. This mode never changes the visible message, but a proposed title can show the digits. It differs in four ways, which the `typed` list of the fixture covers:
+
+- Digits can be a part of a number, as in “2 million and 300 thousand”, and an amount does not need its currency.
+- Counts and dates stay as written. Hours and minutes from now are the exception.
+- “A quarter to eight” and “half past seven in the morning” need no word for hour.
+- The guest clients keep a small amount without a scale and [ask about it](46-assistant.md#days-clock-times-and-direction). The server leaves it in words.
 
 | Phrase | Rewritten | Left as words |
 |---|---|---|

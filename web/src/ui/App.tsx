@@ -1,5 +1,5 @@
 import { AssistantStyle, assistantReply, useAssistantStyle } from './AssistantStyle'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowUp,
@@ -19,7 +19,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react'
-import { parse, type Draft } from '../assistant/parse'
+import { parse, unreadParts, type Draft } from '../assistant/parse'
 import { offlineReady } from '../composition/offline'
 import { question, type Selection } from '../confirmation/decision'
 import {
@@ -307,6 +307,7 @@ export function App() {
       <X size={17} />
     </button>
   )
+  const unread = useMemo(() => draft ? unreadParts(draft) : [], [draft])
   const suggested = p?.suggestion ? BigInt(p.suggestion) : 0n
   // "250" often means 250 thousand. A number that already reaches a million does not.
   const choices = [suggested < 1_000_000n ? suggested * 1000n : 0n, suggested].filter(
@@ -466,6 +467,7 @@ export function App() {
                   {action('discard', t('لغو درخواست', 'Cancel request'), () => openEditor('discard'))}
                 </div>
                 <blockquote dir="auto">{draft.message}</blockquote>
+                {unread.length > 0 && <p dir="auto" data-testid="unread">{t('این بخش خوانده نشد: ', 'Not read: ') + unread.join(' · ')}</p>}
                 {p && (
                   <div className="item">
                     <div className="row">
