@@ -1,15 +1,16 @@
+import { effective } from '../finance/money'
 import type { Backup } from '../storage/backup'
 import type { GuestLinks } from '../storage/links'
 
 type Text = (fa: string, en: string) => string
 
-/** Counts what a backup or this device holds. Reversals and corrections belong to their first entry. */
+/** Counts what a backup or this device holds. A corrected record counts once and a deleted one does not. */
 export function GuestContents({ t, data }: { t: Text; data: Backup }) {
-  const first = data.entries.filter(e => e.kind === 'purchase')
-  const received = first.filter(e => e.income).length
+  const records = effective(data.entries)
+  const received = records.filter(e => e.income).length
   const rows: [number | undefined, string, string, string][] = [
     [data.tasks.length, 'کار', 'task', 'tasks'],
-    [first.length - received, 'خرید', 'purchase', 'purchases'],
+    [records.length - received, 'خرید', 'purchase', 'purchases'],
     [received || undefined, 'درآمد', 'income', 'income'],
     [data.projects?.length, 'پروژه', 'project', 'projects'],
     [data.dues?.length, 'سررسید', 'payment slot', 'payment slots'],

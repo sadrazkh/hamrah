@@ -51,7 +51,7 @@ test('encrypted archives preserve Unicode, exclude extraneous fields and require
 
 test('reject orphaned, unpaired, duplicate, inconsistent and out-of-range journal records', () => {
   const mutations: ((s: Backup) => void)[] = [
-    s => { s.entries.pop() },
+    s => { s.entries.splice(s.entries.findIndex(e => e.kind === 'reversal'), 1) },
     s => { s.entries[1].previous = ''; s.entries[2].previous = '' },
     s => { s.entries[1].previous = uuid() },
     s => { s.entries[1].irr = '2500010' },

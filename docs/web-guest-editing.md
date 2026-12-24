@@ -46,7 +46,19 @@ A correction appends a reversal and a replacement to the entry's chain, as befor
 - A due can be paid on an earlier day. The payment form takes a day from 1900-01-01 to today in Tehran and starts at today.
 - Corrected entries stay on the device. The transfer offers only uncorrected entries, and a plan paid by a corrected entry stays local as a whole. The form says this before saving.
 
-A backup uses header `HMRB7` only when a replacement changes the title, date, category or wallet. Older apps refuse that header before asking for the key. See [portable backup](57-portable-backup.md). The guest database keeps version 2, because existing records already hold every field.
+## Deleting a purchase or an income
+
+The correction form offers to delete the record. One question names its title, amount, day and account, and the keep button has the focus. There is no undo.
+
+- The command `deleteEntry` appends one reversal of the current entry and no replacement. The reversal repeats its parent in full. No stored line is removed, and the chain ends there. [`effective`](../web/src/finance/money.ts) leaves out such a chain, so the record disappears from lists, totals and transfers. The balances follow from the postings.
+- Deleting an expense asks nothing about the balance. Deleting an income takes its amount out of its wallet and follows that wallet's rule: allow, warn or block. The question shows the warning, and its confirmation accepts it. A command on an older guest version is refused.
+- When the record paid a due date, the same transaction opens that one slot again with its day and amount, also when the rest of the plan was cancelled. It can be paid again. The question says so.
+- A deleted record is not offered for a transfer to a cloud account. One that was transferred earlier stays in the cloud account, and the app does not say so.
+- An earlier version of the app that opens the same database would list a deleted record again and offer to correct it. Do not roll the web app back below this version once records were deleted.
+
+## Backup format
+
+A backup uses header `HMRB7` only when a replacement changes the title, date, category or wallet, or when a record was deleted. A reader accepts a parent with a reversal and a replacement, or with a lone reversal. It refuses a paid due whose payment was deleted. Older apps refuse that header before asking for the key. See [portable backup](57-portable-backup.md). The guest database keeps version 2, because existing records already hold every field.
 
 ## Restore into existing data and erase
 
@@ -95,6 +107,7 @@ Screen readers and touch hardware are not covered by the automated checks.
 | Typed dates | [reader](../web/tests/typed-dates.test.ts), [browser](../web/e2e/typed-dates.spec.ts), [shared fixture](../tests/fixtures/typed-dates.json) |
 | Tasks | [storage](../web/tests/guest-tasks.test.ts), [browser](../web/e2e/guest-editing.spec.ts) |
 | Corrections and `HMRB7` | [storage and format](../web/tests/correction.test.ts), [browser](../web/e2e/guest-editing.spec.ts), [paid due](../web/e2e/dues.spec.ts) |
+| Deleted money records | [storage and format](../web/tests/correction.test.ts), [browser](../web/e2e/guest-editing.spec.ts), [reopened due](../web/e2e/dues.spec.ts), [exchange with Android](../web/live/backup.ts) |
 | Restore and erase | [storage](../web/tests/replace.test.ts), [browser](../web/e2e/replace.spec.ts) |
 | Storage and versions | [browser](../web/e2e/update.spec.ts) |
 | Savings form | [browser](../web/e2e/keep-savings.spec.ts) |

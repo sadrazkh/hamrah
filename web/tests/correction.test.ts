@@ -36,6 +36,9 @@ type Change = Partial<Pick<Entry, 'title' | 'businessDate' | 'category' | 'walle
 async function correct(db: DB, entry: Entry, change: Change, approve = false) {
   await run(db, { kind: 'correct', id: entry.id, irr: entry.irr, ...change, operationId: uuid7(), approve })
 }
+async function remove(db: DB, entry: Entry, approve = false) {
+  await run(db, { kind: 'deleteEntry', id: entry.id, operationId: uuid7(), approve })
+}
 const balances = async (db: DB) => {
   const { entries } = await read(db)
   const rows = await db.getAll('postings')
@@ -223,4 +226,125 @@ test('a reversal always repeats its parent and a correction never changes the ty
     assert.throws(() => validateBackup(patch('reversal', change)), /backup.invalid/, JSON.stringify(change))
   for (const change of [{ income: true, category: 'other' }, { version: 3 }, { root: uuid7() }, { capturedAt: '2026-12-17T10:40:00Z' }])
     assert.throws(() => validateBackup(patch('replacement', change)), /backup.invalid/, JSON.stringify(change))
+})
+
+test('deleting an original or corrected record posts one reversal and takes it out of the lists', async () => {
+  const db = await open()
+  await say(db, '۲۰۰ هزار تومان ناهار خریدم')
+  await say(db, '۴۰۰ هزار تومان کفش خریدم')
+  const lunch = (await latest(db)).find(e => e.irr === '2000000')!, shoes = (await latest(db)).find(e => e.irr === '4000000')!
+  // An expense gives its money back, so a strict account asks nothing.
+  await run(db, { kind: 'accounts', accounts: { wallet: strict, bank: strict } })
+  await remove(db, lunch)
+  const reversal = (await read(db)).entries.find(e => e.kind === 'reversal')!
+  assert.deepEqual({ ...reversal, id: '', createdAt: '' },
+    { ...lunch, id: '', createdAt: '', kind: 'reversal', previous: lunch.id, version: 2 })
+  assert.deepEqual((await db.getAll('postings')).filter(p => p.entryId === reversal.id), postings(reversal))
+  assert.deepEqual((await latest(db)).map(e => e.id), [shoes.id])
+  assert.deepEqual(await balances(db), { wallet: 4000000n, bank: 0n })
+
+  await correct(db, shoes, { title: 'کتانی' })
+  const [corrected] = await latest(db)
+  await assert.rejects(remove(db, shoes), /stale/)
+  await remove(db, corrected)
+  assert.deepEqual(await latest(db), [])
+  assert.deepEqual(await balances(db), { wallet: 0n, bank: 0n })
+  assert.equal((await read(db)).entries.length, 6)
+  // The chain has ended.
+  for (const gone of [lunch, shoes, corrected]) {
+    await assert.rejects(remove(db, gone, true), /stale/)
+    await assert.rejects(correct(db, gone, { title: 'دوباره' }, true), /stale/)
+  }
+  assert.equal((await read(db)).entries.length, 6)
+})
+
+test('deleting an income asks its wallet, and an older review is refused', async () => {
+  const db = await open()
+  await say(db, 'علی بهم ۵۰۰ هزار تومان داد')
+  const [income] = await latest(db)
+  const before = (await read(db)).space
+  await assert.rejects(remove(db, income), /warning/)
+  await run(db, { kind: 'accounts', accounts: { wallet: { opening: '0', unknown: 'block', negative: 'warn' }, bank: unknown } })
+  await say(db, '۱۰۰ هزار تومان ناهار خریدم')
+  await assert.rejects(remove(db, income), /warning/)
+  await run(db, { kind: 'accounts', accounts: { wallet: strict, bank: unknown } })
+  await assert.rejects(remove(db, income, true), /warning/)
+  await assert.rejects(execute(db, before, { kind: 'deleteEntry', id: income.id, operationId: uuid7(), approve: true }), /stale/)
+  assert.equal((await read(db)).entries.length, 2)
+  await run(db, { kind: 'accounts', accounts: { wallet: { opening: '1000000', unknown: 'block', negative: 'block' }, bank: unknown } })
+  const space = (await read(db)).space
+  const command = { kind: 'deleteEntry', id: income.id, operationId: uuid7(), approve: false } as const
+  await execute(db, space, command)
+  await execute(db, space, command)
+  assert.equal((await read(db)).entries.length, 3)
+  assert.deepEqual(await balances(db), { wallet: 1000000n, bank: 0n })
+})
+
+test('deleting a payment reopens exactly its due, which can be paid again', async () => {
+  const { db, due } = await settled()
+  await correct(db, (await latest(db))[0], { title: 'اجارهٔ دی', businessDate: '2026-01-05' }, true)
+  await run(db, { kind: 'cancelPlan', planId: due.planId })
+  const [payment] = await latest(db)
+  await remove(db, payment)
+  const { space } = await read(db)
+  assert.deepEqual(space.dues, [due])
+  assert.deepEqual(space.closedDues!.map(d => [d.number, d.state]), [[2, 'cancelled']])
+  validateBackup(await archive(db))
+  await run(db, { kind: 'settle', id: due.id, wallet: 'wallet', day: today, operationId: uuid7(), approve: true })
+  const [again] = await latest(db)
+  assert.notEqual(again.root, payment.root)
+  assert.equal((await read(db)).space.closedDues!.find(d => d.id === due.id)!.paymentId, again.root)
+  assert.deepEqual(await balances(db), { wallet: 9000000n, bank: 0n })
+})
+
+test('a deleted record is never offered for a transfer, and its reopened plan is', async () => {
+  const { db } = await settled()
+  await say(db, '۲۰۰ هزار تومان ناهار خریدم')
+  const lunch = (await latest(db)).find(e => e.irr === '2000000')!
+  await remove(db, lunch)
+  assert.deepEqual(eligible(await read(db)).expenses.map(e => e.irr), ['9000000'])
+  await remove(db, (await latest(db))[0])
+  assert.deepEqual(eligible(await read(db)).expenses, [])
+  assert.deepEqual(guestPlans(await read(db)).map(plan => plan.slots.map(slot => slot.state)), [['open', 'open']])
+})
+
+test('a file with a deleted record needs version 7 and restores without it', async () => {
+  const db = await open()
+  await say(db, '۲۰۰ هزار تومان ناهار خریدم')
+  await say(db, 'علی بهم ۵۰۰ هزار تومان داد')
+  const plain = await archive(db)
+  await remove(db, (await latest(db)).find(e => !e.income)!)
+  const input = await archive(db), totals = await balances(db)
+  const file = await seal(input, secret)
+  assert.equal(header(file), 'HMRB7')
+  delete plain.dues
+  delete input.dues
+  for (const [version, data] of [[1, input], [6, input], [7, plain]] as const)
+    await assert.rejects(unseal(await forge(version, data), secret), /backup.invalid/, String(version))
+  db.close()
+  await deleteDB('hamrah-local')
+  const fresh = await open()
+  await restoreGuest(fresh, await unseal(file, secret), (await read(fresh)).space)
+  assert.deepEqual(await balances(fresh), totals)
+  assert.deepEqual((await latest(fresh)).map(e => e.income), [true])
+  assert.equal(header(await seal(await archive(fresh), secret)), 'HMRB7')
+})
+
+test('a chain with a missing, repeated or continued reversal is refused', async () => {
+  const { db } = await settled()
+  await correct(db, (await latest(db))[0], { title: 'اجارهٔ دی' }, true)
+  const paidFile = await archive(db)
+  const [current] = await latest(db)
+  await remove(db, current)
+  const input = await archive(db)
+  validateBackup(input)
+  const last = input.entries.find(e => e.previous === current.id)!
+  const refuse = (entries: Entry[], label: string, dues = input.dues) =>
+    assert.throws(() => validateBackup({ ...input, entries, dues }), /backup.invalid/, label)
+  refuse(input.entries.filter(e => e.kind !== 'reversal' || e === last), 'a replacement without its reversal')
+  refuse([...input.entries, { ...last, id: uuid7() }], 'two reversals')
+  refuse([...input.entries, { ...last, id: uuid7(), previous: last.id, version: 4 }], 'a child of a reversal')
+  refuse([...input.entries, { ...last, id: uuid7(), kind: 'replacement', previous: last.id, version: 4 }], 'a replacement of a reversal')
+  refuse(input.entries.map(e => e === last ? { ...e, irr: '1' } : e), 'a reversal of another amount')
+  refuse(input.entries, 'a due paid by a deleted record', paidFile.dues)
 })

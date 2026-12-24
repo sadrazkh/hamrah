@@ -76,12 +76,14 @@ export function postings(entry: Entry) {
     },
   ]
 }
+/** The current version of every record. A chain that ends in a reversal is a deleted record. */
 export function effective(entries: Entry[]) {
   const latest = new Map<string, Entry>()
+  const reversed = new Set(entries.map((e) => e.kind === 'reversal' && e.previous))
   for (const e of entries) {
     if (e.kind !== 'reversal' && (latest.get(e.root)?.version ?? 0) < e.version) latest.set(e.root, e)
   }
-  return [...latest.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return [...latest.values()].filter((e) => !reversed.has(e.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 /** Money out minus money in. Negative when more was received than spent. */
 export function paid(entries: Entry[], wallet?: Wallet) {
@@ -106,10 +108,14 @@ export function validCorrection(current: Entry, next: Correction, today: string)
     (current.income ? ['other'] : ['food', 'transport', 'other']).includes(next.category)
 }
 
+const none = { code: 'ok', policy: 'allow' } as const
+/** Deleting an income takes its money out of the wallet. Deleting an expense gives money back. */
+export function assessDeletion(accounts: Record<Wallet, Account>, entries: Entry[], current: Entry) {
+  return current.income ? assess(accounts[current.wallet], paid(entries, current.wallet), current.irr) : none
+}
 /** Only money that leaves a wallet because of the correction needs a decision by its account policy. */
 export function reassess(accounts: Record<Wallet, Account>, entries: Entry[], current: Entry,
   next: Pick<Entry, 'wallet' | 'irr'>) {
-  const none = { code: 'ok', policy: 'allow' } as const
   if (current.wallet !== next.wallet) {
     const from = current.income ? current.wallet : next.wallet
     return assess(accounts[from], paid(entries, from), current.income ? current.irr : next.irr)

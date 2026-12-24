@@ -225,7 +225,7 @@ export function App() {
         setEditor(null)
         setManual(false)
       }
-      if (['accounts', 'correct', 'editTask', 'deleteTask'].includes(cmd.kind)) closePanel()
+      if (['accounts', 'correct', 'deleteEntry', 'editTask', 'deleteTask'].includes(cmd.kind)) closePanel()
       setNotice(result)
       if (cmd.kind === 'draft') setMessage('')
       else void askAfterSaving().then(() => checkStorage((count) => count + 1))
@@ -1064,7 +1064,7 @@ export function App() {
                 space={model.space}
                 describe={describeEntry}
                 busy={busy}
-                submit={(cmd) => void run(cmd, t('اصلاح ثبت شد.', 'Correction saved.'))}
+                submit={(cmd, message) => void run(cmd, message)}
                 close={closePanel}
                 {...{ entries, today, t, price, accountText, categoryText }}
               />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { correctable, entryTitleLimit, money, reassess, validCorrection, type Category, type Correction, type Entry,
+import { assessDeletion, correctable, entryTitleLimit, money, reassess, validCorrection, type Category, type Correction, type Entry,
   type Wallet } from '../finance/money'
 import type { Space } from '../confirmation/decision'
 import type { Command } from '../storage/local'
@@ -9,7 +9,7 @@ import { DateField } from './DateField'
 import { Cancel, Changed, rebase, useSeen } from './editing'
 
 type Props = {
-  /** The current version of the record. Absent once its space was replaced or erased. */
+  /** The current version of the record. Absent once it was deleted, or its space was replaced or erased. */
   entry?: Entry
   entries: Entry[]
   space: Space
@@ -20,7 +20,7 @@ type Props = {
   categoryText: (category: Category) => string
   describe: (entry: Entry) => string
   busy: boolean
-  submit: (command: Command) => void
+  submit: (command: Command, message: string) => void
   close: () => void
 }
 const fields = ({ title, businessDate, category, wallet, irr }: Correction): Correction => ({ title, businessDate, category, wallet, irr })
@@ -46,14 +46,19 @@ export function CorrectionPanel({ entry, entries, space, today, t, price, accoun
   const review = JSON.stringify([space.version, next])
   const asking = approved === review && warning?.policy === 'warn'
   const blocked = busy || !warning || warning.policy === 'block'
+  // The question stays open only for the guest version it was asked about.
+  const [asked, ask] = useState<number>()
+  const deleting = asked === space.version
+  const deletion = before && entry && !changed ? assessDeletion(space.accounts, entries, before) : undefined
   const settled = space.closedDues?.find(due => due.paymentId === before?.root)
   const income = !!before?.income
   const set = (patch: Partial<Correction>) => edit({ ...draft, ...patch })
   return <form className="fields" data-testid="correction-panel" onSubmit={event => {
     event.preventDefault()
-    if (blocked) return
+    if (blocked || deleting) return
     if (warning.policy === 'warn' && !asking) return approve(review)
-    submit({ kind: 'correct', id: before!.id, ...next, operationId: uuid7(), approve: asking })
+    submit({ kind: 'correct', id: before!.id, ...next, operationId: uuid7(), approve: asking },
+      t('اصلاح ثبت شد.', 'Correction saved.'))
   }}>
     <h3>{income ? t('اصلاح درآمد', 'Correct income') : t('اصلاح خرید', 'Correct purchase')}</h3>
     <p>{t('سابقهٔ تغییر در دفتر می‌ماند. مورد اصلاح‌شده به حساب ابری منتقل نمی‌شود و روی همین دستگاه می‌ماند.',
@@ -86,20 +91,44 @@ export function CorrectionPanel({ entry, entries, space, today, t, price, accoun
           {(['food', 'transport', 'other'] as const).map(key => <option key={key} value={key}>{categoryText(key)}</option>)}
         </select></label>}
     </div>
-    {!entry ? <p role="alert" className="warning">{t('این مورد دیگر روی این دستگاه نیست. نوشتهٔ تو تا بستن این بخش می‌ماند.',
-      'This record is no longer on this device. What you typed stays until you close this form.')}</p>
+    {!entry ? <p role="alert" className="warning">{t('این مورد در جای دیگری حذف شد. نوشتهٔ تو تا بستن این بخش می‌ماند.',
+      'This record was deleted elsewhere. What you typed stays until you close this form.')}</p>
       : changed && <Changed t={t} accept={() => {
         if (before) edit(rebase(draft, before, entry))
         start(entry)
         accept()
       }}><bdi>{describe(entry)}</bdi></Changed>}
-    {warning?.policy === 'block' && <p role="alert" className="warning">
+    {warning?.policy === 'block' && !deleting && <p role="alert" className="warning">
       {t('تنظیم این حساب اجازهٔ این اصلاح را نمی‌دهد.', 'The account policy blocks this correction.')}</p>}
-    {asking && <p className="warning" role="alert">{warning.code === 'balance.unknown'
+    {asking && !deleting && <p className="warning" role="alert">{warning.code === 'balance.unknown'
       ? t('مانده نامشخص است. اصلاح شود؟', 'Balance unknown. Save correction?')
       : t('مانده منفی می‌شود. اصلاح شود؟', 'Balance would be negative. Save correction?')}</p>}
-    <button className="primary" data-testid={asking ? 'approve-correction' : 'apply-correction'} disabled={blocked}>
-      {asking ? t('تأیید اصلاح', 'Confirm correction') : t('ذخیرهٔ تغییر', 'Save changes')}</button>
-    <Cancel t={t} dirty={dirty} close={close}/>
+    {deleting && before ? <div className="warning" role="alert" data-testid="entry-delete-ask">
+      <h3 dir="auto">{describe(before)}</h3>
+      <p>{income
+        ? t('این درآمد حذف شود؟ از فهرست و گزارش‌ها برداشته می‌شود و سابقهٔ آن در دفتر می‌ماند.',
+          'Delete this income? It leaves your lists and reports. Its history stays in the ledger.')
+        : t('این خرید حذف شود؟ از فهرست و گزارش‌ها برداشته می‌شود و سابقهٔ آن در دفتر می‌ماند.',
+          'Delete this purchase? It leaves your lists and reports. Its history stays in the ledger.')}
+        {settled && ' ' + t('سررسید آن دوباره باز می‌شود.', 'Its scheduled payment opens again.')}</p>
+      {deletion && deletion.policy !== 'allow' && <p>{deletion.policy === 'block'
+        ? t('تنظیم این حساب اجازهٔ این حذف را نمی‌دهد.', 'The account policy blocks this deletion.')
+        : deletion.code === 'balance.unknown' ? t('مانده نامشخص است.', 'Balance unknown.')
+          : t('مانده منفی می‌شود.', 'Balance would be negative.')}</p>}
+      <button type="button" className="secondary" data-testid="entry-delete-confirm"
+        disabled={busy || !deletion || deletion.policy === 'block'}
+        onClick={() => submit({ kind: 'deleteEntry', id: before.id, operationId: uuid7(), approve: deletion?.policy === 'warn' },
+          income ? t('درآمد حذف شد.', 'Income deleted.') : t('خرید حذف شد.', 'Purchase deleted.'))}>
+        {income ? t('تأیید حذف درآمد', 'Confirm deletion') : t('تأیید حذف خرید', 'Confirm deletion')}</button>
+      <button type="button" autoFocus onClick={() => ask(undefined)}>
+        {income ? t('نگه داشتن درآمد', 'Keep the income') : t('نگه داشتن خرید', 'Keep the purchase')}</button>
+    </div> : <>
+      <button className="primary" data-testid={asking ? 'approve-correction' : 'apply-correction'} disabled={blocked}>
+        {asking ? t('تأیید اصلاح', 'Confirm correction') : t('ذخیرهٔ تغییر', 'Save changes')}</button>
+      <Cancel t={t} dirty={dirty} close={close}/>
+      <button type="button" className="subtle" data-testid="entry-delete" disabled={busy || !deletion}
+        onClick={() => ask(space.version)}>
+        {income ? t('حذف درآمد', 'Delete income') : t('حذف خرید', 'Delete purchase')}</button>
+    </>}
   </form>
 }

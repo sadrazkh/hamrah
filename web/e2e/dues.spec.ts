@@ -43,6 +43,17 @@ test('offline rent waits for review, records once and keeps future dates',async 
   await page.getByTestId('apply-correction').click()
   await expect(page.getByTestId('expense-row')).toContainText('House and parking')
   await expect(panel.getByRole('button', {name:/^Review · House/})).toHaveCount(1)
+  // Deleting the payment opens the same date again, and it can be paid once more.
+  await page.getByTestId('correct').click()
+  await page.getByTestId('entry-delete').click()
+  await expect(page.getByTestId('entry-delete-ask')).toContainText('Its scheduled payment opens again.')
+  await page.getByTestId('entry-delete-confirm').click()
+  await expect(page.getByTestId('expense-row')).toHaveCount(0)
+  await expect(panel.getByRole('button', {name:/^Review · House/})).toHaveCount(2)
+  await panel.getByRole('button', {name:/^Review · House/}).first().click()
+  await panel.getByRole('button', {name:'Record payment despite warning'}).click()
+  await expect(panel.getByRole('button', {name:/^Review · House/})).toHaveCount(1)
+  await expect(page.getByTestId('expense-row')).toHaveCount(1)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
 })
 
