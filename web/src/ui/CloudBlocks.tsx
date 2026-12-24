@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { applyMove, candidates, createBlock, movable, moveCards, proposeMove } from '../sync/moves'
+import { DateField } from './DateField'
 import type { SeriesScopeProps } from './CloudPlanning'
 
 type Props = Pick<SeriesScopeProps,'cloud'|'t'|'send'|'disabled'|'commands'>
@@ -30,8 +31,7 @@ export function CloudBlocks({cloud,t,send,disabled,commands}:Props) {
       } catch {flag(true)}
     }}>
       <label>{t('عنوان بازه','Block title')}<input required maxLength={240} value={title} onChange={e=>name(e.target.value)}/></label>
-      <label>{t('تاریخ میلادی','Gregorian date')}<input type="date" required min="1900-01-01" max="2200-12-31"
-        value={day} onChange={e=>date(e.target.value)}/></label>
+      <DateField t={t} label={t('تاریخ','Gregorian date')} required value={day} onChange={date}/>
       <label>{t('شروع به وقت تهران','Start in Tehran')}<input type="time" required value={start} onChange={e=>begin(e.target.value)}/></label>
       <label>{t('پایان به وقت تهران','End in Tehran')}<input type="time" required value={end} onChange={e=>finish(e.target.value)}/></label>
       {invalid && <small role="alert">{t('عنوان و ساعت شروع و پایان را بررسی کن.','Check title and time range.')}</small>}

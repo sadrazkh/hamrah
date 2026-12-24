@@ -50,7 +50,7 @@ For example, after a phone finishes a scheduled task, returning to the visible w
 |---|---|---|---|---|
 | W09-W7 | Visible signed-in dialog | Resume, reconnect or wait while active | Coalesce events, skip hidden, offline and idle periods, remove timers on close | [Scheduler tests](../web/tests/foreground.test.ts) |
 | W09-W8 | Committed cursor | Pull fails or skips a revision | Keep the cursor and avoid partial ACK | [Replica tests](../web/tests/cloud.test.ts) |
-| W09-W9 | Half-typed note, assistant message, plan and loan | Sync, time out, reconnect, receive a new revision | Keep text, focus and caret, and send nothing | [Typing tests](../web/e2e/keep-typed-text.spec.ts) |
+| W09-W9 | Half-typed note, assistant message, plan, loan and saving | Sync, time out, reconnect, receive a new revision | Keep text, focus and caret, and send nothing | [Typing tests](../web/e2e/keep-typed-text.spec.ts), [savings](../web/e2e/keep-savings.spec.ts) |
 | W09-W10 | Reviewed action or edited record | Tap during a sync, close during a write, change the record elsewhere | Send once or not at all, always against the displayed version | [Typing tests](../web/e2e/keep-typed-text.spec.ts) |
 | W09-W11 | Private text on screen | Sign out here or in another tab, receive 401 or 403, reach session expiry, lock the app | Clear text from the page and storage | [Typing tests](../web/e2e/keep-typed-text.spec.ts) |
 

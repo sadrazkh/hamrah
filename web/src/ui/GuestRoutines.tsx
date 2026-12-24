@@ -63,10 +63,11 @@ export function GuestRoutines({ space, t, save }: Props) {
       <button type="button" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>
         {hidden ? t('عادت‌های فعال', 'Active habits') : t('عادت‌های پنهان', 'Hidden habits')}
       </button>
-      {habits.filter(h => h.hidden === hidden).map(habit => <div key={habit.id}>
+      {habits.filter(h => h.hidden === hidden).map(habit => <div key={habit.id} role="group" aria-label={habit.title}>
         <bdi>{habit.title}</bdi>
         <p>{t('روزهای جاافتاده', 'Missed days')} · {missed(habit, day)}</p>
-        {!habit.hidden && <button type="button" disabled={busy || habit.days.includes(day) ||
+        {!habit.hidden && <button type="button" aria-label={(habit.days.includes(day) ? t('امروز ثبت شد', 'Checked in today')
+          : t('ثبت امروز', 'Check in today')) + ' · ' + habit.title} disabled={busy || habit.days.includes(day) ||
           habit.days.length >= checkInLimit || day < habit.anchorDate}
           onClick={() => void change(() => ({ focus,
             habits: habits.map(h => h.id === habit.id ? checkIn(h, tehranDay(Date.now())) : h),
@@ -74,7 +75,8 @@ export function GuestRoutines({ space, t, save }: Props) {
         {!habit.hidden && habit.days.length >= checkInLimit && <p>
           {t('این عادت به سقف ثبت روزانه رسیده است.', 'This habit has reached its check-in limit.')}
         </p>}
-        <button type="button" disabled={busy} onClick={() => void change(() => ({ focus,
+        <button type="button" disabled={busy} aria-label={(habit.hidden ? t('نمایش دوباره', 'Show again')
+          : t('پنهان کردن', 'Hide')) + ' · ' + habit.title} onClick={() => void change(() => ({ focus,
           habits: habits.map(h => h.id === habit.id ? { ...h, hidden: !h.hidden } : h),
         }))}>{habit.hidden ? t('نمایش دوباره', 'Show again') : t('پنهان کردن', 'Hide')}</button>
       </div>)}

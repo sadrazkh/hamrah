@@ -1,17 +1,18 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Draft } from '../assistant/parse'
 import { question, type Selection, type Space } from '../confirmation/decision'
-import { assess, effective, paid, postings, reassess, type Entry } from '../finance/money'
-import type { Task } from '../planning/calendar'
-import { validateBackup, type Backup } from './backup'
+import { assess, assessDeletion, effective, paid, postings, reassess, validCorrection, type Correction,
+  type Entry } from '../finance/money'
+import { editableTask, sameTask, type Task } from '../planning/calendar'
+import { backupDues, validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
 import { createDues, type Plan } from '../finance/dues'
-import { localDay } from '../planning/calendar'
+import { localDay, validDay } from '../planning/calendar'
 import type { Wallet } from '../finance/money'
 import { retainedWriting, validateWritingList, type Writing } from './writing'
 import { emptyRoutines, validateRoutines, type Routines } from './routines'
 
-type Model = { space: Space; entries: Entry[]; tasks: Task[] }
+export type Model = { space: Space; entries: Entry[]; tasks: Task[] }
 type Receipt = { operationId: string; digest: string }
 interface GuestDB extends DBSchema {
   space: { key: string; value: Space }
@@ -108,27 +109,51 @@ export async function read(db: DB): Promise<Model> {
   return { space, entries, tasks }
 }
 
-// Recheck emptiness while holding the same transaction that installs all rows.
-export async function restoreGuest(db: DB, input: Backup, expected: Space) {
-  const snapshot = validateBackup(input)
+/** Everything a backup keeps. The unconfirmed draft and the receipts of finished commands stay out. */
+export const snapshotOf = ({ space, tasks, entries }: Model): Backup => ({
+  id: space.id, accounts: space.accounts, savedAt: new Date().toISOString(), tasks, entries,
+  projects: space.projects, writings: space.writings, dues: backupDues(space), routines: space.routines,
+})
+
+const untouched = ({ opening, unknown, negative }: Space['accounts']['wallet']) =>
+  opening === account.opening && unknown === account.unknown && negative === account.negative
+/** Whether a restore would remove nothing. */
+export const emptyGuest = ({ space, entries, tasks }: { space: Space; entries: unknown[]; tasks: unknown[] }) =>
+  !entries.length && !tasks.length && !space.draft && !space.projects?.length && !space.dues?.length &&
+  !space.closedDues?.length && !retainedWriting(space.writings ?? []).length && !space.routines?.habits.length &&
+  !space.routines?.focus && untouched(space.accounts.wallet) && untouched(space.accounts.bank)
+
+/**
+ * Installs a backup, or a fresh space without one. Everything happens in one transaction, so an interrupted
+ * run keeps the current data. Without `replace` the space must be empty.
+ */
+async function install(db: DB, expected: Space, snapshot: Backup | undefined, replace: boolean) {
   const tx = db.transaction(stores, 'readwrite')
   try {
     const owner = tx.objectStore('space')
     const before = await owner.get('guest')
-    if (!before || before.id !== expected.id || before.version !== expected.version ||
-      before.version !== 1 || before.draft || before.projects?.length || before.dues?.length || before.closedDues?.length ||
-      retainedWriting(before.writings ?? []).length || before.routines?.habits.length ||
-      before.routines?.focus) throw Error('backup.notEmpty')
-    for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
-    for (const row of snapshot.entries) {
+    if (!before) throw Error('storage')
+    if (replace) {
+      // Notes and habits change without a new version. Compare all of it with what the person reviewed.
+      if (JSON.stringify(before) !== JSON.stringify(expected)) throw Error('stale')
+      for (const name of stores) await tx.objectStore(name).clear()
+    } else {
+      const [entries, tasks] = await Promise.all([tx.objectStore('entries').getAll(), tx.objectStore('tasks').getAll()])
+      if (before.id !== expected.id || before.version !== expected.version || !emptyGuest({ space: before, entries, tasks }))
+        throw Error('backup.notEmpty')
+    }
+    for (const row of snapshot?.entries ?? []) {
       await tx.objectStore('entries').add(row)
       for (const posting of postings(row)) await tx.objectStore('postings').add(posting)
     }
-    for (const task of snapshot.tasks) {
+    for (const task of snapshot?.tasks ?? []) {
       await tx.objectStore('tasks').add(task)
       await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
     }
-    await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1,
+    // The version keeps rising, so another tab cannot mistake the new content for an older one.
+    const version = before.version + 1
+    await owner.put(!snapshot ? { id: uuid7(), version, accounts: { wallet: account, bank: { ...account } } } : {
+      id: snapshot.id, accounts:snapshot.accounts, version,
       ...(snapshot.projects ? {projects: snapshot.projects} : {}),
       ...(snapshot.dues ? {
         dues: snapshot.dues.filter(d => d.state === 'open').map(({state, ...slot}) => slot)
@@ -145,6 +170,10 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
   }
 }
 
+export const restoreGuest = async (db: DB, input: Backup, expected: Space, replace = false) =>
+  install(db, expected, validateBackup(input), replace)
+export const eraseGuest = (db: DB, expected: Space) => install(db, expected, undefined, true)
+
 export type Command =
   | { kind: 'schedule'; plan: Plan }
   | { kind: 'cancelPlan'; planId: string }
@@ -153,7 +182,10 @@ export type Command =
   | { kind: 'draft'; draft?: Draft }
   | { kind: 'confirm'; selection: Selection; operationId: string; approve: boolean }
   | { kind: 'toggle'; id: string }
-  | { kind: 'correct'; id: string; irr: string; operationId: string; approve: boolean }
+  | { kind: 'editTask'; before: Task; title: string; dueDate: string; dueTime: string }
+  | { kind: 'deleteTask'; before: Task }
+  | { kind: 'correct'; id: string; irr: string; operationId: string; approve: boolean } & Partial<Omit<Correction, 'irr'>>
+  | { kind: 'deleteEntry'; id: string; operationId: string; approve: boolean }
   | { kind: 'accounts'; accounts: Space['accounts'] }
 
 export async function execute(
@@ -201,7 +233,7 @@ export async function execute(
     } else if (command.kind === 'settle') {
       const { id, wallet, day, operationId } = command
       const due = space.dues?.find(d => d.id === id)
-      if (!due || day !== localDay(new Date(createdAt), 'Asia/Tehran')) throw Error('stale')
+      if (!due || !validDay(day) || day > localDay(new Date(createdAt), 'Asia/Tehran')) throw Error('stale')
       const entries = await tx.objectStore('entries').getAll()
       const {policy} = assess(space.accounts[wallet], paid(entries, wallet), due.irr)
       if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
@@ -219,6 +251,21 @@ export async function execute(
       const task = await tx.objectStore('tasks').get(command.id)
       if (!task) throw Error('stale')
       await tx.objectStore('tasks').put({ ...task, done: !task.done })
+    } else if (command.kind === 'editTask' || command.kind === 'deleteTask') {
+      const { before } = command
+      const task = await tx.objectStore('tasks').get(before.id)
+      if (!task || !sameTask(task, before)) throw Error('stale')
+      if (command.kind === 'editTask') {
+        const next = { ...task, title: command.title.trim(), dueDate: command.dueDate, dueTime: command.dueTime }
+        if (!editableTask(next, task)) throw Error('task')
+        await tx.objectStore('tasks').put(next)
+      } else {
+        await tx.objectStore('tasks').delete(task.id)
+        await tx.objectStore('occurrences').delete([task.id, 'once'])
+        // A backup is valid only when every project link names a saved task.
+        if (space.projects) space.projects = space.projects.map(project =>
+          ({ ...project, taskIds: project.taskIds.filter(id => id !== task.id) }))
+      }
     } else if (command.kind === 'confirm') {
       const draft = space.draft
       if (!draft) throw Error('stale')
@@ -244,11 +291,31 @@ export async function execute(
       const entries = effective(await tx.objectStore('entries').getAll())
       const current = entries.find((x) => x.id === command.id)
       if (!current) throw Error('stale')
-      const { policy } = reassess(space.accounts[current.wallet], entries, current, command.irr)
-      if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
-      const next = { ...current, previous: current.id, createdAt, version: current.version + 1 }
-      await insert({ ...next, kind: 'reversal', id: uuid7() })
-      await insert({ ...next, kind: 'replacement', id: uuid7(), irr: command.irr })
+      // It repeats its parent in full. A settled due keeps pointing at the root purchase.
+      const reversal: Entry = { ...current, kind: 'reversal', id: uuid7(), previous: current.id, createdAt,
+        version: current.version + 1 }
+      if (command.kind === 'deleteEntry') {
+        const { policy } = assessDeletion(space.accounts, entries, current)
+        if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
+        await insert(reversal)
+        const settled = space.closedDues?.find(d => d.paymentId === current.root)
+        if (settled) {
+          const { state, paymentId, ...due } = settled
+          space.closedDues = space.closedDues!.filter(d => d.id !== due.id)
+          space.dues = [...(space.dues ?? []), due].sort((a,b) => a.day.localeCompare(b.day))
+          // A slot is used once. Reopened, it can be paid again.
+          await tx.objectStore('consumed').delete(due.id)
+        }
+      } else {
+        const { title = current.title, businessDate = current.businessDate, category = current.category,
+          wallet = current.wallet, irr } = command
+        const change: Correction = { title: title === current.title ? title : title.trim(), businessDate, category, wallet, irr }
+        if (!validCorrection(current, change, localDay(new Date(createdAt), 'Asia/Tehran'))) throw Error('entry')
+        const { policy } = reassess(space.accounts, entries, current, change)
+        if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
+        await insert(reversal)
+        await insert({ ...reversal, ...change, kind: 'replacement', id: uuid7() })
+      }
     }
     if ('operationId' in command) await receipts.add({ operationId: command.operationId, digest })
     await owner.put({ ...space, version: space.version + 1 }, 'guest')

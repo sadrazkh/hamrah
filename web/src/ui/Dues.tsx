@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { digits, money, assess, paid, type Entry, type Wallet, type Unit } from '../finance/money'
-import { schedule, type Plan } from '../finance/dues'
+import { dueLabel, schedule, type Plan } from '../finance/dues'
 import type { Space } from '../confirmation/decision'
 import type { Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { guestDueScope } from '../finance/due-alerts'
 import { DueAlerts } from './DueAlerts'
+import { DateField } from './DateField'
+import { validDay } from '../planning/calendar'
 import { DueDates } from './DueDates'
+import { Cancel } from './editing'
 
 type Props = {
   t: (fa:string, en:string) => string
@@ -29,19 +32,21 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
   const [missing,setMissing] = useState<Plan['missing']>('last')
   const [chosen,setChosen] = useState<Plan['calendar']>()
   const [wallet,setWallet] = useState<Wallet>('bank')
-  const [review,setReview] = useState<{id:string; version:number; day:string; cancel:boolean}>()
+  const [review,setReview] = useState<{id:string; day:string; cancel:boolean}>()
   const [limit,setLimit] = useState(5)
   const fa = t('fa','en') === 'fa'
   const calendar = chosen ?? (fa ? 'persian' : 'gregorian')
   const labels = {
     installment:t('قسط','Installment'), check:t('چک پرداختی','Outgoing check'), rent:t('اجاره','Rent'),
   }
+  const shown = (day: string) => dueLabel(day, fa ? 'persian' : 'gregorian', fa)
   const dues = space.dues ?? []
+  const name = (d: (typeof dues)[number]) => `${d.title} ${d.number}/${d.count}`
   const alertSlots = useMemo(() => (space.dues ?? []).map(due =>
     ({id: due.id, day: due.day, version: '1'})), [space.dues])
   const urgent = dues.filter(d => d.day <= today).length
-  const due = review?.version === space.version && review.day === today
-    ? dues.find(d => d.id === review.id) : undefined
+  // The form stays open while other records change. The warning below always uses the current balance.
+  const due = review && dues.find(d => d.id === review.id)
   const warning = due && assess(space.accounts[wallet], paid(entries,wallet), due.irr)
   const parsed = money(amount,unit)
   const plan: Plan = {type,title:title.trim(),irr:'irr' in parsed ? parsed.irr : '',first,
@@ -50,7 +55,7 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
   if (adding) {
     try { dates = schedule(plan) } catch { /* incomplete input */ }
   }
-  const back = <button type="button" onClick={()=>{setAdding(false);setReview(undefined)}}>{t('برگشت','Back')}</button>
+  const back = <button type="button" onClick={()=>setReview(undefined)}>{t('برگشت','Back')}</button>
   return <details className="fields" data-testid="dues">
     <summary style={{cursor:'pointer',paddingBlock:8}}>
       {t('اقساط، چک و اجاره','Installments, checks & rent')}
@@ -79,9 +84,7 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
             </select>
           </label>
         </div>
-        <label>{t('اولین سررسید میلادی','First due date (Gregorian)')}
-          <input type="date" value={first} min="1900-01-01" max="2200-12-31" onChange={e=>setFirst(e.target.value)}/>
-        </label>
+        <DateField t={t} label={t('اولین سررسید','First due date (Gregorian)')} value={first} onChange={setFirst}/>
         {type !== 'check' && <>
           <label>{t('تعداد پرداخت ماهانه (۱ تا ۱۲۰)','Monthly payments (1–120)')}
             <input inputMode="numeric" value={count} onChange={e=>setCount(e.target.value)}/>
@@ -106,10 +109,11 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
           : <p>{t('عنوان، مبلغ مثبت، تاریخ و تعداد را بررسی کن.','Check title, positive amount, date and count.')}</p>}
         <button className="primary full" disabled={!dates.length} onClick={async ()=>{
           if (await run({kind:'schedule',plan},t('سررسیدها ذخیره شدند.','Schedule saved.'))) setAdding(false)
-        }}>{t('ذخیره بدون ثبت هزینه','Schedule without spending')}</button>{back}
+        }}>{t('ذخیره بدون ثبت هزینه','Schedule without spending')}</button>
+        <Cancel t={t} dirty={!!title.trim() || !!amount.trim()} close={()=>setAdding(false)}/>
       </> : due && warning ? <>
         <h4 dir="auto" style={{overflowWrap:'anywhere'}}>{due.title} · {labels[due.type]} {due.number}/{due.count}</h4>
-        <p><bdi>{due.day}</bdi> · {price(due.irr)}</p>
+        <p><bdi>{shown(due.day)}</bdi> · {price(due.irr)}</p>
         {review?.cancel ? <>
           <p>{t('کدام سررسید حذف شود؟ هزینه‌های قبلی باقی می‌مانند.',
             'Which dates should be removed? Past expenses stay in history.')}</p>
@@ -123,13 +127,15 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
               <option value="bank">{t('کارت بانکی','Bank card')}</option><option value="wallet">{t('کیف پول','Wallet')}</option>
             </select>
           </label>
-          <p>{t('ثبت هزینه در دستهٔ سایر برای امروز','Record under Other for today')} · <bdi>{today}</bdi></p>
+          <DateField t={t} label={t('تاریخ پرداخت','Payment date')} required max={today} value={review!.day}
+            onChange={day=>setReview({...review!,day})}/>
+          <p>{t('هزینه در دستهٔ سایر ثبت می‌شود.','The expense is recorded under Other.')}</p>
           {warning.policy !== 'allow' && <p className="warning" role="alert">
             {warning.code === 'balance.unknown' ? t('مانده نامشخص است.','Balance unknown.') : t('مانده منفی می‌شود.','Balance would be negative.')}
             {warning.policy === 'block' && t(' ثبت مجاز نیست.',' Saving is blocked.')}
           </p>}
-          <button className="primary full" disabled={warning.policy === 'block'} onClick={()=>run({
-            kind:'settle',id:due.id,day:today,wallet,operationId:uuid7(),approve:warning.policy==='warn',
+          <button className="primary full" disabled={warning.policy === 'block' || !validDay(review!.day) || review!.day > today} onClick={()=>run({
+            kind:'settle',id:due.id,day:review!.day,wallet,operationId:uuid7(),approve:warning.policy==='warn',
           },t('پرداخت ثبت شد.','Payment recorded.'))}>
             {warning.policy === 'warn' ? t('با وجود هشدار، پرداخت را ثبت کن','Record payment despite warning')
               : t('تأیید پرداخت انجام‌شده','Confirm actual payment')}</button>
@@ -139,15 +145,16 @@ export function Dues({t,price,today,space,entries,disabled,run}: Props) {
         <button className="secondary full" onClick={()=>{
           setAdding(true);setFirst(today);setTitle('');setAmount('');setReview(undefined)
         }}>{t('برنامهٔ پرداخت جدید','New payment schedule')}</button>
-        {dues.slice(0,limit).map(d=><div key={d.id} className="record">
+        {dues.slice(0,limit).map(d=><div key={d.id} className="record" role="group"
+          aria-label={[name(d),d.day<today&&t('معوق','Overdue'),shown(d.day),price(d.irr)].filter(Boolean).join(' · ')}>
           <div className="grow">
             <strong dir="auto">{d.title}</strong> · {labels[d.type]} {d.number}/{d.count}
-            <small>{d.day<today ? t('معوق','Overdue') : d.day===today ? t('امروز','Today') : ''} <bdi>{d.day}</bdi> · {price(d.irr)}</small>
+            <small>{d.day<today ? t('معوق','Overdue') : d.day===today ? t('امروز','Today') : ''} <bdi>{shown(d.day)}</bdi> · {price(d.irr)}</small>
           </div>
           <div>
-            <button className="secondary" onClick={()=>setReview({id:d.id,day:today,version:space.version,cancel:false})}>
+            <button className="secondary" aria-label={t('بررسی','Review')+' · '+name(d)} onClick={()=>setReview({id:d.id,day:today,cancel:false})}>
               {t('بررسی','Review')}</button>
-            <button style={{display:'block'}} onClick={()=>setReview({id:d.id,day:today,version:space.version,cancel:true})}>
+            <button style={{display:'block'}} aria-label={t('لغو برنامه','Cancel plan')+' · '+name(d)} onClick={()=>setReview({id:d.id,day:today,cancel:true})}>
               {t('لغو برنامه','Cancel plan')}</button>
           </div>
         </div>)}

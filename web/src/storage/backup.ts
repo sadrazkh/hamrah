@@ -1,6 +1,6 @@
 import { validateProjects, type GuestProject } from './guest-projects'
 import type { Space } from '../confirmation/decision'
-import { money, type Entry, type Account } from '../finance/money'
+import { effective, money, type Entry, type Account } from '../finance/money'
 import { validTask, type Task } from '../planning/calendar'
 import { retainedWriting, validateWritingList, type Writing } from './writing'
 import { checkpoint, validateRoutines, type Routines } from './routines'
@@ -26,12 +26,8 @@ export type Backup = {
 
 export const fileLimit = 8 * 1024 * 1024
 const encoder = new TextEncoder()
-const incomeMagic = encoder.encode('HMRB6')
-const projectsMagic = encoder.encode('HMRB5')
-const duesMagic = encoder.encode('HMRB4')
-const magic = encoder.encode('HMRB1')
-const writingMagic = encoder.encode('HMRB2')
-const routinesMagic = encoder.encode('HMRB3')
+// Each version needs a newer reader than the one before it. An older app refuses an unknown header.
+const formats = ['HMRB1', 'HMRB2', 'HMRB3', 'HMRB4', 'HMRB5', 'HMRB6', 'HMRB7']
 
 function expect(condition: unknown): asserts condition {
   if (!condition) throw Error('backup.invalid')
@@ -45,6 +41,15 @@ function account(a: Account): Account {
   const policies = ['warn', 'allow', 'block']
   expect((a.opening === null || a.opening === '0') && policies.includes(a.unknown) && policies.includes(a.negative))
   return { opening: a.opening, unknown: a.unknown, negative: a.negative }
+}
+
+const differs = (e: Entry, p: Entry) =>
+  e.title !== p.title || e.businessDate !== p.businessDate || e.category !== p.category || e.wallet !== p.wallet
+/** A replacement that changes more than the amount, or a deleted record. Earlier readers refuse both. */
+function hasRevisedRecord({entries}: Backup) {
+  const byId = new Map(entries.map(e => [e.id, e]))
+  return entries.some(e => e.kind === 'replacement' && differs(e, byId.get(e.previous!)!)) ||
+    effective(entries).length < entries.filter(e => e.kind === 'purchase').length
 }
 
 // Project fields explicitly. Never serialize browser credentials, sessions, pending work or raw drafts.
@@ -91,13 +96,14 @@ export function validateBackup(input: Backup): Backup {
   })
   for (const e of entries) if (e.previous) {
     const p = byId.get(e.previous)
-    expect(p && p.kind !== 'reversal' && pairs.get(p.id)?.size === 2 &&
-      e.version === p.version + 1 && e.root === p.root && e.wallet === p.wallet &&
-      e.category === p.category && e.businessDate === p.businessDate && e.title === p.title &&
-      e.income === p.income && e.capturedAt === p.capturedAt && (e.kind !== 'reversal' || p.irr === e.irr))
+    // A correction adds a reversal and a replacement. Deleting adds the reversal alone and ends the chain.
+    expect(p && p.kind !== 'reversal' && pairs.get(p.id)?.has('reversal') &&
+      e.version === p.version + 1 && e.root === p.root && e.income === p.income && e.capturedAt === p.capturedAt &&
+      (e.kind !== 'reversal' || p.irr === e.irr && !differs(e, p)))
   }
   const writings = input.writings === undefined ? undefined : retainedWriting(validateWritingList(input.writings, ids))
   const routines = input.routines === undefined ? undefined : validateRoutines(input.routines, ids)
+  const live = new Set(effective(entries).map(e => e.root))
   const plans = new Map<string, ArchivedDue[]>()
   const payments = new Set<string>()
   if (input.dues !== undefined) expect(Array.isArray(input.dues) && input.dues.length > 0 && input.dues.length <= 10000)
@@ -118,7 +124,7 @@ export function validateBackup(input: Backup): Backup {
     if (state === 'paid') {
       const purchase = byId.get(paymentId)
       expect(purchase?.kind === 'purchase' && !purchase.income && purchase.category === 'other' && purchase.title === title &&
-        purchase.irr === irr && !payments.has(paymentId))
+        purchase.irr === irr && live.has(paymentId) && !payments.has(paymentId))
       payments.add(paymentId)
       return {...slot,state,paymentId}
     }
@@ -147,7 +153,9 @@ export async function seal(input: Backup, secret: string | CryptoKey) {
   const plain = encoder.encode(JSON.stringify(clean))
   expect(plain.length + 49 <= fileLimit)
   const header = crypto.getRandomValues(new Uint8Array(33))
-  header.set(hasIncome(clean) ? incomeMagic : clean.projects ? projectsMagic : clean.dues ? duesMagic : clean.routines ? routinesMagic : clean.writings?.length ? writingMagic : magic)
+  const format = hasRevisedRecord(clean) ? 7 : hasIncome(clean) ? 6 : clean.projects ? 5 : clean.dues ? 4 :
+    clean.routines ? 3 : clean.writings?.length ? 2 : 1
+  header.set(encoder.encode(formats[format - 1]))
   const key = await derive(secret, header)
   const data = await crypto.subtle.encrypt({name:'AES-GCM', iv:header.slice(21), additionalData:header}, key, plain)
   const file = new Uint8Array(header.length + data.byteLength)
@@ -156,26 +164,23 @@ export async function seal(input: Backup, secret: string | CryptoKey) {
   return file
 }
 export async function unseal(file: Uint8Array, secret: string) {
-  const income = incomeMagic.every((b,i) => file[i] === b)
-  const projects = projectsMagic.every((b,i) => file[i] === b)
-  const dues = duesMagic.every((b,i) => file[i] === b)
-  const newer = writingMagic.every((b,i) => file[i] === b)
-  const routines = routinesMagic.every((b,i) => file[i] === b)
-  expect(file.length > 49 && file.length <= fileLimit && (income || projects || dues || routines || newer || magic.every((b,i) => file[i] === b)))
+  const format = formats.indexOf(new TextDecoder().decode(file.subarray(0,5))) + 1
+  expect(file.length > 49 && file.length <= fileLimit && format > 0)
   const header = new Uint8Array(file.subarray(0,33))
   const key = await derive(secret, header)
   const data = await crypto.subtle.decrypt({name:'AES-GCM', iv:header.slice(21), additionalData:header},
     key, new Uint8Array(file.subarray(33)))
   const payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(data)) as Backup
-  if (!income) {
-    expect(projects === (payload.projects !== undefined))
-    expect(projects || dues === (payload.dues !== undefined))
-    expect(projects || dues || (routines ? payload.routines !== undefined : payload.routines === undefined))
-    expect(projects || dues || routines || (newer ? Array.isArray(payload.writings) && payload.writings.length > 0 : payload.writings === undefined))
+  if (format < 6) {
+    expect((format === 5) === (payload.projects !== undefined))
+    expect(format > 4 || (format === 4) === (payload.dues !== undefined))
+    expect(format > 3 || (format === 3) === (payload.routines !== undefined))
+    expect(format > 2 || (format === 2 ? Array.isArray(payload.writings) && payload.writings.length > 0 : payload.writings === undefined))
   }
   const clean = validateBackup(payload)
-  expect(income === hasIncome(clean))
-  expect(!routines || !!clean.routines)
+  expect((format === 7) === hasRevisedRecord(clean))
+  expect(format === 7 || (format === 6) === hasIncome(clean))
+  expect(format !== 3 || !!clean.routines)
   expect(clean.routines?.focus?.state !== 'running')
   return clean
 }

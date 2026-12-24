@@ -3,6 +3,7 @@ import { Circle, CircleCheck, CalendarClock, Trash2 } from 'lucide-react'
 import type { Pending } from '../sync/outbox'
 import { Problem, toggleOccurrence, type Access, type Api, type CloudData } from '../sync/cloud'
 import { calendarVersion, editTask, listTrash, type TaskEdit, type TrashPage } from '../sync/cloud-tasks'
+import { DateField } from './DateField'
 import { Changed } from './editing'
 
 type Props = {
@@ -138,10 +139,9 @@ export function CloudTasks({ offline, outbox, stage, api, cloud, access, busy, b
     }}>
       <strong dir="auto">{edit.title}</strong>
       {edit.type === 'MoveOccurrence' ? <>
-        <small>{t('فقط همین نوبت تغییر می‌کند. تاریخ میلادی و ساعت محلی', 'Only this occurrence will move. Gregorian date and local time')} · <bdi>{edit.zone}</bdi></small>
-        <label>{t('تاریخ', 'Date')}
-          <input dir="ltr" type="date" min="1900-01-01" max="2200-12-31" required data-testid="cloud-move-date"
-            value={edit.date} onChange={e => setEdit({ ...edit, date: e.target.value })}/></label>
+        <small>{t('فقط همین نوبت تغییر می‌کند. ساعت محلی', 'Only this occurrence will move. Gregorian date and local time')} · <bdi>{edit.zone}</bdi></small>
+        <DateField t={t} label={t('تاریخ', 'Date')} required testId="cloud-move-date" value={edit.date}
+          onChange={date => setEdit({ ...edit, date })}/>
         <label>{t('ساعت اختیاری', 'Time (optional)')}
           <input dir="ltr" type="time" data-testid="cloud-move-time" value={edit.time}
             onChange={e => setEdit({ ...edit, time: e.target.value })}/></label>

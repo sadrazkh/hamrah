@@ -38,7 +38,7 @@ try{
   await panel.getByLabel('First due date').fill('2024-01-31')
   await panel.getByLabel('Monthly payments').fill('2')
   await panel.getByText('Schedule without spending').click()
-  await panel.getByRole('button',{name:'Review',exact:true}).first().click()
+  await panel.getByRole('button', {name:/^Review · House/}).first().click()
   await panel.getByText('Record payment despite warning').click()
   await expect(field('expense-row')).toHaveCount(1)
   await click('open')

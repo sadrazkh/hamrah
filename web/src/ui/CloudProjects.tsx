@@ -3,6 +3,7 @@ import { uuid7 } from '../ids'
 import { validDay } from '../planning/calendar'
 import { counter, linkCommand, linkFor, progressCommand, type ProjectLink } from '../sync/projects'
 import type { Send } from './CloudPlanning'
+import { DateField } from './DateField'
 import { Changed, useSeen } from './editing'
 import type { CloudData } from '../sync/cloud'
 
@@ -148,9 +149,8 @@ function CreateRecord({t,send,disabled,project}:Props & {project?:{id:string;ver
             onChange={e=>quantity(e.target.value)}/></label>
         {!finance && <label>{t('واحد','Unit')}<input value={unit} required maxLength={32} disabled={disabled}
           onChange={e=>measure(e.target.value)}/></label>}
-      </>:<label>{t('شروع','Start')}<input type="date" disabled={disabled} value={start}
-        onChange={e=>begin(e.target.value)}/></label>}
-      <label>{t('مهلت','Due')}<input type="date" disabled={disabled} value={due} onChange={e=>end(e.target.value)}/></label>
+      </>:<DateField t={t} label={t('شروع','Start')} disabled={disabled} value={start} onChange={begin}/>}
+      <DateField t={t} label={t('مهلت','Due')} disabled={disabled} value={due} onChange={end}/>
       {changed && <Changed t={t} accept={accept}/>}
       <button disabled={disabled||changed||!valid}>{project?t('ثبت هدف','Save goal'):t('ثبت پروژه','Save project')}</button>
     </form>
@@ -168,8 +168,7 @@ function Progress({cloud,t,disabled,send,id,version}:Props & {id:string;version:
   }}>
     <label>{t('مقدار افزایش','Add progress')}<input inputMode="numeric" maxLength={19} required
       disabled={disabled} value={delta} onChange={e=>change(e.target.value)}/></label>
-    <label>{t('تاریخ پیشرفت','Milestone day')}<input type="date" value={day} required
-      disabled={disabled} onChange={e=>date(e.target.value)}/></label>
+    <DateField t={t} label={t('تاریخ پیشرفت','Milestone day')} value={day} required disabled={disabled} onChange={date}/>
     {changed && <Changed t={t} accept={accept}/>}
     <button disabled={disabled||changed||!counter(delta)||!validDay(day)}>{t('ثبت پیشرفت','Log progress')}</button>
   </form>

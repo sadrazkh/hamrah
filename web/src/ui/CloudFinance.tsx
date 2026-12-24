@@ -39,7 +39,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   const policies = useMemo(() => policiesFor(cloud), [cloud])
   const policy = opened && policies.get(opened.wallet)
   const policyChanged = opened && policy?.version !== opened.policy.version
-  const [saved, finish] = useState(0)
+  const [saved, finish] = useState({ times: 0, id: '' })
   // Forms that were in use before the connection was lost stay on screen.
   const [wasOnline, online] = useState(!offline)
   if (!offline && !wasOnline) online(true)
@@ -82,7 +82,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   const label = (e: Entry) => labels[e.kind] ?? t('سند مالی', 'Ledger entry')
   const account = (id: string) => wallets.find(w => w.id === id)?.name
   const reset = () => { setReview(undefined); setForm(undefined); configure(undefined) }
-  const done = () => { reset(); finish(n => n + 1) }
+  const done = (id: string) => { reset(); finish(({ times }) => ({ times: times + 1, id })) }
   function propose(draft: MoneyCommand, summary: string) {
     if (held) setError(held)
     else setReview({ draft, summary, revision: cloud.revision, epoch: cloud.epoch })
@@ -125,7 +125,7 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       if (offline) {
         if (current && current !== queued && !warning) {
           await savePayment(access,cloud,current.draft,current.summary)
-          done()
+          done(current.draft.entityId)
         }
         return
       }
@@ -140,14 +140,14 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       // A queued payment and a checked receipt have no form of their own. A refused record keeps what was typed.
       if (current && current !== queued) {
         if (['conflict', 'blocked', 'rejected'].includes(result.result)) setReview(undefined)
-        else done()
+        else done(current.draft.entityId)
       }
       if (result.result === 'review') return
       if (result.result === 'saved') setNotice(t('در دفتر ابری ثبت شد.', 'Saved to the cloud ledger.'))
       else setError(result.result === 'blocked' ? t('قوانین حساب اجازهٔ این تغییر را نمی‌دهند.', 'Account policy blocks this change.')
         : result.result === 'rejected' ? t('ثبت پذیرفته نشد. جزئیات را بررسی کن.', 'Record declined. Check the details.') : conflict)
     } catch (e) {
-      if (current && current !== queued) done()
+      if (current && current !== queued) done(current.draft.entityId)
       if (e instanceof Problem && [401, 403, 429].includes(e.status)) throw e
       setError(t('نتیجه مشخص نیست. پیش از هر ثبت تازه رسید را بررسی کن.', 'Result uncertain. Check the receipt before entering a new record.'))
     } finally { await check() }
@@ -158,14 +158,14 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   return <section className="cloud-stack finance-panel" aria-label={t('دفتر مالی', 'Ledger')}>
     <h3>{t('دفتر مالی', 'Ledger')}</h3>
     <div style={elsewhere}>
-      <CloudSavings key={cloud.epoch} {...{cloud,disabled:frozen,t,price,wallets,offline:offline && !wasOnline,commands}} review={propose}/>
+      <CloudSavings key={cloud.epoch} {...{cloud,disabled:frozen,t,price,wallets,offline:offline && !wasOnline,commands,saved}} review={propose}/>
     </div>
     {wasOnline && <div className="cloud-stack" style={elsewhere}>
       {obligationCommands.every(c=>commands.includes(c)) &&
-        <CloudObligations key={[cloud.workspaceId,cloud.epoch,saved].join('/')} {...{cloud,disabled:frozen,t,price,wallets}}
+        <CloudObligations key={[cloud.workspaceId,cloud.epoch,saved.times].join('/')} {...{cloud,disabled:frozen,t,price,wallets}}
           categories={categories.filter(c=>c.kind==='expense')} review={propose}/>}
       {['ScheduleDues','SettleDue','CancelDue'].every(c=>commands.includes(c)) &&
-        <CloudDues key={[cloud.workspaceId,cloud.epoch,'dues',saved].join('/')} {...{cloud,disabled:frozen,t,price,wallets,commands}}
+        <CloudDues key={[cloud.workspaceId,cloud.epoch,'dues',saved.times].join('/')} {...{cloud,disabled:frozen,t,price,wallets,commands}}
           categories={categories.filter(c=>c.kind==='expense')} review={propose}/>}
     </div>}
     <button className="subtle" data-testid="finance-report" aria-expanded={reportOpen}

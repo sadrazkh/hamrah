@@ -1,3 +1,5 @@
+import { validDay } from '../planning/calendar'
+
 export type Unit = 'toman' | 'rial'
 export const limit = 9223372036854775807n
 export function digits(value: string) {
@@ -74,12 +76,14 @@ export function postings(entry: Entry) {
     },
   ]
 }
+/** The current version of every record. A chain that ends in a reversal is a deleted record. */
 export function effective(entries: Entry[]) {
   const latest = new Map<string, Entry>()
+  const reversed = new Set(entries.map((e) => e.kind === 'reversal' && e.previous))
   for (const e of entries) {
     if (e.kind !== 'reversal' && (latest.get(e.root)?.version ?? 0) < e.version) latest.set(e.root, e)
   }
-  return [...latest.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return [...latest.values()].filter((e) => !reversed.has(e.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 /** Money out minus money in. Negative when more was received than spent. */
 export function paid(entries: Entry[], wallet?: Wallet) {
@@ -89,10 +93,36 @@ export function paid(entries: Entry[], wallet?: Wallet) {
     0n,
   )
 }
-/** A larger expense or a smaller income takes money out of the wallet, so the account policy decides. */
-export function reassess(account: Account, entries: Entry[], current: Entry, amount: string) {
-  const out = paid(entries, current.wallet)
-  if (!current.income) return assess(account, out - BigInt(current.irr), amount)
-  const less = BigInt(current.irr) - BigInt(amount)
-  return less > 0n ? assess(account, out, String(less)) : ({ code: 'ok', policy: 'allow' } as const)
+/** The fields a correction may replace. An expense never becomes an income or the reverse. */
+export type Correction = Pick<Entry, 'title' | 'businessDate' | 'category' | 'wallet' | 'irr'>
+export const entryTitleLimit = 120
+export const correctable = ['title', 'businessDate', 'category', 'wallet', 'irr'] as const
+
+/** Older saved titles and days may stay as they are, but a new value must be within the limits. */
+export function validCorrection(current: Entry, next: Correction, today: string) {
+  const amount = money(next.irr, 'rial')
+  return correctable.some((key) => current[key] !== next[key]) && !!next.title.trim() &&
+    (next.title.length <= entryTitleLimit || next.title === current.title) &&
+    (next.businessDate === current.businessDate || validDay(next.businessDate) && next.businessDate <= today) &&
+    ['wallet', 'bank'].includes(next.wallet) && 'irr' in amount && amount.irr === next.irr &&
+    (current.income ? ['other'] : ['food', 'transport', 'other']).includes(next.category)
+}
+
+const none = { code: 'ok', policy: 'allow' } as const
+/** Deleting an income takes its money out of the wallet. Deleting an expense gives money back. */
+export function assessDeletion(accounts: Record<Wallet, Account>, entries: Entry[], current: Entry) {
+  return current.income ? assess(accounts[current.wallet], paid(entries, current.wallet), current.irr) : none
+}
+/** Only money that leaves a wallet because of the correction needs a decision by its account policy. */
+export function reassess(accounts: Record<Wallet, Account>, entries: Entry[], current: Entry,
+  next: Pick<Entry, 'wallet' | 'irr'>) {
+  if (current.wallet !== next.wallet) {
+    const from = current.income ? current.wallet : next.wallet
+    return assess(accounts[from], paid(entries, from), current.income ? current.irr : next.irr)
+  }
+  const account = accounts[current.wallet], out = paid(entries, current.wallet)
+  if (current.irr === next.irr) return none
+  if (!current.income) return assess(account, out - BigInt(current.irr), next.irr)
+  const less = BigInt(current.irr) - BigInt(next.irr)
+  return less > 0n ? assess(account, out, String(less)) : none
 }

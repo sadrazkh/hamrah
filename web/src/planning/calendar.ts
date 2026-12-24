@@ -18,9 +18,9 @@ export function noon(day: string, zone: string) {
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'medium' }).format(utc)
   return new Date(2 * utc.getTime() - Date.parse(local.replace(' ', 'T') + 'Z')).toISOString()
 }
-export function nextDay(day: string) {
+export function nextDay(day: string, days = 1) {
   const date = new Date(day + 'T12:00:00Z')
-  date.setUTCDate(date.getUTCDate() + 1)
+  date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
 export function validTask(task: Task) {
@@ -31,4 +31,13 @@ export function validTask(task: Task) {
     new Date(date).toISOString().slice(0, 10) === task.dueDate &&
     (!task.dueTime || /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime))
   )
+}
+export const taskTitleLimit = 240
+/** Older saved titles can be longer than the limit. They may stay, but a new one may not exceed it. */
+export function editableTask(next: Task, before: Task) {
+  return validTask(next) && validDay(next.dueDate) &&
+    (next.title.length <= taskTitleLimit || next.title === before.title.trim())
+}
+export function sameTask(a: Task, b: Task) {
+  return a.id === b.id && a.title === b.title && a.dueDate === b.dueDate && a.dueTime === b.dueTime && a.done === b.done
 }

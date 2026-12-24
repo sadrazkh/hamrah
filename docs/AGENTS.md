@@ -36,6 +36,8 @@ Run `python docs/check_closure.py`, `python docs/check_optional_signin.py` and `
 
 - [Web recovery after restore](web-restore-generation.md)
 
+- [Guest editing on the web](web-guest-editing.md)
+
 - [Android recovery after restore](android-restore-review.md)
 
 - [Offline editing on Android](android-offline-editing.md)

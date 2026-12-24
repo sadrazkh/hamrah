@@ -45,6 +45,12 @@ export async function saveDueSettings(scope: string, value: DueSettings) {
   finally { db.close() }
 }
 
+export async function forgetDueSettings(scope: string) {
+  const db = await options()
+  try { await db.delete('options', settingsKey(scope)) }
+  finally { db.close() }
+}
+
 export function dueCandidates(scope: string, slots: DueSlot[], time: string, now: number): Alert[] {
   return slots.flatMap(slot => {
     const at = dueAt(slot.day, time)

@@ -35,6 +35,7 @@ button {
   background: none;
   cursor: pointer;
   min-height: 44px;
+  min-width: 44px;
   padding: 8px 13px;
   border-radius: 12px;
   display: inline-flex;
@@ -357,11 +358,9 @@ html[dir='rtl'] textarea:placeholder-shown {
 }
 .icon {
   padding: 7px;
-  min-width: 36px;
   color: #447365;
 }
 .timeline .icon {
-  min-width: 29px;
   padding-inline: 0;
 }
 .full {
@@ -463,6 +462,23 @@ select {
   max-width: 100%;
   font-size: 16px;
 }
+.date-field {
+  flex: 1;
+  min-width: 0;
+}
+.date-field label {
+  display: block;
+}
+.date-field input {
+  display: block;
+  width: 100%;
+}
+.date-field small {
+  margin-bottom: 5px;
+}
+.invalid {
+  color: #90311a;
+}
 .fields label input,
 .fields label select {
   display: block;
@@ -561,7 +577,6 @@ select {
   }
   .item .icon {
     padding: 4px;
-    min-width: 27px;
   }
   .item svg {
     max-width: 19px;
@@ -634,4 +649,19 @@ select {
   .choices button {
     font-size: 13px;
   }
+}
+.plain {
+  margin: 0 0 9px;
+  padding-inline-start: 18px;
+  font-size: 14px;
+}
+summary {
+  min-height: 44px;
+  padding-block: 8px;
+}
+.fields .check,
+.check {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
 }

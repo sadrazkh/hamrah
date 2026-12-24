@@ -3,6 +3,7 @@ import { validDay } from '../planning/calendar'
 import { uuid7 } from '../ids'
 import { pushOne, type CloudData } from '../sync/cloud'
 import type { PlanCommand } from '../sync/planning'
+import { DateField } from './DateField'
 import type { SeriesScopeProps } from './CloudPlanning'
 
 type Edit = { slot: string; future: boolean; date: string; time: string; reminder: number }
@@ -93,8 +94,8 @@ export function CloudSeriesScope({api,access,cloud,source,commands,run,setCloud,
             <option value="future">{t('این نوبت و نوبت‌های آینده','This and future occurrences')}</option>
           </select>
         </label>}
-        {!edit.future && <label>{t('تاریخ میلادی','Gregorian date')}<input type="date" value={edit.date}
-          disabled={disabled} onChange={event=>update({date:event.target.value})}/></label>}
+        {!edit.future && <DateField t={t} label={t('تاریخ','Gregorian date')} value={edit.date}
+          disabled={disabled} onChange={date=>update({date})}/>}
         <label>{t('زمان','Time')}<input type="time" value={edit.time}
           disabled={disabled} onChange={event=>update({time:event.target.value})}/></label>
         {edit.future && edit.time && <label>{t('دقیقه تا یادآوری، منفی یک برای خاموش','Reminder lead, or −1 to turn off')}

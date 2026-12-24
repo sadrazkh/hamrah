@@ -11,7 +11,7 @@ test('offline habits and a paused focus timer survive a restart', async ({ conte
   await page.getByRole('button', { name: 'افزودن عادت' }).click()
   await page.getByRole('button', { name: 'ثبت امروز' }).click()
   await expect(page.getByRole('button', { name: 'امروز ثبت شد' })).toBeDisabled()
-  await page.getByRole('button', { name: 'پنهان کردن', exact: true }).click()
+  await page.getByRole('button', { name: 'پنهان کردن · تمرین' }).click()
   await expect(page.getByText('تمرین', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'عادت‌های پنهان' }).click()
   await expect(page.getByText('تمرین', { exact: true })).toBeVisible()
