@@ -12,9 +12,9 @@ import hamrah.MainActivity
 import hamrah.sync.CloudState
 import hamrah.sync.connectionLock
 import hamrah.sync.SealedStorage
+import hamrah.sync.serverTime
 import hamrah.sync.str
 import hamrah.sync.visible
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -41,7 +41,7 @@ internal data class DueTrigger(val key: String, val at: Long)
 internal fun dueTriggers(root: JSONObject, clock: LocalTime, now: Long, enabledAt: Long): List<DueTrigger> {
     val session = root.optJSONObject("session") ?: return emptyList()
     if (session.str("refreshToken").isNullOrEmpty()) return emptyList()
-    val expires = session.str("expiresAt")?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
+    val expires = session.str("expiresAt")?.let { runCatching { serverTime(it).toEpochMilli() }.getOrNull() }
         ?: return emptyList()
     if (expires <= now) return emptyList()
     val replica = root.optJSONObject("replica") ?: return emptyList()

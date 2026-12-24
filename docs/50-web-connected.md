@@ -12,7 +12,7 @@
 
 The PWA starts in the existing guest workspace and stays usable offline. Opening the account dialog checks the browser session. Signing in downloads a separate replica. Users can inspect cloud tasks and active expenses, refresh on demand, preview selected guest records, approve a transfer or merge, resume an interrupted upload and sign out. Guest copies survive all of these actions.
 
-The online cloud list supports completing and reopening a scheduled occurrence. Each visible occurrence has its own date and toggle. See [foreground refresh](55-web-sync.md), [ledger mutations](56-ledger-clients.md), [task changes](59-web-schedule.md) and [local recovery](57-portable-backup.md). This slice excludes background sync, automatic propagation of later guest changes, password recovery, passkeys, private records, voice and Telegram. The guest timeline and cloud list remain distinct. A transfer is not a full backup.
+The online cloud list supports completing and reopening a scheduled occurrence. Each visible occurrence has its own date and toggle. See [foreground refresh](55-web-sync.md), [ledger mutations](56-ledger-clients.md), [task changes](59-web-schedule.md) and [local recovery](57-portable-backup.md). This slice excludes background sync, automatic propagation of later guest changes, passkeys, private records, voice and Telegram. The guest timeline and cloud list remain distinct. A transfer is not a full backup.
 
 ## Rules and state transitions
 
@@ -32,6 +32,17 @@ Send one command to `POST /v1/sync/push` with schema version 1, workspace ID and
 
 On a lost reply, read the receipt by operation ID. Never resend the push automatically or enqueue it offline. Pull changes and ACK the replica before indicating success. Require an accepted outcome for the same operation, occurrence and epoch, the next entity version, an applied revision covering the receipt and matching pulled state. A conflict or epoch change triggers a refresh without replay. Report an unconfirmed change if the state has advanced or the target disappeared. An unresolved network failure or missing receipt hides the stale list until the next refresh or until the user reopens the account. Text typed in other forms survives this. A refused reschedule keeps its typed date.
 
+## Password, recovery code and devices
+
+[Requests](../web/src/sync/security.ts) and [panels](../web/src/ui/AccountSecurity.tsx) follow the [server contract](69-username.md#password-change-and-recovery-code).
+
+- The signed-in dialog has a "Password and devices" section. It checks for a code when the dialog opens. A 404 hides password change and codes but keeps the device list. A failed check is repeated when the section opens or the connection returns.
+- The panels explain 400, 404, 409, 422, 429 and missing answers themselves. Only a 401 or 403 on a signed-in route reaches the shared handler that clears the account. A 401 from recovery is a refused code, not an ended session.
+- The offer to create a code appears after sign-up and after each sign-in while none exists. "Not now" keeps the session ID in `localStorage`, so the offer returns only with a new session.
+- Passwords and codes exist only in component state. They never reach IndexedDB, web storage, the address or the service worker. While a new code is on screen, the close button and the first Escape do nothing. A browser can still force the dialog closed. The owner then creates another code.
+- Recovery issues no session. On success the sign-in form keeps the username and asks for the new password. A server without the route replaces the form with a short notice.
+- The device list shows the last known use, marks this browser and signs out another device after a second tap.
+
 ## Contract and examples
 
 For a synthetic coffee purchase of 2,500,000 IRR and a task, preview lists a cash account, expense category, purchase and task. An unknown opening balance can require a second confirmation on the cloud destination. A network failure after commit leaves the job queued. Reopen the same account and select resume. A completed status skips the upload and checks receipts. A changed guest title or workspace revision blocks stale approval. Cancel the outstanding review and generate a new preview. A repeated import of unchanged records offers links instead of creating duplicates.
@@ -46,6 +57,7 @@ For a synthetic coffee purchase of 2,500,000 IRR and a task, preview lists a cas
 | W09-W4 | Existing replica | Gap, failed ACK, stale cursor, logout | Reject gap, preserve cursor and rebootstrap | [Replica tests](../web/tests/cloud.test.ts) |
 | W09-W5 | Scheduled cloud task | Complete, lose the reply, reopen | Verify receipt and pull, then use the newer base version without modifying the guest | [Occurrence tests](../web/tests/cloud.test.ts) |
 | W09-W6 | Concurrent update or guest review | Attempt a stale or blocked change | Refresh after conflict, never replay, prevent writes during review | [Conflict tests](../web/tests/cloud.test.ts) |
+| W09-W7 | Password, code and devices | Create, replace, change, recover, refuse, lose an answer, use an older server | Keep the session on refusal, show a code once, store no secret, hide missing routes | [Unit](../web/tests/account-security.test.ts), [browser](../web/e2e/account-security.spec.ts) |
 
 Run `npm test`, `npm run build` and `npm run test:e2e` in `web`. The build includes TypeScript checks. The simulated transport tests above do not establish production delivery, real mailbox connectivity or device performance.
 

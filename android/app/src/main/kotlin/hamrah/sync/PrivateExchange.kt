@@ -46,7 +46,7 @@ private fun CloudSession.readPrivate() {
         pages.add(WritingPageReview.Reply(200,after,revision,page))
         when (val result = WritingPageReview.stage(caps,epoch,pages)) {
             is WritingPageReview.Result.Complete -> {
-                val end = Instant.parse(root.getJSONObject("session").getString("expiresAt")).toEpochMilli()
+                val end = serverTime(root.getJSONObject("session").getString("expiresAt")).toEpochMilli()
                 view.put("rows",JSONArray(result.records)).put("until",minOf(end,System.currentTimeMillis()+1800000L))
                 save()
                 return
@@ -124,7 +124,7 @@ private suspend fun CloudSession.transferPrivate(id: String, confirm: Boolean) {
     var status = api("guest/$importId")
     require(status.str("importId")==importId)
     if (status.str("state")!="completed") {
-        require(Instant.parse(plan.getString("expiresAt"))>Instant.now())
+        require(serverTime(plan.getString("expiresAt"))>Instant.now())
         if (status.str("state")=="preview") {
             val decision = JSONObject().put("sourceId",id).put("targetId",id).put("action","create")
             status = api("guest/approve",JSONObject(common.toString()).put("sourceDigest",sourceDigest)

@@ -96,7 +96,7 @@ internal fun CloudSession.calendar(): CalendarReview? {
     if (replica.optInt("projection") != REPLICA_PROJECTION) return null
     val blocks = replica.visible("block").filterValues { it.str("status") == "active" }.map { (id, b) ->
         CalendarBlock(id, b.getString("title"), b.getString("_version"),
-            Interval(Instant.parse(b.getString("startAt")), Instant.parse(b.getString("endAt"))),
+            Interval(serverTime(b.getString("startAt")), serverTime(b.getString("endAt"))),
             ZoneId.of(b.getString("timeZone")), b.getBoolean("locked"), b.str("occurrenceId"))
     }
     val version = replica.visible("calendar_state").values.singleOrNull()?.getString("scheduleVersion") ?: "0"
@@ -107,7 +107,7 @@ internal fun CloudSession.calendar(): CalendarReview? {
         val move = moves[id]?.singleOrNull() ?: return@mapNotNull null
         val block = blocks.singleOrNull { it.id == move.str("blockId") && it.version == move.str("expectedVersion") }
             ?: return@mapNotNull null
-        val target = Interval(Instant.parse(move.getString("proposedStart")), Instant.parse(move.getString("proposedEnd")))
+        val target = Interval(serverTime(move.getString("proposedStart")), serverTime(move.getString("proposedEnd")))
         if (review.reviewable(block, target, p.getString("calendarVersion"))) MoveCard(id, p.getString("_version"), block, target) else null
     }
     return review.copy(cards = cards)
@@ -146,7 +146,7 @@ internal suspend fun CloudClient.applyCard(review: CalendarReview, card: MoveCar
 
 internal fun JSONObject.calendarProof(intent: JSONObject, id: String, version: String): Boolean {
     val payload = intent.getJSONObject("payload")
-    fun same(a: String?, b: String?) = a != null && b != null && Instant.parse(a) == Instant.parse(b)
+    fun same(a: String?, b: String?) = a != null && b != null && serverTime(a) == serverTime(b)
     if (intent.str("type") == "CreateBlock") {
         val b = visible("block")[id] ?: return false
         return b.str("_version") == version && b.str("title") == payload.str("title") &&

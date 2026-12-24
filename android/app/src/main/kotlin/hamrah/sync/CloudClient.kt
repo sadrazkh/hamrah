@@ -11,10 +11,14 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 
 private val usernamePattern = Regex("[A-Za-z0-9_]{3,32}")
 internal fun validUsername(value: String) = usernamePattern.matches(value)
+
+/** The server ends its times with +00:00. Instant.parse accepts only Z before Java 12, so older Android versions reject them. */
+internal fun serverTime(value: String): Instant = OffsetDateTime.parse(value).toInstant()
 
 internal const val REPLICA_PROJECTION = 11
 internal val connectionLock = Mutex()
@@ -258,7 +262,7 @@ internal class CloudSession(
 
     fun api(path: String, body: JSONObject? = null): JSONObject {
         fun request() = transport.request(origin, "/v1/$path", body, session.getString("accessToken"))
-        val rotating = !session.has("refreshToken") || Instant.parse(session.getString("accessExpiresAt")) <= Instant.now()
+        val rotating = !session.has("refreshToken") || serverTime(session.getString("accessExpiresAt")) <= Instant.now()
         try {
             if (rotating) rotate()
             return try { request() } catch (e: CloudError) {
@@ -272,9 +276,13 @@ internal class CloudSession(
         }
     }
 
+    /** Sends no session and clears none, so a refusal here cannot sign anyone out. */
+    fun anonymous(address: String, path: String, body: JSONObject) =
+        transport.request(httpsOrigin(address), "/v1/$path", body, null)
+
     fun state(completed: Boolean = false): CloudState {
         if (!signedIn) return CloudState()
-        if (!session.has("refreshToken") || Instant.parse(session.getString("expiresAt")) <= Instant.now()) {
+        if (!session.has("refreshToken") || serverTime(session.getString("expiresAt")) <= Instant.now()) {
             clear()
             return CloudState()
         }

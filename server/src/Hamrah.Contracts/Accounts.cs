@@ -31,7 +31,9 @@ public sealed record Credential(string Channel, string Secret);
 public sealed record Actor(Guid SessionId, Guid DeviceId, Guid UserId, string Channel,
     DateTimeOffset ExpiresAt, Guid[] WorkspaceIds);
 public sealed record Issued(Actor Actor, string AccessToken, DateTimeOffset AccessExpiresAt, string? RefreshToken);
-public sealed record Installation(Guid DeviceId, string Channel, DateTimeOffset CreatedAt, bool Current);
+// LastUsedAt can lag the real last use by one access window on Android.
+public sealed record Installation(Guid DeviceId, string Channel, DateTimeOffset CreatedAt, bool Current,
+    DateTimeOffset? LastUsedAt = null);
 
 public interface IVerificationMail
 {

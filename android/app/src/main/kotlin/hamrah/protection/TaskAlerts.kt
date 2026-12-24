@@ -11,7 +11,6 @@ import hamrah.sync.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
-import java.time.Instant
 
 private const val WAKE = "hamrah.action.TASK_ALERT"
 private const val ID = 470
@@ -20,14 +19,14 @@ private const val CHANNEL = "scheduled-tasks"
 internal const val CATCH_UP = 12 * 60 * 60_000L
 internal fun upcoming(root: JSONObject, now: Long, after: Long): List<Long> {
     val session = root.optJSONObject("session") ?: return emptyList()
-    val expires = Instant.parse(session.getString("expiresAt")).toEpochMilli()
+    val expires = serverTime(session.getString("expiresAt")).toEpochMilli()
     if (expires <= now) return emptyList()
     val replica = root.optJSONObject("replica") ?: return emptyList()
     val slots = replica.visible("occurrence")
     return replica.visible("reminder").values.mapNotNull { item ->
         val slot = slots[item.str("occurrenceId")]
         if (item.str("channel") != "inApp" || item.str("state") != "scheduled" || slot?.str("state") != "open") return@mapNotNull null
-        val time = Instant.parse(item.getString("triggerAt")).toEpochMilli()
+        val time = serverTime(item.getString("triggerAt")).toEpochMilli()
         time.takeIf { it > after && now - it < CATCH_UP && it < expires }
     }.distinct().sorted()
 }

@@ -1707,6 +1707,262 @@
         "description": "Reactivate within 30 days using the original password and saved single-use code. No session is created."
       }
     },
+    "/v1/auth/password": {
+      "post": {
+        "operationId": "changePassword",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "recent-proof",
+          "revoke-others"
+        ],
+        "responses": {
+          "204": {
+            "description": "Changed. This session continues with its existing credentials. Every other session has ended."
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          }
+        },
+        "description": "A wrong current password returns 422 password.incorrect and counts toward the sign-in lockout. While locked, every attempt returns 429 password.locked. The session stays valid in both cases."
+      }
+    },
+    "/v1/auth/recovery-code": {
+      "get": {
+        "operationId": "getRecoveryCode",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "session-owner"
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether an unused code exists. Never the code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodeStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Accounts with a verified email report supported false and use email recovery."
+      },
+      "post": {
+        "operationId": "createRecoveryCode",
+        "security": [
+          {
+            "IdentityBearer": []
+          },
+          {
+            "WebSession": [],
+            "Antiforgery": []
+          }
+        ],
+        "x-access-checks": [
+          "active-session",
+          "account-active",
+          "recent-proof",
+          "username-only"
+        ],
+        "responses": {
+          "200": {
+            "description": "The only time this code is returned. It replaces any earlier code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryCodeRequest"
+              }
+            }
+          }
+        },
+        "description": "A wrong current password returns 422 password.incorrect and counts toward the sign-in lockout. While locked, every attempt returns 429 password.locked. The session stays valid in both cases. An account with a verified email returns 409 recovery.unsupported."
+      }
+    },
+    "/v1/auth/recover": {
+      "post": {
+        "operationId": "recoverPassword",
+        "security": [],
+        "x-access-checks": [
+          "rate-limit",
+          "account-attempt-limit",
+          "one-use",
+          "revoke-all"
+        ],
+        "responses": {
+          "204": {
+            "description": "Password replaced, code used, lockout cleared and every session ended. Sign in separately."
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordRecovery"
+              }
+            }
+          }
+        },
+        "description": "Needs no session and creates none. An unknown username, an account without a code, a wrong code and a used code all return the same 401 access.denied. Each username, known or not, has 10 attempts per 15 minutes. Further attempts return 429 access.rate_limited and do not affect sign-in."
+      }
+    },
     "/v1/guest/preview": {
       "post": {
         "operationId": "previewGuest",
@@ -7639,6 +7895,14 @@
                 },
                 "current": {
                   "type": "boolean"
+                },
+                "lastUsedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Last known activity. On Android real use can be up to one access window later. Older servers omit it."
                 }
               },
               "required": [
@@ -7729,6 +7993,116 @@
               "email"
             ]
           }
+        ]
+      },
+      "PasswordChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "description": "The new password must differ from the current one."
+      },
+      "RecoveryCodeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "RecoveryCode": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^([2-9A-HJKMNP-TV-Z]{4}-){6}[2-9A-HJKMNP-TV-Z]{4}$",
+            "readOnly": true,
+            "description": "Server-generated. Show it once, never store or log it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "createdAt"
+        ]
+      },
+      "RecoveryCodeStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "supported": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null when no unused code exists."
+          }
+        },
+        "required": [
+          "supported",
+          "createdAt"
+        ]
+      },
+      "PasswordRecovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 28,
+            "maxLength": 100,
+            "writeOnly": true,
+            "description": "The recovery code as typed. Case, spaces, dashes and Persian or Arabic digits do not matter."
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true,
+            "format": "password"
+          }
+        },
+        "required": [
+          "username",
+          "code",
+          "newPassword"
         ]
       },
       "ImportDuePlan": {
