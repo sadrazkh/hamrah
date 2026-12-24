@@ -3,6 +3,8 @@ import type { Space } from '../confirmation/decision'
 import { uuid7 } from '../ids'
 import { saveWriting, type connect } from '../storage/local'
 import { retainedWriting, type Writing } from '../storage/writing'
+import { dueLabel } from '../finance/dues'
+import { DateField } from './DateField'
 
 type Props = {
   db: Awaited<ReturnType<typeof connect>>
@@ -21,6 +23,7 @@ export function PrivateWriting({db, space, today, t, changed}: Props) {
   const rows = retainedWriting(space.writings ?? []).filter(row =>
     tab === 'trash' ? row.trashedAt !== null : row.trashedAt === null && row.hidden === (tab === 'hidden'))
   const draft = edit?.draft
+  const fa = t('fa','en') === 'fa'
   const update = (patch: Partial<Writing>) => setEdit(current =>
     current && {...current, draft: {...current.draft, ...patch}})
   const create = (journal: boolean) => setEdit({draft: {
@@ -56,8 +59,8 @@ export function PrivateWriting({db, space, today, t, changed}: Props) {
     }}>
       <label>{t('عنوان نوشته','Writing title')}<input maxLength={120} required value={draft.title}
         onChange={event => update({title: event.target.value})}/></label>
-      {draft.day !== null && <label>{t('تاریخ ژورنال','Journal date')}<input type="date" required
-        value={draft.day} onChange={event => update({day: event.target.value})}/></label>}
+      {draft.day !== null && <DateField t={t} label={t('تاریخ ژورنال','Journal date')} required value={draft.day}
+        onChange={day => update({day})}/>}
       <label>{t('متن نوشته','Writing body')}<textarea rows={4} maxLength={4000} value={draft.body}
         onChange={event => update({body: event.target.value})}/></label>
       <label>{t('برچسب‌ها با ویرگول انگلیسی','Tags separated by commas')}
@@ -88,7 +91,7 @@ export function PrivateWriting({db, space, today, t, changed}: Props) {
     </select></label>
     {rows.map(row => <article key={row.id} className="panel">
       <strong dir="auto">{row.title}</strong>
-      {row.day && <p><bdi>{row.day}</bdi></p>}
+      {row.day && <p><bdi>{dueLabel(row.day, fa ? 'persian' : 'gregorian', fa)}</bdi></p>}
       {row.tags.length > 0 && <p dir="auto">{row.tags.join(' · ')}</p>}
       {tab !== 'trash' ? <div className="row">
         <button type="button" disabled={busy} onClick={() => setEdit({previous: row, draft: row})}>{t('باز کردن','Open')}</button>

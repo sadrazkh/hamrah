@@ -42,6 +42,7 @@ import { saveRoutines } from '../storage/local'
 import { AccountPanel } from './AccountPanel'
 import { Dues } from './Dues'
 import { CloudAccount } from './CloudAccount'
+import { DateField } from './DateField'
 
 type Model = Awaited<ReturnType<typeof read>>
 type DB = Awaited<ReturnType<typeof connect>>
@@ -569,21 +570,13 @@ export function App() {
                             </select>
                           </label>}
                         </div>
-                        <label>
-                          {p.income ? t('تاریخ دریافت (میلادی)', 'Income date') : t('تاریخ خرید (میلادی)', 'Expense date')}
-                          <input
-                            type="date"
-                            required
-                            max={today}
-                            value={editDraft.purchase.businessDate}
-                            onChange={(e) =>
-                              setEditDraft({
-                                ...editDraft,
-                                purchase: { ...editDraft.purchase!, businessDate: e.target.value },
-                              })
-                            }
-                          />
-                        </label>
+                        <DateField t={t} required max={today}
+                          label={p.income ? t('تاریخ دریافت', 'Income date') : t('تاریخ خرید', 'Expense date')}
+                          value={editDraft.purchase.businessDate}
+                          onChange={(businessDate) =>
+                            setEditDraft({ ...editDraft, purchase: { ...editDraft.purchase!, businessDate } })
+                          }
+                        />
                         <button
                           className="primary"
                           disabled={
@@ -752,20 +745,11 @@ export function App() {
                           />
                         </label>
                         <div className="row">
-                          <label>
-                            {t('تاریخ میلادی', 'Date')}
-                            <input
-                              type="date"
-                              required
-                              value={editDraft.task.dueDate}
-                              onChange={(e) =>
-                                setEditDraft({
-                                  ...editDraft,
-                                  task: { ...editDraft.task!, dueDate: e.target.value },
-                                })
-                              }
-                            />
-                          </label>
+                          <DateField t={t} required label={t('تاریخ', 'Date')} value={editDraft.task.dueDate}
+                            onChange={(dueDate) =>
+                              setEditDraft({ ...editDraft, task: { ...editDraft.task!, dueDate } })
+                            }
+                          />
                           <label>
                             {t('ساعت تهران', 'Tehran time')}
                             <input

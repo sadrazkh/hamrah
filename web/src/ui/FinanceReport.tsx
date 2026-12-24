@@ -3,6 +3,7 @@ import { localDay } from '../planning/calendar'
 import { rial, type MoneyCommand } from '../sync/cloud-finance'
 import { modes, policyCommand, rangeFor, report, validDay, type Policy } from '../sync/finance-report'
 import type { CloudData } from '../sync/cloud'
+import { DateField } from './DateField'
 import { MonthlyBudget } from './MonthlyBudget'
 import { budgetScope } from '../sync/budget'
 
@@ -25,14 +26,11 @@ export function FinanceReport({cloud,t,price,ownerId}:Text & {cloud:CloudData;ow
         <option value="previous">{t('ماه شمسی قبل','Previous month')}</option>
         <option value="year">{t('از ابتدای سال شمسی','Year to date')}</option>
         <option value="all">{t('همهٔ تاریخ‌ها','All dates')}</option>
-        <option value="custom">{t('انتخاب تاریخ میلادی','Custom dates')}</option>
+        <option value="custom">{t('انتخاب تاریخ','Custom dates')}</option>
       </select>
     </label>
-    {period === 'custom' && (['start','end'] as const).map(key=><label key={key}>
-      {key === 'start' ? t('از','From') : t('تا','Through')}
-      <input type="date" min="1900-01-01" max="2200-12-31" data-testid={'report-'+key}
-        value={custom[key]} onChange={e=>change({...custom,[key]:e.target.value})}/>
-    </label>)}
+    {period === 'custom' && (['start','end'] as const).map(key=><DateField key={key} t={t} testId={'report-'+key}
+      label={key === 'start' ? t('از','From') : t('تا','Through')} value={custom[key]} onChange={day=>change({...custom,[key]:day})}/>)}
     {!data ? <small role="alert">{t('بازه را بررسی کن.','Check both dates.')}</small> : <>
       {period !== 'all' && <small>{fmt.format(new Date(range.start))} – {fmt.format(new Date(range.end))}</small>}
       <span>{t('درآمد','Income')} · {price(String(data.income))}</span>
@@ -84,8 +82,8 @@ export function FinancePolicy({name, policy, disabled, close, review, t, price}:
       <label>{t('مانده اولیه به ریال، اختیاری و فقط یک بار','Opening IRR, optional and set once')}
         <input data-testid="finance-opening" value={opening} inputMode="numeric" onChange={e=>setOpening(e.target.value)}/>
       </label>
-      {!!opening.trim() && <label>{t('تاریخ میلادی مانده اولیه','Opening date')}
-        <input type="date" data-testid="finance-opening-date" value={date} onChange={e=>setDate(e.target.value)}/></label>}
+      {!!opening.trim() && <DateField t={t} label={t('تاریخ مانده اولیه','Opening date')} testId="finance-opening-date"
+        value={date} onChange={setDate}/>}
       {issue && <small role="alert">{t('مبلغ و تاریخ را بررسی کن.','Check amount and date.')}</small>}
     </>}
     <button className="primary" data-testid="finance-policy-review" disabled={disabled || !!issue || same}>{t('بررسی','Review')}</button>

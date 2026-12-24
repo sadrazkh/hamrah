@@ -4,6 +4,7 @@ import { uuid7 } from '../ids'
 import { refresh, type Api, type Access, type CloudData, type Outcome } from '../sync/cloud'
 import { taskCommand, intentKey, planRequest, series, extendSeries, type Schedule, type PlanCommand } from '../sync/planning'
 import type { ProjectLink } from '../sync/projects'
+import { DateField } from './DateField'
 import { CloudProjects } from './CloudProjects'
 import { CloudSeriesScope } from './CloudSeriesScope'
 import { CloudAssistant } from './CloudAssistant'
@@ -118,10 +119,8 @@ function SeriesEditor({cloud,t,disabled,send}:Editor & Pick<Props,'cloud'>){
       </label>
       {target&&!selected&&<small role="alert">{t('برنامه تغییر کرده است. دوباره انتخاب کن.','Schedule changed. Select again.')}</small>}
       {target&&<>
-        <label>{t('پایان جدید میلادی، با احتساب همان روز','New Gregorian end, inclusive')}
-          <input required type="date" disabled={disabled||!!(review&&selected)} data-testid="plan-extend-end"
-            min={selected?.end} max="2200-12-31" value={until} onChange={e=>setEnd(e.target.value)}/>
-        </label>
+        <DateField t={t} label={t('پایان جدید، با احتساب همان روز','New Gregorian end, inclusive')} required
+          disabled={disabled||!!(review&&selected)} testId="plan-extend-end" min={selected?.end} value={until} onChange={setEnd}/>
         <small>{t('حداکثر ۳۶۶ نوبت جدید. نوبت‌های قبلی تغییر نمی‌کنند.',
           'Up to 366 new occurrences. Existing occurrences stay unchanged.')}</small>
         {invalid&&<small role="alert">{t('تاریخ دیرتری انتخاب کن.','Choose a later date.')}</small>}
@@ -152,8 +151,8 @@ function TaskEditor({t,disabled,commands,send,close}: Editor & Pick<Props,'comma
     <fieldset disabled={disabled||!!review} className="cloud-stack" style={{minWidth:0,border:0,padding:0}}>
       <label>{t('عنوان','Title')}<input data-testid="plan-title" value={s.title} required maxLength={240}
         onChange={e=>set({...s,title:e.target.value})}/></label>
-      <label>{t('تاریخ شروع میلادی','Gregorian start date')}<input type="date" data-testid="plan-date"
-        required={recurring||!!s.time} value={s.date} onChange={e=>set({...s,date:e.target.value})}/></label>
+      <DateField t={t} label={t('تاریخ شروع','Gregorian start date')} testId="plan-date"
+        required={recurring||!!s.time} value={s.date} onChange={date=>set({...s,date})}/>
       <label>{t('ساعت تهران','Tehran time')}<input type="time" data-testid="plan-time" value={s.time}
         onChange={e=>set({...s,time:e.target.value})}/></label>
       {s.time && <Minutes value={s.reminder} t={t} change={reminder=>set({...s,reminder})}/>}
@@ -166,9 +165,8 @@ function TaskEditor({t,disabled,commands,send,close}: Editor & Pick<Props,'comma
       {recurring && <>
         <label>{t('هر چند دوره','Interval')}<input type="number" min={1} max={365} required data-testid="plan-interval"
           value={s.interval||''} onChange={e=>set({...s,interval:Number(e.target.value)})}/></label>
-        <label>{t('پایان میلادی، با احتساب همان روز','Gregorian end, inclusive')}
-          <input type="date" data-testid="plan-end" value={s.until} min={s.date} required
-            onChange={e=>set({...s,until:e.target.value})}/></label>
+        <DateField t={t} label={t('پایان، با احتساب همان روز','Gregorian end, inclusive')} testId="plan-end"
+          value={s.until} min={s.date||undefined} required onChange={until=>set({...s,until})}/>
         <small>{t('حداکثر ۳۶۶ نوبت','Up to 366 occurrences')}</small>
         <label>{t('تقویم تکرار','Recurrence calendar')}<select data-testid="plan-calendar" value={s.calendar}
           onChange={e=>set({...s,calendar:e.target.value})}>

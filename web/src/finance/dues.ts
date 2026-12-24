@@ -66,7 +66,7 @@ const months = {
 
 /** Show a due date in the plan's own calendar. Gregorian stays in the ISO form used by the date input. */
 export function dueLabel(iso: string, calendar: Plan['calendar'], fa: boolean) {
-  if (calendar !== 'persian') return iso
+  if (calendar !== 'persian' || iso < '1900-01-01' || iso > '2200-12-31') return iso
   const {year, month, day} = persianDate(iso)
   const digits = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', {useGrouping:false})
   return [digits.format(day), months[fa ? 'fa' : 'en'][month - 1], digits.format(year)].join(' ')

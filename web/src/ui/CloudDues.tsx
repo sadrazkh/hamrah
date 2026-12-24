@@ -5,6 +5,7 @@ import { localDay, validDay } from '../planning/calendar'
 import { dueAction, dueRevision, futureSlots, openDues, scheduleDues } from '../sync/cloud-dues'
 import { rial, type MoneyCommand } from '../sync/cloud-finance'
 import type { CloudData } from '../sync/cloud'
+import { DateField } from './DateField'
 import { DueDates } from './DueDates'
 
 type Account={id:string;name:string}
@@ -29,6 +30,7 @@ export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,re
   const target=categories.find(c=>c.id===categoryId)
   const rows=openDues(cloud)
   const fa=t('fa','en')==='fa'
+  const shown=(day:string)=>dueLabel(day,fa?'persian':'gregorian',fa)
   const calendar=chosen??(fa?'persian':'gregorian')
   const plan:Plan={title:title.trim(),type:kind,irr:rial(amount,toman)??'',first,
     count:kind==='check'?1:/^\d{1,3}$/.test(digits(count))?Number(digits(count)):0,missing:skip?'skip':'last',calendar}
@@ -51,7 +53,7 @@ export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,re
           <label>{t('مبلغ هر پرداخت','Amount each')}<input inputMode="numeric" value={amount} onChange={e=>enter(e.target.value)}/></label>
           <label>{t('واحد','Unit')}<select value={toman?'t':'r'} onChange={e=>unit(e.target.value==='t')}>
             <option value="t">{t('تومان','Toman')}</option><option value="r">{t('ریال','IRR')}</option></select></label>
-          <label>{t('اولین سررسید میلادی','First date (Gregorian)')}<input type="date" value={first} onChange={e=>date(e.target.value)}/></label>
+          <DateField t={t} label={t('اولین سررسید','First date (Gregorian)')} value={first} onChange={date}/>
           {recurring && <>
             <label>{t('تعداد ماهانه (۱ تا ۱۲۰)','Monthly payments (1–120)')}<input inputMode="numeric" value={count} onChange={e=>size(e.target.value)}/></label>
             <label>{t('تقویم تکرار','Recurrence calendar')}<select value={calendar} onChange={e=>repeat(e.target.value as Plan['calendar'])}>
@@ -72,29 +74,28 @@ export function CloudDues({commands,cloud,t,price,disabled,wallets,categories,re
           <option value="">—</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         {(!categories.length||!wallets.length) && <small>{t('ابتدا حساب و دستهٔ هزینه بساز.','Create a wallet and expense category first.')}</small>}
         {rows.slice(0,limit).map(slot=>{
-          const description=[labels[slot.kind],slot.title,slot.index,slot.day,price(slot.amount)].join(' · ')
+          const description=[labels[slot.kind],slot.title,slot.index,shown(slot.day),price(slot.amount)].join(' · ')
           const affected=futureSlots(rows,slot)
           const day=later.id===slot.id?later.day:''
           return <section className="cloud-stack" key={slot.id}>
             <strong dir="auto">{description}</strong>
-            {slot.originalDay && <small>{t('تاریخ اولیه','Original date')} · {slot.originalDay}</small>}
+            {slot.originalDay && <small>{t('تاریخ اولیه','Original date')} · {shown(slot.originalDay)}</small>}
             {commands.includes('DeferDue') && <>
-              <label>{t('تاریخ جدید پس از سررسید','Later date')}
-                <input type="date" value={day} max="2200-12-31" onChange={e=>setLater({id:slot.id,day:e.target.value})}/>
-              </label>
+              <DateField t={t} label={t('تاریخ جدید پس از سررسید','Later date')} value={day}
+                onChange={day=>setLater({id:slot.id,day})}/>
               <button type="button" className="subtle" disabled={!validDay(day)||day<=slot.day}
                 onClick={()=>review(dueRevision(cloud,slot.id,'defer',day),
-                  t('تعویق','Defer')+' · '+description+' → '+day)}>{t('بررسی تعویق','Review deferral')}</button>
+                  t('تعویق','Defer')+' · '+description+' → '+shown(day))}>{t('بررسی تعویق','Review deferral')}</button>
             </>}
             {commands.includes('CancelFutureDues') && affected.length>1 &&
               <button type="button" className="subtle" onClick={()=>review(dueRevision(cloud,slot.id,'future'),
                 [t('لغو این نوبت و نوبت‌های باز بعدی','Cancel this and later open occurrences'),description,
-                  affected.length,...affected.map(x=>'#'+x.number+' '+x.day)].join(' · '))}>
+                  affected.length,...affected.map(x=>'#'+x.number+' '+shown(x.day))].join(' · '))}>
                 {t('بررسی لغو این نوبت و نوبت‌های باز بعدی','Review cancellation of this and later open occurrences')}</button>}
             <button type="button" className="subtle" disabled={!source||!target} onClick={()=>{
               const now=new Date()
               review(dueAction(cloud,slot.id,{accountId,categoryId},now),
-                [t('پرداخت انجام‌شده','Actual payment'),description,source?.name,target?.name,localDay(now,'Asia/Tehran')].join(' · '))
+                [t('پرداخت انجام‌شده','Actual payment'),description,source?.name,target?.name,shown(localDay(now,'Asia/Tehran'))].join(' · '))
             }}>{t('بررسی پرداخت','Review payment')}</button>
             <button type="button" className="subtle" onClick={()=>review(dueAction(cloud,slot.id),
               t('لغو فقط این نوبت','Cancel this date only')+' · '+description)}>{t('بررسی لغو','Review cancellation')}</button>
