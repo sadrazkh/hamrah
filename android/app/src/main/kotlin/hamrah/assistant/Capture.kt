@@ -183,10 +183,14 @@ private fun parts(text: String, now: ZonedDateTime, kind: InputKind): List<Part>
         }
 }
 
+/** An unclear clause that can change the meaning of its neighbors. */
+private val Part.scopes get() = !clear &&
+    (condition.containsMatchIn(text) || date.unreadable && text.split(Regex("""\s+""")).size < 4)
+
 /** The clauses that a draft covers. An unclear clause never drops a clear one beside it. */
 private fun covered(parts: List<Part>): List<Part> {
     val unread = parts.filter { !it.clear }
-    if (unread.any { condition.containsMatchIn(it.text) || it.date.unreadable && it.text.split(Regex("""\s+""")).size < 4 }) return emptyList()
+    if (unread.any { it.scopes }) return emptyList()
     // A draft holds one money item and one task. Two of a kind need review, and so does "fruit" beside "200 thousand".
     val money = parts.filter { it.clear && it.money }.singleOrNull()
         ?.takeUnless { unread.any(Part::priced) && amountPattern.findAll(without(it.text, it.date.days).trimEnd('.')).count() != 1 }
@@ -261,4 +265,31 @@ fun suggest(text: String, now: ZonedDateTime, kind: InputKind = InputKind.AUTO):
         dueTime = plan?.date?.time?.time?.toString().orEmpty(),
         income = income,
     )
+}
+
+/**
+ * An income read from a message, before it is entered in the cloud ledger. Nothing here has been sent or saved.
+ * [choices] is what an unclear amount can mean, in rials. [rest] holds the other clauses in their own words.
+ */
+data class IncomeOffer(
+    val message: String, val title: String, val day: String, val irr: Long?,
+    val choices: List<Long>, val rest: List<String>,
+)
+
+/**
+ * The first income in [message]. The connected assistant uses it, because the server does not draft income.
+ * A condition can change the meaning of its neighbor, so that message is not read.
+ */
+fun incomeOffer(message: String, now: ZonedDateTime): IncomeOffer? {
+    if (message.isBlank() || message.length > 2000) return null
+    val parts = parts(message, now, InputKind.AUTO)
+    val part = parts.firstOrNull { it.clear && it.kind == InputKind.INCOME } ?: return null
+    if (parts.any { it.scopes }) return null
+    val read = suggest(part.source, now, InputKind.INCOME)
+    fun irr(scale: Long) = (parseAmount(read.suggestedNumber, UnitOfMoney.TOMAN, scale) as? MoneyResult.Valid)?.irr
+    val number = irr(1)
+    // "80" often means 80 thousand. A number that already reaches a million does not. The guest review does the same.
+    val choices = if (read.amount != null || number == null) emptyList()
+        else listOfNotNull(irr(1000)?.takeIf { number < 10_000_000 }, number)
+    return IncomeOffer(message, read.expenseTitle, read.businessDate, read.amount, choices, (parts - part).map { it.source })
 }

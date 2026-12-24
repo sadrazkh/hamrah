@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import hamrah.R
+import hamrah.assistant.IncomeOffer
 import hamrah.storage.GuestDb
 import hamrah.sync.CloudClient
 import hamrah.sync.privateAction
@@ -24,24 +25,53 @@ import kotlinx.coroutines.sync.withLock
 import hamrah.sync.futureOptions
 import hamrah.sync.CloudTrashItem
 import hamrah.sync.financeProblem
+import hamrah.sync.postFinance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /** Lives in GuestModel but never writes guest data or starts a transfer on login. */
 internal class AccountModel(app: Application, private val db: GuestDb, private val scope: CoroutineScope,
                             private val client: CloudClient = CloudClient(app, db)) {
     // A disconnected composer is never carried across cloud accounts or written to saved state.
-    private var composerScope = ""
+    // Observed too. Otherwise a screen that read an empty box is not redrawn when the first letter arrives.
+    private var composerScope by mutableStateOf("")
     var assistantText by mutableStateOf("")
         private set
     fun composer(key: String) = if (key == composerScope) assistantText else ""
     fun compose(key: String, text: String) {
         composerScope = key
         assistantText = text
+        incomeLeftover = false
+    }
+
+    private class SentIncome(val composer: String, val text: String, val rest: String, val operation: String, val entity: String)
+    // An income from the composer whose entry was handed over. Its text stays until the ledger or the queue has the entry.
+    private var income: SentIncome? = null
+    /** An income was saved and the other parts of its message are still in the box. */
+    var incomeLeftover by mutableStateOf(false)
+        private set
+
+    fun recordIncome(session: CloudState, command: JSONObject, summary: String, composer: String, offer: IncomeOffer) {
+        if (busy) return
+        val defer = deferWrites
+        income = SentIncome(composer, assistantText, offer.rest.joinToString("، "),
+            command.getString("operationId"), command.getString("entityId"))
+        run(R.string.saved_income) { postFinance(session, command, summary, defer) }
+    }
+
+    /** A direct answer, a checked receipt and a later sync all end here, so a lost answer cannot invite a second entry. */
+    private fun finishIncome(next: CloudState?) {
+        val sent = income ?: return
+        if (next == null || next.edits.none { it.id == sent.operation } && next.finance.entries.none { it.root == sent.entity }) return
+        income = null
+        if (composerScope != sent.composer || assistantText != sent.text) return
+        assistantText = sent.rest
+        incomeLeftover = sent.rest.isNotEmpty()
     }
 
     suspend fun <T> inspectAssistant(action: suspend CloudClient.() -> T): T {
@@ -70,8 +100,13 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
                 else hamrah.ui.account.ClosurePreviewModel.Phase.CLOSING
         }, action = action)
     }
-    var state by mutableStateOf<CloudState?>(null)
-        private set
+    private var shown by mutableStateOf<CloudState?>(null)
+    var state: CloudState?
+        get() = shown
+        private set(value) {
+            shown = value
+            finishIncome(value)
+        }
     var busy by mutableStateOf(false)
         private set
     var problem by mutableIntStateOf(0)

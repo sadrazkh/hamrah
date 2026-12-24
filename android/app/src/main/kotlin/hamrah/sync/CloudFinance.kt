@@ -4,6 +4,7 @@ import hamrah.R
 import hamrah.storage.newId
 import java.math.BigInteger
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -95,14 +96,18 @@ internal fun financeAmount(input: String, toman: Boolean, zero: Boolean): String
     return irr.takeIf { (zero || it.signum() > 0) && it.bitLength() <= 63 }?.toString()
 }
 
+private val tehran = ZoneId.of("Asia/Tehran")
+
+/** The server derives the business date from the instant. An earlier [day] has no known hour, so use noon of that day. */
 internal fun financeCommand(type: String, payload: JSONObject, entry: FinanceEntry? = null,
-                            now: Instant = Instant.now()): JSONObject {
+                            now: Instant = Instant.now(), day: LocalDate? = null): JSONObject {
     if (entry != null) payload.put("effectiveEntryId", entry.id)
     if (type !in setOf("CancelEntry", "ReverseObligation")) payload.put("currency", "IRR")
     if (type == "CreateAccount" && payload.has("openingAmount"))
-        payload.put("openingDate", now.atZone(ZoneId.of("Asia/Tehran")).toLocalDate().toString())
+        payload.put("openingDate", now.atZone(tehran).toLocalDate().toString())
     if (type in setOf("Transfer", "RecordExpense", "RecordIncome", "SettleDue", "OpenObligation", "SettleObligation"))
-        payload.put("occurredAt", now.toString()).put("timeZone", "Asia/Tehran")
+        payload.put("occurredAt", (if (day == null || day == now.atZone(tehran).toLocalDate()) now
+            else day.atTime(12, 0).atZone(tehran).toInstant()).toString()).put("timeZone", "Asia/Tehran")
     return JSONObject().put("type", type).put("operationId", newId()).put("entityId", entry?.root ?: newId())
         .put("baseVersion", entry?.version ?: JSONObject.NULL).put("payload", payload)
 }

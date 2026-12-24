@@ -5,17 +5,25 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import hamrah.assistant.incomeOffer
 import hamrah.composition.AccountModel
 import hamrah.sync.*
 import hamrah.ui.*
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState, fa: Boolean) {
     val enabled = !vm.busy && !vm.deferWrites && session.edits.isEmpty() && !session.taskPending
+    // An income goes to the ledger or to the queue of this device, so it can be written without a connection.
+    val writable = !vm.busy && !session.taskPending && (session.edits.isEmpty() || vm.deferWrites)
     val scope = "${session.origin}/${session.ownerId}/${session.workspaceId}"
-    item {
-        var open by remember(scope) { mutableStateOf(false) }
+    // Queued changes appear above this item. Without a key they would close it.
+    item(key = "assistant") {
+        // Stays open while the list hides this item, for example until a receipt is checked. The text is kept as well.
+        var open by rememberSaveable(scope) { mutableStateOf(false) }
         TextButton(onClick = { open = !open }) {
             Text(if (fa) "دستیار متنی ابری" else "Cloud text assistant")
         }
@@ -26,15 +34,37 @@ internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState,
             val composer = scope + "/" + session.closureSessionId
             val text = vm.composer(composer)
             var captured by remember(scope) { mutableStateOf(false) }
+            var income by remember(composer) { mutableStateOf<IncomeReview?>(null) }
+            // The message that the person said is not an income, and a message that had to wait for a connection.
+            var declined by remember(composer) { mutableStateOf<String?>(null) }
+            var unsent by remember(composer) { mutableStateOf<String?>(null) }
+            fun ask() {
+                captured = false
+                if (!enabled) { unsent = text; return }
+                vm.run(onSuccess = { vm.compose(composer, ""); captured = true }) { captureText(session, text, fa) }
+            }
             if (captured) Text(assistantReply(presentation, fa, AssistantReply.REVIEW))
+            if (vm.incomeLeftover && text.isNotBlank()) Text(if (fa) "بقیهٔ پیام هنوز در کادر است."
+                else "The rest of your message is still in the box.")
             Text(if (fa) "متن برای ساخت پیش‌نویس به سرور همراه ارسال می‌شود. بدون تأیید شما کار یا هزینه ثبت نمی‌شود."
                 else "Send text to the Hamrah server to create suggestions. Tasks and expenses require approval.")
+            Text(if (fa) "پیامی که درآمد باشد ارسال نمی‌شود و فرم درآمد برایش باز می‌شود."
+                else "A message about income is not sent. It opens the income form instead.")
             OutlinedTextField(text, { if (it.length <= 4000) vm.compose(composer, it) }, modifier = Modifier.fillMaxWidth(),
-                enabled = !vm.busy, maxLines = 5, label = { Text(if (fa) "کار یا هزینه" else "Task or expense") })
-            Button(enabled = enabled && text.isNotBlank(), onClick = {
-                captured = false
-                vm.run(onSuccess = { vm.compose(composer, ""); captured = true }) { captureText(session, text, fa) }
+                enabled = !vm.busy, maxLines = 5, label = { Text(if (fa) "کار، هزینه یا درآمد" else "Task, expense or income") })
+            if (unsent == text) Text(if (fa) "پیشنهاد کار و هزینه به اینترنت نیاز دارد. متن همین‌جا مانده است."
+                else "Task and expense suggestions need a connection. Your text is still here.", color = MaterialTheme.colorScheme.error)
+            Button(enabled = writable && text.isNotBlank(), onClick = {
+                val offer = if (text == declined) null else incomeOffer(text, ZonedDateTime.now(ZoneId.of("Asia/Tehran")))
+                if (offer == null) ask() else {
+                    // The form shows only problems of its own requests.
+                    vm.clearMessages()
+                    captured = false
+                    unsent = null
+                    income = IncomeReview(offer, composer) { declined = text; ask() }
+                }
             }) { Text(if (fa) "ارسال برای پیش‌نمایش" else "Send for preview") }
+            income?.let { FinanceDialog(vm, session, fa, null, null, it) { income = null } }
             if (!presentation.hideTools) key(scope, fa) {
                 OnlineVoice(vm, session, fa, enabled, text) { vm.compose(composer, it) }
                 key(composer, text, session.revision, enabled) {
