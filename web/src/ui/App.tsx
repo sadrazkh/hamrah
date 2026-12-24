@@ -44,6 +44,7 @@ import { Dues } from './Dues'
 import { CloudAccount } from './CloudAccount'
 import { DateField } from './DateField'
 import { TaskPanel } from './TaskPanel'
+import { CorrectionPanel } from './CorrectionPanel'
 
 type Model = Awaited<ReturnType<typeof read>>
 type DB = Awaited<ReturnType<typeof connect>>
@@ -108,6 +109,7 @@ export function App() {
   const task = draft?.task
   const entries = effective(model?.entries ?? [])
   const displayed = entries.filter((e) => history || e.businessDate === today)
+    .sort((a, b) => b.businessDate.localeCompare(a.businessDate) || b.createdAt.localeCompare(a.createdAt))
   const expenses = displayed.filter((e) => !e.income)
   const incomes = displayed.filter((e) => e.income)
   const tasks = (model?.tasks ?? [])
@@ -303,12 +305,12 @@ export function App() {
       <bdi>{price(e.irr)}</bdi>
       {free && (
         <button
-          id={'edit-' + e.root}
+          id={'edit-entry-' + e.root}
           data-testid="correct"
           className="icon"
           disabled={busy}
           aria-label={(e.income ? t('اصلاح درآمد', 'Correct income') : t('اصلاح خرید', 'Correct purchase')) + ' · ' + e.title}
-          onClick={() => openPanel(e.root)}
+          onClick={() => openPanel('entry-' + e.root)}
         >
           <Pencil size={15} />
         </button>
@@ -316,13 +318,14 @@ export function App() {
     </div>
   )
   const describe = (item: Task) => [item.title, relative(item.dueDate), item.dueTime].filter(Boolean).join(' · ')
+  const describeEntry = (e: Entry) => [e.title, price(e.irr), relative(e.businessDate), accountText(e.wallet)].join(' · ')
   const openHistory = () => {
     setVisited(true)
     setHistory(true)
   }
   const free = !editor && !selection && !panel
   // A correction gives the entry a new ID. Its root stays.
-  const corrected = entries.find((e) => e.root === panel)
+  const corrected = panel?.startsWith('entry-') ? panel.slice(6) : undefined
   const editedTask = panel?.startsWith('task-') ? panel.slice(5) : undefined
   const remove = (kind: 'task' | 'purchase') => (
     <button
@@ -1037,16 +1040,24 @@ export function App() {
                 close={closePanel}
               />
             )}
-            {model && (panel === 'settings' || corrected) && (
-              <AccountPanel
+            {corrected && model && (
+              <CorrectionPanel
                 key={panel}
+                entry={entries.find((x) => x.root === corrected)}
+                space={model.space}
+                describe={describeEntry}
+                busy={busy}
+                submit={(cmd) => void run(cmd, t('اصلاح ثبت شد.', 'Correction saved.'))}
+                close={closePanel}
+                {...{ entries, today, t, price, accountText, categoryText }}
+              />
+            )}
+            {panel === 'settings' && model && (
+              <AccountPanel
                 accounts={model.space.accounts}
-                entry={corrected}
-                entries={entries}
                 t={t}
                 busy={busy}
-                submit={(cmd) => void run(cmd, cmd.kind === 'accounts'
-                  ? t('تنظیم حساب‌ها ذخیره شد.', 'Account settings saved.') : t('اصلاح ثبت شد.', 'Correction saved.'))}
+                submit={(cmd) => void run(cmd, t('تنظیم حساب‌ها ذخیره شد.', 'Account settings saved.'))}
                 close={closePanel}
               />
             )}

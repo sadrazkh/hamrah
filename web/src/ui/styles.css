@@ -477,7 +477,7 @@ select {
 .date-field small {
   margin-bottom: 5px;
 }
-.date-field .invalid {
+.invalid {
   color: #90311a;
 }
 .fields label input,

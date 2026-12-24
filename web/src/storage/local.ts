@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Draft } from '../assistant/parse'
 import { question, type Selection, type Space } from '../confirmation/decision'
-import { assess, effective, paid, postings, reassess, type Entry } from '../finance/money'
+import { assess, effective, paid, postings, reassess, validCorrection, type Correction, type Entry } from '../finance/money'
 import { editableTask, sameTask, type Task } from '../planning/calendar'
 import { validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
@@ -155,7 +155,7 @@ export type Command =
   | { kind: 'toggle'; id: string }
   | { kind: 'editTask'; before: Task; title: string; dueDate: string; dueTime: string }
   | { kind: 'deleteTask'; before: Task }
-  | { kind: 'correct'; id: string; irr: string; operationId: string; approve: boolean }
+  | { kind: 'correct'; id: string; irr: string; operationId: string; approve: boolean } & Partial<Omit<Correction, 'irr'>>
   | { kind: 'accounts'; accounts: Space['accounts'] }
 
 export async function execute(
@@ -261,11 +261,16 @@ export async function execute(
       const entries = effective(await tx.objectStore('entries').getAll())
       const current = entries.find((x) => x.id === command.id)
       if (!current) throw Error('stale')
-      const { policy } = reassess(space.accounts[current.wallet], entries, current, command.irr)
+      const { title = current.title, businessDate = current.businessDate, category = current.category,
+        wallet = current.wallet, irr } = command
+      const change: Correction = { title: title === current.title ? title : title.trim(), businessDate, category, wallet, irr }
+      if (!validCorrection(current, change, localDay(new Date(createdAt), 'Asia/Tehran'))) throw Error('entry')
+      const { policy } = reassess(space.accounts, entries, current, change)
       if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')
+      // The reversal repeats its parent in full. A settled due keeps pointing at the root purchase.
       const next = { ...current, previous: current.id, createdAt, version: current.version + 1 }
       await insert({ ...next, kind: 'reversal', id: uuid7() })
-      await insert({ ...next, kind: 'replacement', id: uuid7(), irr: command.irr })
+      await insert({ ...next, ...change, kind: 'replacement', id: uuid7() })
     }
     if ('operationId' in command) await receipts.add({ operationId: command.operationId, digest })
     await owner.put({ ...space, version: space.version + 1 }, 'guest')

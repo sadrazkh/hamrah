@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { editableTask, nextDay, sameTask, taskTitleLimit, type Task } from '../planning/calendar'
 import type { Command } from '../storage/local'
 import { DateField } from './DateField'
-import { Changed, useSeen } from './editing'
+import { Cancel, Changed, rebase, useSeen } from './editing'
 
 type Props = {
   /** The saved task. Absent once another tab deleted it. */
@@ -54,10 +54,14 @@ export function TaskPanel({ task, today, t, describe, busy, submit, close }: Pro
       'Guest tasks happen once. The web app sends no reminder for them.')}</small>
     {!task ? <p role="alert" className="warning">{t('این کار در جای دیگری حذف شد. نوشتهٔ تو تا بستن این بخش می‌ماند.',
       'This task was deleted elsewhere. What you typed stays until you close this form.')}</p>
-      : changed && <Changed t={t} accept={() => { start(task); accept() }}><bdi>{describe(task)}</bdi></Changed>}
+      : changed && <Changed t={t} accept={() => {
+        if (before) edit(rebase(draft, before, task))
+        start(task)
+        accept()
+      }}><bdi>{describe(task)}</bdi></Changed>}
     {deleting ? <div className="warning" role="alert" data-testid="task-delete-ask">
       <h3 dir="auto">{before?.title}</h3>
-      <p>{t('این کار حذف شود؟ پس از حذف برنمی‌گردد.', 'Delete this task? You cannot get it back.')}</p>
+      <p>{t('این کار حذف شود؟ دیگر برنمی‌گردد.', 'Delete this task? This cannot be undone.')}</p>
       <button type="button" className="secondary" data-testid="task-delete-confirm" disabled={blocked}
         onClick={() => before && submit({ kind: 'deleteTask', before }, t('کار حذف شد.', 'Task deleted.'))}>
         {t('تأیید حذف کار', 'Confirm deletion')}</button>
@@ -65,7 +69,7 @@ export function TaskPanel({ task, today, t, describe, busy, submit, close }: Pro
     </div> : <>
       <button className="primary" data-testid="task-save" disabled={blocked || !dirty || !editableTask(next, before)}>
         {t('ذخیرهٔ تغییر', 'Save changes')}</button>
-      <button type="button" data-testid="cancel-panel" onClick={close}>{t('انصراف', 'Cancel')}</button>
+      <Cancel t={t} dirty={dirty} close={close}/>
       <button type="button" className="subtle" data-testid="task-delete" disabled={blocked} onClick={() => ask(true)}>
         {t('حذف کار', 'Delete task')}</button>
     </>}

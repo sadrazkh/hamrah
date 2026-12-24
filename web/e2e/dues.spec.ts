@@ -26,6 +26,13 @@ test('offline rent waits for review, records once and keeps future dates',async 
   await panel.locator('summary').click()
   await expect(panel.getByRole('button', {name:'Review', exact:true})).toHaveCount(1)
   await expect(page.getByTestId('expense-row')).toContainText('12,300')
+  // Correcting the payment keeps it linked to its date, and the date stays paid.
+  await page.getByTestId('correct').click()
+  await expect(page.getByTestId('correction-panel')).toContainText('House 1/2')
+  await page.locator('#correct-title').fill('House and parking')
+  await page.getByTestId('apply-correction').click()
+  await expect(page.getByTestId('expense-row')).toContainText('House and parking')
+  await expect(panel.getByRole('button', {name:'Review', exact:true})).toHaveCount(1)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
 })
 
