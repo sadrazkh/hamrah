@@ -68,7 +68,7 @@ android_round_trip() {
     cd android || exit 1
     local tests=(--tests hamrah.LiveConnectionTest)
     if [[ -z "${HAMRAH_VERIFY_WEB:-}" ]]; then tests+=(--tests hamrah.GuestBackupTest); fi
-    ./gradlew --no-daemon :app:testDebugUnitTest --rerun "${tests[@]}" && grep -q 'tests="1" skipped="0" failures="0" errors="0"' \
+    bash ci.sh :app:testDebugUnitTest --rerun "${tests[@]}" && grep -q 'tests="1" skipped="0" failures="0" errors="0"' \
       app/build/test-results/testDebugUnitTest/TEST-hamrah.LiveConnectionTest.xml
   )
 }
