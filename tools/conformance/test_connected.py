@@ -67,6 +67,33 @@ class Connected(unittest.TestCase):
         for extra in ("email", "sourceSpaceId", "role"):
             self.assertFalse(register.is_valid(dict(data, **{extra: ID})))
 
+    def test_password_change_and_recovery_code_shapes(self):
+        change = validator("PasswordChange")
+        data = dict(currentPassword="x" * 15, newPassword="y" * 128)
+        change.validate(data)
+        for wrong in (dict(currentPassword="x" * 14), dict(newPassword="y" * 129), dict(userId=ID)):
+            self.assertFalse(change.is_valid(dict(data, **wrong)))
+        issued = validator("RecoveryCode")
+        code = "2222-3333-4444-5555-6666-7777-ABCD"
+        issued.validate(dict(code=code, createdAt="2027-01-01T00:00:00Z"))
+        for ambiguous in "01ILOU":
+            self.assertFalse(issued.is_valid(dict(code=code[:-1] + ambiguous, createdAt="2027-01-01T00:00:00Z")))
+        status = validator("RecoveryCodeStatus")
+        for created in (None, "2027-01-01T00:00:00Z"):
+            status.validate(dict(supported=True, createdAt=created))
+        self.assertFalse(status.is_valid(dict(supported=True, createdAt=None, code=code)))
+        recover = validator("PasswordRecovery")
+        claim = dict(username="Owner_32", newPassword="y" * 15)
+        for typed in (code, code.replace("-", "").lower(), code.replace("-", "  ")):
+            recover.validate(dict(claim, code=typed))
+        for extra in ("email", "password", "channel"):
+            self.assertFalse(recover.is_valid(dict(claim, code=code, **{extra: "x" * 15})))
+        # The code never travels in an address, and recovery works without a session.
+        self.assertEqual([], API["paths"]["/v1/auth/recover"]["post"]["security"])
+        for path in ("/v1/auth/password", "/v1/auth/recovery-code", "/v1/auth/recover"):
+            for operation in API["paths"][path].values():
+                self.assertNotIn("parameters", operation)
+
     def test_login_is_not_import(self):
         data = dict(email="guest@example.invalid", password="x" * 18, channel="web")
         validator("SignIn").validate(data)

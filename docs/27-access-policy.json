@@ -227,6 +227,49 @@
       ],
       "cookieAntiforgery": false
     },
+    "changePassword": {
+      "method": "POST",
+      "path": "/v1/auth/password",
+      "checks": [
+        "active-session",
+        "account-active",
+        "recent-proof",
+        "revoke-others"
+      ],
+      "cookieAntiforgery": true
+    },
+    "getRecoveryCode": {
+      "method": "GET",
+      "path": "/v1/auth/recovery-code",
+      "checks": [
+        "active-session",
+        "account-active",
+        "session-owner"
+      ],
+      "cookieAntiforgery": false
+    },
+    "createRecoveryCode": {
+      "method": "POST",
+      "path": "/v1/auth/recovery-code",
+      "checks": [
+        "active-session",
+        "account-active",
+        "recent-proof",
+        "username-only"
+      ],
+      "cookieAntiforgery": true
+    },
+    "recoverPassword": {
+      "method": "POST",
+      "path": "/v1/auth/recover",
+      "checks": [
+        "rate-limit",
+        "account-attempt-limit",
+        "one-use",
+        "revoke-all"
+      ],
+      "cookieAntiforgery": false
+    },
     "previewGuest": {
       "method": "POST",
       "path": "/v1/guest/preview",

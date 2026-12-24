@@ -102,7 +102,7 @@
     <string name="cloud_username">نام کاربری</string>
     <string name="cloud_handle">نام کاربری یا ایمیل حساب قبلی</string>
     <string name="cloud_username_hint">۳ تا ۳۲ حرف انگلیسی، رقم انگلیسی یا زیرخط. بزرگی و کوچکی حروف تفاوتی ندارد.</string>
-    <string name="cloud_no_recovery">رمز را در جای امن نگه دار. بازیابی رمز با ایمیل برای حساب تازه فعلاً ممکن نیست.</string>
+    <string name="cloud_recovery_hint">رمز را در جای امن نگه دار. بعد از ساخت حساب، کد بازیابی بساز. بدون آن، رمز فراموش‌شده را نمی‌شود عوض کرد.</string>
     <string name="cloud_name_taken">این نام کاربری در دسترس نیست. نام دیگری انتخاب کن یا اگر حساب خودت است وارد شو.</string>
     <string name="cloud_denied">دسترسی تأیید نشد. اطلاعات ورود یا نشست را بررسی کن.</string>
     <string name="cloud_password">رمز عبور</string>

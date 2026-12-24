@@ -55,6 +55,8 @@ Prove both Telegram and existing account ownership using a short-lived single-us
 
 Offer optional biometric or device PIN lock at startup. When locked, postpone work requiring a protected key rather than falling back to plain data. Store one-use recovery code digests, display plaintext only on issuance and retire prior sets. Recovery rotates relevant sessions and informs the owner. Future manual cases require an audit ID, isolated evidence with bounded retention, reviewer identity, reason and a second decision. Support cannot reconstruct a user-held backup password.
 
+The server implements signed-in password change and one recovery code per username account under AC-101 and AC-108. See the [contract, limits and decisions](69-username.md#password-change-and-recovery-code).
+
 ## Storage, consent and deletion
 
 Use encrypted transport, protected disks, encrypted backups and least-privilege roles. Keep application key rings outside source control, persist them across replicas, test rotation and retain necessary old decryption keys securely. Keep export keys separate from device unlock and cloud session credentials. Verify backup authentication, format and compatibility before restoring to staging. Never overwrite the active space on a partial import.

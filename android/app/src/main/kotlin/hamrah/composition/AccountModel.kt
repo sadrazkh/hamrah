@@ -49,6 +49,15 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
         return client.action()
     }
 
+    /** Password, recovery code and devices keep their own messages. See docs/69-username.md. */
+    val security = AccountSecurity(scope, client) {
+        scope.launch {
+            while (busy) delay(50)
+            endSession()
+        }
+    }
+    private fun endSession() = run { throw CloudError("access.denied") }
+
     val testBuild = app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     var closureResult by mutableStateOf<hamrah.ui.account.ClosurePreviewModel.Phase?>(null)
         private set

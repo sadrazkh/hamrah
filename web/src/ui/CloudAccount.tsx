@@ -4,6 +4,7 @@ import { CloudWriting } from './CloudWriting'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TelegramLink } from './TelegramLink'
+import { RecoverPanel, SecurityPanel } from './AccountSecurity'
 import { Cloud, RefreshCw, X, LogOut } from 'lucide-react'
 import { configureSync, disablePeriodic, wakeOnReconnect } from '../sync/background'
 import { CloudOutbox } from './CloudOutbox'
@@ -120,6 +121,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const [notice, setNotice] = useState('')
   const [allowPlans,setAllowPlans]=useState(false)
   const [closureAllowed, allowClosure] = useState(false)
+  const [codeShown, holdCode] = useState(false)
   const [supported, setSupported] = useState(false)
   const [commands, setCommands] = useState<readonly string[]>([])
   const [outbox, setOutbox] = useState<Pending[]>([])
@@ -434,11 +436,11 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     dialog.current?.close()
     close()
   }
-  return <dialog className="cloud-panel" ref={dialog} onCancel={e => { e.preventDefault(); if (work !== 'act') dismiss() }}
+  return <dialog className="cloud-panel" ref={dialog} onCancel={e => { e.preventDefault(); if (work !== 'act' && !codeShown) dismiss() }}
     aria-label={label}>
     <div className="row">
       <h2 ref={heading} tabIndex={-1}><Cloud size={21}/>{label}</h2>
-      <button className="icon" aria-label={t('بستن', 'Close')} onClick={dismiss} disabled={work === 'act'}><X size={20}/></button>
+      <button className="icon" aria-label={t('بستن', 'Close')} onClick={dismiss} disabled={work === 'act' || codeShown}><X size={20}/></button>
     </div>
     <div className="cloud-body">
       {busy && <p role="status">{t('در حال بررسی…', 'Working…')}</p>}
@@ -492,8 +494,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               autoComplete={form === 'register' ? 'new-password' : 'current-password'} readOnly={busy} required name="password"/>
             <small>{t('۱۵ تا ۱۲۸ نویسه', '15–128 characters')}</small>
           </label>
-          {form === 'register' && <small>{t('رمز را در جای امنی نگه دار. بازیابی رمز برای حساب بدون ایمیل فعلاً ممکن نیست.',
-            'Save your password securely. Password recovery is unavailable for username-only accounts.')}</small>}
+          {form === 'register' && <small>{t('رمز را در جای امنی نگه دار. بعد از ساخت حساب، کد بازیابی بساز. بدون آن، رمز فراموش‌شده را نمی‌شود عوض کرد.',
+            'Save your password securely. After sign-up, create a recovery code. Without it, a forgotten password cannot be replaced.')}</small>}
           <button type="submit" className="primary" disabled={busy}
             data-testid={form === 'login' ? 'cloud-login' : 'cloud-complete'}>
             {form === 'login' ? t('ورود', 'Sign in') : t('ساخت حساب و ورود', 'Create account and sign in')}
@@ -503,6 +505,11 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             {form === 'login' ? t('ساخت حساب', 'Create account') : t('بازگشت به ورود', 'Back to sign in')}
           </button>
         </form>
+        {form === 'login' && <RecoverPanel {...{api,busy,run,t}} username={identifier} done={name => {
+          setIdentifier(name)
+          setNotice(t('رمز عوض شد. با رمز تازه وارد شو و بعد یک کد بازیابی تازه بساز.',
+            'Password replaced. Sign in with the new password, then create a new recovery code.'))
+        }}/>}
       </> : <>
         <div className="cloud-target" data-testid="cloud-ready">
           <div className="row">
@@ -524,6 +531,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
               {access.actor.workspaceIds.map(id => <option key={id}>{id}</option>)}
             </select> : <small>{t('شناسهٔ فضا', 'Workspace ID')} <bdi>{access.workspaceId}</bdi></small>}
         </div>
+        <SecurityPanel key={'security/'+access.actor.sessionId} {...{api,access,busy,run,t}} offline={disconnected} hold={holdCode}/>
         {cloud && <div style={{display: uncertain ? 'none' : 'contents'}}>
           <label className="row"><input type="checkbox" data-testid="cloud-offline-enable"
             checked={!!expires} disabled={busy || (disconnected && !expires)}

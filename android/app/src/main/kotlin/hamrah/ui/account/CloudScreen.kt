@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import hamrah.R
 import hamrah.composition.AccountModel
+import hamrah.composition.AccountSecurity
 import hamrah.storage.Home
 import hamrah.sync.CloudState
 import hamrah.sync.cloudConnectivity
@@ -86,9 +87,9 @@ internal fun CloudScreen(vm: AccountModel, home: Home, fa: Boolean) {
 }
 
 @Composable
-private fun CredentialField(value: String, onChange: (String) -> Unit, label: Int, keyboard: KeyboardType,
-                            enabled: Boolean, limit: Int, help: Int? = null) {
-    val secret = keyboard == KeyboardType.Password
+internal fun CredentialField(value: String, onChange: (String) -> Unit, label: Int, keyboard: KeyboardType,
+                             enabled: Boolean, limit: Int, help: Int? = null,
+                             secret: Boolean = keyboard == KeyboardType.Password) {
     OutlinedTextField(
         value = value, onValueChange = { if (it.length <= limit) onChange(it) }, label = { Text(stringResource(label)) },
         modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = enabled,
@@ -112,6 +113,10 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier, fa
     val valid = address.startsWith("https://", ignoreCase = true) && password.length in 15..128 &&
         (validUsername(destination) || (!signingUp && '@' in destination))
     val focus = LocalFocusManager.current
+    val security = vm.security
+    LaunchedEffect(security) { security.load("") }
+    LaunchedEffect(security.recovered) { if (security.recovered.isNotEmpty()) handle = security.recovered }
+    RecoverDialog(security, address, destination)
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(16.dp)) {
         item {
             Block {
@@ -119,6 +124,7 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier, fa
                     ClosureExperiment(vm,session,fa,address,destination)
                 }
                 Heading(if (signingUp) R.string.cloud_register else R.string.cloud_sign_in)
+                if (security.recovered.isNotEmpty()) Text(stringResource(R.string.security_recovered), color = Pine)
                 Text(stringResource(R.string.cloud_optional), color = Muted)
                 CredentialField(origin, { origin = it }, R.string.cloud_origin, KeyboardType.Uri,
                     !vm.busy, 300, R.string.cloud_origin_hint)
@@ -128,7 +134,7 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier, fa
                     !vm.busy, 254, if (signingUp) R.string.cloud_username_hint else null)
                 CredentialField(password, { password = it }, R.string.cloud_password,
                     KeyboardType.Password, !vm.busy, 128, R.string.cloud_password_hint)
-                if (signingUp) Text(stringResource(R.string.cloud_no_recovery), color = Muted)
+                if (signingUp) Text(stringResource(R.string.cloud_recovery_hint), color = Muted)
                 Button(
                     onClick = {
                         focus.clearFocus()
@@ -138,6 +144,12 @@ private fun SignIn(vm: AccountModel, session: CloudState, modifier: Modifier, fa
                     enabled = !vm.busy && valid, modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(if (signingUp) R.string.cloud_register else R.string.cloud_sign_in))
+                }
+                if (!signingUp && security.recoverable(address)) TextButton(onClick = {
+                    vm.clearMessages()
+                    security.show(AccountSecurity.Panel.RECOVER)
+                }, enabled = !vm.busy && address.startsWith("https://", ignoreCase = true), modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.security_forgot))
                 }
                 TextButton(onClick = {
                     vm.clearMessages()
@@ -164,6 +176,9 @@ internal fun Identity(session: CloudState) {
 private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boolean, modifier: Modifier) {
     var tasks by remember { mutableStateOf(!session.finance.pending) }
     LaunchedEffect(session.finance.pending) { if (session.finance.pending) tasks = false }
+    // Check again after the connection returns. A finished check is not repeated.
+    LaunchedEffect(session.closureSessionId, vm.deferWrites) { vm.security.load(session.closureSessionId.orEmpty()) }
+    SecurityDialogs(vm.security, fa)
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Block(Pine) {
@@ -180,6 +195,8 @@ private fun Dashboard(vm: AccountModel, session: CloudState, home: Home, fa: Boo
                 }
             }
         }
+        if (vm.security.offer) item { CodeOffer(vm.security) }
+        item { SecurityCard(vm.security, fa) }
         if (vm.testBuild && hamrah.sync.testOrigin(session.origin)) item {
             ClosureExperiment(vm,session,fa,session.origin,session.handle)
         }

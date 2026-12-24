@@ -102,7 +102,7 @@
     <string name="cloud_username">Username</string>
     <string name="cloud_handle">Username or existing email</string>
     <string name="cloud_username_hint">3–32 English letters, digits or underscores. Case does not matter.</string>
-    <string name="cloud_no_recovery">Keep your password safe. New accounts cannot reset it by email yet.</string>
+    <string name="cloud_recovery_hint">Keep your password safe. After sign-up, create a recovery code. Without it, a forgotten password cannot be replaced.</string>
     <string name="cloud_name_taken">Username unavailable. Choose another or sign in if this is your account.</string>
     <string name="cloud_denied">Access denied. Check your credentials or session.</string>
     <string name="cloud_password">Password</string>
