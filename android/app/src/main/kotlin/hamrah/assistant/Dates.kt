@@ -28,7 +28,7 @@ internal data class When(
 )
 
 internal fun normalize(text: String) = asciiDigits(text)
-    .replace('ي', 'ی').replace('ك', 'ک').replace('\u00a0', ' ').replace('\u202f', ' ')
+    .replace('ي', 'ی').replace('ك', 'ک').replace('\u00a0', ' ').replace('\u202f', ' ').replace('٬', ',')
 
 // \b depends on the Android version for Persian letters and half spaces, so the boundary is explicit.
 private const val INSIDE = """[\p{L}\p{M}\p{N}_\u200c]"""
