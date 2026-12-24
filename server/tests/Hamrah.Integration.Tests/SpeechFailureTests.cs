@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Hamrah.Contracts;
+using Hamrah.Host;
 using Hamrah.Host.Controllers;
 using Microsoft.Extensions.Configuration;
 using Xunit;

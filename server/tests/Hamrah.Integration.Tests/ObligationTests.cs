@@ -73,18 +73,17 @@ public sealed partial class DatabaseTests
             timeZone = Zone, currency = "IRR" }, id, "1");
         await using var lifetime = root.CreateAsyncScope();
         var sp = lifetime.ServiceProvider;
-        var failure = await Assert.ThrowsAsync<PostgresException>(() =>
-            sp.GetRequiredService<ICommandTransaction>().Execute(async ct =>
-            {
-                var (actor, member) = await sp.GetRequiredService<IAccounts>().Authorize(book.Key, book.Space, ct);
-                var scope = await sp.GetRequiredService<IStream>().Open(book.Space, member, actor.DeviceId, ct);
-                var db = sp.GetServices<IParticipant>().Single(p => p.Order == 16).Context.Database;
-                await db.ExecuteSqlRawAsync("""
-                    ALTER TABLE finance.posting ADD CONSTRAINT test_last_charge CHECK (line_no<>4) NOT VALID
-                    """, ct);
-                await sp.GetRequiredService<IFinance>().Apply(scope, payment, false, ct);
-            }, default));
-        Assert.Equal("test_last_charge", failure.ConstraintName);
+        await using (await PostingFault("test_last_charge", 4))
+        {
+            var failure = await Assert.ThrowsAsync<PostgresException>(() =>
+                sp.GetRequiredService<ICommandTransaction>().Execute(async ct =>
+                {
+                    var (actor, member) = await sp.GetRequiredService<IAccounts>().Authorize(book.Key, book.Space, ct);
+                    var scope = await sp.GetRequiredService<IStream>().Open(book.Space, member, actor.DeviceId, ct);
+                    await sp.GetRequiredService<IFinance>().Apply(scope, payment, false, ct);
+                }, default));
+            Assert.Equal("test_last_charge", failure.ConstraintName);
+        }
         Assert.Equal(0L, await Sql("SELECT count(*) FROM finance.entry WHERE operation_id=$1", payment.OperationId));
         Assert.Equal(0L, await Sql("SELECT count(*) FROM sync.receipt WHERE operation_id=$1", payment.OperationId));
         Assert.Equal(1L, await Sql("SELECT count(*) FROM finance.obligation_allocation WHERE workspace_id=$1", book.Space));

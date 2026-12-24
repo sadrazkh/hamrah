@@ -20,9 +20,31 @@ type Host={
 type Session=Awaited<ReturnType<typeof exchangeMini>>
 type Page=Awaited<ReturnType<typeof readMini>>
 
+const telegram=()=>(window as Window & {Telegram?:{WebApp?:Host}}).Telegram?.WebApp
+const sdk='https://telegram.org/js/telegram-web-app.js'
+
+// The policy of this one page allows this one foreign script. Unreachable or slow, it ends in the safe exit.
+function loadHost(){
+  return new Promise<void>(resolve=>{
+    const script=document.createElement('script')
+    script.src=sdk
+    script.onload=script.onerror=()=>resolve()
+    window.setTimeout(resolve,10000)
+    document.head.append(script)
+  })
+}
+
+export async function openMini(root:Root){
+  if(location.pathname==='/mini'&&!telegram()){
+    root.render(<main className="mini"><p role="status">در حال اتصال · Connecting</p></main>)
+    await loadHost()
+  }
+  mountMini(root)
+}
+
 // The host supplies only opaque launch data and lifecycle signals. Only the server can authorize a workspace.
-export function mountMini(root:Root){
-  const candidate=(window as Window & {Telegram?:{WebApp?:Host}}).Telegram?.WebApp
+function mountMini(root:Root){
+  const candidate=telegram()
   const host=candidate&&typeof candidate.ready==='function'&&typeof candidate.close==='function'&&
     typeof candidate.onEvent==='function'&&typeof candidate.offEvent==='function'?candidate:undefined
   let controller:AbortController|undefined
@@ -51,7 +73,7 @@ export function mountMini(root:Root){
   }
   async function launch(){
     if(closed||!active||document.hidden) return
-    if(!host||location.pathname!=='/mini') return stop()
+    if(!host?.initData||location.pathname!=='/mini') return stop()
     stop('در حال اتصال · Connecting')
     const attempt=generation
     controller=new AbortController()

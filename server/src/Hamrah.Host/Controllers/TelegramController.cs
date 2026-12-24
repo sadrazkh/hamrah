@@ -9,7 +9,7 @@ namespace Hamrah.Host.Controllers;
 
 [ApiController, Route("v1/telegram")]
 public sealed class TelegramController(ITelegram links, IConfiguration config, Hamrah.Workflows.RegisteredReads reads,
-    Hamrah.Workflows.Replication replication, IWebHostEnvironment environment) : ControllerBase
+    Hamrah.Workflows.Replication replication) : ControllerBase
 {
     private string? Bot => config["Telegram:Username"];
     private string? Secret => config["Telegram:WebhookSecret"];
@@ -23,7 +23,7 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
     {
         if (!long.TryParse(config["Telegram:BotId"], System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out botId) ||
-            botId is <= 0 or > 4503599627370495 || !environment.IsEnvironment("Testing") ||
+            botId is <= 0 or > 4503599627370495 ||
             !config.GetValue<bool>("Telegram:EnrollmentEnabled")) return false;
 
         // A webhook deployment only needs the webhook secret. A co-hosted Mini App
@@ -101,9 +101,11 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
             Get(msg, "sender_chat").ValueKind != JsonValueKind.Undefined ||
             msg.EnumerateObject().Any(p => p.Name.StartsWith("forward_", StringComparison.Ordinal)) ||
             Get(msg, "is_automatic_forward").ValueKind != JsonValueKind.Undefined ||
-            Get(msg, "via_bot").ValueKind != JsonValueKind.Undefined ||
-            Get(msg, "text").ValueKind != JsonValueKind.String) return NoContent();
-        var text = Get(msg, "text").GetString()!;
+            Get(msg, "via_bot").ValueKind != JsonValueKind.Undefined) return NoContent();
+        var clip = Get(msg, "voice");
+        var text = clip.ValueKind != JsonValueKind.Undefined ? "" : Get(msg, "text") is { ValueKind: JsonValueKind.String } typed
+            ? typed.GetString()! : null;
+        if (text == null) return NoContent();
         if (text.StartsWith("/start ", StringComparison.Ordinal))
         {
             var code = await links.Claim(text[7..], subject, ct);
@@ -113,6 +115,15 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
         if (Get(msg, "message_id") is not { ValueKind: JsonValueKind.Number } mid || !mid.TryGetInt64(out var messageId) ||
             Get(msg, "date") is not { ValueKind: JsonValueKind.Number } date || !date.TryGetInt64(out var sent))
             return NoContent();
+        if (clip.ValueKind != JsonValueKind.Undefined || IsVoiceCommand(text))
+        {
+            var voice = TelegramVoiceSettings.Read(config);
+            if (!DraftsEnabled || !voice.Enabled) return NoContent();
+            // A preview becomes ordinary typed text, so it falls through to the draft flow below.
+            if (!text.StartsWith("/capture_", StringComparison.Ordinal))
+                return await Voice(voice, clip, text, subject, messageId, sent, ct) is not { } step ? NoContent()
+                    : step.State == "busy" ? StatusCode(503) : Reply(VoiceText.Render(step, voice.Provider));
+        }
         if (text == "/start" || text.StartsWith("/accept", StringComparison.Ordinal) ||
             text.StartsWith("/decline", StringComparison.Ordinal))
         {
@@ -136,6 +147,35 @@ public sealed class TelegramController(ITelegram links, IConfiguration config, H
 
         IActionResult Reply(string message) => Ok(new
             { method = "sendMessage", chat_id = subject, text = message, protect_content = true, link_preview_options = new { is_disabled = true } });
+    }
+
+    private static bool IsVoiceCommand(string text) => text.StartsWith("/send_", StringComparison.Ordinal) ||
+        text.StartsWith("/cancel_", StringComparison.Ordinal) || text.StartsWith("/capture_", StringComparison.Ordinal);
+
+    private async Task<VoiceStep?> Voice(TelegramVoiceSettings settings, JsonElement clip, string text, long subject,
+        long message, long sent, CancellationToken ct)
+    {
+        var voices = HttpContext.RequestServices.GetRequiredService<ITelegramVoice>();
+        if (clip.ValueKind != JsonValueKind.Undefined)
+            return await voices.Offer(subject, message, sent, clip.ValueKind == JsonValueKind.Object ? TelegramApi.Declared(clip) : null,
+                settings.Provider, settings.DailyClips, ct);
+        var secret = text[(text.IndexOf('_') + 1)..];
+        if (text.StartsWith("/cancel_", StringComparison.Ordinal)) return await voices.Cancel(subject, message, sent, secret, ct);
+        var queue = HttpContext.RequestServices.GetRequiredService<VoiceQueue>();
+        // Telegram repeats an unsuccessful delivery. Nothing has been claimed or paid at this point.
+        if (!queue.Reserve()) return new("busy", "");
+        var queued = false;
+        try
+        {
+            var step = await voices.Approve(subject, message, sent, secret, settings.Provider, settings.DailyClips, ct);
+            if (step is { State: "sent", File: { } file })
+            {
+                queue.Add(new(subject, step.Token!, settings.Provider, step.Locale, file));
+                queued = true;
+            }
+            return step;
+        }
+        finally { if (!queued) queue.Release(); }
     }
 
     private static IActionResult ForbidWebhook() => new StatusCodeResult(403);

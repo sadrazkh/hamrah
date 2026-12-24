@@ -89,6 +89,7 @@ internal sealed class ClosureRecovery(AccessDb db, ClosureFence fence, ICommandT
                 user.SecurityStamp = Guid.NewGuid().ToString();
                 await Accounts.ReserveSubject(db, principal, row.OccurredAtUtc, token);
                 await db.Set<TelegramPair>().Where(p => p.UserId == principal).ExecuteDeleteAsync(token);
+                await db.Set<TelegramVoice>().Where(v => v.UserId == principal).ExecuteDeleteAsync(token);
                 await db.Set<Session>().Where(s => s.UserId == principal && s.RevokedAt == null)
                     .ExecuteUpdateAsync(set => set.SetProperty(s => s.RevokedAt, row.OccurredAtUtc), token);
             }

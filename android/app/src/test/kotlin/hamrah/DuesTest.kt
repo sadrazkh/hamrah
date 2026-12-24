@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hamrah.storage.*
+import hamrah.sync.selection
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -53,6 +54,66 @@ class DuesTest {
         assertTrue(plan.copy(kind = DueKind.CHECK).days().isEmpty())
         assertTrue(plan.copy(first = "2028-02-30").days().isEmpty())
         assertTrue(plan.copy(count = 121).days().isEmpty())
+    }
+
+    private val fixture = org.json.JSONObject(requireNotNull(javaClass.classLoader?.getResourceAsStream("monthly-dues.json"))
+        .bufferedReader().use { it.readText() })
+    private fun org.json.JSONArray.strings() = List(length()) { getString(it) }
+    private fun org.json.JSONObject.plan(count: Int) = DuePlan("Home", DueKind.RENT, 2500000, getString("first"),
+        count, getString("missing") == "skip", optString("calendar") == "persian")
+    private fun iso(day: String) = PersianMonths.date(java.time.LocalDate.parse(day))
+        .let { "%04d-%02d-%02d".format(java.util.Locale.ROOT, it.year, it.month, it.day) }
+
+    @Test fun sharedCalendarCases() {
+        val cases = fixture.getJSONArray("cases")
+        for (i in 0 until cases.length()) {
+            val case = cases.getJSONObject(i)
+            val days = case.getJSONArray("days").strings()
+            assertEquals(case.getString("name"), days, case.plan(days.size).days())
+            case.optJSONArray("persian")?.let { assertEquals(it.strings(), days.map(::iso)) }
+        }
+        val rejected = fixture.getJSONArray("rejected")
+        // The client type has no third calendar. That case belongs to the wire contract.
+        for (i in 0 until rejected.length()) rejected.getJSONObject(i).takeIf { it.getString("calendar") == "persian" }?.let {
+            assertTrue(it.getString("name"), it.plan(it.getInt("count")).days().isEmpty())
+        }
+    }
+
+    @Test fun everyPersianNewYearMatchesTheServerCalendar() {
+        val nowruz = fixture.getJSONArray("nowruz").strings()
+        assertEquals(301, nowruz.size)
+        nowruz.forEachIndexed { i, first ->
+            assertEquals("${fixture.getInt("nowruzFrom") + i}-01-01", iso(first))
+            if (i + 1 < nowruz.size) assertEquals(nowruz[i + 1], plan.copy(first = first, count = 13, persian = true).days()[12])
+        }
+        assertEquals("۵ دی ۱۴۰۵", hamrah.ui.dueLabel("2026-12-26", persian = true, fa = true))
+        assertEquals("1 Farvardin 1503", hamrah.ui.dueLabel("2124-03-20", persian = true, fa = false))
+        assertEquals("2026-12-26", hamrah.ui.dueLabel("2026-12-26", persian = false, fa = true))
+    }
+
+    @Test fun guestTransferNamesOnlyThePersianCalendar() = runBlocking {
+        suspend fun payload(change: suspend (GuestStore) -> Unit): Map<String, Any?> {
+            val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), GuestDb::class.java).build()
+            try {
+                val store = GuestStore(db)
+                store.home()
+                change(store)
+                val queue = org.json.JSONObject().put("plans", true).put("tasks", false).put("money", false)
+                return db.selection(newId(), newId(), newId(), 0, org.json.JSONObject(), queue, true).rows.single().payload
+            } finally { db.close() }
+        }
+        val legacy = payload { it.schedule(plan) }
+        assertEquals(setOf("title", "kind", "amount", "currency", "slots"), legacy.keys)
+        val persian = payload {
+            it.schedule(plan.copy(first = "2026-12-26", persian = true))
+            assertEquals(listOf("2026-12-26", "2027-01-25", "2027-02-24"), it.home().dues.map { slot -> slot.day })
+            assertTrue(it.home().purchases.isEmpty())
+            assertEquals(Outcome.SAVED, it.cancelDue(it.home().dues[1]))
+        }
+        assertEquals("persian", persian["calendar"])
+        assertTrue(persian["slots"].toString().contains(":2027-01-25:cancelled,"))
+        // Fits both rules, so it keeps the released form.
+        assertFalse("calendar" in payload { it.schedule(plan.copy(first = "2026-12-26", count = 1, persian = true)) })
     }
 
     @Test fun settlementRequiresConsentAndSurvivesConcurrentRetry() = runBlocking {

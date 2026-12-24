@@ -27,7 +27,7 @@ public sealed partial class DatabaseTests
         var joined = await Enroll("accept", 121, offer!.Offer);
         Assert.Equal("sole", joined!.State);
         await Sql("UPDATE access.telegram_pair SET linked_at=now()-interval '10 minutes' WHERE subject=$1", (long)subject);
-        await using var app = await StartHost(enrollment: true);
+        await using var app = await StartHost(environment: "Production");
         using var http = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/v1/telegram/mini/") };
         http.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
         var token = bot + ":" + Guid.NewGuid().ToString("N");

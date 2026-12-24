@@ -1,10 +1,10 @@
 # T1 · Link an existing account to a private Telegram user
 
-AC-102 and D-043. First-party account linking with optional private Today and draft review. Implemented in Access, ASP.NET Core MVC and the signed-in web account panel. Linking alone grants no web session, report access or draft consent. [Telegram-only registration](telegram-enrollment.md) is available in isolated tests only. Reminders remain future work. Mini App exchange is implemented for synthetic tests behind a separate default-off flag.
+AC-102 and D-043. First-party account linking with optional private Today and draft review. Implemented in Access, ASP.NET Core MVC and the signed-in web account panel. Linking alone grants no web session, report access or draft consent. [Telegram-only registration](telegram-enrollment.md) has its own default-off flag and an operator review before use. [Private voice messages](#t41--private-voice-messages) are implemented behind their own default-off flag and have never run against live Telegram. Reminders remain future work. Mini App exchange is implemented for synthetic tests behind a separate default-off flag.
 
 ## Deployment
 
-1. Apply Access migrations TelegramPairing, TelegramToday and TelegramDrafts using the migration role. Grant the runtime role SELECT, INSERT, UPDATE and DELETE on access.telegram_pair. Keep database and application logs free of credentials, link URLs, codes, draft handles and webhook bodies.
+1. Apply Access migrations TelegramPairing, TelegramToday, TelegramDrafts and TelegramVoice using the migration role. Then apply the [runtime grants](../server/src/Hamrah.Host/runtime-grants.sql), which cover access.telegram_pair, access.telegram_registration and access.telegram_voice. Keep database and application logs free of credentials, link URLs, codes, draft handles and webhook bodies.
 2. Keep Telegram__Enabled false until there is an operator-controlled HTTPS endpoint. Set Telegram__Username to the bot username without @ and Telegram__WebhookSecret to a unique random 32–256 character token using letters, digits, underscore and hyphen. Store it separately from the Telegram bot token.
 3. Have the bot owner register [setWebhook](https://core.telegram.org/bots/api#setwebhook) with the matching secret_token, the deployment origin plus /v1/telegram/webhook and message updates. Preserve X-Telegram-Bot-Api-Secret-Token through the proxy. This integration uses a sendMessage response in the webhook reply. No background delivery retry. If the reply is lost, initiate a new pairing.
 4. Verify with two synthetic accounts and a private chat before public enablement. Disable and restart to stop starts, confirmations and webhook processing. Remove the webhook on Telegram separately. Authenticated status and disconnect remain available. Retain the table on rollback.
@@ -54,15 +54,53 @@ The [adapter](../server/src/Hamrah.Workflows/Commands/TelegramConfirmation.cs) b
 
 Roll back by switching off confirmations and keeping them off beyond the ten-minute card lifetime before any reactivation. Revoking draft consent clears outstanding choices immediately. Keep confirmed ledger entries, tasks and receipts intact.
 
+## T4.1 · Private voice messages
+
+Keep `Telegram__VoiceEnabled` off by default. It also needs `Telegram__Enabled`, `Telegram__DraftsEnabled`, `Telegram__BotToken` and a complete [speech section](90-online-voice.md#provider-settings). An incomplete combination keeps voice off, leaves text commands and readiness alone and writes one startup error naming the setting. No separate user switch exists. Every clip needs its own approval on top of the draft consent.
+
+| Setting | Meaning |
+|---|---|
+| `Telegram__VoiceDailyClips` | Approved clips per linked user and civil day of the personal workspace, 1 to 500, default 20. |
+| `Telegram__ApiBase` | HTTPS base of the Bot API, default `https://api.telegram.org`. A [self-hosted server](https://github.com/tdlib/telegram-bot-api) works only without `--local`, because that mode answers with file system paths, which are refused. |
+
+### Conversation
+
+1. A voice message from the linked, consenting owner gets an offer. It names the provider, says that Telegram keeps the message until the user deletes it and that the provider has its own retention, and carries `/send_TOKEN` and `/cancel_TOKEN`. Nothing is fetched from Telegram yet. The offer lasts five minutes.
+2. `/send_TOKEN` claims that clip and commits before any external call. The webhook answers at once that conversion has started. Telegram does not document its webhook timeout and repeats a delivery that takes too long, so the host never holds the request open for the download and the provider.
+3. A background worker calls [getFile](https://core.telegram.org/bots/api#getfile), downloads the file, rechecks the claim and sends the audio through the shared [speech gateway](90-online-voice.md). The text arrives with the documented `sendMessage` method, because the webhook reply has already been used. This message is not protected, so the user can copy and correct it.
+4. `/capture_TOKEN` feeds the text into the ordinary T2.2 draft flow within ten minutes. Sending corrected text does the same and withdraws the preview. Neither confirms anything. The draft still needs its own approval.
+
+Commands contain underscores and 32 hexadecimal digits so that clients can offer them as one tap. This has not been checked in a live client.
+
+### Binding and withdrawal
+
+- One row per user in `access.telegram_voice` holds the civil day, the count, the state, a digest of the one-time token, a digest of the binding, an expiry and one sealed value. The binding covers the bot, subject, link time, draft consent time and the provider name shown in the offer. The sealed value is the file reference before approval and the transcript before capture, encrypted with a key derived from the token. The token exists only in the chat, so the database alone reveals neither. Audio, file addresses and the bot token are never stored.
+- A new clip, cancel, disconnect, withdrawn or renewed draft consent, a changed provider or label, expiry, suspension or switching the feature off ends the offer. The same check runs again immediately before the upload and before the transcript is stored. If the operator changes the provider or its label after approval, nothing is uploaded and the user is told to send a new clip. Withdrawal by the user stays silent. Withdrawal after the upload has begun cannot recall the audio, but its text is discarded.
+- Repeated deliveries stop at the existing message high-water mark. A repeated tap or a second parallel approval finds no offer. The provider is therefore called at most once per approval. If a reply is lost, the server restarts or a step fails, the claim ends and the user sends a new voice message. The used count remains, because the provider may have charged.
+- The queue holds 32 clips and converts four at once. When it is full the webhook answers 503 before claiming anything, and Telegram repeats the delivery. No transaction or row lock is held while Telegram or the provider answers.
+- Disconnecting clears the state but keeps the day's count, so pairing again does not reset the limit. The [sweeper](../server/src/Hamrah.Host/TelegramSweeper.cs) clears expired state every minute and removes idle rows after the counted day. Suspension and erasure delete the row.
+
+### Audio limits
+
+Only a `voice` object declared as `audio/ogg`, 1 to 60 seconds and at most 512 KiB gets an offer. After getFile the unique identifier must match, the path must be a plain relative path and the download may not exceed the declared size. Redirects are not followed. The file must be one complete Ogg stream whose Opus packets add up to less than 61 seconds, counted from the packets because the declared duration comes from the sender. Time limits are 10 seconds for each Bot API call, 20 for the download and 45 for the provider. The audio stays in memory and is cleared after the attempt. A cleared buffer is not proof of physical erasure.
+
+### Logs
+
+Every Bot API address contains the bot token. The [client](../server/src/Hamrah.Host/TelegramApi.cs) runs without the default HTTP client loggers and trace activity, and its failures carry a short code such as `http_502`, never an address or an inner exception. `Telegram voice clip failed` and `Telegram voice reply failed` are the messages to look for. Never run a deployment at `Trace` log level, where ASP.NET prints message bodies. Do not attach .NET runtime tracing of `System.Net.Http` to a live process, because its events include request paths. An outbound proxy must not log addresses either.
+
+Roll back by switching off `Telegram__VoiceEnabled`. Typed drafts continue. Keep the additive table. Reverting the migration drops only pending offers and counts.
+
+The [voice tests](../server/tests/Hamrah.Integration.Tests/TelegramVoiceTests.cs) use the real webhook, database role and worker with a synthetic Telegram and provider. The [client tests](../server/tests/Hamrah.Integration.Tests/TelegramApiTests.cs) use the production handler over local TLS. Live Telegram delivery, real voice files from phone clients, tapping the commands and real providers have not been exercised. The Mini App has no voice preview yet.
+
 ## Tests
 
 [HTTP tests](../server/tests/Hamrah.Integration.Tests/TelegramTests.cs) use a synthetic webhook and PostgreSQL. Test pairing, private context, Today consent and projections separately from draft consent. Cover expired and forwarded text, replay, wrong-subject handles, amount revision, stale handles, independent dismissal and revocation. The T2.3 enabled case covers independent and joint confirmation, two equal purchases, stale amount and wallet changes, explicit warning acceptance, receipt recovery, suspension and injected rollback after the sync flush. The disabled case preserves draft-only behavior. Test web consent using a synthetic session. Verify live delivery and translated user flows separately.
 
 ## T3.1 · Isolated Mini App launch
 
-The [T3.7 draft adapter](mini-draft-prerequisites.md) uses a separate signed launch purpose and credential in the Testing host only. The following regular Mini grant remains read-only.
+The [T3.7 draft adapter](mini-draft-prerequisites.md) uses a separate signed launch purpose and credential and still runs in the Testing environment only. The following regular Mini grant remains read-only.
 
-This is a test-only server path. Keep Telegram and Mini access disabled in deployments. The Mini shell and real client lifecycle tests remain T3.2 and T3.4. Apply Access migration `20261222102431_TelegramMiniAccess` before using this host. Existing table grants cover its nullable fields. Use synthetic values in the test host only for `Telegram:Enabled`, `Telegram:MiniEnabled` and the separate secret `Telegram:BotToken`. Never reuse a webhook secret or send a bot token to the client.
+This path has been tested only with synthetic launches. Keep Telegram and Mini access disabled in deployments until the real client lifecycle passes T3.4. The [Mini shell](mini-shell.md) at `/mini` is served under the same three settings and does not exist without them. Apply Access migration `20261222102431_TelegramMiniAccess` before using this host. Existing table grants cover its nullable fields. Use synthetic values in the test host only for `Telegram:Enabled`, `Telegram:MiniEnabled` and the separate secret `Telegram:BotToken`. Never reuse a webhook secret or send a bot token to the client.
 
 - Call `POST /v1/telegram/mini/exchange` over HTTPS with exactly one JSON field, `initData`, containing the original signed query string. Send neither cookies nor authorization nor URL parameters. Omit the browser guest store completely. Limit the value to 8192 characters. The [exchange controller](../server/src/Hamrah.Host/Controllers/MiniController.cs) follows [Telegram validation](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app). It checks the full sorted, decoded field set excluding hash, rejects duplicates, and compares the keyed digest in constant time before trusting the signed user ID. Unsigned profiles have no authority.
 - Require a previously paired active owner with exactly one active personal workspace. The signed second must be newer than linking, no more than 120 seconds old and no later than server time. The owner and pair locks serialize exchange. Accept only strictly increasing launch seconds per pair. Reordering parameters or equivalent URL encoding cannot replay a launch. A second launch in the same second must wait for a fresh launch. Lost responses require a newer signed launch.

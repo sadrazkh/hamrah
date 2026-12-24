@@ -18,8 +18,11 @@ public static class Registration
         services.AddScoped<IClosureErasure, ClosureErasure>();
         services.AddScoped<IAccounts, Accounts>();
         services.AddScoped<ITelegram, Accounts>();
+        services.AddScoped<ITelegramVoice, Accounts>();
+        services.AddScoped<ITelegramRetention, TelegramRetention>();
         services.AddScoped<IAccountSuspension, Accounts>();
         services.AddScoped<IGuestStore, GuestStore>();
+        services.AddScoped<ISessionRetention, SessionRetention>();
         services.Register<AccessDb>("access");
         services.AddIdentityCore<AppUser>(o =>
         {
@@ -61,6 +64,8 @@ internal sealed record Session(Guid Id, Guid UserId, Guid? DeviceId, string Chan
     public string? Digest { get; set; }
     public DateTimeOffset? AccessUntil { get; set; }
     public DateTimeOffset? IdleUntil { get; set; }
+    public string? RetryDigest { get; set; }
+    public DateTimeOffset? RetryUntil { get; set; }
 }
 internal sealed record Grant(Guid Id, Guid SessionId, string Digest, DateTimeOffset IssuedAt,
     DateTimeOffset ExpiresAt)
@@ -86,6 +91,20 @@ internal sealed class TelegramRegistration
     public string? AcceptedDigest { get; set; }
     public long? AcceptedUpdate { get; set; }
     public int Terms { get; set; }
+}
+
+// One pending clip per linked principal. The one-time command seals the clip reference or transcript, so the row
+// alone reveals neither. The count outlives a link for the current day and limits the provider bill.
+internal sealed class TelegramVoice
+{
+    public Guid UserId { get; set; }
+    public DateOnly Day { get; set; }
+    public int Used { get; set; }
+    public string? State { get; set; }
+    public string? SecretDigest { get; set; }
+    public string? Binding { get; set; }
+    public byte[]? Sealed { get; set; }
+    public DateTimeOffset? ExpiresAt { get; set; }
 }
 
 internal sealed class TelegramPair
@@ -139,6 +158,14 @@ internal sealed class AccessDb(DbContextOptions<AccessDb> options)
         pair.HasIndex(p => p.StartDigest).IsUnique();
         pair.HasIndex(p => p.Subject).HasFilter("linked_at IS NOT NULL").IsUnique();
         pair.HasIndex(p => p.ExpiresAt).HasFilter("linked_at IS NULL");
+        var voice = builder.Entity<TelegramVoice>();
+        voice.ToTable("telegram_voice", t => t.HasCheckConstraint("voice_state",
+            "used >= 0 AND (state IS NULL AND secret_digest IS NULL AND binding IS NULL AND sealed IS NULL AND expires_at IS NULL " +
+            "OR state IS NOT NULL AND state IN ('offered','sent','ready') AND secret_digest IS NOT NULL AND binding IS NOT NULL " +
+            "AND expires_at IS NOT NULL AND (state = 'sent') = (sealed IS NULL))"));
+        voice.HasKey(v => v.UserId);
+        voice.HasOne<AppUser>().WithOne().HasForeignKey<TelegramVoice>(v => v.UserId);
+        voice.HasIndex(v => v.ExpiresAt).HasFilter("expires_at IS NOT NULL");
         var import = builder.Entity<GuestSession>();
         import.ToTable("guest_session", t => t.HasCheckConstraint("guest_session_state",
             "state IN ('preview','approved','staged','completed','cancelled','expired') AND (state = 'staged' OR staging IS NULL)"));

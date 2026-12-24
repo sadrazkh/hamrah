@@ -46,6 +46,7 @@ internal sealed partial class Accounts : ITelegram
             {
                 pair.DraftsEnabledAt = consent.Enabled ? Now : null;
                 pair.DraftCards = null;
+                await DropVoice(session.UserId, token);
             }
             else pair.TodayEnabledAt = consent.Enabled ? Now : null;
             ok = true;
@@ -80,9 +81,22 @@ internal sealed partial class Accounts : ITelegram
     private async Task<(TelegramOwner Owner, TelegramPair Pair)?> TakeMessage(
         long subject, long message, long sent, bool drafts, CancellationToken ct)
     {
-        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
         var now = Now.ToUnixTimeSeconds();
-        if (message <= 0 || sent < now - 120 || sent > now + 5) return null;
+        if (message <= 0 || sent < now - 120 || sent > now + 5 ||
+            await OpenPair(subject, drafts, ct) is not { } access) return null;
+        var pair = access.Pair;
+        var consentAt = drafts ? pair.DraftsEnabledAt : pair.TodayEnabledAt;
+        var lastMessage = drafts ? pair.LastDraftMessageId : pair.LastMessageId;
+        if (sent <= consentAt!.Value.ToUnixTimeSeconds() || message <= lastMessage) return null;
+        if (drafts) pair.LastDraftMessageId = message;
+        else pair.LastMessageId = message;
+        return access;
+    }
+
+    // Locks the principal, then its pair, and requires the matching consent and one personal workspace.
+    private async Task<(TelegramOwner Owner, TelegramPair Pair)?> OpenPair(long subject, bool drafts, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Transaction required.");
         var user = await db.Users.FromSql($"""
             SELECT u.* FROM access.app_user u JOIN access.telegram_pair p ON p.user_id=u.id
             WHERE p.subject={subject} AND p.linked_at IS NOT NULL
@@ -92,10 +106,8 @@ internal sealed partial class Accounts : ITelegram
         if (user is not { State: "active", ClosedAt: null }) return null;
         fence.Check(user);
         var pair = await LockPair(user.Id, ct);
-        if (pair?.Subject != subject || pair.LinkedAt == null || !MatchesBot(pair)) return null;
-        var consentAt = drafts ? pair.DraftsEnabledAt : pair.TodayEnabledAt;
-        var lastMessage = drafts ? pair.LastDraftMessageId : pair.LastMessageId;
-        if (consentAt == null || sent <= consentAt.Value.ToUnixTimeSeconds() || message <= lastMessage) return null;
+        if (pair?.Subject != subject || pair.LinkedAt == null || !MatchesBot(pair) ||
+            (drafts ? pair.DraftsEnabledAt : pair.TodayEnabledAt) == null) return null;
         var members = await db.Set<Membership>().FromSql($"""
             SELECT m.* FROM access.membership m JOIN access.workspace w ON w.id=m.workspace_id
             WHERE m.user_id={user.Id} AND m.state='active' AND m.role='owner'
@@ -104,8 +116,6 @@ internal sealed partial class Accounts : ITelegram
         if (members.Count != 1) return null;
         var member = members[0];
         var space = await db.Set<Workspace>().SingleAsync(w => w.Id == member.WorkspaceId, ct);
-        if (drafts) pair.LastDraftMessageId = message;
-        else pair.LastMessageId = message;
         return (new(space.Id, member.Id, space.TimeZone, space.Locale), pair);
     }
 
@@ -188,6 +198,7 @@ internal sealed partial class Accounts : ITelegram
                     "revoke", Now, mini);
                 await db.Set<TelegramRegistration>().Where(r => r.UserId == session.UserId &&
                     r.Subject == pair.Subject).ExecuteDeleteAsync(token);
+                await DropVoice(session.UserId, token);
                 db.Remove(pair);
             }
             else

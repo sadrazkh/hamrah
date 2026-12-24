@@ -349,7 +349,7 @@
       "method": "POST",
       "path": "/v1/telegram/mini/add-login",
       "checks": [
-        "testing-only",
+        "operator-flag",
         "purpose-bound-launch",
         "explicit-confirmation",
         "telegram-only-owner",
@@ -628,7 +628,37 @@
     "financialDetails": true,
     "scheduleDetails": true,
     "journal": "explicit-request-only",
-    "onUnlink": "halt-future-deliveries"
+    "onUnlink": "halt-future-deliveries",
+    "voice": {
+      "requires": [
+        "operator-flag",
+        "linked-subject",
+        "draft-consent",
+        "per-clip-approval"
+      ],
+      "binding": [
+        "bot",
+        "subject",
+        "link",
+        "draft-consent",
+        "clip",
+        "provider"
+      ],
+      "offerSeconds": 300,
+      "claimSeconds": 180,
+      "previewSeconds": 600,
+      "maxAudioSeconds": 60,
+      "maxAudioBytes": 524288,
+      "dailyClipsDefault": 20,
+      "claim": "commit-before-external-call",
+      "stored": "digests-and-token-sealed-value",
+      "neverStored": [
+        "audio",
+        "file-address",
+        "bot-token"
+      ],
+      "result": "editable-preview-only"
+    }
   },
   "voice": {
     "serverMaxAgeSeconds": 3600,

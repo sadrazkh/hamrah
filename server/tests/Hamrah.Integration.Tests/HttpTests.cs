@@ -18,16 +18,15 @@ namespace Hamrah.Integration.Tests;
 
 public sealed partial class DatabaseTests
 {
-    private async Task<WebApplication> StartHost(bool hints = false, bool enrollment = false)
+    private async Task<WebApplication> StartHost(bool hints = false, string? environment = null,
+        Action<WebApplicationBuilder>? setup = null)
     {
-        var builder = enrollment
-            ? WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" })
-            : WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Configuration["TrustedProxy"] = "127.0.0.1";
         builder.Configuration["Hints:Enabled"] = hints.ToString();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddDatabase(dsn);
+        builder.Services.AddDatabase(runtime);
         builder.Services.AddAccess();
         builder.Services.AddSingleton<IClosureJournal>(journal);
         builder.Services.AddSync();
@@ -38,6 +37,7 @@ public sealed partial class DatabaseTests
         builder.AddApi();
         builder.Services.AddScoped<Hamrah.Workflows.GuestTransfer>();
         builder.Services.AddSingleton<IVerificationMail>(mail);
+        setup?.Invoke(builder);
         var app = builder.Build();
         app.UseApi();
         app.MapControllers();

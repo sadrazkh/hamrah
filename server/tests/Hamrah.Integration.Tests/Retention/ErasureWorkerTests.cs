@@ -74,6 +74,7 @@ public sealed partial class DatabaseTests
         }
         Assert.Equal(retained, await Sql("SELECT EXISTS (SELECT 1 FROM access.app_user WHERE id=$1)", owner));
         Assert.Equal(retained, await Sql("SELECT EXISTS (SELECT 1 FROM access.auth_session WHERE user_id=$1)", owner));
+        Assert.Equal(retained, await Sql("SELECT EXISTS (SELECT 1 FROM access.telegram_voice WHERE user_id=$1)", owner));
     }
 
     private async Task SeedErasureImage(Book book)
@@ -197,6 +198,8 @@ public sealed partial class DatabaseTests
         var worker = new ErasureWorker(fixture.GetRequiredService<IServiceScopeFactory>());
         var proof = UndoCode();
         await SuspendForErasure(fixture, book.Key, password, proof);
+        // Suspension already removes this row. A restored image can bring one back.
+        await Sql("INSERT INTO access.telegram_voice(user_id,day,used) VALUES ($1,current_date,3)", id);
         var cycle = journal.Latest(id)!.CycleId!.Value;
         var deadline = clock.Now.AddDays(30);
         clock.Now = deadline.AddTicks(-10);

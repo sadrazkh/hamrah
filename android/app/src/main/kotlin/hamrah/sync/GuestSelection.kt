@@ -1,6 +1,7 @@
 package hamrah.sync
 
 import androidx.room.withTransaction
+import hamrah.storage.DuePlan
 import hamrah.storage.Entry
 import hamrah.storage.GuestDb
 import hamrah.storage.WalletPolicy
@@ -120,15 +121,19 @@ internal suspend fun GuestDb.selection(
             val ordered = group.sortedBy { it.number }
             val first = ordered.first()
             val days = ordered.map { it.day }
-            val valid = first.total == ordered.size && ordered.withIndex().all { (i, slot) ->
+            val complete = first.total == ordered.size && ordered.withIndex().all { (i, slot) ->
                 slot.number == i + 1 && slot.total == first.total && slot.kind == first.kind &&
                     slot.title == first.title && slot.amountIrr == first.amountIrr &&
                     (slot.paymentId == null || !slot.cancelled &&
                         imported[slot.paymentId]?.payload?.get("amount") == slot.amountIrr.toString())
-            } && listOf(false, true).any { skip ->
-                hamrah.storage.DuePlan(first.title, first.kind, first.amountIrr, first.day, first.total, skip).days() == days
             }
-            if (!valid) throw CloudError("guest.review_required")
+            // Slots carry dates, not a calendar. Prefer Gregorian so released plans keep the same command and digest.
+            val persian = listOf(false, true).firstOrNull { persian ->
+                listOf(false, true).any { skip ->
+                    DuePlan(first.title, first.kind, first.amountIrr, first.day, first.total, skip, persian).days() == days
+                }
+            }
+            if (!complete || persian == null) throw CloudError("guest.review_required")
             val encoded = ordered.joinToString(",") { slot ->
                 val state = when {
                     slot.cancelled -> "cancelled"
@@ -137,8 +142,10 @@ internal suspend fun GuestDb.selection(
                 }
                 "${slot.id}:${slot.day}:$state"
             }
-            add(key, "ImportDuePlan", mapOf("title" to first.title, "kind" to first.kind.name.lowercase(),
-                "amount" to first.amountIrr.toString(), "currency" to "IRR", "slots" to encoded))
+            val fields = mutableMapOf("title" to first.title, "kind" to first.kind.name.lowercase(),
+                "amount" to first.amountIrr.toString(), "currency" to "IRR", "slots" to encoded)
+            if (persian) fields["calendar"] = "persian"
+            add(key, "ImportDuePlan", fields)
         }
     }
     if (rows.isEmpty()) throw CloudError(if (initial) "empty" else "guest.review_required")

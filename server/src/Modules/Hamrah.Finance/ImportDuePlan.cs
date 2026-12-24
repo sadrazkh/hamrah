@@ -9,11 +9,14 @@ internal sealed partial class Ledger
     // Guest-only entry point. This links immutable expenses already present in the transaction.
     private async Task<Effect> ImportDuePlan(Guid workspace, Command cmd, Fields fields, CancellationToken ct)
     {
-        fields.Only("kind", "title", "amount", "currency", "slots");
+        fields.Only("kind", "title", "amount", "currency", "slots", "calendar");
         var kind = fields.Text("kind");
         var amount = fields.Amount();
         var title = fields.Text("title", 100);
         var slots = fields.Text("slots", 12000).Split(',');
+        // Gregorian stays implicit, so each plan has one wire form and released digests do not change.
+        if (fields.Get("calendar") is not (null or "persian")) return Invalid;
+        var persian = fields.Get("calendar") != null;
         if (kind is not ("rent" or "check" or "installment") || fields.Get("currency") != "IRR" ||
             slots.Length is < 1 or > 120 || kind == "check" && slots.Length != 1) return Invalid;
 
@@ -46,9 +49,9 @@ internal sealed partial class Ledger
             var offset = 0;
             foreach (var row in rows)
             {
-                var day = anchor.AddMonths(offset++);
-                while (skip && day.Day != anchor.Day) day = anchor.AddMonths(offset++);
-                if (day != row.DueDay) return false;
+                var next = DueMonths.At(anchor, offset++, persian);
+                while (skip && !next.Exact) next = DueMonths.At(anchor, offset++, persian);
+                if (next.Day != row.DueDay) return false;
             }
             return true;
         }

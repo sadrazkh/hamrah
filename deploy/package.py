@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 HARBORA = (
-    ".dockerignore", "Dockerfile", "LICENSE", "harbora.yml", "deploy/README.md",
+    ".dockerignore", "Dockerfile", "LICENSE", "harbora.yml", "deploy/README.md", "deploy/speech/README.md",
     "server/global.json", "server/Directory.Build.props", "server/Directory.Packages.props",
     "server/src", "web/index.html", "web/package.json", "web/package-lock.json",
     "web/tsconfig.json", "web/scripts", "web/public", "web/src",

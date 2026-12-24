@@ -81,12 +81,15 @@ public sealed partial class GuestTransfer(ICommandTransaction transaction, IAcco
                         var paid = value.TryGetProperty("paymentId", out var payment) ? ":" + payment.GetString() : "";
                         return $"{x.Id}:{value.GetProperty("dueDay")}:{value.GetProperty("state")}{paid}";
                     }));
-                    var payload = JsonSerializer.SerializeToElement(new
+                    var payload = new Dictionary<string, object>
                     {
-                        title = first.GetProperty("title"), kind = first.GetProperty("kind"), currency = "IRR",
-                        amount = first.GetProperty("amount"), slots
-                    });
-                    var exact = unchanged && GuestDigests.Item(new(target, target, "ImportDuePlan", null, payload)) == item.Digest;
+                        ["title"] = first.GetProperty("title"), ["kind"] = first.GetProperty("kind"), ["currency"] = "IRR",
+                        ["amount"] = first.GetProperty("amount"), ["slots"] = slots
+                    };
+                    bool Same() => GuestDigests.Item(new(target, target, "ImportDuePlan", null,
+                        JsonSerializer.SerializeToElement(payload))) == item.Digest;
+                    // Slots store dates, not a calendar. The reviewed digest shows which of the two forms was sent.
+                    var exact = unchanged && (Same() || payload.TryAdd("calendar", "persian") && Same());
                     row = members[0] with { Version = exact ? "1" : "2" };
                 }
                 var classification = item.Kind switch

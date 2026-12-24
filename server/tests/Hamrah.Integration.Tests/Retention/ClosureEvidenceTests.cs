@@ -112,12 +112,14 @@ public sealed partial class DatabaseTests
             INSERT INTO access.telegram_pair(user_id, subject, expires_at, linked_at, attempts, mini_id, mini_digest)
             VALUES ($1, $2, now(), now(), 0, gen_random_uuid(), $3)
             """, id, Random.Shared.NextInt64(10000000000, 20000000000), Guid.NewGuid().ToString());
+        await Sql("INSERT INTO access.telegram_voice(user_id,day,used) VALUES ($1,current_date,1)", id);
         journal.InterruptCommit = true;
         await using (var lifetime = root.CreateAsyncScope())
             await Assert.ThrowsAsync<IOException>(() => lifetime.ServiceProvider.GetRequiredService<IAccountSuspension>()
                 .Suspend(new("android", login.AccessToken), new(password, true, code), default));
         Assert.Equal("prepare.close", journal.Latest(id)!.Event);
         Assert.Equal(0L, await Sql("SELECT count(*) FROM access.telegram_pair WHERE user_id=$1", id));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM access.telegram_voice WHERE user_id=$1", id));
         Assert.DoesNotContain(code, journal.Evidence);
         Assert.DoesNotContain(address, journal.Evidence);
         await Assert.ThrowsAsync<ApiFault>(() => Dispatch(id, 0));

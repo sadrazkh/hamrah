@@ -18,6 +18,8 @@ html {
   background: #f3f5ef;
 }
 body {
+  margin: 0;
+  background: #f3f5ef;
   min-width: 300px;
 }
 button,

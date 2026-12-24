@@ -1,5 +1,6 @@
 package hamrah
 
+import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,8 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -29,6 +29,16 @@ import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     private lateinit var gate: DeviceGate
+
+    // Dialogs and result requests read the activity itself, so the whole activity uses the chosen language.
+    override fun attachBaseContext(base: Context) {
+        val fa = base.getSharedPreferences("preferences", 0).getBoolean("fa", true)
+        super.attachBaseContext(base.createConfigurationContext(Configuration().apply {
+            fontScale = 0f
+            setLocale(appLocale(fa))
+        }))
+    }
+
     override fun onStart() { super.onStart(); gate.start() }
     override fun onStop() { gate.stop(); super.onStop() }
     override fun onDestroy() { gate.destroy(); super.onDestroy() }
@@ -53,10 +63,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun appLocale(fa: Boolean): Locale = if (fa) Locale.forLanguageTag("fa-IR") else Locale.ENGLISH
+
 @Composable
 private fun GuestApp(model: GuestModel = viewModel()) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
+    val activity = LocalActivity.current
     val fa = model.persian
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(model,owner) {
@@ -69,15 +81,11 @@ private fun GuestApp(model: GuestModel = viewModel()) {
             }
         }
     }
-    val local = remember(configuration, fa) {
-        Configuration(configuration).apply { setLocale(if (fa) Locale.forLanguageTag("fa-IR") else Locale.ENGLISH) }
+    // Drafts and open sections live in the model and saved state, so they survive this restart.
+    LaunchedEffect(activity, fa) {
+        if (activity != null && activity.resources.configuration.locales[0] != appLocale(fa)) activity.recreate()
     }
-    val translated = remember(context, local) { context.createConfigurationContext(local) }
-    CompositionLocalProvider(
-        LocalContext provides translated,
-        LocalConfiguration provides local,
-        LocalLayoutDirection provides if (fa) LayoutDirection.Rtl else LayoutDirection.Ltr
-    ) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         HamrahApp(model)
     }
 }

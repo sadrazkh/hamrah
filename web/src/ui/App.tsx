@@ -328,8 +328,8 @@ export function App() {
             'Check your saved items and available storage, then try again.',
           )
         : ''
-  const success = notice === 'both' || notice === 'task' || notice === 'expense' || notice === 'income'
-    ? assistantReply(assistantStyle.p, t, notice) : ''
+  const saved = notice === 'both' || notice === 'task' || notice === 'expense' || notice === 'income'
+  const success = saved ? assistantReply(assistantStyle.p, t, notice) : notice
   return (
     <>
       <header>
@@ -373,7 +373,7 @@ export function App() {
             {success && (
               <div role="status" className="notice">
                 <CheckCheck size={20} />
-                <bdi lang={assistantStyle.p.language === 'app' ? undefined : assistantStyle.p.language}>{success}</bdi>
+                <bdi lang={!saved || assistantStyle.p.language === 'app' ? undefined : assistantStyle.p.language}>{success}</bdi>
                 {' · '}{t('روی این دستگاه', 'On this device')}
               </div>
             )}

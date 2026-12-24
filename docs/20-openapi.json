@@ -1264,6 +1264,19 @@
     "/v1/auth/refresh": {
       "post": {
         "operationId": "rotateGrant",
+        "description": "A grant works once. A client that sends X-Rotation-Id may repeat the same grant with the same ID when the reply is lost, until the new access token is first used or 24 hours pass. Every repeat returns a new pair and retires the undelivered one. Any other reuse revokes the session family with 401. Without the header, use stays strictly single.",
+        "parameters": [
+          {
+            "name": "X-Rotation-Id",
+            "description": "Random UUID stored beside the grant before the first send. Never share it between rotations.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "in": "header"
+          }
+        ],
         "security": [],
         "x-access-checks": [
           "one-use",
@@ -2374,7 +2387,9 @@
                   "additionalProperties": false,
                   "properties": {
                     "provider": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 330,
+                      "description": "Opaque display value naming who receives the audio, such as ElevenLabs (openrouter.ai). Empty means disabled. Show it before consent and return it unchanged."
                     }
                   },
                   "required": [
@@ -2455,7 +2470,8 @@
                     "enum": [
                       "wav",
                       "webm",
-                      "mp4"
+                      "mp4",
+                      "ogg"
                     ]
                   },
                   "audio": {
@@ -2482,9 +2498,9 @@
       "post": {
         "operationId": "telegramAttachIndependentLogin",
         "security": [],
-        "description": "Testing only. Requires a separate signed hamrah_add_login launch for the current Telegram-only principal. No session issued.",
+        "description": "Off unless Telegram:EnrollmentEnabled is set. Requires a separate signed hamrah_add_login launch for the current Telegram-only principal. No session issued.",
         "x-access-checks": [
-          "testing-only",
+          "operator-flag",
           "purpose-bound-launch",
           "explicit-confirmation",
           "telegram-only-owner",
@@ -3448,6 +3464,7 @@
     "/v1/telegram/webhook": {
       "post": {
         "operationId": "telegramWebhook",
+        "description": "Private text commands and, behind Telegram:VoiceEnabled, private voice messages. A voice update only yields an offer. Approval is claimed before this response, and the transcript follows as a separate sendMessage call.",
         "security": [
           {
             "TelegramWebhook": []
@@ -3505,6 +3522,9 @@
           },
           "204": {
             "description": "No content"
+          },
+          "503": {
+            "description": "The voice queue is full. Nothing was claimed, so Telegram may repeat the delivery."
           }
         },
         "requestBody": {
@@ -7755,6 +7775,13 @@
                   "IRR"
                 ]
               },
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "persian"
+                ],
+                "description": "Send only when the Gregorian rule cannot reproduce the slot dates. Omitted means gregorian, which keeps released digests unchanged. The dates must follow the stated calendar."
+              },
               "slots": {
                 "type": "string",
                 "minLength": 1,
@@ -10574,6 +10601,14 @@
                   "skip",
                   "last"
                 ]
+              },
+              "calendar": {
+                "type": "string",
+                "enum": [
+                  "persian",
+                  "gregorian"
+                ],
+                "description": "Calendar whose months the plan repeats in. Omitted means gregorian. The first date is a Gregorian ISO day in both. A persian plan keeps the Persian day number of that first date."
               },
               "amount": {
                 "$ref": "#/components/schemas/AmountIrr"

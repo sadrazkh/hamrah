@@ -1,7 +1,9 @@
 import { openDB } from 'idb'
-import { reminderWindow } from '../planning/reminders'
 import { appLockEnabled, options } from '../storage/schedule'
 
+// Browsers wake a closed app rarely. A payment stays worth reviewing for the rest of the day.
+const catchUp = 12 * 60 * 60_000
+const checkInterval = 15 * 60_000
 export const dueAlertTag = 'hamrah-payment-due-v1'
 export const guestDueScope = (id: string) => 'guest/' + id
 export const cloudDueScope = (user: string, space: string) => 'cloud/' + user + '/' + space
@@ -46,7 +48,7 @@ export async function saveDueSettings(scope: string, value: DueSettings) {
 export function dueCandidates(scope: string, slots: DueSlot[], time: string, now: number): Alert[] {
   return slots.flatMap(slot => {
     const at = dueAt(slot.day, time)
-    return at <= now && now < at + reminderWindow
+    return at <= now && now < at + catchUp
       ? [{ key: JSON.stringify([scope, slot.id, slot.version, at]), at }] : []
   })
 }
@@ -64,7 +66,7 @@ async function claim(items: Alert[]) {
       await tx.store.delete(expired)
     let found = false
     for (const [i, item] of items.entries()) {
-      const end = item.at + reminderWindow
+      const end = item.at + catchUp
       if (item.at <= now && end > now && !await tx.store.get(keys[i])) {
         await tx.store.put({end}, keys[i])
         found = true
@@ -105,7 +107,7 @@ export async function enablePeriodicDue(registration?: ServiceWorkerRegistration
   try {
     const periodic = (registration as DueRegistration | undefined)?.periodicSync
     if (!periodic || await appLockEnabled()) return false
-    await periodic.register(dueAlertTag, {minInterval: reminderWindow})
+    await periodic.register(dueAlertTag, {minInterval: checkInterval})
     return true
   } catch { return false }
 }

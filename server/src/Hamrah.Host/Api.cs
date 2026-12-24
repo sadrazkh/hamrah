@@ -37,6 +37,20 @@ public static class Api
         if (builder.Configuration.GetValue<bool>("Hints:Enabled")) services.AddSignalR();
         services.AddScoped<Hamrah.Workflows.RegisteredReads>();
         services.AddSingleton<IGuestReviews, GuestReviews>();
+        services.AddSingleton<DeploymentSettings>();
+        services.AddHttpClient<SpeechGateway>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(60);
+            c.MaxResponseContentBufferSize = 32768;
+        }).ConfigurePrimaryHttpMessageHandler(SpeechGateway.Handler).RemoveAllLoggers();
+        // The default client logs print addresses, and a Telegram address contains the bot token.
+        services.AddHttpClient<TelegramApi>(c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(30);
+            c.MaxResponseContentBufferSize = 32768;
+        }).ConfigurePrimaryHttpMessageHandler(SpeechGateway.Handler).RemoveAllLoggers();
+        services.AddSingleton<VoiceQueue>();
+        services.AddHostedService<VoiceWorker>();
         if (builder.Configuration["KeyRingPath"] is { Length: > 0 } path)
             services.AddDataProtection().SetApplicationName("Hamrah").PersistKeysToFileSystem(new DirectoryInfo(path));
         services.Configure<SessionLimits>(builder.Configuration.GetSection("Sessions"));
@@ -80,7 +94,14 @@ public static class Api
 
     public static void UseApi(this WebApplication app)
     {
-        if (app.Configuration["TrustedProxy"] is { Length: > 0 } proxy)
+        var settings = app.Services.GetRequiredService<DeploymentSettings>();
+        if (!settings.Ready)
+            app.Logger.LogError("Deployment settings are incomplete. /health/ready stays 503 until they are fixed. {Problems}",
+                string.Join(' ', settings.Problems));
+        if (settings.FeatureProblems.Count > 0)
+            app.Logger.LogError("Optional features stay off until their settings are fixed. The rest of the host works. {Problems}",
+                string.Join(' ', settings.FeatureProblems));
+        if (settings.TrustedProxies.Length > 0)
         {
             var options = new ForwardedHeadersOptions
             {
@@ -89,8 +110,14 @@ public static class Api
             };
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
-            options.KnownProxies.Add(IPAddress.Parse(proxy));
+            foreach (var network in settings.TrustedProxies) options.KnownIPNetworks.Add(network);
             app.UseForwardedHeaders(options);
+        }
+        app.UseSecurityHeaders();
+        if (Directory.Exists(app.Environment.WebRootPath))
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
         }
         app.UseRouting();
         app.Use(async (context, next) =>

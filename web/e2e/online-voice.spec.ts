@@ -61,8 +61,10 @@ async function openVoice(page: Page, provider = 'speech.example.invalid') {
 }
 
 test('online speech needs separate recording, upload, insertion and capture decisions', async ({ page }) => {
-  const { calls, text, button, mic } = await openVoice(page)
-  await expect(page.getByText('speech.example.invalid', { exact: true })).toBeVisible()
+  // A router alone would hide who processes the audio, so the server names both. The client echoes the value.
+  const provider = 'ElevenLabs (openrouter.ai)'
+  const { calls, text, button, mic } = await openVoice(page, provider)
+  await expect(page.getByText(provider, { exact: true })).toBeVisible()
   expect(await mic()).toBeUndefined()
   await button('شروع ضبط').click()
   expect(await mic()).toBe('listening')
@@ -79,7 +81,7 @@ test('online speech needs separate recording, upload, insertion and capture deci
   await text.fill('فردا تماس با مینا')
   await expect(page.getByTestId('assistant-capture')).toBeEnabled()
   expect(calls).toEqual([['assistant/transcribe', 'test-token', {
-    provider: 'speech.example.invalid', locale: 'fa-IR', format: 'webm',
+    provider, locale: 'fa-IR', format: 'webm',
     allowExternalProcessing: true, audio: Buffer.from('Synthetic clip').toString('base64'),
   }]])
 })

@@ -26,6 +26,27 @@ Authenticate the destination, confirm its owner and show counts, duplicate candi
 
 Approved configurable defaults are 10 minutes for Android access, 30 days of refresh inactivity and a 90-day absolute session cap, 30 minutes idle and 12 hours absolute on web. Mini App expiry and recent-proof windows remain provisional. Expiry preserves local data. See [C01](42-connected.md).
 
+### Repeating a lost rotation
+
+A grant works once and any reuse normally revokes the session family. That rule alone punishes an owner whose reply was lost: the server has consumed the grant, and an honest repeat looks like theft. An Android client may therefore send a random `X-Rotation-Id` that it stored before the first attempt. The same grant with the same ID repeats that one rotation when all of these hold:
+
+- The session, account, device and security stamp still pass every ordinary check under the account and session locks.
+- No later rotation has happened.
+- The access token from the previous answer has never been accepted. Its first use proves delivery and closes the retry.
+- `Sessions__RetryHours` has not elapsed since the first answer. The default is 24 and the maximum 168. Repeats do not extend it. Zero restores strict single use. Outages often last hours, so a window of seconds would not help.
+
+Each repeat issues a fresh pair, retires the undelivered grant and replaces its access token. One pair is live at any time. `access.auth_session` stores `retry_until` and `retry_digest`, a SHA-256 digest of the grant, the ID and the current access digest. No token or ID is stored in plain text. Binding the current access digest also invalidates a retry left behind by an older host.
+
+| Holder of the old grant | Result |
+|---|---|
+| Has the grant without its ID, uses another ID, or acts from another installation | Family revoked, as before. |
+| Captured the complete request, replays it after the owner's client used its new pair | Family revoked, as before. |
+| Captured the complete request, replays it before the owner's client receives an answer | Obtains a pair. The owner's next repeat either retires that pair or, if it was used, revokes the family. Presenting the retired grant also revokes the family. |
+
+The last row is the only added exposure. It needs both secrets from inside TLS or the sealed file, where the live pair is equally exposed, and it stays detectable once both parties act. A repeat that the network delivers after the new pair was used is indistinguishable from theft and revokes the family. That rare case requires sign-in again.
+
+Concurrent repeats serialize on the existing locks. Clients that send no ID keep strict single use. The [runtime grants](../server/src/Hamrah.Host/runtime-grants.sql) already cover both columns. For rollback keep the additive columns. An older host ignores them and revokes on any reuse. See [server tests](../server/tests/Hamrah.Integration.Tests/AccountTests.cs) and [client behavior](51-android-connected.md#renewal-on-an-unstable-connection).
+
 Check account state, session expiry, device ownership, security stamp, active workspace membership, target ownership, field access and entitlement for every relevant operation. Recheck sensitive writes under transaction locks. Bound registered GraphQL reads and prevent unauthorized fields, references and aggregates. Protect per-account caches and pending work during switching. Enforce [the policy matrix](27-access-policy.json) at transport and workflow boundaries.
 
 ## Linking and recovery

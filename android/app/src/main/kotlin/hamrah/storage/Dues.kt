@@ -10,6 +10,8 @@ enum class DueKind { INSTALLMENT, CHECK, RENT }
 data class DuePlan(
     val title: String, val kind: DueKind, val amountIrr: Long,
     val first: String, val count: Int, val skip: Boolean,
+    // Repeat calendar. False is the released Gregorian rule. Saved slots hold explicit dates, so it is never stored.
+    val persian: Boolean = false,
 ) {
     fun days(): List<String> {
         if (title.isBlank() || title.length > 100 || amountIrr <= 0 ||
@@ -17,11 +19,12 @@ data class DuePlan(
         val anchor = runCatching { LocalDate.parse(first) }.getOrNull() ?: return emptyList()
         if (anchor.year !in 1900..2200) return emptyList()
         val dates = mutableListOf<String>()
-        var offset = 0L
+        var offset = 0
         while (dates.size < count) {
-            val day = anchor.plusMonths(offset++)
+            val (day, exact) = if (persian) PersianMonths.plus(anchor, offset++)
+                else anchor.plusMonths((offset++).toLong()).let { it to (it.dayOfMonth == anchor.dayOfMonth) }
             if (day.year > 2200) return emptyList()
-            if (!skip || day.dayOfMonth == anchor.dayOfMonth) dates.add(day.toString())
+            if (!skip || exact) dates.add(day.toString())
         }
         return dates
     }

@@ -279,11 +279,12 @@ export function guestPlans(guest:Guest){
       s.title!==first.title || repeated.has(s.id) || groups.has(s.id) ||
       (s.state==='paid' && (repeated.has(s.paymentId) || purchases.get(s.paymentId)?.irr!==s.irr ||
         purchases.get(s.paymentId)?.title!==s.title || purchases.get(s.paymentId)?.category!=='other')))) return []
-    const valid=(['last','skip'] as const).some(missing=>{
-      try{return schedule({...first,first:first.day,missing}).every((day,i)=>day===slots[i].day)}
+    // Slots carry dates, not a calendar. Prefer Gregorian so released plans keep the same command and digest.
+    const calendar=(['gregorian','persian'] as const).find(calendar=>(['last','skip'] as const).some(missing=>{
+      try{return schedule({...first,first:first.day,missing,calendar}).every((day,i)=>day===slots[i].day)}
       catch{return false}
-    })
-    return valid?[{...first,slots}]:[]
+    }))
+    return calendar?[{...first,slots,calendar}]:[]
   }).sort((a,b)=>a.planId.localeCompare(b.planId))
 }
 
@@ -330,6 +331,7 @@ export function sources(guest: Guest, selection: Selection): Source[] {
     const slots=plan.slots.map(s=>[s.id,s.day,s.state,...(s.paymentId?[s.paymentId]:[])].join(':')).join(',')
     rows.push({version:'1',command:{...base(plan.planId),type:'ImportDuePlan',payload:{
       kind:plan.type,title:plan.title,amount:plan.irr,currency:'IRR',slots,
+      ...(plan.calendar==='persian' && {calendar:'persian' as const}),
     }}})
   }
   ensure(rows.filter(r => r.command.type !== 'CreateAccount').length === ids.length)

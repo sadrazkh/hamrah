@@ -16,23 +16,34 @@ import kotlinx.coroutines.launch
 
 private val archiveTime = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
 
+/** Owned by the view model. Losing typed text because the panel left the screen is a defect. */
+internal class WritingDesk {
+    var opened by mutableStateOf(false)
+    var active by mutableStateOf<PrivateWriting?>(null)
+    /** The stored version being edited, or null for a new writing. */
+    var before: PrivateWriting? = null
+        private set
+    private var opening: PrivateWriting? = null
+    var space: String? = null
+    val changed get() = active != opening
+    fun edit(row: PrivateWriting, stored: PrivateWriting?) { before = stored; opening = row; active = row }
+    fun clear() { before = null; opening = null; active = null }
+}
+
 @Composable
-internal fun WritingPanel(db: GuestDb, today: String, fa: Boolean) {
+internal fun WritingPanel(db: GuestDb, desk: WritingDesk, today: String, fa: Boolean) {
     val scope = rememberCoroutineScope()
     var space by remember(db) { mutableStateOf<String?>(null) }
-    var opened by remember(space) { mutableStateOf(false) }
-    var rows by remember(space) { mutableStateOf(emptyList<PrivateWriting>()) }
-    var active by remember(space) { mutableStateOf<PrivateWriting?>(null) }
-    var before by remember(space) { mutableStateOf<PrivateWriting?>(null) }
-    var tab by remember(space) { mutableStateOf(0) }
-    var purge by remember(space) { mutableStateOf<String?>(null) }
-    var busy by remember(space) { mutableStateOf(false) }
-    var failed by remember(space) { mutableStateOf(false) }
+    var opened by desk::opened
+    var active by desk::active
+    var rows by remember(db) { mutableStateOf(emptyList<PrivateWriting>()) }
+    var leaving by remember { mutableStateOf(false) }
+    var tab by remember(db) { mutableStateOf(0) }
+    var purge by remember(db) { mutableStateOf<String?>(null) }
+    var busy by remember(db) { mutableStateOf(false) }
+    var failed by remember(db) { mutableStateOf(false) }
     fun t(a: String, b: String) = if (fa) a else b
-    fun start(journal: Boolean) {
-        before = null
-        active = PrivateWriting(newId(), day = today.takeIf { journal })
-    }
+    fun start(journal: Boolean) = desk.edit(PrivateWriting(newId(), day = today.takeIf { journal }), null)
     fun save(previous: PrivateWriting?, next: PrivateWriting?) {
         if (busy) return
         busy = true
@@ -41,7 +52,8 @@ internal fun WritingPanel(db: GuestDb, today: String, fa: Boolean) {
             try {
                 db.saveWriting(requireNotNull(space), previous, next)
                 rows = db.readWriting()
-                active = null
+                // Hiding or restoring another note must not discard the one being edited.
+                if (active?.id == (next ?: previous)?.id) desk.clear()
                 purge = null
             } catch (e: CancellationException) {
                 throw e
@@ -52,20 +64,34 @@ internal fun WritingPanel(db: GuestDb, today: String, fa: Boolean) {
     }
     LaunchedEffect(opened, db) {
         if (opened) {
-            try { space = db.guest().workspace()?.id; rows = db.readWriting() }
+            try {
+                val current = db.guest().workspace()?.id
+                // A restored backup replaces the space. Its predecessor's draft must not be saved into it.
+                if (desk.space != null && desk.space != current) desk.clear()
+                desk.space = current
+                space = current
+                rows = db.readWriting()
+            }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { failed = true }
         }
     }
+    fun close() {
+        if (desk.changed && !leaving) { leaving = true; return }
+        leaving = false
+        desk.clear()
+    }
+    LaunchedEffect(active) { leaving = false }
     Block {
         TextButton(enabled = !busy, onClick = {
-            opened = !opened
-            if (!opened) { active = null; before = null; rows = emptyList() }
+            if (opened) close()
+            if (active == null) opened = !opened
+            if (!opened) rows = emptyList()
         }) { Text(t("یادداشت‌ها و ژورنال", "Notes and journal")) }
         if (!opened) return@Block
         Text(t("نوشته‌ها در همین فضای مهمان می‌مانند.", "Writings stay in this guest space."))
-        TextButton(enabled = !busy && space != null, onClick = { start(false) }) { Text(t("یادداشت جدید", "New note")) }
-        TextButton(enabled = !busy && space != null, onClick = { start(true) }) { Text(t("ژورنال جدید", "New journal entry")) }
+        TextButton(enabled = !busy && space != null && !desk.changed, onClick = { start(false) }) { Text(t("یادداشت جدید", "New note")) }
+        TextButton(enabled = !busy && space != null && !desk.changed, onClick = { start(true) }) { Text(t("ژورنال جدید", "New journal entry")) }
         active?.let { row ->
             OutlinedTextField(row.title, { active = row.copy(title = it.take(120)) },
                 label = { Text(t("عنوان نوشته", "Writing title")) }, singleLine = true)
@@ -95,14 +121,18 @@ internal fun WritingPanel(db: GuestDb, today: String, fa: Boolean) {
                 active = row.copy(checklist = row.checklist + WritingLine("", false))
             }) { Text(t("افزودن مورد چک‌لیست", "Add checklist item")) }
             Button(enabled = !busy && row.title.isNotBlank(), onClick = {
-                save(before, row.copy(title = row.title.trim(), tags = row.tags.map(String::trim).filter(String::isNotEmpty),
+                save(desk.before, row.copy(title = row.title.trim(), tags = row.tags.map(String::trim).filter(String::isNotEmpty),
                     checklist = row.checklist.filter { it.text.isNotBlank() }))
             }) { Text(t("ذخیرهٔ نوشته", "Save writing")) }
-            TextButton(enabled = !busy, onClick = { active = null }) { Text(t("انصراف", "Cancel")) }
+            if (leaving && desk.changed) Text(t("این نوشته ذخیره نشده است. برای دور ریختن آن دوباره بزنید.",
+                "This writing is not saved. Tap again to discard it."))
+            TextButton(enabled = !busy, onClick = ::close) {
+                Text(if (leaving && desk.changed) t("دور ریختن نوشته", "Discard writing") else t("انصراف", "Cancel"))
+            }
         }
         if (failed) Text(t("نوشته ذخیره نشد. دوباره بررسی کنید.", "Writing could not be saved. Check it and try again."))
         Select(listOf("0" to t("فعال", "Active"), "1" to t("پنهان", "Hidden"), "2" to t("سطل زباله", "Trash")),
-            tab.toString()) { tab = it.toInt(); active = null; purge = null }
+            tab.toString()) { tab = it.toInt(); purge = null }
         for (row in rows.filter {
             if (tab == 2) it.trashedAt != null else it.trashedAt == null && it.hidden == (tab == 1)
         }) {
@@ -115,7 +145,7 @@ internal fun WritingPanel(db: GuestDb, today: String, fa: Boolean) {
                     Text(if (purge == row.id) t("تأیید حذف دائمی", "Confirm permanent removal") else t("حذف دائمی", "Remove permanently"))
                 }
             } else {
-                TextButton(enabled = !busy, onClick = { before = row; active = row }) { Text(t("باز کردن", "Open")) }
+                TextButton(enabled = !busy && !desk.changed, onClick = { desk.edit(row, row) }) { Text(t("باز کردن", "Open")) }
                 TextButton(enabled = !busy, onClick = { save(row, row.copy(hidden = !row.hidden)) }) {
                     Text(if (row.hidden) t("نمایش دوباره", "Show again") else t("پنهان کردن", "Hide"))
                 }

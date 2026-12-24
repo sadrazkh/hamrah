@@ -63,6 +63,20 @@ public sealed partial class DatabaseTests
         return new(this, key, space, epoch);
     }
 
+    // The runtime role cannot alter tables, so the owner adds and removes the test-only constraint.
+    private async Task<IAsyncDisposable> PostingFault(string name, int line)
+    {
+        var fault = new Fault(() => Sql($"ALTER TABLE finance.posting DROP CONSTRAINT IF EXISTS {name}"));
+        await fault.DisposeAsync();
+        await Sql($"ALTER TABLE finance.posting ADD CONSTRAINT {name} CHECK (line_no<>{line}) NOT VALID");
+        return fault;
+    }
+
+    private sealed class Fault(Func<Task> remove) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => new(remove());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -79,20 +93,13 @@ public sealed partial class DatabaseTests
         {
             var (actor, member) = await sp.GetRequiredService<IAccounts>().Authorize(book.Key, book.Space, ct);
             var scope = await sp.GetRequiredService<IStream>().Open(book.Space, member, actor.DeviceId, ct);
-            var database = sp.GetServices<IParticipant>().Single(p => p.Order == 16).Context.Database;
-            if (failFee)
-            {
-                // Transactional test-only constraint. The rollback also removes this fault injection.
-                await database.ExecuteSqlRawAsync("""
-                    ALTER TABLE finance.posting ADD CONSTRAINT test_fee_failure CHECK (line_no<>3) NOT VALID
-                    """, ct);
-            }
             var effect = await sp.GetRequiredService<IFinance>().Apply(scope, cmd, false, ct);
             Assert.Equal(4, effect.Changes.Length);
             throw new InvalidOperationException("Induced failure before receipt");
         }, default);
         if (failFee)
         {
+            await using var fault = await PostingFault("test_fee_failure", 3);
             var failure = await Assert.ThrowsAsync<PostgresException>(Fail);
             Assert.Equal("test_fee_failure", failure.ConstraintName);
         }

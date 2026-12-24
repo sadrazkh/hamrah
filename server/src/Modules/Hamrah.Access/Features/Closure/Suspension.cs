@@ -40,6 +40,7 @@ internal sealed partial class Accounts : IAccountSuspension
             await ReserveSubject(db, user.Id, now, token);
             fence.Prepare(user, "close", now);
             await db.Set<TelegramPair>().Where(p => p.UserId == user.Id).ExecuteDeleteAsync(token);
+            await db.Set<TelegramVoice>().Where(v => v.UserId == user.Id).ExecuteDeleteAsync(token);
             await db.Set<Grant>().Where(g => g.UsedAt == null &&
                     db.Set<Session>().Any(s => s.Id == g.SessionId && s.UserId == user.Id))
                 .ExecuteUpdateAsync(set => set.SetProperty(g => g.UsedAt, now), token);

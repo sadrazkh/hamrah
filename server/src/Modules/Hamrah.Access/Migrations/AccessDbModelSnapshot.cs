@@ -17,7 +17,7 @@ partial class AccessDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222134931_TelegramEnrollment";
+    public override string LastMigrationId => "20261223230922_TelegramVoice";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -394,6 +394,14 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("idle_until");
 
+                b.Property<string>("RetryDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("retry_digest");
+
+                b.Property<DateTimeOffset?>("RetryUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("retry_until");
+
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("revoked_at");
@@ -576,6 +584,51 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                 b.ToTable("telegram_registration", "access", t =>
                     {
                         t.HasCheckConstraint("enrollment_valid", "bot_id > 0 AND subject > 0 AND last_update > 0 AND terms > 0 AND (user_id IS NULL OR offer_digest IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("Hamrah.Access.TelegramVoice", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<string>("Binding")
+                    .HasColumnType("text")
+                    .HasColumnName("binding");
+
+                b.Property<DateOnly>("Day")
+                    .HasColumnType("date")
+                    .HasColumnName("day");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<byte[]>("Sealed")
+                    .HasColumnType("bytea")
+                    .HasColumnName("sealed");
+
+                b.Property<string>("SecretDigest")
+                    .HasColumnType("text")
+                    .HasColumnName("secret_digest");
+
+                b.Property<string>("State")
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<int>("Used")
+                    .HasColumnType("integer")
+                    .HasColumnName("used");
+
+                b.HasKey("UserId");
+
+                b.HasIndex("ExpiresAt")
+                    .HasFilter("expires_at IS NOT NULL");
+
+                b.ToTable("telegram_voice", "access", t =>
+                    {
+                        t.HasCheckConstraint("voice_state", "used >= 0 AND (state IS NULL AND secret_digest IS NULL AND binding IS NULL AND sealed IS NULL AND expires_at IS NULL OR state IS NOT NULL AND state IN ('offered','sent','ready') AND secret_digest IS NOT NULL AND binding IS NOT NULL AND expires_at IS NOT NULL AND (state = 'sent') = (sealed IS NULL))");
                     });
             });
 
@@ -949,6 +1002,15 @@ partial class AccessDbModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+        modelBuilder.Entity("Hamrah.Access.TelegramVoice", b =>
+            {
+                b.HasOne("Hamrah.Access.AppUser", null)
+                    .WithOne()
+                    .HasForeignKey("Hamrah.Access.TelegramVoice", "UserId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Hamrah.Contracts.GuestLink", b =>

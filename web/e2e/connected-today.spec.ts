@@ -58,7 +58,12 @@ test('Cloud Today separates drafts and corrected spending, with an offline grant
   await expect(panel.locator('dd').last()).toContainText('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')
   await page.getByTestId('cloud-refresh').click()
   await expect(page.getByTestId('cloud-offline')).toHaveCount(0)
-  await expect(toggle).toHaveAttribute('aria-expanded','false')
+  // The panel stays open and reads the summary again after reconnecting.
+  await expect(toggle).toHaveAttribute('aria-expanded','true')
+  await expect.poll(()=>queries.length).toBe(6)
+  await expect(panel).not.toContainText('خلاصهٔ آفلاین')
+  await expect(panel.locator('dd').last()).toContainText('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')
+  await toggle.click()
   changed=true
   await toggle.click()
   await expect(panel).toContainText('خلاصه در دسترس نیست')
@@ -66,7 +71,7 @@ test('Cloud Today separates drafts and corrected spending, with an offline grant
   changed=false
   delayed=true
   await panel.getByText('دریافت دوبارهٔ خلاصه').click()
-  await expect.poll(()=>queries.length).toBe(7)
+  await expect.poll(()=>queries.length).toBe(10)
   await page.getByTestId('cloud-logout').click()
   await expect(toggle).toHaveCount(0)
   release()

@@ -57,4 +57,13 @@ Run the existing detached checks from `web` with `node --import tsx --test tests
 
 Rollback disables MiniDraftsEnabled and revokes existing Mini sessions as in [T3.1](92-telegram.md). Preserve first-party drafts, posted entries and receipts. No migration. Existing card JSON accepts a nullable embedded command binding. Production enablement requires reviewed staging evidence and a separate change to the Testing guard. Measure snapshot costs on large workspaces before rollout.
 
+## What keeps the Testing guard closed
+
+Reviewed on 2026-12-24. The guard stays, and `Telegram:MiniDraftsEnabled` has no effect in Staging or Production. A [gate test](../server/tests/Hamrah.Integration.Tests/TelegramGateTests.cs) keeps it closed there with every flag on. These items are missing, and none can be produced by code or synthetic tests.
+
+1. **Reviewed staging evidence (T3.4).** A real Telegram client on Android and on iOS opens the draft launch, hides it, resumes it, loses the network during a confirmation and recovers the original receipt. The bot and the Mini App then show the same draft state. Record sanitized results only.
+2. **A place to collect that evidence.** The guard also refuses the Staging environment. Running a public staging host as `Testing` is not a substitute, because that environment skips the required deployment settings. The owner has to approve a narrow change that admits `Staging`, with the flags still off by default.
+3. **Snapshot cost.** Current cards and reviews read full workspace snapshots. Measure time and memory on a large synthetic workspace against the staging database and agree on a limit.
+4. **Owner approval for Production.** After reviewing 1 and 3, change the guard in its own commit together with its gate test.
+
 The [synthetic HTTP case](../server/tests/Hamrah.Integration.Tests/MiniDraftTests.cs) runs on disposable PostgreSQL 18 with the MiniDraft filter. It covers revoked consent, purpose separation, session rotation, shared bot review, corrections, independent task approval, an explicit expense warning, a discarded committed response, exact receipt recovery, capture and dismissal. Prior detached web tests and synthetic Chrome shell cases cover presentation only. The T3.3 web connection and real Telegram lifecycle remain unverified.
