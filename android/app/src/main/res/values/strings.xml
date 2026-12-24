@@ -56,6 +56,8 @@
     <string name="saved_expense">Purchase saved</string>
     <string name="saved_income">Income saved</string>
     <string name="money_corrected">Correction saved</string>
+    <string name="purchase_deleted">Purchase deleted</string>
+    <string name="income_deleted">Income deleted</string>
     <string name="correction_note">The earlier entry stays in the ledger history.</string>
     <string name="blocked_correction">Account policy blocks this correction</string>
     <string name="task_updated">Task updated</string>

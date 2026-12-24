@@ -49,9 +49,17 @@ The day of a purchase or income can be chosen while recording it and while recor
 - A warning shows the final values and the account in question before the second confirmation. A block prevents saving. The review binds the policy version of both accounts, and both versions advance when the account changes.
 - A scheduled payment stays linked to the original purchase through every correction. The form says so. The plan keeps its own title and amount.
 - A corrected record stays on the device during a cloud transfer and is counted there. A plan with a corrected or unselected payment is refused before the preview is sent, with a message that names both ways out.
-- A guest cannot delete a posted purchase or income. This remains open.
 
-[MoneyCorrectionTest](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) covers postings, both account rules, refused fields, a scheduled payment, the transfer refusal and the backup versions.
+[MoneyCorrectionTest](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) covers postings, both account rules, refused fields, a scheduled payment, the transfer refusal, deletions and the backup versions.
+
+## Delete a purchase or an income
+
+The correction form also has a delete button. One question names the saved title, amount, account and day. Text typed in the form is not part of it and is still there after Back.
+
+- The transaction posts one reversal of the current entry and nothing else, as the [version 7 rule](57-portable-backup.md#deleted-records) describes. The record leaves the lists, totals and balances. Its history stays in the ledger and in backups. There is no undo.
+- Deleting an expense never asks the account rule. Deleting an income takes its current amount out of its account, so an unknown or negative balance shows in the question and a blocking rule prevents it. Both need the current policy version and advance it.
+- If the record paid a scheduled due, in any corrected form, only that slot opens again with its own day and amount. The question says so. It can be paid again.
+- A deleted record is not offered for a cloud transfer and is not counted as left behind. A copy that an earlier transfer already created stays in the cloud account and has to be handled there.
 
 ## Replace or erase the guest data
 

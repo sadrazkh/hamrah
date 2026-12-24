@@ -183,6 +183,11 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     fun correct(previous: SavedExpense, next: Amendment, versions: Map<String, Long>, acknowledged: Boolean, done: () -> Unit) =
         change(R.string.money_corrected, done) { store.correct(previous, next, versions, acknowledged) }
 
+    fun delete(row: SavedExpense, versions: Map<String, Long>, acknowledged: Boolean, done: () -> Unit) =
+        change(if (row.income) R.string.income_deleted else R.string.purchase_deleted, done) {
+            store.correct(row, null, versions, acknowledged)
+        }
+
     suspend fun settlesDue(entry: SavedExpense) = store.settlesDue(entry.id)
 
     fun confirm(snapshot: Review, choice: Choice, acknowledged: Boolean) {

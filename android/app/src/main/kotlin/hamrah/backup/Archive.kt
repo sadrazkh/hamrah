@@ -40,14 +40,18 @@ private fun JSONObject.hasIncome() = getJSONArray("entries").let { rows ->
 
 internal val amendable = listOf("title", "businessDate", "category", "wallet")
 
-/** True when a correction changed more than the amount. Readers before version 7 demand that these fields stay equal. */
+/**
+ * True when a correction changed more than the amount, or when a record was deleted and its reversal stands alone.
+ * Readers before version 7 refuse both.
+ */
 private fun JSONObject.hasAmendments(): Boolean {
     val list = getJSONArray("entries")
     val rows = List(list.length()) { list.getJSONObject(it) }
-    val byId = rows.associateBy { it.getString("id") }
+    val replacements = rows.filter { it.getString("kind") == "replacement" }.associateBy { it.getString("previous") }
+    // A reversal repeats its parent, so it stands for the state before the correction.
     return rows.any { row ->
-        val parent = if (row.getString("kind") == "replacement") byId[row.optString("previous")] else null
-        parent != null && amendable.any { parent.get(it) != row.get(it) }
+        val next = replacements[row.optString("previous")]
+        row.getString("kind") == "reversal" && (next == null || amendable.any { row.get(it) != next.get(it) })
     }
 }
 

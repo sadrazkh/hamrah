@@ -56,6 +56,8 @@
     <string name="saved_expense">خرید ثبت شد</string>
     <string name="saved_income">درآمد ثبت شد</string>
     <string name="money_corrected">اصلاح ثبت شد</string>
+    <string name="purchase_deleted">خرید حذف شد</string>
+    <string name="income_deleted">درآمد حذف شد</string>
     <string name="correction_note">سابقهٔ تغییر در دفتر می‌ماند.</string>
     <string name="blocked_correction">این اصلاح برای این حساب مجاز نیست</string>
     <string name="task_updated">کار به‌روز شد</string>

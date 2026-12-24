@@ -109,6 +109,7 @@ class EditingScreenTest {
         deleteTask()
         correctMoney()
         everyRowIsReadable()
+        deleteMoney()
         eraseEverything()
     }
 
@@ -251,6 +252,23 @@ class EditingScreenTest {
         find("حذف نوبت · بیمه · " + hamrah.ui.formatDay(today.toString(), true))
         checkControls("today")
         press("خریدها")
+    }
+
+    private fun deleteMoney() {
+        press("اصلاح درآمد · حقوق")
+        type("مبلغ", "۱")
+        press("حذف درآمد")
+        // The question names the saved record, not the half-typed one, and Back returns to the form.
+        find("این درآمد حذف شود؟")
+        assertTrue(visible().any { it.label() == "حقوق" } && visible().any { "۷۰٬۰۰۰ تومان" in it.label() })
+        requireNotNull(dialog()).onBackPressed()
+        assertEquals("۱", content("مبلغ"))
+        press("حذف درآمد")
+        find("این درآمد حذف شود؟")
+        press("حذف درآمد")
+        closed()
+        assertTrue(model.home!!.incomes.isEmpty())
+        find("درآمد حذف شد")
     }
 
     private fun eraseEverything() {
