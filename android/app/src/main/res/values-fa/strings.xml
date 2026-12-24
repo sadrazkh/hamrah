@@ -55,6 +55,9 @@
     <string name="saved_task">کار ثبت شد</string>
     <string name="saved_expense">خرید ثبت شد</string>
     <string name="saved_income">درآمد ثبت شد</string>
+    <string name="money_corrected">اصلاح ثبت شد</string>
+    <string name="correction_note">سابقهٔ تغییر در دفتر می‌ماند.</string>
+    <string name="blocked_correction">این اصلاح برای این حساب مجاز نیست</string>
     <string name="task_updated">کار به‌روز شد</string>
     <string name="task_deleted">کار حذف شد</string>
     <string name="item_changed">این مورد در این فاصله تغییر کرده است. بررسی کن و دوباره تلاش کن.</string>
@@ -84,13 +87,9 @@
     <string name="negative_title">مانده منفی می‌شود</string>
     <string name="negative_message">با ثبت این خرید ماندهٔ حساب منفی خواهد بود.</string>
     <string name="blocked_title">ثبت خرید برای این حساب مجاز نیست</string>
-    <string name="blocked_correction">این مبلغ برای این حساب مجاز نیست</string>
     <string name="negative_correction">با این اصلاح ماندهٔ حساب منفی خواهد بود.</string>
     <string name="unknown_correction">ماندهٔ اولیه وارد نشده است. اصلاح ثبت می‌شود و مانده همچنان نامشخص می‌ماند.</string>
     <string name="blocked_message">حساب را تغییر بده یا تنظیمات حساب را در بخش خریدها بررسی کن. کار مستقل همچنان قابل ثبت است.</string>
-    <string name="correct">اصلاح مبلغ</string>
-    <string name="original_day">گزارش روز خرید اصلاح می‌شود و سابقهٔ تغییر در دفتر می‌ماند.</string>
-    <string name="original_income_day">گزارش روز دریافت اصلاح می‌شود و سابقهٔ تغییر در دفتر می‌ماند.</string>
     <string name="manual_mode">متنت حفظ شد. موارد را جدا کن یا خرید، درآمد یا کار را انتخاب کن.</string>
     <string name="other_days">دیدن کارهای روزهای دیگر</string>
     <string name="cloud_tab">ابری</string>
@@ -164,6 +163,7 @@
     <string name="cloud_network">اتصال برقرار نشد. نشانی سرور و اینترنت را بررسی کن.</string>
     <string name="cloud_origin_error">نشانی باید با https:// شروع شود و مسیر، پارامتر یا مشخصات ورود نداشته باشد.</string>
     <string name="cloud_empty_selection">در این انتخاب مورد قابل انتقالی نیست.</string>
+    <string name="cloud_plan_local">یک برنامهٔ پرداخت، پرداخت اصلاح‌شده یا انتخاب‌نشده دارد. خریدها را هم انتخاب کن یا انتقال را بدون برنامه‌های پرداخت انجام بده.</string>
     <string name="cloud_too_many">هر انتقال تا ۲۵۰ مورد را می‌پذیرد. گروه کوچک‌تری انتخاب کن.</string>
     <string name="cloud_stale">مهلت بررسی تمام شده یا داده‌ها تغییر کرده‌اند. انتقال را لغو کن و پیش‌نمایش تازه بگیر.</string>
     <string name="cloud_balance_error">ماندهٔ حساب نیاز به بررسی دارد. چیزی ثبت نشده است.</string>

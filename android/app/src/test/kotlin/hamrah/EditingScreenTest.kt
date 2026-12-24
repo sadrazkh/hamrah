@@ -88,10 +88,19 @@ class EditingScreenTest {
             dao.addOccurrence(Occurrence("0198a000-0000-7000-8000-000000000002", "0198a000-0000-7000-8000-000000000001",
                 "once", "2026-12-26", "09:00", false))
         }
+        runBlocking {
+            val dao = model.backupDb.guest()
+            val id = "0198a000-0000-7000-8000-000000000003"
+            dao.addEntry(Entry(id, "قهوه", "2026-12-01", "2026-12-01T09:00:00Z", "Asia/Tehran", "food", "wallet",
+                createdAt = "2026-12-01T09:00:00Z"))
+            dao.addPosting(Posting(id, "DEBIT", "expense/food", 700000))
+            dao.addPosting(Posting(id, "CREDIT", "asset/wallet", 700000))
+        }
         model.load()
         press("کارها")
         editTask()
         deleteTask()
+        correctMoney()
     }
 
     private fun editTask() {
@@ -129,5 +138,27 @@ class EditingScreenTest {
         closed()
         assertTrue(model.home!!.tasks.isEmpty())
         find("کار حذف شد")
+    }
+
+    private fun correctMoney() {
+        press("خریدها")
+        press("اصلاح خرید · قهوه")
+        assertEquals("۱۴۰۵/۰۹/۱۰", content("تاریخ"))
+        assertEquals("70000", content("مبلغ"))
+        type("تاریخ", "1405/09/09")
+        type("مبلغ", "۸۰۰۰۰")
+        press("کارت بانکی")
+        press("رفت‌وآمد")
+        // The balance of the other account is unknown, so saving needs a second look at the final values.
+        press("ثبت اصلاح")
+        find("با این وضعیت ثبت کن")
+        requireNotNull(dialog()).onBackPressed()
+        assertEquals("۱۴۰۵/۰۹/۰۹", content("تاریخ"))
+        press("ثبت اصلاح")
+        press("با این وضعیت ثبت کن")
+        closed()
+        assertEquals(Amendment("قهوه", "2026-11-30", "transport", "bank", 800000), model.home!!.purchases.single().amendment)
+        assertEquals(3, runBlocking { model.backupDb.guest().entries().size })
+        find("اصلاح ثبت شد")
     }
 }

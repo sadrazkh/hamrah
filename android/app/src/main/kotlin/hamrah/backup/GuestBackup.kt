@@ -126,9 +126,9 @@ internal class RestorePlan private constructor(
                 val row = byId.getValue(entry.id)
                 require(pairs[entry.previous]?.size == 2 && parent.text("kind") != "reversal" &&
                     parent.getInt("version") + 1 == row.getInt("version"))
-                for (field in listOf("root", "title", "businessDate", "category", "wallet"))
-                    require(parent.text(field) == row.text(field))
-                require(parent.income() == row.income())
+                require(parent.text("root") == row.text("root") && parent.income() == row.income())
+                // Only the replacement may carry corrected fields. The file header tells older readers about them.
+                if (entry.kind == "reversal") for (field in amendable) require(parent.text(field) == row.text(field))
                 require(parent.optional("capturedAt") == row.optional("capturedAt"))
                 if (entry.kind == "reversal") require(parent.text("irr") == row.text("irr"))
             }

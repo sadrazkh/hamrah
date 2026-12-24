@@ -55,6 +55,9 @@
     <string name="saved_task">Task saved</string>
     <string name="saved_expense">Purchase saved</string>
     <string name="saved_income">Income saved</string>
+    <string name="money_corrected">Correction saved</string>
+    <string name="correction_note">The earlier entry stays in the ledger history.</string>
+    <string name="blocked_correction">Account policy blocks this correction</string>
     <string name="task_updated">Task updated</string>
     <string name="task_deleted">Task deleted</string>
     <string name="item_changed">This item changed in the meantime. Check it and try again.</string>
@@ -84,13 +87,9 @@
     <string name="negative_title">Balance below zero</string>
     <string name="negative_message">This expense will leave your balance below zero.</string>
     <string name="blocked_title">Account policy blocks this purchase</string>
-    <string name="blocked_correction">Account policy blocks this amount</string>
     <string name="negative_correction">This correction will leave your balance below zero.</string>
     <string name="unknown_correction">The opening balance is missing. The correction will be saved but your balance will stay unknown.</string>
     <string name="blocked_message">Change the account or its rules in Purchases. You can still save the task separately.</string>
-    <string name="correct">Correct amount</string>
-    <string name="original_day">Updates the original purchase date. The correction stays in the ledger.</string>
-    <string name="original_income_day">Updates the day you received it. The correction stays in the ledger.</string>
     <string name="manual_mode">I kept your text. Separate the items or choose Expense, Income or Task.</string>
     <string name="other_days">See tasks for other days</string>
     <string name="cloud_tab">Cloud</string>
@@ -164,6 +163,7 @@
     <string name="cloud_network">Could not connect. Check the server address and internet connection.</string>
     <string name="cloud_origin_error">Use an HTTPS address without a path, query or login details.</string>
     <string name="cloud_empty_selection">No eligible records in this selection.</string>
+    <string name="cloud_plan_local">A payment plan has a corrected or unselected payment. Select purchases too, or transfer without payment plans.</string>
     <string name="cloud_too_many">A transfer can contain up to 250 items. Choose a smaller group.</string>
     <string name="cloud_stale">The review expired or the data changed. Cancel and request a new preview.</string>
     <string name="cloud_balance_error">The account balance needs review. Nothing was posted.</string>

@@ -22,8 +22,6 @@ import hamrah.confirmation.Review
 import hamrah.finance.MoneyResult
 import hamrah.finance.Check
 import hamrah.storage.guard
-import hamrah.storage.SavedExpense
-import hamrah.storage.WalletPolicy
 import hamrah.finance.UnitOfMoney
 import hamrah.finance.parseAmount
 import hamrah.planning.parseDay
@@ -80,6 +78,9 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                     listOf("food" to R.string.food, "transport" to R.string.transit, "other" to R.string.misc), c.category
                 ) { edit(c.copy(category = it)) }
                 DateField(c.businessDate, vm.persian, enabled) { edit(c.copy(businessDate = it)) }
+                DayShortcuts(c.businessDate, pastDays(LocalDate.now(ZoneId.of(c.zone)), vm.persian), vm.persian, enabled) {
+                    edit(c.copy(businessDate = it))
+                }
                 if (spentOn != null) {
                     Text(formatDay(spentOn.toString(), vm.persian) + " · " + c.zone, color = Pine)
                 } else {
@@ -97,6 +98,9 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                     if (it.length <= 240) edit(c.copy(taskTitle = it))
                 }
                 DateField(c.dueDate, vm.persian, enabled) { edit(c.copy(dueDate = it)) }
+                DayShortcuts(c.dueDate, nextDays(LocalDate.now(ZoneId.of(c.zone)), vm.persian), vm.persian, enabled) {
+                    edit(c.copy(dueDate = it))
+                }
                 Field(c.dueTime, R.string.time, enabled, true) {
                     if (it.length <= 5) edit(c.copy(dueTime = it))
                 }
@@ -249,69 +253,4 @@ private fun AmountPicker(c: Capture, fa: Boolean, enabled: Boolean, change: (Lon
         TextButton(onClick = ::enterAmount, enabled = enabled) { Text(stringResource(R.string.edit)) }
     }
     if (amount != null) Text(price(amount.toBigInteger(), fa), fontSize = 21.sp, color = Pine)
-}
-
-@Composable
-internal fun Correction(vm: GuestModel, entry: SavedExpense, policy: WalletPolicy, close: () -> Unit) {
-    val original = entry.amountIrr
-    var unit by remember { mutableStateOf(if (original % 10 == 0L) UnitOfMoney.TOMAN else UnitOfMoney.RIAL) }
-    var input by remember { mutableStateOf((original / unit.factor).toString()) }
-    val amount = (parseAmount(input, unit) as? MoneyResult.Valid)?.irr
-    val check = amount?.let { policy.guard(entry, it) } ?: Check.OK
-    var warning by remember(policy.version, amount, unit) { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(stringResource(R.string.correct)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(entry.title + " · " + formatDay(entry.businessDate, vm.persian))
-                Text(stringResource(if (entry.income) R.string.original_income_day else R.string.original_day), color = Muted)
-                Text(price(original.toBigInteger(), vm.persian), color = Pine)
-                if (!warning) {
-                    OutlinedTextField(
-                        value = input, onValueChange = { if (it.length <= 32) input = it },
-                        singleLine = true, label = { Text(stringResource(R.string.amount)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
-                        isError = amount == null
-                    )
-                    Options(listOf("TOMAN" to R.string.toman, "RIAL" to R.string.rial), unit.name) {
-                        unit = UnitOfMoney.valueOf(it)
-                    }
-                }
-                if (amount == null) {
-                    Text(stringResource(R.string.invalid_amount), color = MaterialTheme.colorScheme.error)
-                } else if (amount != original) {
-                    Text(price(amount.toBigInteger(), vm.persian), color = Pine, fontSize = 21.sp)
-                    if (check == Check.BLOCKED) Text(stringResource(
-                        if (entry.income) R.string.blocked_correction else R.string.blocked_title
-                    ))
-                    if (warning) Text(stringResource(when {
-                        check == Check.NEGATIVE -> if (entry.income) R.string.negative_correction else R.string.negative_message
-                        entry.income -> R.string.unknown_correction
-                        else -> R.string.warning_body
-                    }))
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = !vm.busy && amount != null && amount != original && check != Check.BLOCKED,
-                onClick = {
-                    if (check != Check.OK && !warning) warning = true
-                    else {
-                        vm.correct(entry, requireNotNull(amount), policy.version, warning)
-                        close()
-                    }
-                }
-            ) {
-                Text(stringResource(if (warning) R.string.confirm else R.string.correct))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { if (warning) warning = false else close() }) {
-                Text(stringResource(if (warning) R.string.back else R.string.cancel))
-            }
-        }
-    )
 }

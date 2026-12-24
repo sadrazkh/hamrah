@@ -3,6 +3,8 @@ package hamrah.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -11,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import hamrah.R
 import hamrah.composition.GuestModel
 import hamrah.finance.*
+import hamrah.planning.parseDay
 import hamrah.storage.*
 import java.time.LocalDate
 
@@ -73,17 +76,22 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
             val guard = policy.guard(slot.amountIrr)
             val warn = guard == Check.UNKNOWN || guard == Check.NEGATIVE
             var approved by remember(policy, today) { mutableStateOf(false) }
+            var paidOn by remember { mutableStateOf(today) }
+            // The person may record a payment later than it happened, but never one that has not happened.
+            val paidDay = parseDay(paidOn)?.toString()?.takeIf { it <= today }
             AlertDialog(
                 onDismissRequest = { action = "" },
                 title = { Text(if (action == "all") t("همهٔ نوبت‌های پرداخت‌نشدهٔ این برنامه حذف شوند؟", "Remove all unpaid slots in this plan?")
                     else if (remove) t("فقط همین نوبت حذف شود؟", "Remove only this slot?")
                     else t("ثبت پرداخت واقعی", "Record actual payment")) },
                 text = {
-                    Column {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
                         Text(slot.title + " · " + shownDay(slot.day, fa))
                         Text(price(slot.amountIrr.toBigInteger(), fa))
                         if (!remove) {
-                            Text(t("تاریخ پرداخت", "Payment date") + " · " + shownDay(today, fa))
+                            DateField(paidOn, fa, !vm.busy, t("تاریخ پرداخت", "Payment date")) { paidOn = it }
+                            DayShortcuts(paidOn, pastDays(LocalDate.parse(today), fa), fa, !vm.busy) { paidOn = it }
+                            if (paidDay == null) Text(stringResource(R.string.invalid_expense_day), color = MaterialTheme.colorScheme.error)
                             Text(stringResource(R.string.misc))
                             Options(listOf("wallet" to R.string.cash, "bank" to R.string.bank), wallet) { wallet = it }
                             if (guard == Check.BLOCKED) Text(stringResource(R.string.blocked_title))
@@ -98,9 +106,9 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
                     }
                 },
                 confirmButton = {
-                    Button(enabled = !vm.busy && (remove || (guard != Check.BLOCKED && (!warn || approved))),
+                    Button(enabled = !vm.busy && (remove || (paidDay != null && guard != Check.BLOCKED && (!warn || approved))),
                         onClick = {
-                            if (remove) vm.cancelDue(slot, action == "all") else vm.settle(slot, today, policy, approved)
+                            if (remove) vm.cancelDue(slot, action == "all") else vm.settle(slot, requireNotNull(paidDay), policy, approved)
                             action = ""
                         }) { Text(if (remove) t("حذف", "Remove") else t("پرداخت کردم", "I paid")) }
                 },

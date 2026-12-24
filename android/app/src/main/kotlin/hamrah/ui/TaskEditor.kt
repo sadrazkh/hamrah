@@ -105,13 +105,7 @@ internal fun TaskEditor(vm: GuestModel, task: ScheduledTask, today: LocalDate, c
         OutlinedTextField(title, { if (withinLimit(it, title, 240)) title = it }, Modifier.fillMaxWidth(), enabled = !vm.busy,
             label = { Text(stringResource(R.string.task_title)) }, isError = title.isBlank() || title.length > 240)
         DateField(day, fa, !vm.busy) { day = it }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((name, target) in listOf(t("امروز", "Today") to today, t("فردا", "Tomorrow") to today.plusDays(1),
-                t("هفتهٔ بعد", "In a week") to today.plusDays(7))) {
-                FilterChip(day == target.toString(), { day = target.toString() }, { Text(name) }, enabled = !vm.busy,
-                    modifier = Modifier.names(t("انتقال به", "Move to"), name))
-            }
-        }
+        DayShortcuts(day, nextDays(today, fa), fa, !vm.busy) { day = it }
         OutlinedTextField(time, { if (it.length <= 5) time = it }, Modifier.fillMaxWidth(), enabled = !vm.busy,
             singleLine = true, label = { Text(t("ساعت تهران، اختیاری · ۰۹:۳۰", "Tehran time, optional · 09:30")) },
             textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),

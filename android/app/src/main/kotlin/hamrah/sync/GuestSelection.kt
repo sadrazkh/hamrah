@@ -133,7 +133,7 @@ internal suspend fun GuestDb.selection(
                     DuePlan(first.title, first.kind, first.amountIrr, first.day, first.total, skip, persian).days() == days
                 }
             }
-            if (!complete || persian == null) throw CloudError("guest.review_required")
+            if (!complete || persian == null) throw CloudError(if (initial) "guest.plan_local" else "guest.review_required")
             val encoded = ordered.joinToString(",") { slot ->
                 val state = when {
                     slot.cancelled -> "cancelled"

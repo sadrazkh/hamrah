@@ -17,7 +17,7 @@ The extension is `.hmrb`. Reject files above 8 MiB or with an unknown header. Do
 
 | Byte range | Contents |
 |---|---|
-| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, `HMRB4` for payment schedules with optional routines and writing, `HMRB5` for local projects with optional earlier collections, or `HMRB6` for income with any of these collections |
+| 0–4 | ASCII `HMRB1` for the original snapshot, `HMRB2` for guest writing, `HMRB3` for guest routines with optional writing, `HMRB4` for payment schedules with optional routines and writing, `HMRB5` for local projects with optional earlier collections, `HMRB6` for income with any of these collections, or `HMRB7` for corrected fields with any of these collections |
 | 5–20 | 16-byte salt |
 | 21–32 | 12-byte IV |
 | 33–end | AES-256-GCM ciphertext followed by its 16-byte tag. Authenticate the first 33 bytes as additional data. |
@@ -26,7 +26,7 @@ Use the exact UTF-8 password without normalization. The UI requires at least 12 
 
 The authenticated plaintext is UTF-8 JSON with `id`, `savedAt`, `accounts`, `tasks` and `entries`. The [web validator](../web/src/storage/backup.ts) and [Room adapter](../android/app/src/main/kotlin/hamrah/backup/GuestBackup.kt) implement the format. Limit tasks plus entries to 10,000. Use UUIDv4/v7 identifiers and UTC timestamps. Use decimal strings for whole IRR within positive signed 64-bit range. Wallet and bank openings are unknown or zero. Preserve the Tehran business date, optional captured time and original task IDs. A legacy missing capture timestamp can use the confirmation time for cloud transfer only on the same business day.
 
-Each original purchase starts its own chain at version one. Require exactly one reversal and one replacement per corrected parent, consecutive versions, identical origin, title, wallet, category and business date, and an exact reversal amount. Derive both postings from the checked entry. Build one local occurrence per task. Store all rows and guest identity in one Room or IndexedDB transaction. Abort on any error. Never copy raw database files.
+Each original purchase starts its own chain at version one. Require exactly one reversal and one replacement per corrected parent, consecutive versions, an identical origin and type, and a reversal that repeats the title, wallet, category, business date and amount of its parent. The replacement repeats these fields too, except for the amount and for the fields that [version 7](#version-7--corrected-fields) allows. Derive both postings from the checked entry. Build one local occurrence per task. Store all rows and guest identity in one Room or IndexedDB transaction. Abort on any error. Never copy raw database files.
 
 Version 2 adds the validated `writings` collection described in [guest notes and journal](99-web-private-writing.md). An archive that contains writing requires a reader that supports version 2. Version 1 archives remain readable.
 
@@ -48,10 +48,21 @@ An income entry has the field `income` with the literal value `true` and the cat
 
 Android Room 7 adds a default-false `income` column to `ledger_entry` and `draft` by [automatic migration](../android/app/schemas/hamrah.storage.GuestDb/7.json). The web guest database moves from version 1 to version 2 without changing a store. The new version number keeps older code from opening the data and dropping the type. Existing rows are not rewritten.
 
+## Version 7 · Corrected fields
+
+A guest can correct the title, business date, category and wallet of a posted purchase or income, not only its amount. The step stays one reversal and one replacement of the current entry under the same root.
+
+- Why not a reversal followed by a new root entry: released readers demand exactly one reversal and one replacement per corrected parent, so they refuse a lone reversal too. A new root would also break the link between a paid schedule slot and its purchase.
+- The reversal repeats its parent exactly. Only the replacement may differ, and only in `title`, `businessDate`, `category`, `wallet` and `irr`. The root, type and capture time never change. An income keeps the category `other`.
+- Use this header only when at least one replacement differs from its parent in one of the first four fields. A changed amount alone keeps the lowest earlier header, so most files stay readable by released clients. Reject corrected fields under every earlier header, and a version 7 file without them. All earlier collections and income stay optional.
+- A client from before version 7 refuses the file before key derivation. It never restores a ledger that it would misread. There is no new JSON field and no database version change.
+- A paid slot still references the root purchase, whose title, amount and category match the slot. Later corrections of that purchase do not touch the slot.
+
 ## Verification and rollback
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
 - The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
 - The exchange file also contains an income in version 6. The [web](../web/tests/income.test.ts) and [Android](../android/app/src/test/kotlin/hamrah/IncomeTest.kt) income tests cover the header, mixed correction chains, both upgrades and the restored balance.
 - The exchange also verifies archived projects, linked tasks, manual history in insertion order, a leap-day deadline and an exact target above the JavaScript safe integer range. The version 4 coverage verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
-- Retain Android Room schema 7 and version 2 of the web guest database. There is no server dependency. Rolling back to a build with an older database version leaves the guest data unreadable until the newer build returns, but it does not change the data. A rollback build must therefore keep both versions and may only hide the income entry points. It may disable new exports while keeping all six archive versions readable and retaining previously downloaded files and installed data.
+- The [Android correction tests](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) cover version 7: the header choice, wrong headers, changed reversals, a corrected scheduled payment and the restored balance of both accounts.
+- Retain Android Room schema 7 and version 2 of the web guest database. There is no server dependency. Rolling back to a build with an older database version leaves the guest data unreadable until the newer build returns, but it does not change the data. A rollback build must therefore keep both versions and may only hide the income entry points. It may disable new exports while keeping all seven archive versions readable and retaining previously downloaded files and installed data.

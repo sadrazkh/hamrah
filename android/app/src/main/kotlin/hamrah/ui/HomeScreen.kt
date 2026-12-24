@@ -150,16 +150,15 @@ fun HamrahApp(vm: GuestModel) {
 @Composable
 private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> Unit) {
     val fa = vm.persian
-    var editing by remember { mutableStateOf<SavedExpense?>(null) }
-    editing?.let { row ->
-        Correction(vm, row, home.policy(row.wallet)) { editing = null }
-    }
     var today by remember { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
     // Only identifiers are kept, so an open form survives a restart and always works on the current record.
     var editedTask by rememberSaveable { mutableStateOf<String?>(null) }
     var removedTask by rememberSaveable { mutableStateOf<String?>(null) }
+    var correctedMoney by rememberSaveable { mutableStateOf<String?>(null) }
     home.tasks.find { it.id == editedTask }?.let { TaskEditor(vm, it, today) { editedTask = null } }
     home.tasks.find { it.id == removedTask }?.let { TaskRemoval(vm, it) { removedTask = null } }
+    (home.purchases + home.incomes).find { it.id == correctedMoney }?.let { MoneyEditor(vm, home, it, today) { correctedMoney = null } }
+    fun correct(row: SavedExpense) { vm.quiet(); correctedMoney = row.id }
     LaunchedEffect(Unit) {
         while (true) {
             today = LocalDate.now(ZoneId.of("Asia/Tehran"))
@@ -286,22 +285,13 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         if (section != 1 && (section == 2 || purchases.isNotEmpty())) {
             item { Heading(R.string.expenses) }
             if (home.purchases.isEmpty()) item { Text(stringResource(R.string.no_expenses), color = Muted) }
-            items(purchases, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { editing = it } }
+            items(purchases, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { correct(it) } }
         }
         if (section != 1 && incomes.isNotEmpty()) {
             item { Heading(R.string.incomes) }
-            items(incomes, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { editing = it } }
+            items(incomes, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { correct(it) } }
         }
     }
-}
-
-@Composable
-private fun MoneyRow(entry: SavedExpense, fa: Boolean, enabled: Boolean, correct: () -> Unit) = Block {
-    Text(entry.title, fontWeight = FontWeight.Bold)
-    Text(price(entry.amountIrr.toBigInteger(), fa), color = Pine, fontSize = 19.sp)
-    Text(listOf(formatDay(entry.businessDate, fa), stringResource(walletName(entry.wallet)),
-        stringResource(if (entry.income) R.string.income else categoryName(entry.category))).joinToString(" · "), color = Muted)
-    TextButton(onClick = correct, enabled = enabled) { Text(stringResource(R.string.correct)) }
 }
 
 @Composable

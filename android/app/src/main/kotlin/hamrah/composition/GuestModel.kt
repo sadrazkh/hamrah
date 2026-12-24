@@ -13,6 +13,7 @@ import hamrah.assistant.InputKind
 import hamrah.assistant.suggest
 import hamrah.confirmation.Choice
 import hamrah.confirmation.Review
+import hamrah.storage.Amendment
 import hamrah.storage.GuestDb
 import hamrah.storage.GuestStore
 import hamrah.storage.Home
@@ -158,15 +159,10 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
         notice = if (outcome == Outcome.SAVED) R.string.policy_saved else R.string.outdated
     }
 
-    fun correct(previous: SavedExpense, amount: Long, version: Long, acknowledged: Boolean) = perform {
-        val result = store.correct(previous, amount, version, acknowledged)
-        home = store.home()
-        notice = when {
-            result != Outcome.SAVED -> R.string.outdated
-            previous.income -> R.string.saved_income
-            else -> R.string.saved_expense
-        }
-    }
+    fun correct(previous: SavedExpense, next: Amendment, versions: Map<String, Long>, acknowledged: Boolean, done: () -> Unit) =
+        change(R.string.money_corrected, done) { store.correct(previous, next, versions, acknowledged) }
+
+    suspend fun settlesDue(entry: SavedExpense) = store.settlesDue(entry.id)
 
     fun confirm(snapshot: Review, choice: Choice, acknowledged: Boolean) {
         if (snapshot != editor) return

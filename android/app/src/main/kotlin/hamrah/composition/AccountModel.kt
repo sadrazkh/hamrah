@@ -129,6 +129,7 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
                     "empty" -> R.string.cloud_empty_selection
                     "too_many" -> R.string.cloud_too_many
                     "guest.review_required", "guest.missing" -> R.string.cloud_stale
+                    "guest.plan_local" -> R.string.cloud_plan_local
                     "guest.already_completed" -> R.string.cloud_reconcile
                     "guest.balance_review" -> R.string.cloud_balance_error
                     "task.conflict" -> R.string.cloud_task_conflict

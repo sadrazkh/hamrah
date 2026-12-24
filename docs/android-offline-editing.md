@@ -32,3 +32,23 @@ Every guest task row has Edit and Delete. [TaskEditor](../android/app/src/main/k
 - Editing a task that is part of a transfer under review ends that review with the existing "data changed" message. After a completed transfer the server reports the changed task as a conflict and the review skips it.
 
 [TaskEditTest](../android/app/src/test/kotlin/hamrah/TaskEditTest.kt) covers stale forms, project membership, the backup, the alarm and the transfer review. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) uses the real activity in Persian.
+
+## Correct a purchase or an income
+
+The day of a purchase or income can be chosen while recording it and while recording a scheduled payment. Afterwards [MoneyEditor](../android/app/src/main/kotlin/hamrah/ui/MoneyEditor.kt) corrects the title (120 characters), amount, account, category and day. The day must be between 1900-01-01 and today in Tehran. An expense cannot become an income or the reverse.
+
+- Posted lines never change. One Room transaction writes a reversal that repeats the current entry and a replacement with the new fields, both under the same root. The [version 7 rule](57-portable-backup.md#version-7--corrected-fields) describes the chain and its backup.
+- Only money that leaves an account needs an answer from that account's rule. A new title, day or category never asks.
+
+| Change | Account that decides | Amount checked |
+|---|---|---|
+| Amount only | Same account | Same rule as before for a larger expense or smaller income |
+| Expense moves to another account | New account | New amount, as a new expense |
+| Income moves to another account | Old account | Old amount, as money going out |
+
+- A warning shows the final values and the account in question before the second confirmation. A block prevents saving. The review binds the policy version of both accounts, and both versions advance when the account changes.
+- A scheduled payment stays linked to the original purchase through every correction. The form says so. The plan keeps its own title and amount.
+- A corrected record stays on the device during a cloud transfer and is counted there. A plan with a corrected or unselected payment is refused before the preview is sent, with a message that names both ways out.
+- A guest cannot delete a posted purchase or income. This remains open.
+
+[MoneyCorrectionTest](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) covers postings, both account rules, refused fields, a scheduled payment, the transfer refusal and the backup versions.
