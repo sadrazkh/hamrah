@@ -29,7 +29,7 @@ import org.robolectric.shadows.ShadowDialog
  * this class its own Robolectric sandbox, because Compose keeps one frame clock per class loader.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "fa-w411dp-h2400dp", instrumentedPackages = ["hamrah.editingscreen"])
+@Config(sdk = [35], qualifiers = "fa-w411dp-h6000dp", instrumentedPackages = ["hamrah.editingscreen"])
 class EditingScreenTest {
     private val controller = Robolectric.buildActivity(MainActivity::class.java)
     private val model get() = ViewModelProvider(controller.get())[GuestModel::class.java]
@@ -101,6 +101,7 @@ class EditingScreenTest {
         editTask()
         deleteTask()
         correctMoney()
+        eraseEverything()
     }
 
     private fun editTask() {
@@ -160,5 +161,25 @@ class EditingScreenTest {
         assertEquals(Amendment("قهوه", "2026-11-30", "transport", "bank", 800000), model.home!!.purchases.single().amendment)
         assertEquals(3, runBlocking { model.backupDb.guest().entries().size })
         find("اصلاح ثبت شد")
+    }
+
+    private fun eraseEverything() {
+        press("پاک کردن همهٔ داده‌های مهمان")
+        press("ادامه")
+        // The last button works only after the person marks that nothing can return.
+        assertTrue(SemanticsProperties.Disabled in find("برای همیشه پاک کن").config)
+        press("انصراف")
+        closed()
+        assertEquals(1, model.home!!.purchases.size)
+        val space = runBlocking { model.backupDb.guest().workspace() }
+        press("پاک کردن همهٔ داده‌های مهمان")
+        press("ادامه")
+        press("می‌دانم که داده‌ها برنمی‌گردد")
+        until("an enabled button") { SemanticsProperties.Disabled !in find("برای همیشه پاک کن").config }
+        press("برای همیشه پاک کن")
+        find("همهٔ داده‌های مهمان از این دستگاه پاک شد.")
+        closed()
+        assertEquals(Home(emptyList(), emptyList(), emptyList(), emptyList()), model.home)
+        assertNotEquals(space, runBlocking { model.backupDb.guest().workspace() })
     }
 }

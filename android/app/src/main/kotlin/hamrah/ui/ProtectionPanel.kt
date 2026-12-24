@@ -26,8 +26,8 @@ internal fun ProtectionPanel(vm: GuestModel) {
     val scope = rememberCoroutineScope()
     var account by remember { mutableStateOf<CloudState?>(null) }
     var configured by remember { mutableStateOf(context.control.getString("cloud", null)) }
-    var period by remember { mutableLongStateOf(context.control.getLong("frequency",0)) }
-    var last by remember { mutableLongStateOf(context.control.getLong("savedAt",0)) }
+    var period by remember(vm.home) { mutableLongStateOf(context.control.getLong("frequency",0)) }
+    var last by remember(vm.home) { mutableLongStateOf(context.control.getLong("savedAt",0)) }
     var weekly by remember { mutableStateOf(period == DAY * 7) }
     var secret by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }

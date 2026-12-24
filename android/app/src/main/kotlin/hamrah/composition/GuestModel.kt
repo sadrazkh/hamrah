@@ -10,6 +10,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import hamrah.R
 import hamrah.assistant.InputKind
+import hamrah.backup.RestorePlan
+import hamrah.backup.SafetyCopy
+import hamrah.backup.eraseGuest
 import hamrah.assistant.suggest
 import hamrah.confirmation.Choice
 import hamrah.confirmation.Review
@@ -28,6 +31,7 @@ import hamrah.protection.reloadGuestAlerts
 import hamrah.ui.WritingDesk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,6 +40,7 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     private val preferences = app.getSharedPreferences("preferences", 0)
     private val db = Room.databaseBuilder(app, GuestDb::class.java, "guest.db").build()
     internal val backupDb get() = db
+    internal val safety by lazy { SafetyCopy(app) }
     private val store = GuestStore(db)
     internal val account by lazy { AccountModel(app, db, viewModelScope) }
 
@@ -92,6 +97,22 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun load() = perform { home = store.home() }
+
+    /** Puts [plan] in place of everything in the guest space. The caller has shown what goes and asked twice. */
+    internal suspend fun replace(plan: RestorePlan) {
+        check(!desk.changed && editor == null)
+        withContext(Dispatchers.IO + NonCancellable) { safety.replace(getApplication(), db, plan) }
+        desk.clear()
+        home = store.home()
+    }
+
+    internal suspend fun erase() {
+        withContext(Dispatchers.IO + NonCancellable) { getApplication<Application>().eraseGuest(db, safety) }
+        desk.clear()
+        message = ""
+        editor = null
+        home = store.home()
+    }
 
     fun propose() {
         if (message.isBlank()) return

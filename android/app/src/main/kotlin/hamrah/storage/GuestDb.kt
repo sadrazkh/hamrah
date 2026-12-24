@@ -141,6 +141,20 @@ interface GuestDao {
     @Query("DELETE FROM occurrence WHERE taskId = :taskId") suspend fun deleteOccurrences(taskId: String)
     @Query("DELETE FROM task WHERE id = :id") suspend fun deleteTask(id: String)
 
+    // Only GuestDb.wipe uses these, always together and inside one transaction.
+    @Query("DELETE FROM posting") suspend fun clearPostings()
+    @Query("DELETE FROM ledger_entry") suspend fun clearEntries()
+    @Query("DELETE FROM occurrence") suspend fun clearOccurrences()
+    @Query("DELETE FROM task") suspend fun clearTasks()
+    @Query("DELETE FROM due_slot") suspend fun clearDues()
+    @Query("DELETE FROM guest_project") suspend fun clearProjects()
+    @Query("DELETE FROM draft") suspend fun clearDrafts()
+    @Query("DELETE FROM draft_use") suspend fun clearUses()
+    @Query("DELETE FROM wallet_policy") suspend fun clearPolicies()
+    @Query("DELETE FROM writing") suspend fun clearWritings()
+    @Query("DELETE FROM routines") suspend fun clearRoutines()
+    @Query("DELETE FROM workspace") suspend fun clearWorkspace()
+
     @Query("""
         SELECT o.id, t.title, o.day, o.time, o.done
         FROM occurrence o JOIN task t ON t.id = o.taskId

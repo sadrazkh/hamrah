@@ -52,3 +52,18 @@ The day of a purchase or income can be chosen while recording it and while recor
 - A guest cannot delete a posted purchase or income. This remains open.
 
 [MoneyCorrectionTest](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) covers postings, both account rules, refused fields, a scheduled payment, the transfer refusal and the backup versions.
+
+## Replace or erase the guest data
+
+A restore into an empty guest space works as before. If the space already holds a record, draft or setting, the preview shows the content of the file and offers only to replace the data on this device. It never merges.
+
+- The confirmation lists what leaves the device, what takes its place, how many open drafts are lost and whether automatic backups stop. It says that the account and the cloud data do not change.
+- [SafetyCopy](../android/app/src/main/kotlin/hamrah/backup/SafetyCopy.kt) archives the current data, empties the space, installs the file and writes the safety copy in one Room transaction. Writing the copy is the last step before the commit. If any step fails, the data and the earlier copy stay as they were. Without a copy nothing is replaced.
+- The copy is one file, `safety-v1.bin`, in the app folder that Android excludes from its own backup. It is encrypted with a separate Android Keystore key and holds the same records as a portable backup, so open drafts are not in it. Bringing it back is another replacement and keeps the newer data as the next copy. The person can also delete it.
+- A replacement with another space ID stops the scheduled export, because its permission names the earlier space. A file from the same space keeps the schedule.
+- Erase has two dialogs. The first names what goes and what stays and suggests a backup file. The second needs a mark and its own button. It deletes all rows of every guest table, the safety copy, the scheduled export with its password and the guest reminder setting. The language, display settings and speech packs stay.
+- The signed-in account, its replica, queued cloud changes and an unfinished transfer live in another file and are not touched. An unfinished transfer refuses to continue after a replacement and can be cancelled on the cloud page.
+- Both actions wait while a writing has unsaved text.
+- Deleted rows are not overwritten in storage. Do not present erase as forensic deletion.
+
+[SafetyCopyTest](../android/app/src/test/kotlin/hamrah/SafetyCopyTest.kt) covers the exchange in both directions, a full storage, the schedule and an empty database after erase. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) walks through both erase dialogs. Android Keystore needs a check on a device.

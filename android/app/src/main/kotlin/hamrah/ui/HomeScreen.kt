@@ -208,6 +208,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
             item { AccountSettings(vm, home) }
             item { BackupPanel(vm) }
             item { ProtectionPanel(vm) }
+            item { ErasePanel(vm) }
         }
         if (section == 0) {
             item {
