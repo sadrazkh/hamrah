@@ -2,6 +2,7 @@ package hamrah.ui
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import hamrah.storage.DailyHabit
 import hamrah.storage.FocusCheckpoint
 import hamrah.storage.GuestDb
@@ -87,17 +88,19 @@ internal fun RoutinePanel(db: GuestDb, fa: Boolean) {
                 Text(habit.title)
                 val missed = habit.missed(day)
                 Text(t("روزهای جاافتاده: $missed", "Missed days: $missed"))
+                val checkIn = if (date in habit.days) t("امروز ثبت شد", "Checked in today") else t("ثبت امروز", "Check in today")
+                val hide = if (habit.hidden) t("نمایش دوباره", "Show again") else t("پنهان کردن", "Hide")
                 Button(enabled = canWrite && !habit.hidden && date !in habit.days && date >= habit.anchorDate &&
                     habit.days.size < 3660, onClick = {
                     edit { current, at -> current.copy(habits = current.habits.map {
                         if (it.id == habit.id && !it.hidden) it.check(habitDay(at).toString()) else it
                     }) }
-                }) { Text(if (date in habit.days) t("امروز ثبت شد", "Checked in today") else t("ثبت امروز", "Check in today")) }
+                }, modifier = Modifier.names(checkIn, habit.title)) { Text(checkIn) }
                 TextButton(enabled = canWrite, onClick = {
                     edit { current, _ -> current.copy(habits = current.habits.map {
                         if (it.id == habit.id && it.hidden == habit.hidden) it.copy(hidden = !habit.hidden) else it
                     }) }
-                }) { Text(if (habit.hidden) t("نمایش دوباره", "Show again") else t("پنهان کردن", "Hide")) }
+                }, modifier = Modifier.names(hide, habit.title)) { Text(hide) }
             }
         }
         HorizontalDivider()

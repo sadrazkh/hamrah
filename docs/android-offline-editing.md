@@ -67,3 +67,13 @@ A restore into an empty guest space works as before. If the space already holds 
 - Deleted rows are not overwritten in storage. Do not present erase as forensic deletion.
 
 [SafetyCopyTest](../android/app/src/test/kotlin/hamrah/SafetyCopyTest.kt) covers the exchange in both directions, a full storage, the schedule and an empty database after erase. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) walks through both erase dialogs. Android Keystore needs a check on a device.
+
+## Screen readers and touch
+
+- A task row is one checkbox with the title, day, time and an overdue mark, plus the state Open or Done. A money row and a payment slot each read as one item with the title, amount, day, account and category or status.
+- A button that repeats per row names its item, for example Edit task and the title. A payment slot adds its day, because all slots of a plan share one title. Habits, writings and checklist lines follow the same rule.
+- Checkbox lines react on their whole width and are at least 48 dp high. The four sections are tabs with a selected state, and section titles are headings. Results of a correction, deletion, restore or erase are announced.
+- Every fixed panel in a section has its own list key. Without it, adding or removing a row above a panel emptied its form.
+- The cloud page keeps its earlier labels. It is not part of this section.
+
+[EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) checks every control of the three guest sections for a name, a unique button label and a 48 dp target, and that a half-filled form survives changing rows. A pass with TalkBack on a phone, large text and right-to-left focus order is still open.

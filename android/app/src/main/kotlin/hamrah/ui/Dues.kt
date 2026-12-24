@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import hamrah.R
 import hamrah.composition.GuestModel
@@ -45,7 +46,7 @@ internal fun dueDates(days: List<String>, persian: Boolean, fa: Boolean): String
 
 internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onToday: Boolean) {
     val slots = if (onToday) home.dues.filter { it.paymentId == null && it.day <= today } else home.dues
-    if (!onToday) item { DueCreator(vm, today) }
+    if (!onToday) item("new-due") { DueCreator(vm, today) }
     items(slots, key = { it.id }) { slot ->
         val fa = vm.persian
         fun t(p: String, e: String) = if (fa) p else e
@@ -58,16 +59,21 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
             else -> t("آینده", "Upcoming")
         }
         Block(if (!paid && slot.day <= today) Amber else Mint) {
-            Text(slot.kind.label(fa) + " · " + slot.title + " · " + status)
-            Text(shownDay(slot.day, fa) + " · " + formatDay(slot.day, fa) + " · " + slot.number + "/" + slot.total)
-            Text(price(slot.amountIrr.toBigInteger(), fa), color = Pine)
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(slot.kind.label(fa) + " · " + slot.title + " · " + status)
+                Text(shownDay(slot.day, fa) + " · " + formatDay(slot.day, fa) + " · " + slot.number + "/" + slot.total)
+                Text(price(slot.amountIrr.toBigInteger(), fa), color = Pine)
+            }
+            // The day tells the slots of one plan apart.
+            val item = slot.title + " · " + formatDay(slot.day, fa)
+            @Composable fun Action(name: String, kind: String) = TextButton(onClick = { action = kind }, enabled = !vm.busy,
+                modifier = Modifier.names(name, item)) { Text(name) }
             if (!paid) Row {
-                Button(onClick = { action = "pay" }, enabled = !vm.busy) { Text(t("بررسی پرداخت", "Review payment")) }
-                TextButton(onClick = { action = "cancel" }, enabled = !vm.busy) { Text(t("حذف نوبت", "Remove slot")) }
+                val review = t("بررسی پرداخت", "Review payment")
+                Button(onClick = { action = "pay" }, enabled = !vm.busy, modifier = Modifier.names(review, item)) { Text(review) }
+                Action(t("حذف نوبت", "Remove slot"), "cancel")
             }
-            if (!paid && slot.total > 1) TextButton(onClick = { action = "all" }, enabled = !vm.busy) {
-                Text(t("لغو همهٔ نوبت‌های پرداخت‌نشده", "Cancel all unpaid slots"))
-            }
+            if (!paid && slot.total > 1) Action(t("لغو همهٔ نوبت‌های پرداخت‌نشده", "Cancel all unpaid slots"), "all")
         }
         if (action.isNotEmpty()) {
             val remove = action != "pay"
@@ -97,10 +103,7 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
                             if (guard == Check.BLOCKED) Text(stringResource(R.string.blocked_title))
                             if (warn) {
                                 Text(stringResource(if (guard == Check.UNKNOWN) R.string.warning_body else R.string.negative_message))
-                                Row {
-                                    Checkbox(checked = approved, onCheckedChange = { approved = it })
-                                    Text(t("هشدار را خواندم", "I understand"))
-                                }
+                                CheckRow(approved, t("هشدار را خواندم", "I understand")) { approved = it }
                             }
                         }
                     }

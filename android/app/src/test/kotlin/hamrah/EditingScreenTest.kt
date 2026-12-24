@@ -4,6 +4,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,6 +14,8 @@ import androidx.lifecycle.ViewModelProvider
 import hamrah.composition.GuestModel
 import hamrah.storage.*
 import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -44,7 +47,11 @@ class EditingScreenTest {
     private fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
     private fun dialog() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
     private fun visible() = listOfNotNull(dialog()?.window?.decorView, controller.get().window.decorView)
-        .flatMap(::compose).flatMap { nodes(it.semanticsOwner.rootSemanticsNode) }
+        .flatMap(::compose).flatMap {
+            // Robolectric does not draw, and a lazy list adds its new rows only while it is measured.
+            it.measureAndLayoutForTest()
+            nodes(it.semanticsOwner.rootSemanticsNode)
+        }
     private fun SemanticsNode.label() = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
         ?: config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
 
@@ -101,6 +108,7 @@ class EditingScreenTest {
         editTask()
         deleteTask()
         correctMoney()
+        everyRowIsReadable()
         eraseEverything()
     }
 
@@ -163,6 +171,88 @@ class EditingScreenTest {
         find("اصلاح ثبت شد")
     }
 
+    /** What TalkBack needs: a name for every control, no two controls with one name, and room for a finger. */
+    private fun checkControls(where: String) {
+        val controls = visible().filter { SemanticsActions.OnClick in it.config }
+        assertTrue(where, controls.size > 4)
+        for (node in controls) {
+            assertTrue("$where: a control without a name at ${node.boundsInRoot}", node.label().isNotBlank())
+            val size = node.touchBoundsInRoot
+            assertTrue("$where: ${node.label()} is ${size.width} x ${size.height}", size.width >= 48 && size.height >= 48)
+        }
+        val buttons = controls.filter { SemanticsProperties.Selected !in it.config || it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+        assertEquals(where, emptyMap<String, Int>(), buttons.groupingBy { it.label() }.eachCount().filterValues { it > 1 })
+    }
+
+    private fun everyRowIsReadable() {
+        val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
+        runBlocking {
+            val dao = model.backupDb.guest()
+            for ((i, title) in listOf("نان", "شیر").withIndex()) {
+                dao.addTask(Task("0198a000-0000-7000-8000-00000000001$i", title, "Asia/Tehran"))
+                dao.addOccurrence(Occurrence("0198a000-0000-7000-8000-00000000002$i", "0198a000-0000-7000-8000-00000000001$i",
+                    "once", today.minusDays(1).toString(), null, i == 1))
+            }
+            val id = "0198a000-0000-7000-8000-000000000030"
+            dao.addEntry(Entry(id, "حقوق", today.toString(), "2026-12-01T09:00:00Z", "Asia/Tehran", "other", "wallet",
+                createdAt = "2026-12-01T09:00:00Z", income = true))
+            dao.addPosting(Posting(id, "DEBIT", "asset/wallet", 700000))
+            dao.addPosting(Posting(id, "CREDIT", "income/other", 700000))
+            val lunch = "0198a000-0000-7000-8000-000000000031"
+            dao.addEntry(Entry(lunch, "ناهار", today.toString(), "2026-12-01T09:00:00Z", "Asia/Tehran", "food", "wallet",
+                createdAt = "2026-12-01T09:00:00Z"))
+            dao.addPosting(Posting(lunch, "DEBIT", "expense/food", 700000))
+            dao.addPosting(Posting(lunch, "CREDIT", "asset/wallet", 700000))
+            GuestStore(model.backupDb).schedule(DuePlan("اجاره", DueKind.RENT, 750, today.toString(), 3, false))
+            val space = requireNotNull(dao.workspace()).id
+            for ((title, note) in listOf("ورزش" to "خاطره", "مطالعه" to "فهرست")) {
+                model.backupDb.saveWriting(space, null, PrivateWriting(newId(), title = note))
+                model.backupDb.editRoutines(space) { it.copy(habits = it.habits + DailyHabit(newId(), title, today.toString())) }
+            }
+        }
+        model.load()
+        press("کارها")
+        press("یادداشت‌ها و ژورنال")
+        find("باز کردن · خاطره")
+        press("عادت‌ها و تمرکز")
+        find("ثبت امروز · مطالعه")
+        checkControls("tasks")
+        val rows = visible().filter { SemanticsProperties.ToggleableState in it.config }
+        val open = rows.single { "نان" in it.label() }
+        val done = rows.single { "شیر" in it.label() }
+        assertTrue("عقب‌افتاده" in open.label() && "عقب‌افتاده" !in done.label())
+        assertNotEquals(open.config[SemanticsProperties.StateDescription], done.config[SemanticsProperties.StateDescription])
+
+        press("خریدها")
+        find("اصلاح درآمد · حقوق")
+        press("پشتیبان و بازیابی")
+        checkControls("purchases")
+        // One stop reads the whole record instead of three loose texts.
+        val money = visible().single { "ناهار" in it.label() && SemanticsActions.OnClick !in it.config }
+        assertTrue(money.label(), "تومان" in money.label() && "خوراک" in money.label())
+        assertTrue(visible().any { "اجاره" in it.label() && "امروز" in it.label() && "1/3" in it.label() })
+        val tabs = visible().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+        assertEquals(listOf("خریدها"), tabs.filter { it.config[SemanticsProperties.Selected] }.map { it.label() })
+        assertEquals(4, tabs.size)
+
+        // Rows that come and go above a panel must not empty its form.
+        type("رمز فایل، حداقل ۱۲ نویسه", "synthetic secret")
+        press("لغو همهٔ نوبت‌های پرداخت‌نشده · اجاره · " + hamrah.ui.formatDay(today.toString(), true))
+        press("حذف")
+        closed()
+        until("no due rows") { model.home!!.dues.isEmpty() && visible().none { "1/3" in it.label() } }
+        assertEquals(16, content("رمز فایل، حداقل ۱۲ نویسه")!!.length)
+        find("بررسی پیامک بانکی")
+        model.schedule(DuePlan("بیمه", DueKind.RENT, 750, today.toString(), 3, false))
+        find("حذف نوبت · بیمه · " + hamrah.ui.formatDay(today.toString(), true))
+        assertEquals(16, content("رمز فایل، حداقل ۱۲ نویسه")!!.length)
+
+        press("امروز")
+        find("حذف نوبت · بیمه · " + hamrah.ui.formatDay(today.toString(), true))
+        checkControls("today")
+        press("خریدها")
+    }
+
     private fun eraseEverything() {
         press("پاک کردن همهٔ داده‌های مهمان")
         press("ادامه")
@@ -170,7 +260,7 @@ class EditingScreenTest {
         assertTrue(SemanticsProperties.Disabled in find("برای همیشه پاک کن").config)
         press("انصراف")
         closed()
-        assertEquals(1, model.home!!.purchases.size)
+        assertEquals(2, model.home!!.purchases.size)
         val space = runBlocking { model.backupDb.guest().workspace() }
         press("پاک کردن همهٔ داده‌های مهمان")
         press("ادامه")
@@ -178,6 +268,7 @@ class EditingScreenTest {
         until("an enabled button") { SemanticsProperties.Disabled !in find("برای همیشه پاک کن").config }
         press("برای همیشه پاک کن")
         find("همهٔ داده‌های مهمان از این دستگاه پاک شد.")
+        for (panel in listOf("بررسی پیامک بانکی", "تنظیمات حساب", "پشتیبان و بازیابی")) find(panel)
         closed()
         assertEquals(Home(emptyList(), emptyList(), emptyList(), emptyList()), model.home)
         assertNotEquals(space, runBlocking { model.backupDb.guest().workspace() })

@@ -2,15 +2,13 @@ package hamrah.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -45,7 +43,7 @@ internal fun ErasePanel(vm: GuestModel) {
         }
     }
     Block {
-        Text(t("پاک کردن داده‌ها", "Erase data"), style = MaterialTheme.typography.titleMedium)
+        Text(t("پاک کردن داده‌ها", "Erase data"), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(t("برای شروع دوباره یا پیش از دادن گوشی به کس دیگر.", "To start again, or before you give the phone to someone else."))
         OutlinedButton(onClick = { result = 0; step = 1 }, enabled = !busy && !vm.busy,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
@@ -70,11 +68,7 @@ internal fun ErasePanel(vm: GuestModel) {
                 Text(t("اگر شاید بعداً لازمشان داشته باشی، اول یک فایل پشتیبان بساز.", "If you may need the data later, create a backup file first."))
             } else {
                 Text(t("پس از این کار راهی برای برگرداندن از داخل برنامه نیست.", "The app cannot bring the data back after this."))
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(understood, role = Role.Checkbox) { understood = it },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Checkbox(understood, null)
-                    Text(t("می‌دانم که داده‌ها برنمی‌گردد", "I know that the data cannot return"))
-                }
+                CheckRow(understood, t("می‌دانم که داده‌ها برنمی‌گردد", "I know that the data cannot return")) { understood = it }
             }
             if (vm.desk.changed) Text(unsavedWriting(fa), color = MaterialTheme.colorScheme.error)
         }

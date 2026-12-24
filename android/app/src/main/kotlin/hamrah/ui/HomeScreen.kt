@@ -20,7 +20,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -182,7 +186,8 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
     Row(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
         listOf(R.string.today, R.string.agenda, R.string.expenses, R.string.cloud_tab).forEachIndexed { index, text ->
             TextButton(
-                onClick = { choose(index) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp),
+                onClick = { choose(index) }, contentPadding = PaddingValues(2.dp),
+                modifier = Modifier.weight(1f).semantics { role = Role.Tab; selected = section == index },
                 colors = ButtonDefaults.textButtonColors(containerColor = if (section == index) Mint else Color.Transparent)
             ) {
                 Text(stringResource(text), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -198,20 +203,21 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         Modifier.widthIn(max = 680.dp).fillMaxWidth(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Feedback(vm) }
-        if (section == 1) item { GuestAlertSettings(vm.backupDb, fa) }
-        if (section == 1) item { WritingPanel(vm.backupDb, vm.desk, today.toString(), fa) }
-        if (section == 1) item { RoutinePanel(vm.backupDb, fa) }
+        // Fixed keys keep typed text and open panels in place while rows above them come and go.
+        item("feedback") { Feedback(vm) }
+        if (section == 1) item("alerts") { GuestAlertSettings(vm.backupDb, fa) }
+        if (section == 1) item("writing") { WritingPanel(vm.backupDb, vm.desk, today.toString(), fa) }
+        if (section == 1) item("routines") { RoutinePanel(vm.backupDb, fa) }
         if (section == 2) {
             dues(vm, home, today.toString(), false)
-            item { BankMessage(vm, home, today.toString(), fa) }
-            item { AccountSettings(vm, home) }
-            item { BackupPanel(vm) }
-            item { ProtectionPanel(vm) }
-            item { ErasePanel(vm) }
+            item("bank") { BankMessage(vm, home, today.toString(), fa) }
+            item("accounts") { AccountSettings(vm, home) }
+            item("backup") { BackupPanel(vm) }
+            item("protection") { ProtectionPanel(vm) }
+            item("erase") { ErasePanel(vm) }
         }
         if (section == 0) {
-            item {
+            item("total") {
                 Block(Pine) {
                     Text(formatDay(today.toString(), fa), color = Sun, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.outflow), color = Color.White)
@@ -220,7 +226,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                     Text(price(received, fa), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
-            item {
+            item("assistant") {
                 Block {
                     val presentation = assistantPresentation()
                     AssistantStyle(fa, remaining = tasks.count { !it.done },
@@ -253,7 +259,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
             items(home.drafts, key = { it.id }) { draft ->
                 Surface(
                     onClick = { vm.open(draft) }, enabled = !vm.busy, shape = Radius, color = Amber,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics { role = Role.Button }
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(draft.capture.text, maxLines = 3)
@@ -297,7 +303,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
 
 @Composable
 internal fun Heading(label: Int) {
-    Text(stringResource(label), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    Text(stringResource(label), Modifier.semantics { heading() }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
 }
 
 internal fun walletName(id: String) = if (id == "wallet") R.string.cash else R.string.bank

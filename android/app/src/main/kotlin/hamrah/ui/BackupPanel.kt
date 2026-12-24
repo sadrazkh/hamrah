@@ -9,15 +9,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import hamrah.backup.*
 import hamrah.composition.GuestModel
 import hamrah.protection.control
 import hamrah.storage.GuestDb
+import hamrah.sync.serverTime
 import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
-import java.time.Instant
 import java.time.ZoneId
 
 @Composable
@@ -152,7 +155,7 @@ internal fun BackupPanel(vm: GuestModel) {
                 }
             } }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (result != 0) Text(when (result) {
+            if (result != 0) Text(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, text = when (result) {
                 1 -> t("فایل ذخیره شد.", "File saved.")
                 2 -> t("بازیابی انجام شد.", "Restored.")
                 3 -> t("رمز، فایل و دسترسی را بررسی کنید. سقف فایل ۸ مگابایت است.", "Check password, file and permissions. Limit 8 MiB.")
@@ -171,7 +174,7 @@ private enum class Question { REPLACE, BRING_BACK, DROP_COPY }
 private suspend fun GuestDb.contents() = if (fresh()) null else RestorePlan.parse(archive())
 
 internal fun moment(instant: String, fa: Boolean): String {
-    val time = Instant.parse(instant).atZone(ZoneId.of("Asia/Tehran"))
+    val time = serverTime(instant).atZone(ZoneId.of("Asia/Tehran"))
     return formatDay(time.toLocalDate().toString(), fa) + " · " + time.toLocalTime().toString().take(5)
 }
 
