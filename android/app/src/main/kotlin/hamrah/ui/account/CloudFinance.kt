@@ -138,14 +138,10 @@ internal fun FinanceDialog(vm: AccountModel, session: CloudState, fa: Boolean, e
     val sale = mode == "income" || mode == "expense"
     var kind by remember(mode) { mutableStateOf(if (!category) "cash" else if (start != null) "income" else "expense") }
     var name by remember(mode) { mutableStateOf(offer?.title.orEmpty()) }
-    var amount by remember(mode) { mutableStateOf("") }
-    var unit by remember(mode) { mutableStateOf("toman") }
-    fun fill(irr: Long) {
-        val toman = irr % 10 == 0L
-        amount = (if (toman) irr / 10 else irr).toString()
-        unit = if (toman) "toman" else "rial"
-    }
-    remember { offer?.irr?.let(::fill) }
+    fun written(irr: Long) = if (irr % 10 == 0L) "${irr / 10}" to "toman" else "$irr" to "rial"
+    val known = offer?.irr?.let(::written)
+    var amount by remember(mode) { mutableStateOf(known?.first.orEmpty()) }
+    var unit by remember(mode) { mutableStateOf(known?.second ?: "toman") }
     var day by remember { mutableStateOf(offer?.day.orEmpty()) }
     val today = LocalDate.now(ZoneId.of("Asia/Tehran"))
     val received = parseDay(day)?.takeIf { it <= today }
@@ -217,7 +213,7 @@ internal fun FinanceDialog(vm: AccountModel, session: CloudState, fa: Boolean, e
                         if (amount.isBlank()) {
                             Text(if (offer.choices.isEmpty()) t("مبلغ چقدر بود؟", "What was the amount?")
                                 else t("منظورت کدام مبلغ بود؟", "Which amount did you mean?"))
-                            for (value in offer.choices) OutlinedButton(onClick = { fill(value) }, Modifier.fillMaxWidth()) {
+                            for (value in offer.choices) OutlinedButton(onClick = { written(value).let { amount = it.first; unit = it.second } }, Modifier.fillMaxWidth()) {
                                 Text(price(value.toBigInteger(), fa))
                             }
                         }
