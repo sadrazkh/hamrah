@@ -1,7 +1,7 @@
 import { CloudSavings } from './CloudSavings'
 import { CloudObligations } from './CloudObligations'
 import { obligationCommands } from '../sync/obligations'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Problem, type Access, type Api, type CloudData } from '../sync/cloud'
 import { resolveFinance, type FinanceReview, command, ledger, pendingFinance, postFinance, recoverFinance, rial,
   type Entry, type MoneyCommand } from '../sync/cloud-finance'
@@ -9,10 +9,23 @@ import { FinanceReport, FinancePolicy } from './FinanceReport'
 import { policiesFor, type Policy } from '../sync/finance-report'
 import { Changed } from './editing'
 import { discardPayment, savePayment, sendPayment } from '../sync/cloud-finance'
+import type { IncomeOffer } from '../assistant/income'
+import { localDay, noon, validDay } from '../planning/calendar'
 import './cloud-finance.css'
 import { CloudDues } from './CloudDues'
 
+/** An income read from an assistant message, and what the ledger tells the assistant about it. */
+export type IncomeRequest = IncomeOffer & {
+  /** The form cannot open now. The message stays where it is. */
+  wait: (reason: string) => void
+  /** The entry is in the ledger, or only in the queue of this device. */
+  saved: (queued: boolean) => void
+  decline: () => void
+  /** Return the focus to the assistant. */
+  back: () => void
+}
 type Props = {
+  income?: IncomeRequest
   api: Api; access: Access; cloud: CloudData; source: string; commands: readonly string[]
   offline?: boolean; busy: boolean; blocked: boolean; run: (action: () => Promise<void>) => Promise<unknown>
   /** Why a new review cannot start now. Forms stay open for typing. */
@@ -22,14 +35,24 @@ type Props = {
 }
 type Form = {
   mode: string; entry?: Entry; kind: string; name: string; amount: string; unit: string; source: string; target: string
+  /** The message that this income came from. */
+  offer?: IncomeRequest; day?: string
+  /** The unfinished income to return to after a missing account or category was created. */
+  parent?: Form
 }
 type Review = { draft: MoneyCommand; summary: string; epoch: string; revision: string }
+const blank: Form = { mode: '', kind: 'cash', source: '', target: '', name: '', amount: '', unit: 'toman' }
+const zone = 'Asia/Tehran'
+function written(irr: string) {
+  const whole = irr.endsWith('0')
+  return { amount: whole ? irr.slice(0, -1) : irr, unit: whole ? 'toman' : 'rial' }
+}
 const types: Record<string, string> = {
   expense: 'RecordExpense', income: 'RecordIncome', transfer: 'Transfer', wallet: 'CreateAccount',
   category: 'CreateAccount', change: 'CorrectEntry', void: 'CancelEntry',
 }
 
-export function CloudFinance({ api, access, cloud, source, commands, busy, offline=false, blocked, held, run,
+export function CloudFinance({ income, api, access, cloud, source, commands, busy, offline=false, blocked, held, run,
   setCloud, setNotice, setError, price, t }: Props) {
   const { wallets, categories, entries } = useMemo(() => ledger(cloud), [cloud])
   const [reportOpen, reports] = useState(false)
@@ -49,6 +72,10 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   const [pending, setPending] = useState<boolean>()
   const [receipt, setReceipt] = useState<FinanceReview>()
   const [unavailable, setUnavailable] = useState(false)
+  // An income from a message whose entry was sent. The message is finished only when the entry is in the ledger.
+  const [sent, track] = useState<{ entityId: string; offer: IncomeRequest }>()
+  const answered = useRef<IncomeRequest>(undefined)
+  const heading = useRef<HTMLHeadingElement>(null)
   const check = () => pendingFinance(access).then(x => {
     setPending(!!x)
     setReceipt(x?.recovery)
@@ -57,6 +84,36 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   useEffect(() => { void check() }, [access.actor.userId, access.workspaceId])
   // A review belongs to the connection state it was made in. What was typed for it stays.
   useEffect(() => setReview(undefined), [offline])
+  useEffect(() => {
+    if (!income || answered.current === income || pending === undefined && !unavailable) return
+    answered.current = income
+    const unfinished = settings || (form ? !form.offer && !form.parent &&
+      (form.entry || form.name.trim() || form.amount.trim() || form.source) : review)
+    const reason = unavailable ? t('ذخیرهٔ رسید در این مرورگر در دسترس نیست.', 'Receipt storage unavailable.')
+      : queued ? t('یک ثبت ارسال‌نشده در دفتر مالی مانده است. اول آن را ارسال یا حذف کن.',
+        'The ledger holds an unsent entry. Send or discard it first.')
+      : pending ? t('نتیجهٔ ثبت قبلی روشن نیست. اول رسیدش را در دفتر مالی بررسی کن تا چیزی دو بار ثبت نشود.',
+        'The result of the previous entry is unknown. Check its receipt in the ledger first, so nothing is recorded twice.')
+      : unfinished ? t('یک فرم نیمه‌کاره در دفتر مالی باز است. اول آن را تمام یا لغو کن.',
+        'The ledger has an unfinished form. Finish or cancel it first.')
+      : blocked ? held : ''
+    if (reason) return income.wait(reason)
+    setError(''); setNotice(''); setReview(undefined)
+    const open = form?.offer ?? form?.parent?.offer
+    // Asking again for the same message leads back to its form and keeps what was corrected there.
+    if (open && JSON.stringify(open) === JSON.stringify(income)) return heading.current?.focus()
+    setForm({ ...blank, mode: 'income', name: income.title, day: income.day, offer: income,
+      ...(income.irr && written(income.irr)) })
+  }, [income, pending, unavailable])
+  const { offer } = form ?? {}
+  // A form that opens far below the message must be found by a keyboard and a screen reader too.
+  useEffect(() => { if (offer && !review) heading.current?.focus() }, [offer, review])
+  // Direct answers, a checked receipt and a later sync all bring the entry. Only then is the message finished.
+  useEffect(() => {
+    if (!sent || !cloud.rows.has('entry/' + sent.entityId)) return
+    sent.offer.saved(false)
+    track(undefined)
+  }, [cloud, sent])
   const labels: Record<string, string> = {
     expense: t('هزینه', 'Expense'), income: t('درآمد', 'Income'), transfer: t('انتقال بین حساب‌ها', 'Transfer'),
     wallet: t('حساب تازه', 'New account'), category: t('دستهٔ تازه', 'New category'),
@@ -69,19 +126,24 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   const payment = action === 'expense' || action === 'income'
   const targets = transfer ? wallets.filter(a => a.id !== form?.source) : categories.filter(c => c.kind === action)
   const irr = form && rial(form.amount, form.unit === 'toman', action === 'wallet')
+  // The only account or category of a message's income is suggested. With several, the person chooses.
+  const sole = (rows: { id: string }[]) => offer && rows.length === 1 ? rows[0].id : ''
+  const from = form?.source || sole(wallets)
+  const into = form?.target || sole(targets)
+  const dated = !offer || validDay(form!.day ?? '') && form!.day! <= localDay(new Date(), zone)
   const entry = form?.entry && entries.find(e => e.root === form.entry!.root)
   const entryChanged = form?.entry && (entry?.id !== form.entry.id || entry.version !== form.entry.version)
   const later = offline && !payment && !transfer
-  const ready = form && !entryChanged && !later && (!create || !!form.name.trim()) &&
+  const ready = form && dated && !entryChanged && !later && (!create || !!form.name.trim()) &&
     (action === 'void' || action === 'category' || (action === 'wallet' && !form.amount.trim()) || irr) &&
-    (!(payment || transfer) || (wallets.some(a => a.id === form.source) && targets.some(a => a.id === form.target)))
+    (!(payment || transfer) || (wallets.some(a => a.id === from) && targets.some(a => a.id === into)))
   const stale = review && (review.epoch !== cloud.epoch || review.revision !== cloud.revision)
   const warning = review?.draft.warnings?.[0]
   const frozen = busy || unavailable || pending !== false
   const disabled = frozen || blocked
   const label = (e: Entry) => labels[e.kind] ?? t('سند مالی', 'Ledger entry')
   const account = (id: string) => wallets.find(w => w.id === id)?.name
-  const reset = () => { setReview(undefined); setForm(undefined); configure(undefined) }
+  const reset = () => { setReview(undefined); setForm(form?.parent); configure(undefined) }
   const done = () => { reset(); finish(n => n + 1) }
   function propose(draft: MoneyCommand, summary: string) {
     if (held) setError(held)
@@ -89,8 +151,11 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
   }
   function edit(mode: string, entry?: Entry) {
     setReview(undefined)
-    setForm({ mode, entry, kind: mode === 'category' ? 'expense' : 'cash', source: '', target: '',
-      name: '', amount: '', unit: 'toman' })
+    setForm({ ...blank, mode, entry, kind: mode === 'category' ? 'expense' : 'cash' })
+  }
+  /** What the income of a message still needs. The income waits and comes back afterwards. */
+  function need(mode: 'wallet' | 'category') {
+    setForm({ ...blank, mode, kind: mode === 'category' ? 'income' : 'cash', parent: form })
   }
   function preview() {
     if (!form || !ready || !commands.includes(types[action])) return
@@ -101,18 +166,19 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       if (irr && action === 'wallet') fields.openingAmount = irr
     } else {
       if (irr) fields.amount = irr
-      if (transfer) { fields.fromAccountId = form.source; fields.toAccountId = form.target }
+      if (transfer) { fields.fromAccountId = from; fields.toAccountId = into }
       if (payment) {
-        fields.accountId = form.source
-        fields.categoryId = form.target
+        fields.accountId = from
+        fields.categoryId = into
         if (form.name.trim()) fields.description = form.name.trim()
       }
     }
-    const draft = command(types[action], fields, form.entry)
+    const draft = command(types[action], fields, form.entry, undefined, form.day)
     const old = form.entry
     const summary = [labels[action], create && labels[form.kind], form.name.trim(),
       old && [label(old), old.title, old.date, old.accounts, price(old.amount)].filter(Boolean).join(' · '),
-      account(form.source), targets.find(a => a.id === form.target)?.name,
+      form.day && new Intl.DateTimeFormat(t('fa-IR', 'en'), { dateStyle: 'medium', timeZone: zone }).format(new Date(noon(form.day, zone))),
+      account(from), targets.find(a => a.id === into)?.name,
       irr ? price(irr) : action === 'wallet' && t('مانده نامعلوم', 'Balance unknown')]
       .filter(Boolean).join(' · ')
     setReview({ draft, summary, revision: cloud.revision, epoch: cloud.epoch })
@@ -126,9 +192,12 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
         if (current && current !== queued && !warning) {
           await savePayment(access,cloud,current.draft,current.summary)
           done()
+          offer?.saved(true)
+          offer?.back()
         }
         return
       }
+      if (offer && current && current !== queued) track({ entityId: current.draft.entityId, offer })
       const result = current && current === queued ? await sendPayment(api,access,cloud,source,current.draft.operationId)
         : current ? await postFinance(api, access, cloud, source, current.draft)
         : await recoverFinance(api, access)
@@ -140,7 +209,10 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       // A queued payment and a checked receipt have no form of their own. A refused record keeps what was typed.
       if (current && current !== queued) {
         if (['conflict', 'blocked', 'rejected'].includes(result.result)) setReview(undefined)
-        else done()
+        else {
+          done()
+          offer?.back()
+        }
       }
       if (result.result === 'review') return
       if (result.result === 'saved') setNotice(t('در دفتر ابری ثبت شد.', 'Saved to the cloud ledger.'))
@@ -216,27 +288,51 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       onClick={() => edit(!wallets.length && choices.includes('wallet') ? 'wallet' : choices[0])}>
       {t('ثبت تازه', 'New record')}</button>}
     {form && !review && <form className="cloud-stack" onSubmit={e => { e.preventDefault(); preview() }}>
-      {form.entry ? <strong>{labels[action]} · {form.entry.title} · {form.entry.accounts} · {price(form.entry.amount)}</strong>
+      {offer ? <>
+        <h4 ref={heading} tabIndex={-1} data-testid="income-heading">{t('درآمد از پیام تو', 'Income from your message')}</h4>
+        <small>{t('هنوز چیزی ثبت نشده است و متن پیام سر جایش می‌ماند.', 'Nothing is saved yet and your message stays in the box.')}</small>
+        {!!offer.rest.length && <small dir="auto" data-testid="income-rest">{t('این بخش در این فرم نیست و در کادر دستیار می‌ماند: ',
+          'Not in this form. This part stays in the assistant box: ')}{offer.rest.join(' · ')}</small>}
+      </> : form.parent ? <strong>{labels[action]}</strong>
+        : form.entry ? <strong>{labels[action]} · {form.entry.title} · {form.entry.accounts} · {price(form.entry.amount)}</strong>
         : <label>{t('نوع ثبت', 'Record type')}<select data-testid="finance-mode" value={action} onChange={e => edit(e.target.value)}>
           {choices.map(m => <option value={m} key={m}>{labels[m]}</option>)}</select></label>}
       {create && <label>{t('نوع', 'Type')}<select data-testid="finance-kind" value={form.kind} onChange={e => setForm({ ...form, kind: e.target.value })}>
         {(action === 'wallet' ? ['cash', 'bank'] : ['expense', 'income']).map(k =>
           <option value={k} key={k}>{labels[k]}</option>)}</select></label>}
       {(payment || transfer) && <>
-        {(!wallets.length || !targets.length || (transfer && wallets.length < 2)) &&
+        {offer && ([['wallet', wallets, t('هنوز حساب نقدی یا بانکی نداری.', 'You have no cash or bank account yet.'), t('ساخت حساب', 'Create account')],
+          ['category', targets, t('هنوز دستهٔ درآمد نداری.', 'You have no income category yet.'), t('ساخت دستهٔ درآمد', 'Create income category')]] as const)
+          .map(([mode, rows, text, title]) => !rows.length && <div className="cloud-stack" key={mode}>
+            <small>{text}{offline && ' ' + t('ساختنش به اینترنت نیاز دارد.', 'Creating one needs a connection.')}</small>
+            <button type="button" className="subtle" data-testid={'income-' + mode} disabled={disabled || offline || !commands.includes(types[mode])}
+              onClick={() => need(mode)}>{title}</button>
+          </div>)}
+        {!offer && (!wallets.length || !targets.length || (transfer && wallets.length < 2)) &&
           <small>{transfer ? t('دو حساب متفاوت لازم است.', 'Add two different accounts first.')
             : t('ابتدا حساب و دستهٔ متناسب بساز.', 'Add an account and a matching category first.')}</small>}
         <label>{transfer ? t('از حساب', 'From account') : t('حساب', 'Account')}
-          <select data-testid="finance-source" value={form.source} onChange={e => setForm({ ...form, source: e.target.value, target: '' })}>
+          <select data-testid="finance-source" value={from} onChange={e => setForm({ ...form, source: e.target.value, target: '' })}>
             <option value="">—</option>{wallets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select></label>
         <label>{transfer ? t('به حساب', 'To account') : t('دسته', 'Category')}
-          <select data-testid="finance-target" value={form.target} onChange={e => setForm({ ...form, target: e.target.value })}>
+          <select data-testid="finance-target" value={into} onChange={e => setForm({ ...form, target: e.target.value })}>
             <option value="">—</option>{targets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select></label></>}
       {(create || payment) && <label>{create ? t('نام', 'Name') : t('توضیح اختیاری', 'Optional description')}
         <input data-testid="finance-name" value={form.name} dir="auto" maxLength={create ? 120 : 500}
           onChange={e => setForm({ ...form, name: e.target.value })}/></label>}
+      {offer && <>
+        <label>{t('روز دریافت، میلادی', 'Day received, Gregorian')}
+          <input type="date" data-testid="finance-day" value={form.day} max={localDay(new Date(), zone)}
+            onChange={e => setForm({ ...form, day: e.target.value })}/></label>
+        {!dated && <small role="alert">{t('روز دریافت باید امروز یا قبل از آن باشد.', 'Choose today or an earlier day.')}</small>}
+        {!form.amount.trim() && <>
+          <small>{offer.choices.length ? t('منظورت کدام مبلغ بود؟', 'Which amount did you mean?') : t('مبلغ چقدر بود؟', 'What was the amount?')}</small>
+          {offer.choices.map(value => <button type="button" className="subtle" key={value} data-testid="income-amount"
+            onClick={() => setForm({ ...form, ...written(value) })}>{price(value)}</button>)}
+        </>}
+      </>}
       {action !== 'category' && action !== 'void' && <>
         <label>{action === 'wallet' ? t('ماندهٔ اولیه، برای نامعلوم خالی بگذار', 'Opening balance, blank if unknown')
           : t('مبلغ', 'Amount')}
@@ -251,6 +347,8 @@ export function CloudFinance({ api, access, cloud, source, commands, busy, offli
       </Changed>}
       {later && <small role="status">{t('این ثبت پس از اتصال ممکن است.', 'This record needs a connection.')}</small>}
       <button className="primary" data-testid="finance-review" disabled={disabled || !ready}>{t('بررسی', 'Review')}</button>
+      {offer && <button type="button" className="subtle" data-testid="income-decline" disabled={busy}
+        onClick={() => { reset(); offer.back(); offer.decline() }}>{t('درآمد نیست، پیشنهاد کار یا هزینه بگیر', 'Not income, get task or expense suggestions')}</button>}
       <button type="button" className="subtle" disabled={busy} onClick={reset}>{t('لغو', 'Cancel')}</button>
     </form>}
     {review && <div className="cloud-stack cloud-target">

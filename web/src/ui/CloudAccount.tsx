@@ -18,7 +18,7 @@ import { CloudProjects } from './CloudProjects'
 import { CloudPlanning } from './CloudPlanning'
 import { CloudRoutines } from './CloudRoutines'
 import { routineCommands } from '../sync/routines'
-import { CloudFinance } from './CloudFinance'
+import { CloudFinance, type IncomeRequest } from './CloudFinance'
 import { localDay } from '../planning/calendar'
 import { subscribeHints, type HintSignal } from '../sync/hintSubscription'
 import { listenForeground } from '../sync/foreground'
@@ -109,6 +109,8 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     showCloud(next)
   }
   const [uncertain, doubt] = useState(false)
+  // An income that the assistant read. The ledger form takes it over. Kept in memory only, like the typed text.
+  const [income, record] = useState<IncomeRequest>()
   const [live, setLive] = useState(false)
   const [job, setJob] = useState<Job>()
   const [warning, setWarning] = useState<Warning>()
@@ -135,7 +137,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
   const jobText = t('ابتدا انتقال را تمام یا لغو کن.', 'Finish or cancel the pending transfer first.')
   const clear = () => {
     latest.current.scope++
-    doubt(false); setLive(false)
+    doubt(false); setLive(false); record(undefined)
     setLiveEnabled(false); setBackground(false); setExpires(0); setCommands([]); setOutbox([])
     disconnect(!navigator.onLine)
     retrySession.current = false; setDelayed(false)
@@ -195,7 +197,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
     allowClosure(false)
     setAccess(next); setWarning(undefined)
     // The same account and workspace keep their last known data, and with it every open form, while they reload.
-    if (!same) { setCloud(undefined); doubt(false); setLive(false); setSupported(false); setJob(undefined) }
+    if (!same) { setCloud(undefined); doubt(false); setLive(false); setSupported(false); setJob(undefined); record(undefined) }
     const capabilities = await api.call<{
       experimentalAccountSuspension?:boolean; liveEnabled?:boolean; supportedSchemas: number[]; guestImport?: {kinds?:string[]}; supportedCommands?: string[]
     }>('capabilities')
@@ -588,7 +590,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
           {live && <CloudPlanning key={'plan/'+access.actor.userId+'/'+access.workspaceId+'/'+cloud.epoch}
             {...{api,access,cloud,source:guest.space.id,commands,busy,held:job ? jobText : outbox.length ?
               t('ابتدا تغییرهای در صف را بررسی کن.','Review the queued changes first.') : '',
-              stage:offline ? stage : undefined,run,setCloud,setError,setNotice,t,price}}/>}
+              stage:offline ? stage : undefined,run,setCloud,setError,setNotice,t,price,record}}/>}
           {offline && !live && commands.includes('CreateProject') &&
             <CloudProjects key={[access.actor.userId,access.workspaceId,cloud.epoch].join('/')}
               cloud={cloud} t={t} commands={commands} disabled={busy || !!job || !!outbox.length} stage={stage}/>}
@@ -605,7 +607,7 @@ function AccountDialog({ guest, fresh, t, price, close }: Props & { close: () =>
             access={access} cloud={cloud} expires={disconnected ? expires ?? 0 : undefined}
             canEdit={!busy} t={t}/>}
           <CloudFinance key={'ledger/' + access.actor.userId + '/' + access.workspaceId}
-            offline={offline}
+            income={income} offline={offline}
             run={action => run(async () => {
               if (offline && !(await permission(access))) throw Error('offline.expired')
               await action()

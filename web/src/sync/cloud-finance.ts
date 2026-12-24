@@ -3,7 +3,7 @@ import { obligationCommands, obligationProof, obligationSaved, obligationWarning
 import { openDB, type DBSchema } from 'idb'
 import { uuid7 } from '../ids'
 import { dueSaved } from './cloud-dues'
-import { localDay } from '../planning/calendar'
+import { localDay, noon } from '../planning/calendar'
 import { cachedReplica, Problem, pushOne, queued, refresh, type Access, type Api, type CloudData, type Outcome } from './cloud'
 
 export type Entry = {
@@ -62,13 +62,14 @@ export function rial(input: string, toman: boolean, zero = false) {
   return value <= 9223372036854775807n && (zero || value > 0n) ? String(value) : undefined
 }
 
-export function command(type: string, fields: Record<string, string>, entry?: Entry, now = new Date()): MoneyCommand {
+/** The server derives the business date from the instant. An earlier `day` has no known hour, so use noon of that day. */
+export function command(type: string, fields: Record<string, string>, entry?: Entry, now = new Date(), day?: string): MoneyCommand {
   const payload = { ...fields }
   if (type !== 'CancelEntry') payload.currency = 'IRR'
   if (type === 'CreateAccount' && payload.openingAmount !== undefined)
     payload.openingDate = localDay(now, 'Asia/Tehran')
   if (['RecordExpense', 'RecordIncome', 'Transfer'].includes(type)) {
-    payload.occurredAt = now.toISOString()
+    payload.occurredAt = day && day !== localDay(now, 'Asia/Tehran') ? noon(day, 'Asia/Tehran') : now.toISOString()
     payload.timeZone = 'Asia/Tehran'
   }
   if (entry) payload.effectiveEntryId = entry.id

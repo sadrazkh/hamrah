@@ -1,12 +1,14 @@
 import { AssistantStyle, assistantReply, useAssistantStyle } from './AssistantStyle'
 import { TextModel } from './TextModel'
 import { OnlineVoice } from './OnlineVoice'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { uuid7 } from '../ids'
 import { capture, confirmProposal, proposals, reviewed, type Proposal } from '../sync/assistant'
 import { type Access, type CloudData } from '../sync/cloud'
 import { ledger, rial } from '../sync/cloud-finance'
-import type { PlanCommand } from '../sync/planning'
+import { zone, type PlanCommand } from '../sync/planning'
+import { incomeOffer } from '../assistant/income'
+import type { IncomeRequest } from './CloudFinance'
 import type { Send } from './CloudPlanning'
 import { Changed, useSeen } from './editing'
 
@@ -14,7 +16,9 @@ const AssistantChanges=lazy(()=>import('./AssistantChanges'))
 
 type Props={cloud:CloudData;access:Access;t:(fa:string,en:string)=>string;price:(s:string)=>string;send:Send
   disabled:boolean;commands:readonly string[];setError:(message:string)=>void
-  completion?:() => void; clarification?:string}
+  completion?:() => void; clarification?:string
+  /** Opens the ledger form for an income that was read here. The server does not draft income. */
+  record?:(income:IncomeRequest)=>void}
 
 export function CloudAssistant(props:Props){
   const scope = JSON.stringify([props.access.actor.userId, props.cloud.workspaceId])
@@ -26,7 +30,11 @@ function ScopedAssistant(props:Props & {scope:string}){
   const [open,show]=useState(false)
   const [text,type]=useState('')
   const settings=useAssistantStyle(props.scope)
-  const [notice,setNotice]=useState<'review'|'saved'>()
+  const [notice,setNotice]=useState<'review'|'saved'|'income'|'queued'>()
+  // The message that the person said is not an income, and why an income cannot be entered yet.
+  const [declined,decline]=useState<string>()
+  const [waiting,wait]=useState('')
+  const home=useRef<HTMLElement>(null)
   // A preview belongs to the revision it was made on and is dropped when that changes. Unsent edits are kept.
   const [previewed,preview]=useState<string>()
   const [round,restart]=useState(0)
@@ -45,20 +53,53 @@ function ScopedAssistant(props:Props & {scope:string}){
     return [...groups.values()]
   },[items])
   const accounts=useMemo(()=>ledger(cloud),[cloud])
+  const en=t('fa','en')==='en'
+  const income=props.commands.includes('RecordIncome')?props.record:undefined
+  function ask(message:string){
+    setNotice(undefined);wait('')
+    send(capture(message,!en),()=>{type('');setNotice('review')})
+  }
+  // The ledger form answers later. It must reach the current data, or nothing after this account was left.
+  const latest=useRef<typeof ask>(undefined)
+  useEffect(()=>{
+    latest.current=ask
+    return ()=>{latest.current=undefined}
+  })
+  function submit(){
+    const found=income&&declined!==text?incomeOffer(text.trim(),en,new Date(),zone):undefined
+    if (!income||!found) return ask(text)
+    setNotice(undefined);wait('')
+    income({...found,wait,
+      // The text stays until the income is in the ledger or in the queue. Then only the other parts are left.
+      saved:queued=>{
+        type(now=>now===text?found.rest.join(en?', ':'، '):now)
+        setNotice(queued?'queued':'income')
+      },
+      decline:()=>{decline(text);latest.current?.(text)},
+      back:()=>home.current?.focus(),
+    })
+  }
   return <>
     <button className="subtle" data-testid="assistant-open" aria-expanded={open} onClick={()=>show(!open)}>
       {t('دستیار متنی ابری','Cloud text assistant')} ({items.length})
     </button>
-    {open && <section className="cloud-stack">
+    {open && <section className="cloud-stack" ref={home} tabIndex={-1} aria-label={t('دستیار متنی ابری','Cloud text assistant')}>
       <AssistantStyle t={t} settings={settings} remaining={items.filter(i=>i.ready).length}
         overdue={items.filter(i=>!i.ready).length} cloud/>
-      {notice && <small role="status" dir="auto">{assistantReply(settings.p,t,notice)}</small>}
+      {notice && <small role="status" dir="auto" data-testid="assistant-notice">{notice==='queued'
+        ? t('درآمد روی همین دستگاه ماند و هنوز ارسال نشده است. پس از اتصال، از دفتر مالی ارسالش کن.',
+          'Income kept on this device, not sent yet. When you are online, send it from the ledger.')
+        : assistantReply(settings.p,t,notice)}{(notice==='income'||notice==='queued')&&!!text.trim()&&
+          ' '+t('بقیهٔ پیام هنوز در کادر است.','The rest of your message is still in the box.')}</small>}
       <small>{t('متن برای پیشنهاد کار یا هزینه به سرور همراه می‌رود. پیشنهادها را جداگانه یا با هم تأیید کن.',
-        'Hamrah processes this text on its server. Review and confirm individually or together.')}</small>
+        'Hamrah processes this text on its server. Review and confirm individually or together.')}{income &&
+        ' '+t('پیامی که درآمد باشد ارسال نمی‌شود و فرم درآمد برایش باز می‌شود.',
+          'A message about income is not sent. It opens the income form instead.')}</small>
       <textarea data-testid="assistant-text" dir="auto" aria-label={t('فرمان','Command')} disabled={disabled}
-        maxLength={4000} value={text} onChange={e=>type(e.target.value)}/>
+        maxLength={4000} value={text} onChange={e=>{type(e.target.value);wait('')}}/>
+      {waiting && <small role="alert">{waiting}</small>}
       <button className="primary" data-testid="assistant-capture" disabled={disabled||!text.trim()}
-        onClick={()=>{setNotice(undefined);send(capture(text,t('fa','en')==='fa'),()=>{type('');setNotice('review')})}}>{t('دریافت پیشنهاد','Get suggestions')}</button>
+        onClick={submit}>{t('دریافت پیشنهاد','Get suggestions')}</button>
       {!settings.p.hideTools && <>
         <TextModel t={t} disabled={disabled} text={text} accept={type}/>
         <OnlineVoice t={t} disabled={disabled} text={text} accept={type}/>
