@@ -57,7 +57,8 @@ done
 offline || { adb shell settings get global airplane_mode_on; adb shell dumpsys connectivity | head -12; false; }
 adb install android/app/build/outputs/apk/debug/app-debug.apk
 adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb logcat -c
+# Android 8 cannot always clear its log. Old lines only make a failure report longer.
+adb logcat -c || true
 timeout 600 adb shell am instrument -w -e class hamrah.PhoneTest,hamrah.PersianPhraseTest,hamrah.GuestStoreTest \
   app.hamrah.guest.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r' | tee "$result" || true
 # The runner exits with zero after a failed test, so only its closing line counts.
