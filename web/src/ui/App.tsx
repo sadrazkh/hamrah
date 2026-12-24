@@ -36,6 +36,7 @@ import { connect, execute, read, type Command } from '../storage/local'
 import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
 import { BackupPanel } from './BackupPanel'
+import { EraseGuest } from './EraseGuest'
 import { PrivateWriting } from './PrivateWriting'
 import { GuestRoutines } from './GuestRoutines'
 import { saveRoutines } from '../storage/local'
@@ -232,6 +233,11 @@ export function App() {
     }
   }
 
+  // After a change that did not go through `run`. Other tabs read it too.
+  async function reload() {
+    channel.current?.postMessage('changed')
+    show(await read(db.current!))
+  }
   function openPanel(name: string) {
     setError('')
     setNotice('')
@@ -1014,19 +1020,13 @@ export function App() {
             {visited && model && db.current && (
               // Hide instead of unmounting, so a half-written note survives opening another form or view.
               <div hidden={!history || !free}><Privacy space={model.space.id} t={t}/>
-              <PrivateWriting key={model.space.id} db={db.current} space={model.space} today={today} t={t} changed={async () => {
-                channel.current?.postMessage('changed')
-                show(await read(db.current!))
-              }}/>
+              <PrivateWriting key={model.space.id} db={db.current} space={model.space} today={today} t={t} changed={reload}/>
               <GuestRoutines key={model.space.id} space={model.space} t={t} save={async next => {
                 await saveRoutines(db.current!, model.space, next)
-                channel.current?.postMessage('changed')
-                show(await read(db.current!))
+                await reload()
               }}/>
-              <BackupPanel db={db.current} t={t} space={model.space} changed={async () => {
-                channel.current?.postMessage('changed')
-                show(await read(db.current!))
-              }} /></div>
+              <BackupPanel db={db.current} t={t} guest={model} changed={reload}/>
+              <EraseGuest db={db.current} t={t} guest={model} changed={reload}/></div>
             )}
             {editedTask && model && (
               <TaskPanel

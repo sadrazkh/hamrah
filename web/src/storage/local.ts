@@ -3,7 +3,7 @@ import type { Draft } from '../assistant/parse'
 import { question, type Selection, type Space } from '../confirmation/decision'
 import { assess, effective, paid, postings, reassess, validCorrection, type Correction, type Entry } from '../finance/money'
 import { editableTask, sameTask, type Task } from '../planning/calendar'
-import { validateBackup, type Backup } from './backup'
+import { backupDues, validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
 import { createDues, type Plan } from '../finance/dues'
 import { localDay } from '../planning/calendar'
@@ -11,7 +11,7 @@ import type { Wallet } from '../finance/money'
 import { retainedWriting, validateWritingList, type Writing } from './writing'
 import { emptyRoutines, validateRoutines, type Routines } from './routines'
 
-type Model = { space: Space; entries: Entry[]; tasks: Task[] }
+export type Model = { space: Space; entries: Entry[]; tasks: Task[] }
 type Receipt = { operationId: string; digest: string }
 interface GuestDB extends DBSchema {
   space: { key: string; value: Space }
@@ -108,27 +108,51 @@ export async function read(db: DB): Promise<Model> {
   return { space, entries, tasks }
 }
 
-// Recheck emptiness while holding the same transaction that installs all rows.
-export async function restoreGuest(db: DB, input: Backup, expected: Space) {
-  const snapshot = validateBackup(input)
+/** Everything a backup keeps. The unconfirmed draft and the receipts of finished commands stay out. */
+export const snapshotOf = ({ space, tasks, entries }: Model): Backup => ({
+  id: space.id, accounts: space.accounts, savedAt: new Date().toISOString(), tasks, entries,
+  projects: space.projects, writings: space.writings, dues: backupDues(space), routines: space.routines,
+})
+
+const untouched = ({ opening, unknown, negative }: Space['accounts']['wallet']) =>
+  opening === account.opening && unknown === account.unknown && negative === account.negative
+/** Whether a restore would remove nothing. */
+export const emptyGuest = ({ space, entries, tasks }: { space: Space; entries: unknown[]; tasks: unknown[] }) =>
+  !entries.length && !tasks.length && !space.draft && !space.projects?.length && !space.dues?.length &&
+  !space.closedDues?.length && !retainedWriting(space.writings ?? []).length && !space.routines?.habits.length &&
+  !space.routines?.focus && untouched(space.accounts.wallet) && untouched(space.accounts.bank)
+
+/**
+ * Installs a backup, or a fresh space without one. Everything happens in one transaction, so an interrupted
+ * run keeps the current data. Without `replace` the space must be empty.
+ */
+async function install(db: DB, expected: Space, snapshot: Backup | undefined, replace: boolean) {
   const tx = db.transaction(stores, 'readwrite')
   try {
     const owner = tx.objectStore('space')
     const before = await owner.get('guest')
-    if (!before || before.id !== expected.id || before.version !== expected.version ||
-      before.version !== 1 || before.draft || before.projects?.length || before.dues?.length || before.closedDues?.length ||
-      retainedWriting(before.writings ?? []).length || before.routines?.habits.length ||
-      before.routines?.focus) throw Error('backup.notEmpty')
-    for (const name of stores) if (name !== 'space' && await tx.objectStore(name).count()) throw Error('backup.notEmpty')
-    for (const row of snapshot.entries) {
+    if (!before) throw Error('storage')
+    if (replace) {
+      // Notes and habits change without a new version. Compare all of it with what the person reviewed.
+      if (JSON.stringify(before) !== JSON.stringify(expected)) throw Error('stale')
+      for (const name of stores) await tx.objectStore(name).clear()
+    } else {
+      const [entries, tasks] = await Promise.all([tx.objectStore('entries').getAll(), tx.objectStore('tasks').getAll()])
+      if (before.id !== expected.id || before.version !== expected.version || !emptyGuest({ space: before, entries, tasks }))
+        throw Error('backup.notEmpty')
+    }
+    for (const row of snapshot?.entries ?? []) {
       await tx.objectStore('entries').add(row)
       for (const posting of postings(row)) await tx.objectStore('postings').add(posting)
     }
-    for (const task of snapshot.tasks) {
+    for (const task of snapshot?.tasks ?? []) {
       await tx.objectStore('tasks').add(task)
       await tx.objectStore('occurrences').add({taskId: task.id, slot: 'once', zone:'Asia/Tehran'})
     }
-    await owner.put({id: snapshot.id, accounts:snapshot.accounts, version:before.version + 1,
+    // The version keeps rising, so another tab cannot mistake the new content for an older one.
+    const version = before.version + 1
+    await owner.put(!snapshot ? { id: uuid7(), version, accounts: { wallet: account, bank: { ...account } } } : {
+      id: snapshot.id, accounts:snapshot.accounts, version,
       ...(snapshot.projects ? {projects: snapshot.projects} : {}),
       ...(snapshot.dues ? {
         dues: snapshot.dues.filter(d => d.state === 'open').map(({state, ...slot}) => slot)
@@ -144,6 +168,10 @@ export async function restoreGuest(db: DB, input: Backup, expected: Space) {
     throw e
   }
 }
+
+export const restoreGuest = async (db: DB, input: Backup, expected: Space, replace = false) =>
+  install(db, expected, validateBackup(input), replace)
+export const eraseGuest = (db: DB, expected: Space) => install(db, expected, undefined, true)
 
 export type Command =
   | { kind: 'schedule'; plan: Plan }

@@ -46,3 +46,16 @@ A correction appends a reversal and a replacement to the entry's chain, as befor
 - Corrected entries stay on the device. The transfer offers only uncorrected entries, and a plan paid by a corrected entry stays local as a whole. The form says this before saving.
 
 A backup uses header `HMRB7` only when a replacement changes the title, date, category or wallet. Older apps refuse that header before asking for the key. See [portable backup](57-portable-backup.md). The guest database keeps version 2, because existing records already hold every field.
+
+## Restore into existing data and erase
+
+A backup can be restored into a guest space that already holds data. It replaces that data as a whole and never merges. The [panel](../web/src/ui/BackupPanel.tsx) shows the contents of the file and of this device, downloads an encrypted safety copy with the password typed for the file, and asks a second time before replacing. When the safety copy cannot be made, the question says that the current data will be lost for good. The browser cannot confirm that a download was kept, so the text asks the person to check. An empty space needs only the preview and one confirmation, as before.
+
+[Erase](../web/src/ui/EraseGuest.tsx) removes all guest data of this browser after an explanation and a separate confirmation. The keep button has the focus.
+
+- `restoreGuest` and `eraseGuest` in [local storage](../web/src/storage/local.ts) clear and write all stores in one transaction. A failure keeps the earlier data. Both compare the complete guest space with the reviewed one, because notes and habits change without a new version, and refuse a changed one as `stale`.
+- A space counts as empty when it has no draft, entries, tasks, projects, dues, notes, habits or focus and its account settings are the defaults. Its version no longer matters, so an erased space accepts a restore.
+- The new space takes the ID of the file, or a new ID after erasing. The version keeps rising, which makes other tabs follow.
+- When the ID changes, [what this device holds for the old ID](../web/src/storage/links.ts) goes too: automatic backup with its key, the reminder time for guest payments and unfinished transfers. The panel names each one that exists. Records that already reached the cloud account stay there. Offline access to the account is bound to the guest space and may have to be turned on again.
+- The cloud account, its saved copy, the session, queued cloud edits, app lock, language and assistant style stay. The panel says so.
+- The unconfirmed draft is not part of a safety copy. The panel says so when one exists.

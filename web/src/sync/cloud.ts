@@ -57,6 +57,16 @@ const jobKey = (access: Access, source: string) => scope(access) + '/' + source
 export const queued = async (access: Access, source: string) =>
   (await connection()).get('jobs', jobKey(access, source))
 
+/** Unfinished transfers of one guest space, for every account. Their rows hold copies of guest records. */
+export async function guestTransfers(source: string) {
+  const db = await connection()
+  return (await db.getAllKeys('jobs')).filter(key => key.endsWith('/' + source))
+}
+export async function dropGuestTransfers(source: string) {
+  const db = await connection()
+  for (const key of await guestTransfers(source)) await db.delete('jobs', key)
+}
+
 export class Problem extends Error {
   constructor(public status: number, code: string, public details?: Warning) { super(code) }
 }

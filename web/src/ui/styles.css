@@ -652,3 +652,8 @@ select {
     font-size: 13px;
   }
 }
+.plain {
+  margin: 0 0 9px;
+  padding-inline-start: 18px;
+  font-size: 14px;
+}

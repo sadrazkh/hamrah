@@ -1,6 +1,6 @@
 import { openDB } from 'idb'
-import { backupDues, backupKey, seal } from './backup'
-import { connect, read } from './local'
+import { backupKey, seal } from './backup'
+import { connect, read, snapshotOf } from './local'
 
 export const day = 86400000
 type Destination = FileSystemDirectoryHandle & {
@@ -80,9 +80,8 @@ export async function dueBackup(inApp = false): Promise<void> {
       let model
       try { model = await read(guest) } finally { guest.close() }
       if (model.space.id !== config.space) throw Error('changed')
-      const savedAt = new Date().toISOString()
-      const data = await seal({id:config.space, accounts:model.space.accounts, savedAt,
-        projects:model.space.projects, tasks:model.tasks, entries:model.entries, writings:model.space.writings, dues:backupDues(model.space), routines:model.space.routines},config.key)
+      const backup = snapshotOf(model), { savedAt } = backup
+      const data = await seal(backup, config.key)
       if (!await allowed() || (await schedule())?.token !== config.token) return
       const filename = 'hamrah-' + savedAt.slice(0,10) + '-' + crypto.randomUUID() + '.hmrb'
       const file = await config.folder.getFileHandle(filename, {create:true})
