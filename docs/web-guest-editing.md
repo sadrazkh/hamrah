@@ -59,3 +59,32 @@ A backup can be restored into a guest space that already holds data. It replaces
 - When the ID changes, [what this device holds for the old ID](../web/src/storage/links.ts) goes too: automatic backup with its key, the reminder time for guest payments and unfinished transfers. The panel names each one that exists. Records that already reached the cloud account stay there. Offline access to the account is bound to the guest space and may have to be turned on again.
 - The cloud account, its saved copy, the session, queued cloud edits, app lock, language and assistant style stay. The panel says so.
 - The unconfirmed draft is not part of a safety copy. The panel says so when one exists.
+
+## Keeping the data
+
+After the first saved record the app asks the browser once to [keep its storage](../web/src/storage/persistence.ts). Opening the app or writing a draft does not ask. All records shows the real state beside the backup: kept, may be cleared, or unknown, and offers to ask again when it may be cleared. The text always adds that clearing site data or losing the device removes the data. A browser may refuse, or show its own question.
+
+## New versions
+
+A complete new version waits until the person chooses it or every tab is closed. The [app](../web/src/composition/update.ts) looks for one at start and then at most once an hour while it is visible and online, and shows a notice with an update and a later button.
+
+- The button sends `use-new-version` to the waiting worker, which takes over. The tab then reloads once. Nothing else activates a waiting worker.
+- The unsent assistant message is carried over the reload in the session storage of the tab and removed on reading.
+- Text typed into any other open field cannot be carried. The first tap then only warns, and a second one reloads.
+- Other tabs keep running and get a notice to reload. They are never reloaded for the person.
+- The first worker of a new installation is not reported as an update. Pages from before this change have no notice and switch as before, once all tabs are closed.
+
+## Savings form
+
+The cloud savings form belongs to its goal, not to the account revision. Records from other devices leave the chosen posting, amount and unit in place. A new version of the goal asks before the typed values are used with it. A posting that is no longer available has to be chosen again. The form empties only after its own confirmation.
+
+## Tests
+
+| Behavior | Tests |
+|---|---|
+| Typed dates | [reader](../web/tests/typed-dates.test.ts), [browser](../web/e2e/typed-dates.spec.ts), [shared fixture](../tests/fixtures/typed-dates.json) |
+| Tasks | [storage](../web/tests/guest-tasks.test.ts), [browser](../web/e2e/guest-editing.spec.ts) |
+| Corrections and `HMRB7` | [storage and format](../web/tests/correction.test.ts), [browser](../web/e2e/guest-editing.spec.ts), [paid due](../web/e2e/dues.spec.ts) |
+| Restore and erase | [storage](../web/tests/replace.test.ts), [browser](../web/e2e/replace.spec.ts) |
+| Storage and versions | [browser](../web/e2e/update.spec.ts) |
+| Savings form | [browser](../web/e2e/keep-savings.spec.ts) |

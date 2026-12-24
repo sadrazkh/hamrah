@@ -31,6 +31,8 @@ self.addEventListener('fetch', (event) => {
   )
 })
 self.addEventListener('message', (event) => {
+  // Only the update button sends this. Without it, a new version starts once every tab is closed.
+  if (event.data === 'use-new-version') return event.waitUntil(self.skipWaiting())
   if (event.data !== 'check-shell') return
   event.waitUntil(
     (async () => {

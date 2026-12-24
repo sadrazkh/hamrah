@@ -37,6 +37,10 @@ import { uuid7 } from '../ids'
 import { Privacy } from './Privacy'
 import { BackupPanel } from './BackupPanel'
 import { EraseGuest } from './EraseGuest'
+import { StorageStatus } from './StorageStatus'
+import { UpdateNotice } from './UpdateNotice'
+import { carriedMessage } from '../composition/update'
+import { askAfterSaving } from '../storage/persistence'
 import { PrivateWriting } from './PrivateWriting'
 import { GuestRoutines } from './GuestRoutines'
 import { saveRoutines } from '../storage/local'
@@ -73,7 +77,7 @@ export function App() {
   const [busy, setBusy] = useState(false)
   const [history, setHistory] = useState(false)
   const [panel, setPanel] = useState<string>()
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(carriedMessage)
   const [manual, setManual] = useState(false)
   const [editor, setEditor] = useState<null | 'amount' | 'task' | 'purchase' | 'discard'>(null)
   const [editDraft, setEditDraft] = useState<Draft>()
@@ -88,6 +92,7 @@ export function App() {
   const focusAfterUpdate = useRef<string>(undefined)
   const latest = useRef<Model>(undefined)
   const [visited, setVisited] = useState(false)
+  const [storageChecks, checkStorage] = useState(0)
   const lang = en ? 'en' : 'fa'
   const t = (fa: string, english: string) => (en ? english : fa)
   const n = (value: bigint | number) => value.toLocaleString(lang)
@@ -222,6 +227,7 @@ export function App() {
       if (['accounts', 'correct', 'editTask', 'deleteTask'].includes(cmd.kind)) closePanel()
       setNotice(result)
       if (cmd.kind === 'draft') setMessage('')
+      else void askAfterSaving().then(() => checkStorage((count) => count + 1))
       return true
     } catch (e) {
       const stale = e instanceof Error && e.message === 'stale'
@@ -396,6 +402,7 @@ export function App() {
         </div>
       </header>
       <main className="wrap">
+        <UpdateNotice t={t} message={message} busy={busy} />
         <div className="intro">
           <h1>{t('امروز', 'Today')}</h1>
           <span>{date(today)}</span>
@@ -1025,6 +1032,7 @@ export function App() {
                 await saveRoutines(db.current!, model.space, next)
                 await reload()
               }}/>
+              <StorageStatus t={t} check={storageChecks}/>
               <BackupPanel db={db.current} t={t} guest={model} changed={reload}/>
               <EraseGuest db={db.current} t={t} guest={model} changed={reload}/></div>
             )}
