@@ -47,9 +47,10 @@ internal class SafetyCopy(private val storage: CloudStorage, private val delete:
 
     /**
      * Writing the copy is the last step before the commit. A failure in any step rolls the database back and leaves the
-     * previous copy in place, so the current records are never gone without a copy of them.
+     * previous copy in place, so the current records are never gone without a copy of them. Returns true when the data
+     * belongs to another guest space now, so what was tied to the earlier one has ended.
      */
-    suspend fun replace(context: Context, db: GuestDb, plan: RestorePlan) {
+    suspend fun replace(context: Context, db: GuestDb, plan: RestorePlan): Boolean {
         val other = db.withTransaction {
             val current = db.archive()
             db.wipe()
@@ -61,6 +62,7 @@ internal class SafetyCopy(private val storage: CloudStorage, private val delete:
         if (other && context.control.contains("frequency")) try { context.stopBackup() }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { /* The schedule is already off. Only its stored password could not be deleted. */ }
+        return other
     }
 }
 

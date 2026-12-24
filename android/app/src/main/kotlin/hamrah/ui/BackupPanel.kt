@@ -220,6 +220,8 @@ private fun ReplaceDialog(
                 "$drafts open drafts are deleted and are not in the safety copy."), color = MaterialTheme.colorScheme.error)
             if (stops) Text(t("پشتیبان خودکار متوقف می‌شود، چون برای فضای فعلی تنظیم شده است. بعد دوباره تنظیمش کن.",
                 "Automatic backups stop because they were set up for the current space. Set them up again afterwards."))
+            if (space != null && space != next.id) Text(t("اگر انتقالی به حساب ابری نیمه‌کاره باشد، کنار گذاشته می‌شود.",
+                "An unfinished transfer to a cloud account is dropped."))
             Text(t("حساب کاربری و داده‌های ابری تغییر نمی‌کند.", "Your account and cloud data do not change."))
             if (vm.desk.changed) Text(unsavedWriting(fa), color = MaterialTheme.colorScheme.error)
         }

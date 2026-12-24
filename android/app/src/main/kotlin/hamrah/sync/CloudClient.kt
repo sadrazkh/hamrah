@@ -168,6 +168,19 @@ class CloudClient(
     suspend fun resume() = run { submit() }
     suspend fun confirmWarning() = run { submit(confirmed = true) }
     suspend fun cancel() = run { cancelQueue() }
+
+    /**
+     * An unfinished transfer keeps titles and amounts of guest records, and a prepared note keeps its whole text. Neither
+     * can continue once the guest space is gone, so both leave this device for every account, without a request. The
+     * session, the cloud copy, queued cloud edits and the account identifiers of earlier transfers stay.
+     */
+    internal suspend fun dropTransfers() = inspect {
+        var found = root.remove("queues") != null
+        root.optJSONObject("session")?.optJSONObject("privateView")?.let { views ->
+            for (epoch in views.keys()) if (views.optJSONObject(epoch)?.remove("review") != null) found = true
+        }
+        if (found) save()
+    }
 }
 
 internal fun identifier(value: String): String = UUID.fromString(value).toString().also { require(it == value) }

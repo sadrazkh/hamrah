@@ -164,6 +164,21 @@ internal class AccountModel(app: Application, private val db: GuestDb, private v
         }
     }
 
+    /** Runs after the guest space was replaced or erased. Waits for a running request, which could still save a transfer. */
+    suspend fun dropTransfers() {
+        while (busy) delay(50)
+        actionGeneration++
+        busy = true
+        try {
+            client.dropTransfers()
+            if (state != null) state = client.restore()
+        } finally {
+            reviewMode = null
+            overrides = emptyMap()
+            busy = false
+        }
+    }
+
     fun clearMessages() {
         notice = 0
         problem = 0

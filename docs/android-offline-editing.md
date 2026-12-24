@@ -70,11 +70,13 @@ A restore into an empty guest space works as before. If the space already holds 
 - The copy is one file, `safety-v1.bin`, in the app folder that Android excludes from its own backup. It is encrypted with a separate Android Keystore key and holds the same records as a portable backup, so open drafts are not in it. Bringing it back is another replacement and keeps the newer data as the next copy. The person can also delete it.
 - A replacement with another space ID stops the scheduled export, because its permission names the earlier space. A file from the same space keeps the schedule.
 - Erase has two dialogs. The first names what goes and what stays and suggests a backup file. The second needs a mark and its own button. It deletes all rows of every guest table, the safety copy, the scheduled export with its password and the guest reminder setting. The language, display settings and speech packs stay.
-- The signed-in account, its replica, queued cloud changes and an unfinished transfer live in another file and are not touched. An unfinished transfer refuses to continue after a replacement and can be cancelled on the cloud page.
+- The signed-in account, its replica and queued cloud changes live in another file and are not touched.
+- That file also keeps an unfinished transfer with the titles and amounts of guest records, and a note prepared for transfer with its whole text. After an erase, or a replacement with another space ID, [CloudClient](../android/app/src/main/kotlin/hamrah/sync/CloudClient.kt) removes both for every account without a request. A running request finishes first. The preview on the server expires by itself, and records that had already arrived stay in the account. Only the identifiers of accounts and categories remain, so a later transfer meets the same ones. A replacement with the same space ID keeps the transfer, which then asks for a new review.
+- If that file cannot be read or written, erase reports that it did not finish and can run again. The screen already shows the empty space. A replacement is stored by then and reports success. The leftover transfer cannot continue, and the cloud page can cancel it.
 - Both actions wait while a writing has unsaved text.
 - Deleted rows are not overwritten in storage. Do not present erase as forensic deletion.
 
-[SafetyCopyTest](../android/app/src/test/kotlin/hamrah/SafetyCopyTest.kt) covers the exchange in both directions, a full storage, the schedule and an empty database after erase. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) walks through both erase dialogs. Android Keystore needs a check on a device.
+[SafetyCopyTest](../android/app/src/test/kotlin/hamrah/SafetyCopyTest.kt) covers the exchange in both directions, a full storage, the schedule and an empty database after erase. [CloudClientTest](../android/app/src/test/kotlin/hamrah/CloudClientTest.kt) covers the removed transfer. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) walks through both erase dialogs. Android Keystore needs a check on a device.
 
 ## Screen readers and touch
 
