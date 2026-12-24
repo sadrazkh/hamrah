@@ -34,7 +34,7 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-${{ matrix.api }};google_apis;x86_64'
       - working-directory: android
-        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+        run: bash ci.sh :app:assembleDebug :app:assembleDebugAndroidTest
       - run: |
           sudo chown "$(id -u)" /dev/kvm
           bash android/phone-test.sh ${{ matrix.api }}
