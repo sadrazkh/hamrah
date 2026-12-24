@@ -37,15 +37,24 @@ for i in {1..40}; do
   sleep 3
 done
 [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == "$api" ]]
-# On Android 8 svc works but always ends with "Killed" and code 137, so check the network and not the exit code.
+# The svc command is killed on Android 8 images, so use airplane mode there. Its broadcast needs root on a test image.
 offline() { [[ "$(adb shell dumpsys connectivity)" == *"Active default network: none"* ]]; }
+if ((api < 28)); then
+  adb root
+  adb wait-for-device
+fi
 for i in {1..20}; do
-  adb shell svc wifi disable || true
-  adb shell svc data disable || true
+  if ((api < 28)); then
+    adb shell settings put global airplane_mode_on 1 || true
+    adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null || true
+  else
+    adb shell svc wifi disable || true
+    adb shell svc data disable || true
+  fi
   sleep 3
   if offline; then break; fi
 done
-offline || { adb shell dumpsys connectivity | head -40; false; }
+offline || { adb shell settings get global airplane_mode_on; adb shell dumpsys connectivity | head -12; false; }
 adb install android/app/build/outputs/apk/debug/app-debug.apk
 adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c
