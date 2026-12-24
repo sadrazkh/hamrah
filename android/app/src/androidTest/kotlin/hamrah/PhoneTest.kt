@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK
+import android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT
 import androidx.test.core.app.ActivityScenario
@@ -37,16 +38,21 @@ class PhoneTest {
 
     private fun AccessibilityNodeInfo.label() = (text ?: contentDescription)?.toString().orEmpty()
 
-    /** Scrolls the largest list until the wanted node is composed, as a person would. */
+    /** Scrolls the largest list down and up again until the wanted node is composed, as a person would. */
     private fun <T : Any> await(what: String, find: (List<AccessibilityNodeInfo>) -> T?): T {
-        val until = SystemClock.uptimeMillis() + 60_000
+        val until = SystemClock.uptimeMillis() + 90_000
+        var direction = ACTION_SCROLL_FORWARD
         while (SystemClock.uptimeMillis() < until) {
+            val before = screen()
+            find(before)?.let { return it }
+            SystemClock.sleep(300)
             val nodes = screen()
             find(nodes)?.let { return it }
-            SystemClock.sleep(300)
-            if (find(screen()) == null) nodes.filter { it.isScrollable }.maxByOrNull { node ->
+            val moved = nodes.filter { it.isScrollable }.maxByOrNull { node ->
                 Rect().also(node::getBoundsInScreen).let { it.width() * it.height() }
-            }?.performAction(ACTION_SCROLL_FORWARD)
+            }?.performAction(direction)
+            if (moved == false) direction =
+                if (direction == ACTION_SCROLL_FORWARD) ACTION_SCROLL_BACKWARD else ACTION_SCROLL_FORWARD
         }
         throw AssertionError("Missing \"$what\" in ${screen().map { it.label() }.filter(String::isNotBlank)}")
     }

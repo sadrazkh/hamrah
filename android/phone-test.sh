@@ -12,10 +12,10 @@ log="$ANDROID_AVD_HOME/run.log"
 report() {
   local detail
   sleep 1 # tee writes the last lines a moment later
-  detail=$(tail -c 3500 "$1" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-  echo "::error title=Android API $api, line $2::$detail"
+  detail=$(tr '\r' '\n' <"$1" | grep -v '^ *$' | tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+  echo "::error title=Android API $api at $2::$detail"
 }
-trap 'report "$log" "$LINENO"' ERR
+trap 'report "$log" "line $LINENO"' ERR
 set -E
 exec > >(tee "$log") 2>&1
 echo no | avdmanager create avd -n HamrahPhone -d pixel -k "system-images;android-$api;google_apis;x86_64"
@@ -37,12 +37,15 @@ for i in {1..40}; do
   sleep 3
 done
 [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == "$api" ]]
-offline() { adb shell svc wifi disable && adb shell svc data disable; }
-for i in {1..10}; do
-  if offline; then break; fi
+# On Android 8 svc works but always ends with "Killed" and code 137, so check the network and not the exit code.
+offline() { [[ "$(adb shell dumpsys connectivity)" == *"Active default network: none"* ]]; }
+for i in {1..20}; do
+  adb shell svc wifi disable || true
+  adb shell svc data disable || true
   sleep 3
+  if offline; then break; fi
 done
-offline
+offline || { adb shell dumpsys connectivity | head -40; false; }
 adb install android/app/build/outputs/apk/debug/app-debug.apk
 adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c
