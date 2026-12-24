@@ -34,7 +34,6 @@
     <string name="suggested">حساب و دستهٔ پیشنهادی</string>
     <string name="suggested_account">حساب پیشنهادی</string>
     <string name="task_title">عنوان کار</string>
-    <string name="date">تاریخ میلادی · YYYY-MM-DD</string>
     <string name="time">زمان · HH:mm</string>
     <string name="invalid_plan">عنوان، تاریخ و زمان را بررسی کن.</string>
     <string name="invalid_expense_day">روز این خرید را وارد کن. تاریخ آینده پذیرفته نمی‌شود.</string>

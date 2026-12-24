@@ -98,8 +98,7 @@ internal fun WritingPanel(db: GuestDb, desk: WritingDesk, today: String, fa: Boo
             OutlinedTextField(row.body, { active = row.copy(body = it.take(4000)) },
                 label = { Text(t("متن نوشته", "Writing body")) }, maxLines = 5)
             row.day?.let { date ->
-                OutlinedTextField(date, { active = row.copy(day = it.take(10)) },
-                    label = { Text(t("تاریخ ژورنال (YYYY-MM-DD)", "Journal date (YYYY-MM-DD)")) }, singleLine = true)
+                DateField(date, fa, name = t("تاریخ ژورنال", "Journal date")) { active = row.copy(day = it) }
             }
             OutlinedTextField(row.tags.joinToString(","), { input ->
                 active = row.copy(tags = input.split(',').take(10).map { it.take(30) })
@@ -138,7 +137,7 @@ internal fun WritingPanel(db: GuestDb, desk: WritingDesk, today: String, fa: Boo
         }) {
             HorizontalDivider()
             Text(row.title)
-            row.day?.let { Text(it) }
+            row.day?.let { Text(shownDay(it, fa)) }
             if (tab == 2) {
                 TextButton(enabled = !busy, onClick = { save(row, row.copy(trashedAt = null)) }) { Text(t("بازیابی", "Restore")) }
                 TextButton(enabled = !busy, onClick = { if (purge == row.id) save(row, null) else purge = row.id }) {

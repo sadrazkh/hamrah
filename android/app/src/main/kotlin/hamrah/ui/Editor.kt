@@ -79,9 +79,7 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                 if (!c.income) Options(
                     listOf("food" to R.string.food, "transport" to R.string.transit, "other" to R.string.misc), c.category
                 ) { edit(c.copy(category = it)) }
-                Field(c.businessDate, R.string.date, enabled, true) {
-                    if (it.length <= 10) edit(c.copy(businessDate = it))
-                }
+                DateField(c.businessDate, vm.persian, enabled) { edit(c.copy(businessDate = it)) }
                 if (spentOn != null) {
                     Text(formatDay(spentOn.toString(), vm.persian) + " · " + c.zone, color = Pine)
                 } else {
@@ -98,9 +96,7 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                 Field(c.taskTitle, R.string.task_title, enabled) {
                     if (it.length <= 240) edit(c.copy(taskTitle = it))
                 }
-                Field(c.dueDate, R.string.date, enabled, true) {
-                    if (it.length <= 10) edit(c.copy(dueDate = it))
-                }
+                DateField(c.dueDate, vm.persian, enabled) { edit(c.copy(dueDate = it)) }
                 Field(c.dueTime, R.string.time, enabled, true) {
                     if (it.length <= 5) edit(c.copy(dueTime = it))
                 }
@@ -156,7 +152,7 @@ internal fun Editor(vm: GuestModel, draft: Review) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(c.expenseTitle + " · " + stringResource(walletName(c.wallet)))
                     Text(price(requireNotNull(c.amount).toBigInteger(), vm.persian), fontSize = 23.sp, color = Pine)
-                    if (choice.task) Text(c.taskTitle + " · " + c.dueDate + " " + c.dueTime)
+                    if (choice.task) Text(c.taskTitle + " · " + shownDay(c.dueDate, vm.persian) + " " + c.dueTime)
                     Text(stringResource(when (guard) {
                         Check.BLOCKED -> R.string.blocked_message
                         Check.NEGATIVE -> R.string.negative_message

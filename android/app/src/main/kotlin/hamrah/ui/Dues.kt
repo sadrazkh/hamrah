@@ -56,7 +56,7 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
         }
         Block(if (!paid && slot.day <= today) Amber else Mint) {
             Text(slot.kind.label(fa) + " · " + slot.title + " · " + status)
-            Text(slot.day + " · " + formatDay(slot.day, fa) + " · " + slot.number + "/" + slot.total)
+            Text(shownDay(slot.day, fa) + " · " + formatDay(slot.day, fa) + " · " + slot.number + "/" + slot.total)
             Text(price(slot.amountIrr.toBigInteger(), fa), color = Pine)
             if (!paid) Row {
                 Button(onClick = { action = "pay" }, enabled = !vm.busy) { Text(t("بررسی پرداخت", "Review payment")) }
@@ -80,10 +80,10 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
                     else t("ثبت پرداخت واقعی", "Record actual payment")) },
                 text = {
                     Column {
-                        Text(slot.title + " · " + slot.day)
+                        Text(slot.title + " · " + shownDay(slot.day, fa))
                         Text(price(slot.amountIrr.toBigInteger(), fa))
                         if (!remove) {
-                            Text(t("تاریخ پرداخت", "Payment date") + " · " + today)
+                            Text(t("تاریخ پرداخت", "Payment date") + " · " + shownDay(today, fa))
                             Text(stringResource(R.string.misc))
                             Options(listOf("wallet" to R.string.cash, "bank" to R.string.bank), wallet) { wallet = it }
                             if (guard == Check.BLOCKED) Text(stringResource(R.string.blocked_title))
@@ -129,7 +129,7 @@ private fun DueCreator(vm: GuestModel, today: String) {
     val persian = calendar ?: fa
     val monthly = kind != DueKind.CHECK
     val plan = DuePlan(title, kind, (parseAmount(amount, UnitOfMoney.TOMAN) as? MoneyResult.Valid)?.irr ?: 0,
-        asciiDigits(date.trim()), if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip, persian)
+        date, if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip, persian)
     val days = remember(plan) { plan.days() }
     Block {
         Text(t("محلی، با پشتیبان و بدون همگام‌سازی", "Local schedules are included in backups and excluded from sync"))
@@ -142,8 +142,7 @@ private fun DueCreator(vm: GuestModel, today: String) {
             label = { Text(t("عنوان", "Title")) })
         OutlinedTextField(amount, { if (it.length <= 28) amount = it }, singleLine = true,
             label = { Text(t("مبلغ هر نوبت به تومان", "Toman per payment")) })
-        OutlinedTextField(date, { if (it.length <= 10) date = it }, singleLine = true,
-            label = { Text(t("اولین سررسید میلادی", "First due date") + " YYYY-MM-DD") })
+        DateField(date, fa, name = t("اولین سررسید", "First due date")) { date = it }
         if (monthly) {
             OutlinedTextField(count, { if (it.length <= 3) count = it }, singleLine = true,
                 label = { Text(t("تعداد پرداخت ماهانه (۱ تا ۱۲۰)", "Monthly payments (1–120)")) })

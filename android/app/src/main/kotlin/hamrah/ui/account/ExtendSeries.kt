@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import hamrah.composition.AccountModel
 import hamrah.sync.*
+import hamrah.ui.DateField
 
 @Composable
 internal fun ExtendSeriesButton(vm: AccountModel, row: CloudTask, fa: Boolean, enabled: Boolean) {
@@ -30,8 +31,7 @@ internal fun ExtendSeriesButton(vm: AccountModel, row: CloudTask, fa: Boolean, e
                     Text(t("پایان جدید، شامل این روز", "New end, inclusive") + " · " + through)
                     Text(t("نوبت‌های موجود تغییر نمی‌کنند.", "Existing occurrences stay unchanged."))
                 } else {
-                    OutlinedTextField(input, { input = it }, singleLine = true,
-                        label = { Text(t("پایان جدید میلادی", "New end date") + " · YYYY-MM-DD") })
+                    DateField(input, fa, name = t("پایان جدید", "New end date")) { input = it }
                     Text(t("تاریخی پس از پایان فعلی انتخاب کن. حداکثر ۳۶۶ نوبت جدید.",
                         "Enter a later date. Add up to 366 new occurrences."))
                 }

@@ -51,10 +51,8 @@ internal fun ReportPanel(session: CloudState, fa: Boolean) {
             "year" to t("سال جاری", "Year to date"), "all" to t("همه", "All dates"), "custom" to t("دلخواه", "Custom")),
             period) { period = it }
         if (period == "custom") {
-            OutlinedTextField(start, { start = it }, singleLine = true,
-                label = { Text(t("از تاریخ میلادی", "From") + " · YYYY-MM-DD") })
-            OutlinedTextField(end, { end = it }, singleLine = true,
-                label = { Text(t("تا تاریخ میلادی", "Through") + " · YYYY-MM-DD") })
+            DateField(start, fa, name = t("از تاریخ", "From")) { start = it }
+            DateField(end, fa, name = t("تا تاریخ", "Through")) { end = it }
         }
         if (!validFinanceDay(start) || !validFinanceDay(end) || start > end) {
             Text(t("بازه را بررسی کنید.", "Check both dates."))
@@ -125,8 +123,7 @@ internal fun WalletSettings(vm: AccountModel, session: CloudState, wallet: Finan
                     Select(choices, negative) { negative = it }
                     if (!wallet.known) {
                         OutlinedTextField(opening, { opening = it }, singleLine = true, label = { Text(amount) })
-                        if (opening.isNotBlank()) OutlinedTextField(date, { date = it }, singleLine = true,
-                            label = { Text(t("تاریخ میلادی", "Opening date") + " · YYYY-MM-DD") })
+                        if (opening.isNotBlank()) DateField(date, fa, name = t("تاریخ", "Opening date")) { date = it }
                         if (invalid) Text(t("مبلغ و تاریخ را بررسی کنید.", "Check amount and date."))
                     }
                 }

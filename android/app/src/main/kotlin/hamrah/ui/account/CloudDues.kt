@@ -8,6 +8,7 @@ import hamrah.storage.DueKind
 import hamrah.storage.DuePlan
 import hamrah.storage.paymentDay
 import hamrah.sync.*
+import hamrah.ui.DateField
 import hamrah.ui.dueDates
 import hamrah.ui.dueLabel
 import hamrah.ui.price
@@ -52,7 +53,7 @@ internal fun CloudDues(vm: AccountModel, session: CloudState, fa: Boolean, enabl
             Select(kinds,kind) { kind = it }
             OutlinedTextField(title,{ title = it.take(100) },singleLine = true,label = { Text(t("عنوان","Title")) })
             OutlinedTextField(amount,{ amount = it.take(20) },singleLine = true,label = { Text(t("مبلغ هر پرداخت به تومان","Each payment in toman")) })
-            OutlinedTextField(first,{ first = asciiDigits(it).take(11) },singleLine = true,label = { Text(t("تاریخ میلادی","First date") + " YYYY-MM-DD") })
+            DateField(first,fa,name = t("اولین سررسید","First date")) { first = it }
             if (kind != "check") {
                 OutlinedTextField(count,{ count = asciiDigits(it).take(4) },singleLine = true,label = { Text(t("تعداد ماهانه","Monthly payments") + " 1–120") })
                 Text(t("تقویم تکرار","Recurrence calendar"))
@@ -75,8 +76,7 @@ internal fun CloudDues(vm: AccountModel, session: CloudState, fa: Boolean, enabl
             Text(text)
             slot.originalDay?.let { Text(t("تاریخ اولیه","Original date") + " · $it") }
             var later by remember(slot) { mutableStateOf("") }
-            OutlinedTextField(later, { later = asciiDigits(it).take(11) }, singleLine = true,
-                label = { Text(t("تاریخ جدید پس از سررسید","Later date") + " YYYY-MM-DD") })
+            DateField(later,fa,name = t("تاریخ جدید پس از سررسید","Later date")) { later = it }
             val defer = slot.deferReview(later, fa)
             TextButton(enabled = defer != null, onClick = {
                 defer?.let { review = it.first to "${it.second} · $text → $later" }

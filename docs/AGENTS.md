@@ -38,6 +38,8 @@ Run `python docs/check_closure.py`, `python docs/check_optional_signin.py` and `
 
 - [Android recovery after restore](android-restore-review.md)
 
+- [Offline editing on Android](android-offline-editing.md)
+
 - [Private writing sync and reviewed transfer](105-writing-api.md)
 
 ## Updating a spec

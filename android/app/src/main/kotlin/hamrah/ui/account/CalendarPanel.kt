@@ -8,6 +8,7 @@ import hamrah.sync.*
 import hamrah.ui.Block
 import java.time.LocalDate
 import java.time.ZoneId
+import hamrah.ui.DateField
 
 @Composable
 internal fun CalendarPanel(vm: AccountModel, state: CloudState, review: CalendarReview, fa: Boolean) {
@@ -69,7 +70,7 @@ internal fun CalendarPanel(vm: AccountModel, state: CloudState, review: Calendar
         var end by remember { mutableStateOf("") }
         Text(if (fa) "بازهٔ جدید به وقت تهران" else "New block · Asia/Tehran")
         OutlinedTextField(title, { title = it }, singleLine = true, label = { Text(if (fa) "عنوان" else "Title") })
-        OutlinedTextField(date, { date = it }, singleLine = true, label = { Text(if (fa) "تاریخ میلادی" else "Date (YYYY-MM-DD)") })
+        DateField(date, fa) { date = it }
         OutlinedTextField(start, { start = it }, singleLine = true, label = { Text(if (fa) "شروع (۰۹:۰۰)" else "Start (09:00)") })
         OutlinedTextField(end, { end = it }, singleLine = true, label = { Text(if (fa) "پایان (۱۰:۰۰)" else "End (10:00)") })
         val range = tehranRange(date, start, end)

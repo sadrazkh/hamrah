@@ -34,7 +34,6 @@
     <string name="suggested">Suggested account and category</string>
     <string name="suggested_account">Suggested account</string>
     <string name="task_title">Task title</string>
-    <string name="date">Gregorian date · YYYY-MM-DD</string>
     <string name="time">Time · HH:mm</string>
     <string name="invalid_plan">Check the title, date and time.</string>
     <string name="invalid_expense_day">Choose the day of this expense. It cannot be in the future.</string>

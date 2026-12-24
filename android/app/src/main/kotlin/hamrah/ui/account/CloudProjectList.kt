@@ -11,6 +11,7 @@ import hamrah.sync.*
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
+import hamrah.ui.DateField
 
 private data class ProjectReview(val command: JSONObject, val label: String, val state: CloudState, val defer: Boolean)
 
@@ -47,7 +48,6 @@ private fun ProjectPanel(vm: AccountModel, session: CloudState, fa: Boolean) {
         Checkbox(archived, onCheckedChange = { archived = it })
         Text(t("نمایش بایگانی‌شده‌ها", "Show archived projects"))
     }
-    val day = t("میلادی، سال-ماه-روز", "Gregorian YYYY-MM-DD")
     if (invalid) Text(t("عنوان، تاریخ و اعداد صحیح مثبت را بررسی کنید.", "Check title, dates and positive whole numbers."))
     key(generation) {
         if (!vm.deferWrites) ProjectForm(t("پروژهٔ جدید", "New project")) {
@@ -55,8 +55,8 @@ private fun ProjectPanel(vm: AccountModel, session: CloudState, fa: Boolean) {
             var start by remember { mutableStateOf("") }
             var due by remember { mutableStateOf("") }
             OutlinedTextField(name, { name = it }, label = { Text(t("عنوان", "Title")) })
-            OutlinedTextField(start, { start = it }, label = { Text(t("شروع اختیاری", "Optional start") + " · " + day) })
-            OutlinedTextField(due, { due = it }, label = { Text(t("مهلت اختیاری", "Optional deadline") + " · " + day) })
+            DateField(start, fa, name = t("شروع اختیاری", "Optional start")) { start = it }
+            DateField(due, fa, name = t("مهلت اختیاری", "Optional deadline")) { due = it }
             TextButton(enabled = online, onClick = {
                 propose(listOf(name, start, due).filter(String::isNotBlank).joinToString(" · ")) { newProject(name,start,due) }
             }) { Text(t("بررسی پروژه", "Review project")) }
@@ -96,7 +96,7 @@ private fun ProjectPanel(vm: AccountModel, session: CloudState, fa: Boolean) {
                             var delta by remember { mutableStateOf("") }
                             var date by remember { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Tehran")).toString()) }
                             OutlinedTextField(delta, { delta = it }, label = { Text(goal.unit) })
-                            OutlinedTextField(date, { date = it }, label = { Text(day) })
+                            DateField(date, fa) { date = it }
                             TextButton(enabled = online, onClick = {
                                 propose("${project.title} · ${goal.title} · +$delta ${goal.unit} · $date") { logGoal(goal,delta,date) }
                             }) { Text(t("بررسی پیشرفت", "Review progress")) }
@@ -117,7 +117,7 @@ private fun ProjectPanel(vm: AccountModel, session: CloudState, fa: Boolean) {
                         }
                         if (!financial) OutlinedTextField(unit, { unit = it }, label = { Text(t("واحد", "Unit")) })
                         OutlinedTextField(target, { target = it }, label = { Text(t("هدف", "Target")) })
-                        OutlinedTextField(due, { due = it }, label = { Text(t("مهلت اختیاری", "Optional deadline") + " · " + day) })
+                        DateField(due, fa, name = t("مهلت اختیاری", "Optional deadline")) { due = it }
                         TextButton(enabled = online, onClick = {
                             val source = if (financial) t("مالی · ریال", "Finance · IRR") else t("دستی", "Manual") + " · " + unit
                             propose("${project.title} · $name · $target · $source · $due") {

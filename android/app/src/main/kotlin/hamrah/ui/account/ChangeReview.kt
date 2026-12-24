@@ -7,6 +7,7 @@ import hamrah.preview.*
 import hamrah.sync.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import hamrah.ui.DateField
 
 @Composable
 internal fun ChangeReview(vm: AccountModel, session: CloudState, fa: Boolean, enabled: Boolean) {
@@ -147,7 +148,7 @@ private fun amountInput(): String? {
 private fun draftEdit(row: CloudDraft, before: String, ledger: CloudFinanceState, fa: Boolean): AssistantEdit? {
     fun t(p: String, e: String) = if (fa) p else e
     val fields = if (row.intent == "CreateTask")
-        listOf("title" to t("عنوان", "Title"), "dueDate" to "YYYY-MM-DD", "dueTime" to "HH:mm")
+        listOf("title" to t("عنوان", "Title"), "dueDate" to t("تاریخ", "Date"), "dueTime" to "HH:mm")
     else listOf("amount" to t("مبلغ", "Amount"), "accountId" to t("حساب", "Account"),
         "categoryId" to t("دسته", "Category"))
     var field by remember { mutableStateOf(row.missing.firstOrNull().orEmpty()) }
@@ -169,7 +170,8 @@ private fun draftEdit(row: CloudDraft, before: String, ledger: CloudFinanceState
                 raw
             }
             else -> {
-                OutlinedTextField(raw, { raw = it }, singleLine = true)
+                if (field == "dueDate") DateField(raw, fa) { raw = it }
+                else OutlinedTextField(raw, { raw = it }, singleLine = true)
                 raw.trim()
             }
         }
