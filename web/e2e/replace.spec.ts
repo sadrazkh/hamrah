@@ -83,6 +83,24 @@ test('a failed safety copy is said plainly and keeping the data is one tap', asy
   await expect(page.getByTestId('backup-preview')).toHaveCount(0)
 })
 
+test('a half-written note holds back replacing and erasing until it is saved or cancelled', async ({ page }) => {
+  await start(page)
+  await page.getByText('Notes and journal').click()
+  await page.getByRole('button', { name: 'New note' }).click()
+  await page.getByLabel('Writing title').fill('Half written')
+  await choose(page, await archive())
+  await expect(page.getByTestId('backup-submit')).toBeDisabled()
+  await expect(page.getByText('You have a half-written note.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByTestId('erase-open').click()
+  await expect(page.getByTestId('erase-next')).toBeDisabled()
+  await expect(page.getByLabel('Writing title')).toHaveValue('Half written')
+  await page.getByRole('button', { name: 'Save writing' }).click()
+  await expect(page.getByTestId('erase-contents')).toContainText('1 note')
+  await page.getByTestId('erase-next').click()
+  await expect(page.getByTestId('erase-confirm')).toBeEnabled()
+})
+
 test('erasing guest data takes three deliberate steps and leaves a usable, empty app', async ({ page }) => {
   await start(page)
   await page.locator('#message').fill(guest.cases[1].text)

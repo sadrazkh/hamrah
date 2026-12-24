@@ -15,7 +15,7 @@ Use synthetic data only. Local records may disappear when clearing browser data 
 
 ## Delivered surface
 
-Local deterministic Persian and English rules handle a purchase or an [income](46-assistant.md#income), a one-time task, field correction and approval. Wallet and bank support three expense categories, distinct unknown versus zero opening, and per-account allow, warn and block policies. Exact rial amounts are shown in toman when divisible by ten. Relative dates use Tehran. Manual dates are Gregorian, with Persian calendar display in Persian.
+Local deterministic Persian and English rules handle a purchase or an [income](46-assistant.md#income), a one-time task, field correction and approval. Wallet and bank support three expense categories, distinct unknown versus zero opening, and per-account allow, warn and block policies. Exact rial amounts are shown in toman when divisible by ten. Relative dates use Tehran. Manual dates are Persian in the Persian interface and Gregorian in English. The [web](web-guest-editing.md#typed-dates) stores the same ISO day for both.
 
 Android 8+ uses Kotlin, Compose and Room under `app.hamrah.guest`. Multiple drafts are possible. The React and TypeScript PWA keeps one active review in IndexedDB and caches the shell separately. Offline reopening requires an initially successful activation, retained storage and the same browser origin and profile.
 

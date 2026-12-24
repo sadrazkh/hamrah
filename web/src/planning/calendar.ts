@@ -18,9 +18,9 @@ export function noon(day: string, zone: string) {
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short', timeStyle: 'medium' }).format(utc)
   return new Date(2 * utc.getTime() - Date.parse(local.replace(' ', 'T') + 'Z')).toISOString()
 }
-export function nextDay(day: string) {
+export function nextDay(day: string, days = 1) {
   const date = new Date(day + 'T12:00:00Z')
-  date.setUTCDate(date.getUTCDate() + 1)
+  date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
 export function validTask(task: Task) {

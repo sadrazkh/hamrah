@@ -92,6 +92,7 @@ export function App() {
   const focusAfterUpdate = useRef<string>(undefined)
   const latest = useRef<Model>(undefined)
   const [visited, setVisited] = useState(false)
+  const [unsavedNote, setUnsavedNote] = useState(false)
   const [storageChecks, checkStorage] = useState(0)
   const lang = en ? 'en' : 'fa'
   const t = (fa: string, english: string) => (en ? english : fa)
@@ -304,7 +305,8 @@ export function App() {
     </button>
   )
   const record = (e: Entry) => (
-    <div className="record" key={e.id} data-testid={e.income ? 'income-row' : 'expense-row'}>
+    <div className="record" key={e.id} data-testid={e.income ? 'income-row' : 'expense-row'} role="group"
+      aria-label={(e.income ? t('درآمد', 'Income') : t('خرید', 'Expense')) + ' · ' + describeEntry(e)}>
       <span className={e.income ? 'tile' : 'tile amber'}>
         {e.income ? <ArrowDownToLine size={17} /> : <Wallet size={17} />}
       </span>
@@ -312,6 +314,7 @@ export function App() {
         <strong dir="auto">{e.title}</strong>
         <small>
           {relative(e.businessDate)} · {accountText(e.wallet)}
+          {e.version > 1 && ' · ' + t('اصلاح‌شده', 'Corrected')}
         </small>
       </div>
       <bdi>{price(e.irr)}</bdi>
@@ -330,7 +333,10 @@ export function App() {
     </div>
   )
   const describe = (item: Task) => [item.title, relative(item.dueDate), item.dueTime].filter(Boolean).join(' · ')
-  const describeEntry = (e: Entry) => [e.title, price(e.irr), relative(e.businessDate), accountText(e.wallet)].join(' · ')
+  const taskState = (item: Task) => item.done ? t('انجام‌شده', 'Done')
+    : item.dueDate < today ? t('عقب‌افتاده', 'Overdue') : t('انجام‌نشده', 'Open')
+  const describeEntry = (e: Entry) => [e.title, price(e.irr), relative(e.businessDate), accountText(e.wallet),
+    e.version > 1 && t('اصلاح‌شده', 'Corrected')].filter(Boolean).join(' · ')
   const openHistory = () => {
     setVisited(true)
     setHistory(true)
@@ -344,7 +350,7 @@ export function App() {
       className="icon"
       disabled={busy}
       onClick={() => openEditor('discard')}
-      aria-label={t('کنار گذاشتن پیشنهادها', 'Dismiss suggestions')}
+      aria-label={t('کنار گذاشتن پیشنهادها', 'Dismiss suggestions') + ' · ' + (kind === 'task' ? task?.title : p?.title)}
       data-kind={kind}
     >
       <X size={17} />
@@ -527,7 +533,7 @@ export function App() {
                         <>
                           <button
                             className="icon"
-                            aria-label={p.income ? t('ویرایش درآمد', 'Edit income') : t('ویرایش خرید', 'Edit expense')}
+                            aria-label={(p.income ? t('ویرایش درآمد', 'Edit income') : t('ویرایش خرید', 'Edit expense')) + ' · ' + p.title}
                             onClick={() => openEditor('purchase')}
                           >
                             <Pencil size={16} />
@@ -749,7 +755,7 @@ export function App() {
                         <>
                           <button
                             className="icon"
-                            aria-label={t('ویرایش کار', 'Edit task')}
+                            aria-label={t('ویرایش کار', 'Edit task') + ' · ' + task.title}
                             onClick={() => openEditor('task')}
                           >
                             <Pencil size={16} />
@@ -967,7 +973,8 @@ export function App() {
               </p>
             )}
             {tasks.map((item) => (
-              <div className="record" key={item.id} data-testid="task-row">
+              <div className="record" key={item.id} data-testid="task-row" role="group"
+                aria-label={describe(item) + ' · ' + taskState(item)}>
                 <button
                   className="icon"
                   disabled={busy || !!selection || !!editor || editedTask === item.id}
@@ -981,6 +988,7 @@ export function App() {
                   {item.title}
                 </span>
                 <small>
+                  {!item.done && item.dueDate < today && taskState(item) + ' · '}
                   {relative(item.dueDate)} {item.dueTime}
                 </small>
                 {free && (
@@ -1027,14 +1035,15 @@ export function App() {
             {visited && model && db.current && (
               // Hide instead of unmounting, so a half-written note survives opening another form or view.
               <div hidden={!history || !free}><Privacy space={model.space.id} t={t}/>
-              <PrivateWriting key={model.space.id} db={db.current} space={model.space} today={today} t={t} changed={reload}/>
+              <PrivateWriting key={model.space.id} db={db.current} space={model.space} today={today} t={t} changed={reload}
+                typing={setUnsavedNote}/>
               <GuestRoutines key={model.space.id} space={model.space} t={t} save={async next => {
                 await saveRoutines(db.current!, model.space, next)
                 await reload()
               }}/>
               <StorageStatus t={t} check={storageChecks}/>
-              <BackupPanel db={db.current} t={t} guest={model} changed={reload}/>
-              <EraseGuest db={db.current} t={t} guest={model} changed={reload}/></div>
+              <BackupPanel db={db.current} t={t} guest={model} changed={reload} unsaved={unsavedNote}/>
+              <EraseGuest db={db.current} t={t} guest={model} changed={reload} unsaved={unsavedNote}/></div>
             )}
             {editedTask && model && (
               <TaskPanel

@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { uuid7 } from '../src/ids'
 import { schedule, type Plan } from '../src/finance/dues'
 import { connect, execute, read, restoreGuest } from '../src/storage/local'
-import { localDay } from '../src/planning/calendar'
+import { localDay, nextDay } from '../src/planning/calendar'
 import { backupDues, seal, unseal, validateBackup } from '../src/storage/backup'
 import { parse } from '../src/assistant/parse'
 
@@ -17,6 +17,22 @@ test('monthly anchors survive leap years and skipped months, checks are one-off'
   for (const change of [{type:'check' as const}, {count:121}, {count:1.5}, {irr:'-5'}, {first:'2028-02-30'}]) {
     assert.throws(() => schedule({...plan,...change}))
   }
+})
+test('a payment is recorded on the day it was made, never on a later or unreadable one', async t => {
+  const db = await connect()
+  t.after(async () => { db.close(); await deleteDB('hamrah-local') })
+  await execute(db, (await read(db)).space, {kind:'schedule', plan})
+  const {space} = await read(db)
+  const payment = {kind:'settle', id:space.dues![0].id, wallet:'bank', approve:true, operationId:uuid7()} as const
+  const today = localDay(new Date(),'Asia/Tehran')
+  for (const day of [nextDay(today), '2026-02-30', '1899-12-31', ''])
+    await assert.rejects(execute(db,space,{...payment,day}),/stale/,day)
+  await execute(db,space,{...payment,day:'2026-01-05'})
+  const after = await read(db)
+  assert.equal(after.entries[0].businessDate,'2026-01-05')
+  assert.equal(after.space.closedDues![0].paymentId,after.entries[0].id)
+  validateBackup({id:space.id, accounts:space.accounts, tasks:[], entries:after.entries,
+    savedAt:new Date().toISOString(), dues:backupDues(after.space)!})
 })
 test('payment survives cancellation and stale retries, never consumes an unrelated draft', async t => {
   const db = await connect()

@@ -27,7 +27,7 @@ export function TaskPanel({ task, today, t, describe, busy, submit, close }: Pro
     start(task)
     edit(task)
   })
-  const week = [0, 1, 2, 3, 4, 5, 6].reduce(nextDay, today)
+  const week = nextDay(today, 7)
   const days = [[today, t('انتقال به امروز', 'Move to today')], [nextDay(today), t('انتقال به فردا', 'Move to tomorrow')],
     [week, t('انتقال به هفتهٔ بعد', 'Move one week ahead')]]
   const blocked = busy || !task || changed || !before

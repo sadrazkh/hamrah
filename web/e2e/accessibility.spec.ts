@@ -93,6 +93,86 @@ for (const item of guest.cases) {
   })
 }
 
+/** Controls a finger can miss. A checkbox is reached through its label. */
+const small = (page: Page) => page.evaluate(() =>
+  [...document.querySelectorAll<HTMLInputElement>('button, input, select, textarea, summary, a[href]')]
+    .filter(element => element.checkVisibility()).flatMap(element => {
+      const { width, height } = (element.type === 'checkbox' && element.closest('label') || element).getBoundingClientRect()
+      const name = element.dataset.testid || element.getAttribute('aria-label') || element.innerText || element.id
+      return width < 44 || height < 44 ? [`${name} ${width}x${height}`] : []
+    }))
+
+for (const en of [false, true]) {
+  test('guest screens in ' + (en ? 'English' : 'Persian') + ' name every item and have reachable controls at 320 pixels', async ({ page }) => {
+    const t = (fa: string, english: string) => en ? english : fa
+    const press = async (...ids: string[]) => { for (const id of ids) await page.getByTestId(id).click() }
+    const checked = async (place: string) => {
+      expect(await small(page), place).toEqual([])
+      await expectNoClipping(page)
+    }
+    const say = async (text: string, ...ids: string[]) => {
+      await page.locator('#message').fill(text)
+      await press('review', ...ids)
+    }
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.clock.setFixedTime(new Date(guest.capturedAt))
+    await page.goto('/')
+    await expect(page.getByTestId('offline-ready')).toBeVisible()
+    if (en) await press('lang')
+    await page.context().setOffline(true)
+    await checked('home')
+    await page.locator('#message').fill(guest.cases[+en].text)
+    await press('review')
+    await checked('review')
+    await press('manual')
+    await checked('amount')
+    await press('back', 'large', 'save-both')
+    await checked('balance question')
+    await press('approve')
+    await say('علی بهم ۵۰۰ هزار تومان داد', 'save-income')
+
+    const amount = (250_000).toLocaleString(en ? 'en' : 'fa')
+    await expect(page.getByTestId('expense-row')).toHaveAccessibleName(
+      new RegExp(`^${t('خرید', 'Expense')} · .+ · ${amount} ${t('تومان · امروز · کیف پول', 'tomans · Today · Wallet')}$`))
+    await expect(page.getByTestId('income-row')).toHaveAccessibleName(new RegExp('^' + t('درآمد', 'Income') + ' · '))
+    await press('history')
+    const task = page.getByTestId('task-row')
+    await expect(task).toHaveAccessibleName(new RegExp(`^${guest.cases[+en].taskTitle} · .+ · ${t('انجام‌نشده', 'Open')}$`))
+    await checked('records')
+    await press('task-edit')
+    await checked('task form')
+    await press('task-delete')
+    await checked('delete question')
+    await page.getByRole('button', { name: t('نگه داشتن کار', 'Keep the task') }).click()
+    await press('cancel-panel')
+    await page.getByTestId('correct').first().click()
+    await checked('correction')
+    await press('cancel-panel', 'settings')
+    await checked('settings')
+    await press('cancel-panel', 'privacy')
+    await checked('lock')
+    await press('privacy', 'erase-open', 'erase-next')
+    await checked('erase')
+    await press('erase-keep', 'backup-open')
+    await checked('backup')
+    for (const section of await page.locator('summary:visible').all()) await section.click()
+    await page.getByRole('button', { name: t('برنامهٔ پرداخت جدید', 'New payment schedule') }).click()
+    await page.getByRole('button', { name: t('یادداشت جدید', 'New note') }).click()
+    await page.getByRole('button', { name: t('افزودن مورد چک‌لیست', 'Add checklist item') }).click()
+    await checked('payments, notes and habits')
+
+    // A day later the open task says that it is late, in the row and to a screen reader.
+    await page.clock.setFixedTime(new Date('2026-12-20T10:00:00+03:30'))
+    await page.reload()
+    await press('history')
+    await expect(task).toContainText(t('عقب‌افتاده', 'Overdue'))
+    await expect(task).toHaveAccessibleName(new RegExp(t('عقب‌افتاده', 'Overdue') + '$'))
+    await task.getByRole('button', { name: new RegExp('^' + t('انجام شد', 'Completed')) }).press('Enter')
+    await expect(task).toHaveAccessibleName(new RegExp(t('انجام‌شده', 'Done') + '$'))
+    await expect(task).not.toContainText(t('عقب‌افتاده', 'Overdue'))
+  })
+}
+
 test('enabling the local lock removes saved records from a second open tab', async ({ context, page }) => {
   await page.clock.setFixedTime(new Date(guest.capturedAt))
   await page.goto('/')

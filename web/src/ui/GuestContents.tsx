@@ -38,5 +38,8 @@ export function GuestLeaves({ t, links, draft }: { t: Text; links?: GuestLinks; 
   </ul>
 }
 
+export const UnsavedNote = ({ t }: { t: Text }) => <p role="alert">{t('یک یادداشت نیمه‌کاره داری. اول آن را ذخیره کن یا انصراف بده.',
+  'You have a half-written note. Save or cancel it first.')}</p>
+
 /** Moves the focus to a message once it appears. Defined once, so a later render does not steal the focus. */
 export const focusOnce = (element: HTMLElement | null) => element?.focus()

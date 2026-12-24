@@ -6,7 +6,7 @@ import { editableTask, sameTask, type Task } from '../planning/calendar'
 import { backupDues, validateBackup, type Backup } from './backup'
 import { uuid7 } from '../ids'
 import { createDues, type Plan } from '../finance/dues'
-import { localDay } from '../planning/calendar'
+import { localDay, validDay } from '../planning/calendar'
 import type { Wallet } from '../finance/money'
 import { retainedWriting, validateWritingList, type Writing } from './writing'
 import { emptyRoutines, validateRoutines, type Routines } from './routines'
@@ -231,7 +231,7 @@ export async function execute(
     } else if (command.kind === 'settle') {
       const { id, wallet, day, operationId } = command
       const due = space.dues?.find(d => d.id === id)
-      if (!due || day !== localDay(new Date(createdAt), 'Asia/Tehran')) throw Error('stale')
+      if (!due || !validDay(day) || day > localDay(new Date(createdAt), 'Asia/Tehran')) throw Error('stale')
       const entries = await tx.objectStore('entries').getAll()
       const {policy} = assess(space.accounts[wallet], paid(entries, wallet), due.irr)
       if (policy === 'block' || (policy === 'warn' && !command.approve)) throw Error('warning')

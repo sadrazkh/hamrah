@@ -31,7 +31,7 @@ Every saved task has an edit button in Today and in All records. The [form](../w
 
 ## Open forms and other tabs
 
-An open form is never closed by a change elsewhere. It keeps the typed text, shows the current record and waits for the person to continue with it. Switching between Today and All records keeps the form. Opening a form hides the notes, routines, lock and backup sections of All records without discarding what was typed there. Only a changed draft closes the editor of the assistant review.
+An open form is never closed by a change elsewhere. It keeps the typed text, shows the current record and waits for the person to continue with it. Fields the person did not touch then take the current value. This covers tasks, money, account settings and private notes. Switching between Today and All records keeps the form. Opening a form hides the notes, routines, lock and backup sections of All records without discarding what was typed there. Only a changed draft closes the editor of the assistant review. Cancelling a form with typed changes asks once more, and a half-written note has to be saved or cancelled before another one is opened.
 
 After saving, the focus returns to the button that opened the form. When its row has left the list, the saved message takes the focus.
 
@@ -43,6 +43,7 @@ A correction appends a reversal and a replacement to the entry's chain, as befor
 - Limits: title up to 120 characters after trimming, date from 1900-01-01 to today in Tehran, positive whole IRR. A longer title from an earlier version may stay unchanged.
 - [`reassess`](../web/src/finance/money.ts) asks only about money that leaves a wallet. A changed title, date or category asks nothing. An expense moved to another wallet is judged as a new expense there. An income moved away is judged as money leaving its old wallet. The approval covers the exact values and guest version it was shown for.
 - A due date that this entry paid keeps pointing at the root purchase, which still has the due's title, amount and category. The form names the due.
+- A due can be paid on an earlier day. The payment form takes a day from 1900-01-01 to today in Tehran and starts at today.
 - Corrected entries stay on the device. The transfer offers only uncorrected entries, and a plan paid by a corrected entry stays local as a whole. The form says this before saving.
 
 A backup uses header `HMRB7` only when a replacement changes the title, date, category or wallet. Older apps refuse that header before asking for the key. See [portable backup](57-portable-backup.md). The guest database keeps version 2, because existing records already hold every field.
@@ -59,6 +60,7 @@ A backup can be restored into a guest space that already holds data. It replaces
 - When the ID changes, [what this device holds for the old ID](../web/src/storage/links.ts) goes too: automatic backup with its key, the reminder time for guest payments and unfinished transfers. The panel names each one that exists. Records that already reached the cloud account stay there. Offline access to the account is bound to the guest space and may have to be turned on again.
 - The cloud account, its saved copy, the session, queued cloud edits, app lock, language and assistant style stay. The panel says so.
 - The unconfirmed draft is not part of a safety copy. The panel says so when one exists.
+- A half-written note belongs to the space. Replacing and erasing wait until it is saved or cancelled.
 
 ## Keeping the data
 
@@ -78,6 +80,14 @@ A complete new version waits until the person chooses it or every tab is closed.
 
 The cloud savings form belongs to its goal, not to the account revision. Records from other devices leave the chosen posting, amount and unit in place. A new version of the goal asks before the typed values are used with it. A posting that is no longer available has to be chosen again. The form empties only after its own confirmation.
 
+## Reading and reaching
+
+- Every task and money row is a named group. A task names its title, day, time and state: open, done or overdue. The overdue state is also visible. A money row names its type, title, amount, day and account, and whether it was corrected.
+- A button that acts on one record names it after its visible text, for tasks, money, dues, notes, habits and assistant proposals.
+- Buttons, fields, section headers and checkbox labels are at least 44 by 44 CSS pixels at 320 pixels width, in both directions of writing. Nothing scrolls sideways.
+
+Screen readers and touch hardware are not covered by the automated checks.
+
 ## Tests
 
 | Behavior | Tests |
@@ -88,3 +98,4 @@ The cloud savings form belongs to its goal, not to the account revision. Records
 | Restore and erase | [storage](../web/tests/replace.test.ts), [browser](../web/e2e/replace.spec.ts) |
 | Storage and versions | [browser](../web/e2e/update.spec.ts) |
 | Savings form | [browser](../web/e2e/keep-savings.spec.ts) |
+| Names, states and touch targets | [browser](../web/e2e/accessibility.spec.ts) |

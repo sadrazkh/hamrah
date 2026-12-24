@@ -4,6 +4,7 @@ import { correctable, entryTitleLimit, money, reassess, validCorrection, type Ca
 import type { Space } from '../confirmation/decision'
 import type { Command } from '../storage/local'
 import { uuid7 } from '../ids'
+import { nextDay } from '../planning/calendar'
 import { DateField } from './DateField'
 import { Cancel, Changed, rebase, useSeen } from './editing'
 
@@ -70,6 +71,11 @@ export function CorrectionPanel({ entry, entries, space, today, t, price, accoun
     <DateField t={t} required max={before && before.businessDate > today ? before.businessDate : today} testId="correct-date"
       label={income ? t('تاریخ دریافت', 'Income date') : t('تاریخ خرید', 'Expense date')}
       value={draft.businessDate} onChange={businessDate => set({ businessDate })}/>
+    <div className="choices">
+      {([[today, t('امروز', 'Today')], [nextDay(today, -1), t('دیروز', 'Yesterday')]] as const).map(([day, name]) =>
+        <button key={day} type="button" className="secondary" aria-pressed={draft.businessDate === day}
+          onClick={() => set({ businessDate: day })}>{name}</button>)}
+    </div>
     <div className="row">
       <label>{t('حساب', 'Account')}
         <select id="correct-wallet" value={draft.wallet} onChange={event => set({ wallet: event.target.value as Wallet })}>

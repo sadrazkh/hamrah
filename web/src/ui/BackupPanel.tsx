@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { fileLimit, seal, unseal, type Backup } from '../storage/backup'
 import { emptyGuest, read, restoreGuest, snapshotOf, type connect, type Model } from '../storage/local'
 import { guestLinks, releaseGuest, type GuestLinks } from '../storage/links'
-import { focusOnce, GuestContents, GuestLeaves } from './GuestContents'
+import { focusOnce, GuestContents, GuestLeaves, UnsavedNote } from './GuestContents'
 
 type Props = {
   db: Awaited<ReturnType<typeof connect>>
   guest: Model
   t: (fa: string, en: string) => string
   changed: () => Promise<void>
+  /** A half-written note would be lost with the space it belongs to. */
+  unsaved: boolean
 }
 
 function download(data: Uint8Array<ArrayBuffer>, name: string) {
@@ -20,7 +22,7 @@ function download(data: Uint8Array<ArrayBuffer>, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-export function BackupPanel({db, guest, t, changed}: Props) {
+export function BackupPanel({db, guest, t, changed, unsaved}: Props) {
   const {space} = guest
   const [mode, setMode] = useState<'save' | 'open'>()
   const [secret, password] = useState('')
@@ -72,7 +74,7 @@ export function BackupPanel({db, guest, t, changed}: Props) {
     } finally { setBusy(false) }
   }
   async function replace() {
-    if (busy || !preview || !old) return
+    if (busy || unsaved || !preview || !old) return
     setBusy(true); feedback('')
     try {
       await restoreGuest(db, preview, old.guest.space, true)
@@ -135,6 +137,7 @@ export function BackupPanel({db, guest, t, changed}: Props) {
           <p>{t('داده‌های فایل جای داده‌های این دستگاه را می‌گیرند و با آن‌ها ترکیب نمی‌شوند.',
             'The file replaces the data on this device. Nothing is merged.')}</p>
           <GuestLeaves t={t} draft={!!(old?.guest ?? guest).space.draft} links={preview.id === space.id ? undefined : links}/>
+          {unsaved && <UnsavedNote t={t}/>}
         </>}
       </>}
       {old ? <div className="warning" role="alert" data-testid="backup-ask">
@@ -144,12 +147,12 @@ export function BackupPanel({db, guest, t, changed}: Props) {
           <bdi>{old.file}</bdi></>
           : t('نسخهٔ ایمنی ساخته نشد. اگر ادامه دهید، داده‌های فعلی برای همیشه حذف می‌شوند.',
             'The safety copy could not be made. If you continue, the current data is gone for good.')}</p>
-        <button type="button" className="secondary" data-testid="backup-replace" disabled={busy} onClick={() => void replace()}>
+        <button type="button" className="secondary" data-testid="backup-replace" disabled={busy || unsaved} onClick={() => void replace()}>
           {t('جایگزینی داده‌های این دستگاه', 'Replace the data on this device')}</button>
         <button type="button" autoFocus disabled={busy} data-testid="backup-keep" onClick={reset}>
           {t('نگه داشتن داده‌های فعلی', 'Keep the current data')}</button>
       </div> : <>
-        <button className="primary" data-testid="backup-submit" disabled={busy || (!preview &&
+        <button className="primary" data-testid="backup-submit" disabled={busy || (occupied && unsaved) || (!preview &&
           (secret.trim().length < 12 || (mode === 'save' ? secret !== again : !file)))}>
           {occupied ? t('ساخت نسخهٔ ایمنی و ادامه', 'Make a safety copy and continue') :
             preview ? t('تأیید بازیابی','Confirm restore') : mode === 'save' ? t('دریافت فایل','Download file') : t('پیش‌نمایش','Preview')}
