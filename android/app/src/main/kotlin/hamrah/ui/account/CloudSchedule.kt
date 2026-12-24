@@ -85,9 +85,7 @@ private fun MoveDialog(vm: AccountModel, task: CloudTask, fa: Boolean, enabled: 
                     }
                 }
                 Text(stringResource(R.string.cloud_move_note, task.timeZone ?: "Asia/Tehran"))
-                OutlinedTextField(day, { if (it.length <= 10) day = it }, singleLine = true,
-                    textStyle = TextStyle(textDirection = TextDirection.Ltr),
-                    label = { Text(stringResource(R.string.date)) })
+                DateField(day, fa) { day = it }
                 OutlinedTextField(time, { if (it.length <= 5) time = it }, singleLine = true,
                     textStyle = TextStyle(textDirection = TextDirection.Ltr),
                     label = { Text(stringResource(R.string.time)) })

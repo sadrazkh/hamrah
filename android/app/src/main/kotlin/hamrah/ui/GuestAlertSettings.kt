@@ -8,7 +8,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import hamrah.protection.GUEST_TIME
 import hamrah.protection.control
@@ -56,7 +59,7 @@ internal fun GuestAlertSettings(db: GuestDb, fa: Boolean) {
         else update(true)
     }
     Block {
-        Text(t("یادآوری روی همین گوشی", "Reminders on this phone"), fontWeight = FontWeight.Bold)
+        Text(t("یادآوری روی همین گوشی", "Reminders on this phone"), Modifier.semantics { heading() }, fontWeight = FontWeight.Bold)
         if (saved == null) {
             Text(t("بدون اینترنت و بدون حساب کار می‌کند. کار ساعت‌دار سر ساعت خودش و کار بدون ساعت و سررسید در ساعت زیر یادآوری می‌شود.",
                 "Works offline without an account. Timed tasks use their own time. Untimed tasks and due payments use the time below."))

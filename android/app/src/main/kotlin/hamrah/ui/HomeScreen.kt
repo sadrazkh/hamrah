@@ -20,10 +20,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hamrah.R
@@ -88,7 +91,7 @@ internal fun Options(options: List<Pair<String, Int>>, selected: String, choose:
 internal fun Feedback(vm: GuestModel) {
     if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     else if (vm.notice != 0) {
-        val error = vm.notice == R.string.failed || vm.notice == R.string.outdated
+        val error = formProblem(vm.notice) != 0
         val completion = when (vm.notice) {
             R.string.saved_task -> AssistantReply.TASK
             R.string.saved_expense -> AssistantReply.EXPENSE
@@ -151,11 +154,15 @@ fun HamrahApp(vm: GuestModel) {
 @Composable
 private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> Unit) {
     val fa = vm.persian
-    var editing by remember { mutableStateOf<SavedExpense?>(null) }
-    editing?.let { row ->
-        Correction(vm, row, home.policy(row.wallet)) { editing = null }
-    }
     var today by remember { mutableStateOf(LocalDate.now(ZoneId.of("Asia/Tehran"))) }
+    // Only identifiers are kept, so an open form survives a restart and always works on the current record.
+    var editedTask by rememberSaveable { mutableStateOf<String?>(null) }
+    var removedTask by rememberSaveable { mutableStateOf<String?>(null) }
+    var correctedMoney by rememberSaveable { mutableStateOf<String?>(null) }
+    home.tasks.find { it.id == editedTask }?.let { TaskEditor(vm, it, today) { editedTask = null } }
+    home.tasks.find { it.id == removedTask }?.let { TaskRemoval(vm, it) { removedTask = null } }
+    (home.purchases + home.incomes).find { it.id == correctedMoney }?.let { MoneyEditor(vm, home, it, today) { correctedMoney = null } }
+    fun correct(row: SavedExpense) { vm.quiet(); correctedMoney = row.id }
     LaunchedEffect(Unit) {
         while (true) {
             today = LocalDate.now(ZoneId.of("Asia/Tehran"))
@@ -179,7 +186,8 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
     Row(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
         listOf(R.string.today, R.string.agenda, R.string.expenses, R.string.cloud_tab).forEachIndexed { index, text ->
             TextButton(
-                onClick = { choose(index) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp),
+                onClick = { choose(index) }, contentPadding = PaddingValues(2.dp),
+                modifier = Modifier.weight(1f).semantics { role = Role.Tab; selected = section == index },
                 colors = ButtonDefaults.textButtonColors(containerColor = if (section == index) Mint else Color.Transparent)
             ) {
                 Text(stringResource(text), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -195,19 +203,21 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         Modifier.widthIn(max = 680.dp).fillMaxWidth(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Feedback(vm) }
-        if (section == 1) item { GuestAlertSettings(vm.backupDb, fa) }
-        if (section == 1) item { WritingPanel(vm.backupDb, vm.desk, today.toString(), fa) }
-        if (section == 1) item { RoutinePanel(vm.backupDb, fa) }
+        // Fixed keys keep typed text and open panels in place while rows above them come and go.
+        item("feedback") { Feedback(vm) }
+        if (section == 1) item("alerts") { GuestAlertSettings(vm.backupDb, fa) }
+        if (section == 1) item("writing") { WritingPanel(vm.backupDb, vm.desk, today.toString(), fa) }
+        if (section == 1) item("routines") { RoutinePanel(vm.backupDb, fa) }
         if (section == 2) {
             dues(vm, home, today.toString(), false)
-            item { BankMessage(vm, home, today.toString(), fa) }
-            item { AccountSettings(vm, home) }
-            item { BackupPanel(vm) }
-            item { ProtectionPanel(vm) }
+            item("bank") { BankMessage(vm, home, today.toString(), fa) }
+            item("accounts") { AccountSettings(vm, home) }
+            item("backup") { BackupPanel(vm) }
+            item("protection") { ProtectionPanel(vm) }
+            item("erase") { ErasePanel(vm) }
         }
         if (section == 0) {
-            item {
+            item("total") {
                 Block(Pine) {
                     Text(formatDay(today.toString(), fa), color = Sun, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.outflow), color = Color.White)
@@ -216,7 +226,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
                     Text(price(received, fa), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
-            item {
+            item("assistant") {
                 Block {
                     val presentation = assistantPresentation()
                     AssistantStyle(fa, remaining = tasks.count { !it.done },
@@ -249,7 +259,7 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
             items(home.drafts, key = { it.id }) { draft ->
                 Surface(
                     onClick = { vm.open(draft) }, enabled = !vm.busy, shape = Radius, color = Amber,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics { role = Role.Button }
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(draft.capture.text, maxLines = 3)
@@ -270,18 +280,8 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
             item { Heading(R.string.agenda) }
             if (home.tasks.isEmpty()) item { Text(stringResource(R.string.no_tasks), color = Muted) }
             items(tasks, key = { it.id }) { task ->
-                Surface(shape = Radius, color = Color.White) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(checked = task.done, enabled = !vm.busy, onCheckedChange = { vm.mark(task.id, it) })
-                        Column {
-                            Text(task.title, textDecoration = if (task.done) TextDecoration.LineThrough else null)
-                            Text(formatDay(task.day, fa) + (task.time?.let { " · $it" } ?: ""), color = Muted)
-                        }
-                    }
-                }
+                TaskRow(task, today.toString(), fa, !vm.busy, { vm.mark(task.id, it) },
+                    { vm.quiet(); editedTask = task.id }, { vm.quiet(); removedTask = task.id })
             }
         }
         if (section == 0 && home.tasks.size > tasks.size) {
@@ -292,27 +292,18 @@ private fun Overview(vm: GuestModel, home: Home, section: Int, choose: (Int) -> 
         if (section != 1 && (section == 2 || purchases.isNotEmpty())) {
             item { Heading(R.string.expenses) }
             if (home.purchases.isEmpty()) item { Text(stringResource(R.string.no_expenses), color = Muted) }
-            items(purchases, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { editing = it } }
+            items(purchases, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { correct(it) } }
         }
         if (section != 1 && incomes.isNotEmpty()) {
             item { Heading(R.string.incomes) }
-            items(incomes, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { editing = it } }
+            items(incomes, key = { it.id }) { MoneyRow(it, fa, !vm.busy) { correct(it) } }
         }
     }
 }
 
 @Composable
-private fun MoneyRow(entry: SavedExpense, fa: Boolean, enabled: Boolean, correct: () -> Unit) = Block {
-    Text(entry.title, fontWeight = FontWeight.Bold)
-    Text(price(entry.amountIrr.toBigInteger(), fa), color = Pine, fontSize = 19.sp)
-    Text(listOf(formatDay(entry.businessDate, fa), stringResource(walletName(entry.wallet)),
-        stringResource(if (entry.income) R.string.income else categoryName(entry.category))).joinToString(" · "), color = Muted)
-    TextButton(onClick = correct, enabled = enabled) { Text(stringResource(R.string.correct)) }
-}
-
-@Composable
 internal fun Heading(label: Int) {
-    Text(stringResource(label), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    Text(stringResource(label), Modifier.semantics { heading() }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
 }
 
 internal fun walletName(id: String) = if (id == "wallet") R.string.cash else R.string.bank

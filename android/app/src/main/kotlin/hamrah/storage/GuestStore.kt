@@ -9,11 +9,14 @@ import hamrah.finance.Check
 import hamrah.finance.BalancePolicy
 import hamrah.finance.Side
 import hamrah.finance.Voucher
+import hamrah.planning.Plan
 import hamrah.planning.parseDay
 import java.math.BigInteger
 import java.time.Instant
 import java.security.SecureRandom
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val random = SecureRandom()
 
@@ -47,6 +50,30 @@ fun WalletPolicy.guard(previous: SavedExpense, amount: Long): Check {
         return BalancePolicy(unknown, negative).check(if (zeroOpening) before else null, amount)
     }
     return if (amount >= previous.amountIrr) Check.OK else guard(previous.amountIrr - amount)
+}
+
+/** The fields a correction may change. An expense stays an expense and an income stays an income. */
+data class Amendment(val title: String, val day: String, val category: String, val wallet: String, val amountIrr: Long)
+
+val SavedExpense.amendment get() = Amendment(title, businessDate, category, wallet, amountIrr)
+
+/** The wallet that a correction can take money from. */
+fun SavedExpense.payer(next: Amendment) = if (income) wallet else next.wallet
+
+/** Only money that leaves a wallet needs an answer from that wallet's rule. A new title, day or category never does. */
+fun SavedExpense.guard(next: Amendment, payer: WalletPolicy): Check = when {
+    next.wallet != wallet -> payer.guard(if (income) amountIrr else next.amountIrr)
+    next.amountIrr == amountIrr -> Check.OK
+    else -> payer.guard(this, next.amountIrr)
+}
+
+/** Null when the changed fields cannot be stored. Unchanged fields of an old record are always accepted. */
+fun SavedExpense.amend(title: String, day: String, category: String, wallet: String, amount: Long?): Amendment? {
+    val name = if (title == this.title) title else title.trim().takeIf { it.length in 1..120 } ?: return null
+    val date = if (day == businessDate) day else parseDay(day)?.toString()?.takeIf { it <= paymentDay() } ?: return null
+    if (amount == null || amount <= 0 || wallet !in setOf("wallet", "bank")) return null
+    if (category !in (if (income) setOf("other") else setOf("food", "transport", "other"))) return null
+    return Amendment(name, date, category, wallet, amount)
 }
 
 enum class Outcome { SAVED, STALE, WARNING, BLOCKED }
@@ -88,8 +115,8 @@ class GuestStore(private val db: GuestDb) {
     suspend fun settle(
         slot: DueSlot, day: String, wallet: String, version: Long, acknowledged: Boolean,
     ): Outcome = db.withTransaction {
-        require(wallet == "wallet" || wallet == "bank")
-        if (slot.cancelled || slot.paymentId != null || dao.due(slot.id) != slot || paymentDay() != day)
+        require((wallet == "wallet" || wallet == "bank") && parseDay(day)?.toString() == day)
+        if (slot.cancelled || slot.paymentId != null || dao.due(slot.id) != slot || day > paymentDay())
             return@withTransaction Outcome.STALE
         val policy = counted(dao.policy(wallet) ?: WalletPolicy(wallet))
         if (policy.version != version) return@withTransaction Outcome.STALE
@@ -121,6 +148,30 @@ class GuestStore(private val db: GuestDb) {
 
     suspend fun markTask(id: String, done: Boolean) = dao.mark(id, done)
 
+    /** A guest task has one occurrence, so the title, day and time belong together. The shown row must still be current. */
+    suspend fun editTask(shown: ScheduledTask, plan: Plan): Outcome = db.withTransaction {
+        val slot = dao.occurrence(shown.id)
+        if (slot == null || shown !in dao.agenda()) return@withTransaction Outcome.STALE
+        dao.renameTask(slot.taskId, plan.title)
+        dao.moveOccurrence(slot.id, plan.date.toString(), plan.time?.toString())
+        Outcome.SAVED
+    }
+
+    /** Projects name their tasks, so a deleted task leaves them too. Otherwise the next backup would be invalid. */
+    suspend fun deleteTask(shown: ScheduledTask): Outcome = db.withTransaction {
+        val slot = dao.occurrence(shown.id)
+        if (slot == null || shown !in dao.agenda()) return@withTransaction Outcome.STALE
+        for (row in dao.projects()) {
+            val project = JSONObject(row.payload)
+            val members = project.getJSONArray("taskIds").let { ids -> List(ids.length()) { ids.getString(it) } }
+            if (slot.taskId in members)
+                dao.updateProject(row.copy(payload = project.put("taskIds", JSONArray(members - slot.taskId)).toString()))
+        }
+        dao.deleteOccurrences(slot.taskId)
+        dao.deleteTask(slot.taskId)
+        Outcome.SAVED
+    }
+
     private suspend fun post(entry: Entry, voucher: Voucher) {
         dao.addEntry(entry)
         for (line in listOf(voucher.debit, voucher.credit)) {
@@ -128,28 +179,41 @@ class GuestStore(private val db: GuestDb) {
         }
     }
 
+    /**
+     * Posted lines never change. The reversal repeats the current entry exactly and the replacement carries the new
+     * fields under the same root, so history, a settled due and older amount corrections stay linked. [versions] holds
+     * the reviewed policy version of each wallet involved.
+     */
     suspend fun correct(
-        previous: SavedExpense, amount: Long, walletVersion: Long, acknowledged: Boolean,
+        previous: SavedExpense, next: Amendment, versions: Map<String, Long>, acknowledged: Boolean,
     ): Outcome = db.withTransaction {
-        require(amount > 0 && amount != previous.amountIrr)
+        require(next != previous.amendment &&
+            next == previous.amend(next.title, next.day, next.category, next.wallet, next.amountIrr))
         if (previous !in dao.money()) return@withTransaction Outcome.STALE
         val before = dao.entry(previous.id) ?: return@withTransaction Outcome.STALE
-        val policy = counted(dao.policy(before.wallet) ?: return@withTransaction Outcome.STALE)
-        if (policy.version != walletVersion) return@withTransaction Outcome.STALE
-        when (policy.guard(previous, amount)) {
+        val policies = setOf(previous.wallet, next.wallet).map { counted(dao.policy(it) ?: WalletPolicy(it)) }
+        if (policies.any { it.version != versions[it.wallet] }) return@withTransaction Outcome.STALE
+        when (previous.guard(next, policies.single { it.wallet == previous.payer(next) })) {
             Check.BLOCKED -> return@withTransaction Outcome.BLOCKED
             Check.UNKNOWN, Check.NEGATIVE -> if (!acknowledged) return@withTransaction Outcome.WARNING
             Check.OK -> Unit
         }
         val time = Instant.now().toString()
-        fun voucher(irr: Long) =
-            if (before.income) Voucher.income(before.wallet, irr) else Voucher.expense(before.category, before.wallet, irr)
-        val original = voucher(previous.amountIrr)
-        post(before.copy(id = newId(), kind = "reversal", previous = before.id, createdAt = time), original.reversed())
-        post(before.copy(id = newId(), kind = "replacement", previous = before.id, createdAt = time),
-            voucher(amount))
-        dao.upsertPolicy(policy.copy(version = policy.version + 1))
+        fun voucher(row: Amendment) =
+            if (before.income) Voucher.income(row.wallet, row.amountIrr) else Voucher.expense(row.category, row.wallet, row.amountIrr)
+        post(before.copy(id = newId(), kind = "reversal", previous = before.id, createdAt = time),
+            voucher(previous.amendment).reversed())
+        post(before.copy(id = newId(), kind = "replacement", previous = before.id, createdAt = time, title = next.title,
+            businessDate = next.day, category = next.category, wallet = next.wallet), voucher(next))
+        for (policy in policies) dao.upsertPolicy(policy.copy(version = policy.version + 1))
         Outcome.SAVED
+    }
+
+    /** True when this money record, in any corrected form, is the payment of a scheduled due. */
+    suspend fun settlesDue(id: String): Boolean = db.withTransaction {
+        var root = dao.entry(id)
+        while (root?.previous != null) root = dao.entry(requireNotNull(root.previous))
+        root != null && dao.dues().any { it.paymentId == root.id }
     }
 
     private suspend fun isCurrent(review: Review): Boolean {

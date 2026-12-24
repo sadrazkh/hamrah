@@ -31,7 +31,7 @@ private fun Entry.voucher(amount: Long) =
 private fun JSONObject.title() = text("title").also { require(it.isNotBlank() && it.length <= 4000) }
 
 internal class RestorePlan private constructor(
-    private val id: String, val savedAt: String, private val policies: List<WalletPolicy>,
+    val id: String, val savedAt: String, private val policies: List<WalletPolicy>,
     private val tasks: List<Pair<Task, Occurrence>>, private val entries: List<Pair<Entry, Long>>,
     private val writings: List<PrivateWriting>, private val routines: Routines?, private val dues: List<DueSlot>,
     private val projects: List<GuestProjectRow>,
@@ -45,13 +45,10 @@ internal class RestorePlan private constructor(
     val habitCount get() = routines?.habits?.size ?: 0
     val hasFocus get() = routines?.focus != null
 
+    /** Never merges. A space with data is refused here, and [SafetyCopy.replace] is the only way to empty it first. */
     suspend fun install(db: GuestDb) = db.withTransaction {
         val dao = db.guest()
-        require(dao.workspace()?.id?.let { dao.routineState(it) }?.let { it == Routines() } != false &&
-            dao.projects().isEmpty() && !dao.hasUses() &&
-            dao.dues().isEmpty() && dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
-            dao.occurrences().isEmpty() && dao.postings().isEmpty() && dao.policies().isEmpty() &&
-            dao.pruneWriting().isEmpty())
+        require(db.fresh())
         val workspace = Workspace(1, id)
         if (dao.workspace() == null) dao.addWorkspace(workspace) else check(dao.restoreWorkspace(workspace) == 1)
         if (dues.isNotEmpty()) dao.addDues(dues)
@@ -126,9 +123,9 @@ internal class RestorePlan private constructor(
                 val row = byId.getValue(entry.id)
                 require(pairs[entry.previous]?.size == 2 && parent.text("kind") != "reversal" &&
                     parent.getInt("version") + 1 == row.getInt("version"))
-                for (field in listOf("root", "title", "businessDate", "category", "wallet"))
-                    require(parent.text(field) == row.text(field))
-                require(parent.income() == row.income())
+                require(parent.text("root") == row.text("root") && parent.income() == row.income())
+                // Only the replacement may carry corrected fields. The file header tells older readers about them.
+                if (entry.kind == "reversal") for (field in amendable) require(parent.text(field) == row.text(field))
                 require(parent.optional("capturedAt") == row.optional("capturedAt"))
                 if (entry.kind == "reversal") require(parent.text("irr") == row.text("irr"))
             }
@@ -180,6 +177,16 @@ internal class RestorePlan private constructor(
             return RestorePlan(space, snapshot.timestamp("savedAt"), policies, tasks, entries, privateRows, routines, dues, projects)
         }
     }
+}
+
+/** True while this space holds no record, draft or setting that a restore could overwrite. */
+internal suspend fun GuestDb.fresh(): Boolean = withTransaction {
+    val dao = guest()
+    dao.workspace()?.id?.let { dao.routineState(it) }?.let { it == Routines() } != false &&
+        dao.projects().isEmpty() && !dao.hasUses() &&
+        dao.dues().isEmpty() && dao.drafts().isEmpty() && dao.entries().isEmpty() && dao.tasks().isEmpty() &&
+        dao.occurrences().isEmpty() && dao.postings().isEmpty() && dao.policies().isEmpty() &&
+        dao.pruneWriting().isEmpty()
 }
 
 internal suspend fun GuestDb.archive(): JSONObject = withTransaction {

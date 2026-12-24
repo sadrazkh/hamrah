@@ -3,14 +3,18 @@ package hamrah.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import hamrah.R
 import hamrah.composition.GuestModel
 import hamrah.finance.*
+import hamrah.planning.parseDay
 import hamrah.storage.*
 import java.time.LocalDate
 
@@ -42,7 +46,7 @@ internal fun dueDates(days: List<String>, persian: Boolean, fa: Boolean): String
 
 internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onToday: Boolean) {
     val slots = if (onToday) home.dues.filter { it.paymentId == null && it.day <= today } else home.dues
-    if (!onToday) item { DueCreator(vm, today) }
+    if (!onToday) item("new-due") { DueCreator(vm, today) }
     items(slots, key = { it.id }) { slot ->
         val fa = vm.persian
         fun t(p: String, e: String) = if (fa) p else e
@@ -55,16 +59,21 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
             else -> t("آینده", "Upcoming")
         }
         Block(if (!paid && slot.day <= today) Amber else Mint) {
-            Text(slot.kind.label(fa) + " · " + slot.title + " · " + status)
-            Text(slot.day + " · " + formatDay(slot.day, fa) + " · " + slot.number + "/" + slot.total)
-            Text(price(slot.amountIrr.toBigInteger(), fa), color = Pine)
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(slot.kind.label(fa) + " · " + slot.title + " · " + status)
+                Text(shownDay(slot.day, fa) + " · " + formatDay(slot.day, fa) + " · " + slot.number + "/" + slot.total)
+                Text(price(slot.amountIrr.toBigInteger(), fa), color = Pine)
+            }
+            // The day tells the slots of one plan apart.
+            val item = slot.title + " · " + formatDay(slot.day, fa)
+            @Composable fun Action(name: String, kind: String) = TextButton(onClick = { action = kind }, enabled = !vm.busy,
+                modifier = Modifier.names(name, item)) { Text(name) }
             if (!paid) Row {
-                Button(onClick = { action = "pay" }, enabled = !vm.busy) { Text(t("بررسی پرداخت", "Review payment")) }
-                TextButton(onClick = { action = "cancel" }, enabled = !vm.busy) { Text(t("حذف نوبت", "Remove slot")) }
+                val review = t("بررسی پرداخت", "Review payment")
+                Button(onClick = { action = "pay" }, enabled = !vm.busy, modifier = Modifier.names(review, item)) { Text(review) }
+                Action(t("حذف نوبت", "Remove slot"), "cancel")
             }
-            if (!paid && slot.total > 1) TextButton(onClick = { action = "all" }, enabled = !vm.busy) {
-                Text(t("لغو همهٔ نوبت‌های پرداخت‌نشده", "Cancel all unpaid slots"))
-            }
+            if (!paid && slot.total > 1) Action(t("لغو همهٔ نوبت‌های پرداخت‌نشده", "Cancel all unpaid slots"), "all")
         }
         if (action.isNotEmpty()) {
             val remove = action != "pay"
@@ -73,34 +82,36 @@ internal fun LazyListScope.dues(vm: GuestModel, home: Home, today: String, onTod
             val guard = policy.guard(slot.amountIrr)
             val warn = guard == Check.UNKNOWN || guard == Check.NEGATIVE
             var approved by remember(policy, today) { mutableStateOf(false) }
+            var paidOn by remember { mutableStateOf(today) }
+            // The person may record a payment later than it happened, but never one that has not happened.
+            val paidDay = parseDay(paidOn)?.toString()?.takeIf { it <= today }
             AlertDialog(
                 onDismissRequest = { action = "" },
                 title = { Text(if (action == "all") t("همهٔ نوبت‌های پرداخت‌نشدهٔ این برنامه حذف شوند؟", "Remove all unpaid slots in this plan?")
                     else if (remove) t("فقط همین نوبت حذف شود؟", "Remove only this slot?")
                     else t("ثبت پرداخت واقعی", "Record actual payment")) },
                 text = {
-                    Column {
-                        Text(slot.title + " · " + slot.day)
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(slot.title + " · " + shownDay(slot.day, fa))
                         Text(price(slot.amountIrr.toBigInteger(), fa))
                         if (!remove) {
-                            Text(t("تاریخ پرداخت", "Payment date") + " · " + today)
+                            DateField(paidOn, fa, !vm.busy, t("تاریخ پرداخت", "Payment date")) { paidOn = it }
+                            DayShortcuts(paidOn, pastDays(LocalDate.parse(today), fa), fa, !vm.busy) { paidOn = it }
+                            if (paidDay == null) Text(stringResource(R.string.invalid_expense_day), color = MaterialTheme.colorScheme.error)
                             Text(stringResource(R.string.misc))
                             Options(listOf("wallet" to R.string.cash, "bank" to R.string.bank), wallet) { wallet = it }
                             if (guard == Check.BLOCKED) Text(stringResource(R.string.blocked_title))
                             if (warn) {
                                 Text(stringResource(if (guard == Check.UNKNOWN) R.string.warning_body else R.string.negative_message))
-                                Row {
-                                    Checkbox(checked = approved, onCheckedChange = { approved = it })
-                                    Text(t("هشدار را خواندم", "I understand"))
-                                }
+                                CheckRow(approved, t("هشدار را خواندم", "I understand")) { approved = it }
                             }
                         }
                     }
                 },
                 confirmButton = {
-                    Button(enabled = !vm.busy && (remove || (guard != Check.BLOCKED && (!warn || approved))),
+                    Button(enabled = !vm.busy && (remove || (paidDay != null && guard != Check.BLOCKED && (!warn || approved))),
                         onClick = {
-                            if (remove) vm.cancelDue(slot, action == "all") else vm.settle(slot, today, policy, approved)
+                            if (remove) vm.cancelDue(slot, action == "all") else vm.settle(slot, requireNotNull(paidDay), policy, approved)
                             action = ""
                         }) { Text(if (remove) t("حذف", "Remove") else t("پرداخت کردم", "I paid")) }
                 },
@@ -129,7 +140,7 @@ private fun DueCreator(vm: GuestModel, today: String) {
     val persian = calendar ?: fa
     val monthly = kind != DueKind.CHECK
     val plan = DuePlan(title, kind, (parseAmount(amount, UnitOfMoney.TOMAN) as? MoneyResult.Valid)?.irr ?: 0,
-        asciiDigits(date.trim()), if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip, persian)
+        date, if (monthly) asciiDigits(count).toIntOrNull() ?: 0 else 1, monthly && skip, persian)
     val days = remember(plan) { plan.days() }
     Block {
         Text(t("محلی، با پشتیبان و بدون همگام‌سازی", "Local schedules are included in backups and excluded from sync"))
@@ -142,8 +153,7 @@ private fun DueCreator(vm: GuestModel, today: String) {
             label = { Text(t("عنوان", "Title")) })
         OutlinedTextField(amount, { if (it.length <= 28) amount = it }, singleLine = true,
             label = { Text(t("مبلغ هر نوبت به تومان", "Toman per payment")) })
-        OutlinedTextField(date, { if (it.length <= 10) date = it }, singleLine = true,
-            label = { Text(t("اولین سررسید میلادی", "First due date") + " YYYY-MM-DD") })
+        DateField(date, fa, name = t("اولین سررسید", "First due date")) { date = it }
         if (monthly) {
             OutlinedTextField(count, { if (it.length <= 3) count = it }, singleLine = true,
                 label = { Text(t("تعداد پرداخت ماهانه (۱ تا ۱۲۰)", "Monthly payments (1–120)")) })

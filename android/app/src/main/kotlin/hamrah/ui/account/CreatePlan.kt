@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hamrah.composition.AccountModel
 import hamrah.sync.*
+import hamrah.ui.DateField
 
 @Composable
 internal fun ReminderInput(value: String, fa: Boolean, change: (String) -> Unit) {
@@ -74,8 +75,7 @@ internal fun CreatePlanButton(vm: AccountModel, session: CloudState, fa: Boolean
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it }, singleLine = true, label = { Text(t("عنوان", "Title")) })
-                OutlinedTextField(date, { date = it }, singleLine = true,
-                    label = { Text(t("تاریخ میلادی", "Date") + " · YYYY-MM-DD") })
+                DateField(date, fa) { date = it }
                 OutlinedTextField(time, { time = it }, singleLine = true,
                     label = { Text(t("زمان تهران، اختیاری", "Tehran time, optional") + " · HH:mm") })
                 if (time.isNotBlank()) ReminderInput(lead, fa) { lead = it }
@@ -85,8 +85,7 @@ internal fun CreatePlanButton(vm: AccountModel, session: CloudState, fa: Boolean
                 if (frequency != "once") {
                     OutlinedTextField(interval, { interval = it }, singleLine = true,
                         label = { Text(t("فاصله، ۱ تا ۳۶۵ دوره", "Interval, 1–365 periods")) })
-                    OutlinedTextField(end, { end = it }, singleLine = true,
-                        label = { Text(t("تا پایان روز میلادی", "Through") + " · YYYY-MM-DD") })
+                    DateField(end, fa, name = t("تا پایان روز", "Through")) { end = it }
                     Text(t("حداکثر ۳۶۶ نوبت. تقویم تکرار", "Up to 366 occurrences. Recurrence calendar"))
                     Select(listOf("persian" to t("شمسی", "Persian"), "gregorian" to t("میلادی", "Gregorian")),
                         calendar) { calendar = it }

@@ -33,6 +33,12 @@ internal object PersianMonths {
         return PersianDate(year, month, index - offset(month) + 1)
     }
 
+    /** Null for a day that this calendar does not have. */
+    fun day(year: Int, month: Int, day: Int): LocalDate? {
+        if (year !in START..1580 || month !in 1..12 || day !in 1..length(year, month)) return null
+        return LocalDate.ofEpochDay(nowruz[year - START] + offset(month) + day - 1)
+    }
+
     /** Counts from the anchor every time, so a clamped day never becomes the next anchor. Second is false for a missing day. */
     fun plus(anchor: LocalDate, months: Int): Pair<LocalDate, Boolean> {
         val from = date(anchor)

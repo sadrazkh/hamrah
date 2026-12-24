@@ -2,6 +2,7 @@ package hamrah.ui
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import hamrah.storage.GuestDb
 import hamrah.storage.PrivateWriting
 import hamrah.storage.WritingLine
@@ -98,8 +99,7 @@ internal fun WritingPanel(db: GuestDb, desk: WritingDesk, today: String, fa: Boo
             OutlinedTextField(row.body, { active = row.copy(body = it.take(4000)) },
                 label = { Text(t("متن نوشته", "Writing body")) }, maxLines = 5)
             row.day?.let { date ->
-                OutlinedTextField(date, { active = row.copy(day = it.take(10)) },
-                    label = { Text(t("تاریخ ژورنال (YYYY-MM-DD)", "Journal date (YYYY-MM-DD)")) }, singleLine = true)
+                DateField(date, fa, name = t("تاریخ ژورنال", "Journal date")) { active = row.copy(day = it) }
             }
             OutlinedTextField(row.tags.joinToString(","), { input ->
                 active = row.copy(tags = input.split(',').take(10).map { it.take(30) })
@@ -112,8 +112,9 @@ internal fun WritingPanel(db: GuestDb, desk: WritingDesk, today: String, fa: Boo
                     label = { Text(t("متن مورد چک‌لیست", "Checklist item")) })
                 FilterChip(line.done, { change(line.copy(done = !line.done)) }, {
                     Text(t("انجام شد", "Done"))
-                })
-                TextButton(onClick = { active = row.copy(checklist = row.checklist.filterIndexed { i, _ -> i != index }) }) {
+                }, Modifier.names(t("انجام شد", "Done"), "${index + 1} · ${line.text}"))
+                TextButton(onClick = { active = row.copy(checklist = row.checklist.filterIndexed { i, _ -> i != index }) },
+                    modifier = Modifier.names(t("حذف مورد", "Remove item"), "${index + 1} · ${line.text}")) {
                     Text(t("حذف مورد", "Remove item"))
                 }
             }
@@ -138,20 +139,18 @@ internal fun WritingPanel(db: GuestDb, desk: WritingDesk, today: String, fa: Boo
         }) {
             HorizontalDivider()
             Text(row.title)
-            row.day?.let { Text(it) }
+            row.day?.let { Text(shownDay(it, fa)) }
+            @Composable fun Action(name: String, enabled: Boolean = !busy, act: () -> Unit) =
+                TextButton(act, Modifier.names(name, row.title), enabled) { Text(name) }
             if (tab == 2) {
-                TextButton(enabled = !busy, onClick = { save(row, row.copy(trashedAt = null)) }) { Text(t("بازیابی", "Restore")) }
-                TextButton(enabled = !busy, onClick = { if (purge == row.id) save(row, null) else purge = row.id }) {
-                    Text(if (purge == row.id) t("تأیید حذف دائمی", "Confirm permanent removal") else t("حذف دائمی", "Remove permanently"))
+                Action(t("بازیابی", "Restore")) { save(row, row.copy(trashedAt = null)) }
+                Action(if (purge == row.id) t("تأیید حذف دائمی", "Confirm permanent removal") else t("حذف دائمی", "Remove permanently")) {
+                    if (purge == row.id) save(row, null) else purge = row.id
                 }
             } else {
-                TextButton(enabled = !busy && !desk.changed, onClick = { desk.edit(row, row) }) { Text(t("باز کردن", "Open")) }
-                TextButton(enabled = !busy, onClick = { save(row, row.copy(hidden = !row.hidden)) }) {
-                    Text(if (row.hidden) t("نمایش دوباره", "Show again") else t("پنهان کردن", "Hide"))
-                }
-                TextButton(enabled = !busy, onClick = { save(row, row.copy(trashedAt = archiveTime.format(Instant.now()))) }) {
-                    Text(t("انتقال به سطل", "Move to trash"))
-                }
+                Action(t("باز کردن", "Open"), !busy && !desk.changed) { desk.edit(row, row) }
+                Action(if (row.hidden) t("نمایش دوباره", "Show again") else t("پنهان کردن", "Hide")) { save(row, row.copy(hidden = !row.hidden)) }
+                Action(t("انتقال به سطل", "Move to trash")) { save(row, row.copy(trashedAt = archiveTime.format(Instant.now()))) }
             }
         }
     }

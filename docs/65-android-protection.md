@@ -23,7 +23,7 @@ Switching account cannot transfer an existing background grant. Stop the previou
 
 1. Choose a password, confirm it, and select a directory through the [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files). Retain read and write permission. Store the tree URI, guest ID and password in an app-private sealed file with a dedicated Android Keystore alias, independent of the cloud session. The app needs the password to run exports unattended.
 2. Attempt an immediate export. Serialize scheduled file writes. Always create a new randomly named encrypted file. Read the exact bytes back and verify EOF before advancing the last-success timestamp. On failure attempt to remove only the incomplete file. Preserve older exports. A provider can synchronize its folder externally.
-3. A revoked grant, changed space or failed write defers the export. Check the destination and stop then reconfigure as needed. Stop cancels future checks, clears saved settings and attempts to release folder access. Existing files remain. Keep the password separately because reinstalling loses the app's copy.
+3. A revoked grant, changed space or failed write defers the export. Check the destination and stop then reconfigure as needed. Stop cancels future checks, clears saved settings and attempts to release folder access. Existing files remain. Keep the password separately because reinstalling loses the app's copy. [Replacing the guest data](android-offline-editing.md#replace-or-erase-the-guest-data) with a file from another space stops the schedule and says so before the confirmation. Erasing the guest data stops it too.
 
 ## Acceptance and rollback
 

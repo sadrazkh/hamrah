@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -26,8 +28,8 @@ internal fun ProtectionPanel(vm: GuestModel) {
     val scope = rememberCoroutineScope()
     var account by remember { mutableStateOf<CloudState?>(null) }
     var configured by remember { mutableStateOf(context.control.getString("cloud", null)) }
-    var period by remember { mutableLongStateOf(context.control.getLong("frequency",0)) }
-    var last by remember { mutableLongStateOf(context.control.getLong("savedAt",0)) }
+    var period by remember(vm.home) { mutableLongStateOf(context.control.getLong("frequency",0)) }
+    var last by remember(vm.home) { mutableLongStateOf(context.control.getLong("savedAt",0)) }
     var weekly by remember { mutableStateOf(period == DAY * 7) }
     var secret by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
@@ -84,7 +86,7 @@ internal fun ProtectionPanel(vm: GuestModel) {
         catch (_: Exception) { failed = true }
     }
     Block {
-        Text(t("حریم خصوصی و زمان‌بندی","Privacy and scheduling"), style = MaterialTheme.typography.titleMedium)
+        Text(t("حریم خصوصی و زمان‌بندی","Privacy and scheduling"), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(hamrah.R.string.schedule_lock_behavior))
         OutlinedButton(enabled = !busy && !gate.prompting, onClick = {
             gate.authenticate(t("تأیید هویت در همراه", "Confirm in Hamrah"), !gate.enabled)
@@ -117,7 +119,7 @@ internal fun ProtectionPanel(vm: GuestModel) {
             HorizontalDivider()
         }
         DueAlertSettings(active, fa)
-        Text(t("پشتیبان خودکار مهمان","Automatic guest backups"), style = MaterialTheme.typography.titleMedium)
+        Text(t("پشتیبان خودکار مهمان","Automatic guest backups"), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         if (period != 0L) {
             Text(if (period == DAY) t("روزانه","Daily") else t("هفتگی","Weekly"))
             if (last > 0) Text(t("آخرین ذخیره · ","Last saved · ") +

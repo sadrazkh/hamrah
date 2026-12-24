@@ -84,6 +84,7 @@ interface GuestDao {
     @Query("SELECT * FROM guest_project ORDER BY position")
     suspend fun projects(): List<GuestProjectRow>
     @Insert suspend fun addProjects(rows: List<GuestProjectRow>)
+    @Update suspend fun updateProject(row: GuestProjectRow)
     @Query("SELECT EXISTS(SELECT 1 FROM draft_use)") suspend fun hasUses(): Boolean
     @Query("SELECT * FROM routines WHERE workspace = :workspace") suspend fun routines(workspace: String): RoutineRow?
     @Upsert suspend fun upsertRoutines(row: RoutineRow)
@@ -133,6 +134,26 @@ interface GuestDao {
     @Insert suspend fun addOccurrence(row: Occurrence)
     @Query("UPDATE occurrence SET done = :done WHERE id = :id")
     suspend fun mark(id: String, done: Boolean)
+    @Query("SELECT * FROM occurrence WHERE id = :id") suspend fun occurrence(id: String): Occurrence?
+    @Query("UPDATE occurrence SET day = :day, time = :time WHERE id = :id")
+    suspend fun moveOccurrence(id: String, day: String, time: String?)
+    @Query("UPDATE task SET title = :title WHERE id = :id") suspend fun renameTask(id: String, title: String)
+    @Query("DELETE FROM occurrence WHERE taskId = :taskId") suspend fun deleteOccurrences(taskId: String)
+    @Query("DELETE FROM task WHERE id = :id") suspend fun deleteTask(id: String)
+
+    // Only GuestDb.wipe uses these, always together and inside one transaction.
+    @Query("DELETE FROM posting") suspend fun clearPostings()
+    @Query("DELETE FROM ledger_entry") suspend fun clearEntries()
+    @Query("DELETE FROM occurrence") suspend fun clearOccurrences()
+    @Query("DELETE FROM task") suspend fun clearTasks()
+    @Query("DELETE FROM due_slot") suspend fun clearDues()
+    @Query("DELETE FROM guest_project") suspend fun clearProjects()
+    @Query("DELETE FROM draft") suspend fun clearDrafts()
+    @Query("DELETE FROM draft_use") suspend fun clearUses()
+    @Query("DELETE FROM wallet_policy") suspend fun clearPolicies()
+    @Query("DELETE FROM writing") suspend fun clearWritings()
+    @Query("DELETE FROM routines") suspend fun clearRoutines()
+    @Query("DELETE FROM workspace") suspend fun clearWorkspace()
 
     @Query("""
         SELECT o.id, t.title, o.day, o.time, o.done

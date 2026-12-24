@@ -10,21 +10,28 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import hamrah.R
 import hamrah.assistant.InputKind
+import hamrah.backup.RestorePlan
+import hamrah.backup.SafetyCopy
+import hamrah.backup.eraseGuest
 import hamrah.assistant.suggest
 import hamrah.confirmation.Choice
 import hamrah.confirmation.Review
+import hamrah.storage.Amendment
 import hamrah.storage.GuestDb
 import hamrah.storage.GuestStore
 import hamrah.storage.Home
 import hamrah.storage.Outcome
 import hamrah.storage.WalletPolicy
 import hamrah.storage.SavedExpense
+import hamrah.storage.ScheduledTask
+import hamrah.planning.Plan
 import java.time.ZonedDateTime
 import java.time.ZoneId
 import hamrah.protection.reloadGuestAlerts
 import hamrah.ui.WritingDesk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,6 +40,7 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     private val preferences = app.getSharedPreferences("preferences", 0)
     private val db = Room.databaseBuilder(app, GuestDb::class.java, "guest.db").build()
     internal val backupDb get() = db
+    internal val safety by lazy { SafetyCopy(app) }
     private val store = GuestStore(db)
     internal val account by lazy { AccountModel(app, db, viewModelScope) }
 
@@ -89,6 +97,22 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun load() = perform { home = store.home() }
+
+    /** Puts [plan] in place of everything in the guest space. The caller has shown what goes and asked twice. */
+    internal suspend fun replace(plan: RestorePlan) {
+        check(!desk.changed && editor == null)
+        withContext(Dispatchers.IO + NonCancellable) { safety.replace(getApplication(), db, plan) }
+        desk.clear()
+        home = store.home()
+    }
+
+    internal suspend fun erase() {
+        withContext(Dispatchers.IO + NonCancellable) { getApplication<Application>().eraseGuest(db, safety) }
+        desk.clear()
+        message = ""
+        editor = null
+        home = store.home()
+    }
 
     fun propose() {
         if (message.isBlank()) return
@@ -156,15 +180,10 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
         notice = if (outcome == Outcome.SAVED) R.string.policy_saved else R.string.outdated
     }
 
-    fun correct(previous: SavedExpense, amount: Long, version: Long, acknowledged: Boolean) = perform {
-        val result = store.correct(previous, amount, version, acknowledged)
-        home = store.home()
-        notice = when {
-            result != Outcome.SAVED -> R.string.outdated
-            previous.income -> R.string.saved_income
-            else -> R.string.saved_expense
-        }
-    }
+    fun correct(previous: SavedExpense, next: Amendment, versions: Map<String, Long>, acknowledged: Boolean, done: () -> Unit) =
+        change(R.string.money_corrected, done) { store.correct(previous, next, versions, acknowledged) }
+
+    suspend fun settlesDue(entry: SavedExpense) = store.settlesDue(entry.id)
 
     fun confirm(snapshot: Review, choice: Choice, acknowledged: Boolean) {
         if (snapshot != editor) return
@@ -178,6 +197,22 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
             })
         }
     }
+
+    /** [done] runs only after the change is stored, so a form keeps its text when saving fails. */
+    private fun change(@StringRes saved: Int, done: () -> Unit, action: suspend () -> Outcome) = perform {
+        val outcome = action()
+        home = store.home()
+        notice = if (outcome == Outcome.SAVED) saved else R.string.item_changed
+        if (outcome == Outcome.SAVED) done()
+    }
+
+    fun editTask(row: ScheduledTask, plan: Plan, done: () -> Unit) =
+        change(R.string.task_updated, done) { store.editTask(row, plan) }
+
+    fun deleteTask(row: ScheduledTask, done: () -> Unit) =
+        change(R.string.task_deleted, done) { store.deleteTask(row) }
+
+    fun quiet() { if (!busy) notice = 0 }
 
     fun mark(id: String, done: Boolean) = perform {
         store.markTask(id, done)

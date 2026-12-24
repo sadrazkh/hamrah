@@ -98,9 +98,9 @@ private fun DraftCard(vm: AccountModel, session: CloudState, fa: Boolean, row: C
                     Select(options.map { it.id to it.name }, raw) { raw = it }
                     if (options.isEmpty()) Text(t("ابتدا در بخش مالی حساب یا دسته بساز.", "Create the account or category in Finance first."))
                 } else {
-                    OutlinedTextField(raw, { raw = it }, singleLine = true,
+                    if (key == "dueDate") DateField(raw, fa) { raw = it }
+                    else OutlinedTextField(raw, { raw = it }, singleLine = true,
                         label = { Text(when (key) {
-                            "dueDate" -> "YYYY-MM-DD"
                             "dueTime" -> "HH:mm"
                             else -> fields.toMap()[key].orEmpty()
                         }) })
