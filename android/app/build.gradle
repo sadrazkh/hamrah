@@ -76,6 +76,8 @@ android {
         release.java.srcDir 'src/manual/kotlin'
         // Run the same Room scenarios with Robolectric and on a real device.
         test.java.srcDir 'src/androidTest/kotlin'
+        androidTest.resources.srcDir '../../tests/fixtures'
+        androidTest.resources.include 'persian-phrases.json', 'persian-phrases-extended.json', 'monthly-dues.json'
         test.resources.srcDir '../../tests/fixtures'
         test.resources.srcDir '../../docs'
         test.resources.srcDir 'schemas'
