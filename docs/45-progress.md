@@ -2,6 +2,8 @@
 
 **Approximately 66.0% delivered and 34.0% outstanding** on main after the first alpha. The [phase planner](68-phases.html) and [execution queue](../NEXT_TASKS.md) already deduct the increments below from the original 47 remaining points. The 65-point estimate gains the last reserved P1 point after paired private editing passed at `839fb33`. Other partial releases retain their existing budgets. These partial allocations reflect implementation and verification effort. Preserve remaining credit for paired UI, physical devices and recovery drills. Do not count the same work again at the next release.
 
+**`v0.2.0-alpha.3` does not change this estimate.** That release repairs and completes behavior that was already credited, and it builds two gated slices ahead of their gates: the optional Persian speech pack (V2.1) and private Telegram voice (T4.1). Both keep their points until a device benchmark, a real provider and a live bot confirm them. No open slice in the [queue](../NEXT_TASKS.md) is free of an owner, hardware or provider gate, apart from slices that wait for one of those. The [handoff](../HANDOFF.md) lists what the release contains and what nobody has verified yet.
+
 | Area | Additional points | Evidence and remaining scope |
 |---|---:|---|
 | P3 | 0.75 | P3.1 and P3.2 include guest routines and a paired [Android and web round trip](53-live.md) at c730905. Keep 0.25 for device and scheduling acceptance. |

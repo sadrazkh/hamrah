@@ -1,6 +1,30 @@
 # Hamrah engineering handoff
 
-Offline implementation and acceptance planning checkpoint on `main`. Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
+Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
+
+## Checkpoint `v0.2.0-alpha.3`
+
+Everything below is on `main` since `v0.2.0-alpha.2`. Each line names the document that holds the contract.
+
+| Area | Now on `main` | Contract |
+| --- | --- | --- |
+| Android stability | Purchases, voice and permission panels no longer crash. Unfinished notes survive a tab change. Server times are read on every supported Android version. | [Android connected](docs/51-android-connected.md) |
+| Text to records | Persian phrases with dates, times and spoken amounts on web, Android and server. Received money becomes a guest income. An unclear amount is never guessed. | [Assistant](docs/46-assistant.md), [shared phrases](tests/fixtures/persian-phrases-extended.json) |
+| Guest editing without a network | Edit, move and delete tasks. Correct or delete purchases and incomes through reversals. Type Persian dates. Replace or erase guest data after two confirmations. | [Android](docs/android-offline-editing.md), [web](docs/web-guest-editing.md), [backup version 7](docs/57-portable-backup.md) |
+| Schedules | Monthly plans on the Persian or Gregorian calendar | [Payment review](docs/81-payment-review.md) |
+| Speech | Optional Persian pack that runs on the phone. Hosted transcription with a key on web, Android and Telegram, off by default. | [Dictation](docs/84-voice.md), [operator guide](deploy/speech/README.md) |
+| Account | Password change, one-time recovery code, device list, sessions that survive a lost reply | [Username access](docs/69-username.md) |
+| Delivery | Stable tester key and default server from repository settings, readiness checks, one grants file | [Deployment](deploy/README.md), [prereleases](docs/66-prerelease.md) |
+
+**Verified** by unit, browser, PostgreSQL and connected suites in CI, and by an offline walk through the app on Android 8 and 10 emulators.
+
+**Not verified**: a physical phone, microphone and notification delivery, speech accuracy and speed, a real Telegram bot, a real transcription provider, a public deployment and a restore of a real server backup.
+
+**Deploy the server before the clients.** Run the migrations, which include `RefreshRetry` and `TelegramVoice`, then `runtime-grants.sql`, then switch traffic. An older server answers new account actions as unsupported and the clients say so.
+
+**Rollback**: keep Android Room 7 and web guest database 2. An older client refuses a backup with an unknown header before it asks for the password.
+
+**Owner inputs**: an HTTPS server, the tester key secrets, and only if wanted a Telegram bot and a transcription key. Without the key every prerelease has another signature, and an installed app must be removed before an update.
 
 ## Staging preparation
 
