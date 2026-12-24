@@ -57,11 +57,12 @@ data class Amendment(val title: String, val day: String, val category: String, v
 
 val SavedExpense.amendment get() = Amendment(title, businessDate, category, wallet, amountIrr)
 
-/** The wallet that a correction can take money from. */
-fun SavedExpense.payer(next: Amendment) = if (income) wallet else next.wallet
+/** The wallet that a correction can take money from. Without a [next] state the record is deleted. */
+fun SavedExpense.payer(next: Amendment?) = if (income || next == null) wallet else next.wallet
 
 /** Only money that leaves a wallet needs an answer from that wallet's rule. A new title, day or category never does. */
-fun SavedExpense.guard(next: Amendment, payer: WalletPolicy): Check = when {
+fun SavedExpense.guard(next: Amendment?, payer: WalletPolicy): Check = when {
+    next == null -> if (income) payer.guard(amountIrr) else Check.OK
     next.wallet != wallet -> payer.guard(if (income) amountIrr else next.amountIrr)
     next.amountIrr == amountIrr -> Check.OK
     else -> payer.guard(this, next.amountIrr)
@@ -183,15 +184,18 @@ class GuestStore(private val db: GuestDb) {
      * Posted lines never change. The reversal repeats the current entry exactly and the replacement carries the new
      * fields under the same root, so history, a settled due and older amount corrections stay linked. [versions] holds
      * the reviewed policy version of each wallet involved.
+     *
+     * A null [next] deletes the record. The reversal then stands alone and ends the chain, and a due that the record
+     * had paid opens again in the same transaction.
      */
     suspend fun correct(
-        previous: SavedExpense, next: Amendment, versions: Map<String, Long>, acknowledged: Boolean,
+        previous: SavedExpense, next: Amendment?, versions: Map<String, Long>, acknowledged: Boolean,
     ): Outcome = db.withTransaction {
-        require(next != previous.amendment &&
+        require(next == null || next != previous.amendment &&
             next == previous.amend(next.title, next.day, next.category, next.wallet, next.amountIrr))
         if (previous !in dao.money()) return@withTransaction Outcome.STALE
         val before = dao.entry(previous.id) ?: return@withTransaction Outcome.STALE
-        val policies = setOf(previous.wallet, next.wallet).map { counted(dao.policy(it) ?: WalletPolicy(it)) }
+        val policies = setOf(previous.wallet, next?.wallet ?: previous.wallet).map { counted(dao.policy(it) ?: WalletPolicy(it)) }
         if (policies.any { it.version != versions[it.wallet] }) return@withTransaction Outcome.STALE
         when (previous.guard(next, policies.single { it.wallet == previous.payer(next) })) {
             Check.BLOCKED -> return@withTransaction Outcome.BLOCKED
@@ -203,17 +207,20 @@ class GuestStore(private val db: GuestDb) {
             if (before.income) Voucher.income(row.wallet, row.amountIrr) else Voucher.expense(row.category, row.wallet, row.amountIrr)
         post(before.copy(id = newId(), kind = "reversal", previous = before.id, createdAt = time),
             voucher(previous.amendment).reversed())
-        post(before.copy(id = newId(), kind = "replacement", previous = before.id, createdAt = time, title = next.title,
+        if (next == null) settled(before.id)?.let { dao.updateDue(it.copy(paymentId = null)) }
+        else post(before.copy(id = newId(), kind = "replacement", previous = before.id, createdAt = time, title = next.title,
             businessDate = next.day, category = next.category, wallet = next.wallet), voucher(next))
         for (policy in policies) dao.upsertPolicy(policy.copy(version = policy.version + 1))
         Outcome.SAVED
     }
 
     /** True when this money record, in any corrected form, is the payment of a scheduled due. */
-    suspend fun settlesDue(id: String): Boolean = db.withTransaction {
-        var root = dao.entry(id)
-        while (root?.previous != null) root = dao.entry(requireNotNull(root.previous))
-        root != null && dao.dues().any { it.paymentId == root.id }
+    suspend fun settlesDue(id: String): Boolean = db.withTransaction { settled(id) != null }
+
+    private suspend fun settled(id: String): DueSlot? {
+        var root = dao.entry(id) ?: return null
+        while (root.previous != null) root = dao.entry(requireNotNull(root.previous)) ?: return null
+        return dao.dues().find { it.paymentId == root.id }
     }
 
     private suspend fun isCurrent(review: Review): Boolean {

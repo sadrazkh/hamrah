@@ -39,8 +39,13 @@ internal class RestorePlan private constructor(
     val projectCount get() = projects.size
     val dueCount get() = dues.size
     val taskCount get() = tasks.size
-    val purchases get() = entries.count { it.first.kind == "purchase" && !it.first.income }
-    val incomes get() = entries.count { it.first.kind == "purchase" && it.first.income }
+    // A corrected record counts once and a deleted one not at all.
+    private val current = entries.map { it.first }.let { rows ->
+        val changed = rows.mapNotNullTo(mutableSetOf()) { it.previous }
+        rows.filter { it.kind != "reversal" && it.id !in changed }
+    }
+    val purchases get() = current.count { !it.income }
+    val incomes get() = current.count { it.income }
     val writingCount get() = writings.size
     val habitCount get() = routines?.habits?.size ?: 0
     val hasFocus get() = routines?.focus != null
@@ -121,7 +126,8 @@ internal class RestorePlan private constructor(
             for ((entry, _) in entries) if (entry.previous != null) {
                 val parent = byId.getValue(entry.previous)
                 val row = byId.getValue(entry.id)
-                require(pairs[entry.previous]?.size == 2 && parent.text("kind") != "reversal" &&
+                // A correction adds a reversal and a replacement. A deletion adds the reversal alone and ends the chain.
+                require("reversal" in pairs.getValue(entry.previous) && parent.text("kind") != "reversal" &&
                     parent.getInt("version") + 1 == row.getInt("version"))
                 require(parent.text("root") == row.text("root") && parent.income() == row.income())
                 // Only the replacement may carry corrected fields. The file header tells older readers about them.
@@ -129,6 +135,8 @@ internal class RestorePlan private constructor(
                 require(parent.optional("capturedAt") == row.optional("capturedAt"))
                 if (entry.kind == "reversal") require(parent.text("irr") == row.text("irr"))
             }
+            val deleted = entries.map { it.first }.filter { it.kind == "reversal" && pairs[it.previous]?.size == 1 }
+                .mapTo(mutableSetOf()) { byId.getValue(it.id).text("root") }
             val writings = if (snapshot.has("writings")) snapshot.getJSONArray("writings") else JSONArray()
             require(writings.length() <= 200)
             val privateRows = List(writings.length()) {
@@ -161,7 +169,7 @@ internal class RestorePlan private constructor(
                         slot.number in 1..slot.total && slot.total in 1..120 && (kind != DueKind.CHECK || slot.total == 1))
                     if (payment != null) {
                         val purchase = byId.getValue(payment)
-                        require(payments.add(payment) && purchase.text("kind") == "purchase" && !purchase.income() &&
+                        require(payments.add(payment) && payment !in deleted && purchase.text("kind") == "purchase" && !purchase.income() &&
                             purchase.text("category") == "other" && purchase.title() == slot.title &&
                             purchase.text("irr") == row.text("irr"))
                     }

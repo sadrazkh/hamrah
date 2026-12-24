@@ -245,4 +245,149 @@ class MoneyCorrectionTest {
         assertEquals("bank", row.payer(row.amendment.copy(wallet = "bank")))
         assertEquals("wallet", row.copy(income = true).payer(row.amendment.copy(wallet = "bank")))
     }
+
+    private suspend fun GuestStore.remove(row: SavedExpense, acknowledged: Boolean = false) = correct(row, null,
+        listOf("wallet", "bank").associateWith { home().policy(it).version }, acknowledged)
+
+    @Test fun aDeletedRecordLeavesEveryTotalAndKeepsItsHistory() = runBlocking {
+        val db = database()
+        try {
+            val store = GuestStore(db)
+            store.home()
+            store.say("۱۰۰ هزار تومان ناهار خریدم")
+            store.say("۲۰۰ هزار تومان تاکسی گرفتم")
+            // An expense gives money back, so even a strict account never asks.
+            store.known("wallet")
+            val taxi = store.home().purchases.single { it.amountIrr == 2000000L }
+            val lunch = store.home().purchases.single { it.amountIrr == 1000000L }
+            val before = db.guest().entries()
+            assertEquals(Outcome.STALE, store.correct(taxi, null, mapOf("wallet" to 0L), true))
+            assertEquals(Outcome.SAVED, store.remove(taxi))
+            assertEquals(listOf(lunch), store.home().purchases)
+            assertEquals(-1000000L, net(db, "wallet"))
+            assertTrue(db.guest().entries().containsAll(before))
+            val reversal = db.guest().entries().single { it.kind == "reversal" }
+            assertEquals(before.single { it.id == taxi.id }.copy(id = reversal.id, kind = "reversal", previous = taxi.id,
+                createdAt = reversal.createdAt), reversal)
+            // The chain has ended.
+            assertEquals(Outcome.STALE, store.remove(taxi))
+            assertEquals(Outcome.STALE, store.amend(taxi, taxi.amendment.copy(title = "Again"), true))
+
+            // A corrected record goes as a whole, and the first amount does not come back.
+            store.configure(store.home().policy("wallet").copy(negative = Policy.ALLOW))
+            store.amend(lunch, lunch.amendment.copy(title = "Dinner", amountIrr = 1500000))
+            assertEquals(Outcome.SAVED, store.remove(store.home().purchases.single()))
+            assertTrue(store.home().purchases.isEmpty())
+            assertEquals(0L, net(db, "wallet"))
+            assertEquals(6, db.guest().entries().size)
+        } finally { db.close() }
+        Unit
+    }
+
+    @Test fun deletingAnIncomeAsksTheAccountThatLosesTheMoney() = runBlocking {
+        val db = database()
+        try {
+            val store = GuestStore(db)
+            store.home()
+            store.say("علی بهم ۵۰۰ هزار تومان داد")
+            val income = store.home().incomes.single()
+            assertEquals(Outcome.WARNING, store.remove(income))
+            store.known("wallet")
+            store.say("۴۰۰ هزار تومان ناهار خریدم")
+            assertEquals(Outcome.BLOCKED, store.remove(income, true))
+            store.known("wallet", Policy.WARN)
+            assertEquals(Outcome.WARNING, store.remove(income))
+            assertEquals(1, store.home().incomes.size)
+            assertEquals(Outcome.SAVED, store.remove(income, true))
+            assertTrue(store.home().incomes.isEmpty())
+            assertEquals(-4000000L, net(db, "wallet"))
+        } finally { db.close() }
+        Unit
+    }
+
+    @Test fun deletingAPaymentOpensOnlyItsOwnDueAgain() = runBlocking {
+        val db = database()
+        try {
+            val store = GuestStore(db)
+            store.home()
+            store.schedule(DuePlan("Rent", DueKind.RENT, 750, "2026-12-01", 3, false))
+            val slots = store.home().dues
+            store.settle(slots[0], "2026-12-03", "bank", 0, true)
+            store.settle(slots[1], "2026-12-03", "bank", 1, true)
+            store.cancelDue(slots[2], true)
+            val paid = store.home().dues.first { it.id == slots[0].id }.paymentId
+            val row = store.home().purchases.single { it.id == paid }
+            assertEquals(Outcome.SAVED, store.amend(row, row.amendment.copy(title = "Heating", amountIrr = 900), true))
+            assertEquals(Outcome.SAVED, store.remove(store.home().purchases.single { it.title == "Heating" }))
+            val after = db.guest().dues().associateBy { it.id }
+            assertEquals(slots[0], after[slots[0].id])
+            assertNotNull(after.getValue(slots[1].id).paymentId)
+            assertTrue(after.getValue(slots[2].id).cancelled)
+            RestorePlan.parse(db.archive())
+            val version = store.home().policy("bank").version
+            assertEquals(Outcome.SAVED, store.settle(slots[0], "2026-12-04", "bank", version, true))
+            val again = store.home().dues.first { it.id == slots[0].id }.paymentId
+            assertNotEquals(paid, again)
+            assertEquals(1500L, -net(db, "bank"))
+            RestorePlan.parse(db.archive())
+        } finally { db.close() }
+        Unit
+    }
+
+    @Test fun aDeletedRecordTravelsOnlyInAVersion7File() = runBlocking {
+        val db = database()
+        val target = database()
+        try {
+            val store = GuestStore(db)
+            store.home()
+            store.say("۱۰۰ هزار تومان ناهار خریدم")
+            store.say("۲۰۰ هزار تومان تاکسی گرفتم")
+            store.say("علی بهم ۵۰۰ هزار تومان داد")
+            val plain = db.archive()
+            store.remove(store.home().purchases.single { it.amountIrr == 2000000L })
+            val archive = db.archive()
+            val file = seal(archive, secret)
+            assertEquals("HMRB7", file.copyOfRange(0, 5).decodeToString())
+            val plan = RestorePlan.parse(unseal(file, secret))
+            assertEquals(listOf(1, 1), listOf(plan.purchases, plan.incomes))
+            plan.install(target)
+            assertEquals(store.home().purchases, GuestStore(target).home().purchases)
+            assertEquals(net(db, "wallet"), net(target, "wallet"))
+            for ((header, payload) in listOf("HMRB1" to archive, "HMRB6" to archive, "HMRB7" to plain))
+                assertTrue(header, runCatching { unseal(sealAs(header, payload), secret) }.isFailure)
+
+            fun JSONObject.rows() = getJSONArray("entries").let { list -> List(list.length()) { list.getJSONObject(it) } }
+            fun row(from: JSONObject, kind: String, previous: JSONObject) = JSONObject(from.toString()).put("id", newId())
+                .put("kind", kind).put("previous", previous.getString("id")).put("version", previous.getInt("version") + 1)
+            val broken = listOf<(JSONObject) -> Unit>(
+                { it.getJSONArray("entries").put(row(it.rows().first { r -> r.getString("kind") == "reversal" }, "reversal",
+                    it.rows().single { r -> r.getString("kind") == "purchase" && r.getString("irr") == "2000000" })) },
+                { it.rows().single { r -> r.getString("kind") == "reversal" }.put("kind", "replacement") },
+                { val end = it.rows().single { r -> r.getString("kind") == "reversal" }
+                    it.getJSONArray("entries").put(row(end, "reversal", end)).put(row(end, "replacement", end)) },
+                { it.rows().single { r -> r.getString("kind") == "reversal" }.put("irr", "1") },
+                { it.rows().single { r -> r.getString("kind") == "reversal" }.put("title", "x") },
+            )
+            for ((i, change) in broken.withIndex()) {
+                val bad = JSONObject(archive.toString()).also(change)
+                assertTrue("change $i", runCatching { RestorePlan.parse(bad) }.isFailure)
+            }
+            // A due cannot stay paid by a record that is gone.
+            store.schedule(DuePlan("Rent", DueKind.RENT, 750, "2026-12-01", 1, false))
+            store.settle(store.home().dues.single(), "2026-12-03", "bank", 0, true)
+            val payment = requireNotNull(store.home().dues.single().paymentId)
+            store.remove(store.home().purchases.single { it.id == payment })
+            val lost = db.archive()
+            lost.getJSONArray("dues").getJSONObject(0).put("state", "paid").put("paymentId", payment)
+            assertTrue(runCatching { RestorePlan.parse(lost) }.isFailure)
+
+            // The cloud never hears of it, and it does not count as a record that stayed behind.
+            val queue = JSONObject().put("plans", true).put("tasks", false).put("money", true).put("operations", JSONObject())
+            val sent = db.selection(newId(), newId(), newId(), 0, JSONObject(), queue, true)
+            assertEquals(0, sent.excluded)
+            assertEquals(listOf("RecordExpense", "RecordIncome", "ImportDuePlan").sorted(),
+                sent.rows.map { it.type }.filter { it != "CreateAccount" }.sorted())
+            assertTrue("open" in sent.rows.single { it.type == "ImportDuePlan" }.payload["slots"].toString())
+        } finally { db.close(); target.close() }
+    }
 }

@@ -333,6 +333,28 @@ class CloudClientTest {
         assertTrue(store.home().tasks.single().done)
     }
 
+    @Test fun aReplacedOrErasedGuestLeavesNoCopyInAnUnfinishedTransfer() = runBlocking {
+        client().dropTransfers()
+        assertNull("Nothing to remove, nothing to write", saved)
+        preview()
+        // A note prepared for transfer keeps its whole text beside the session.
+        saved = JSONObject(saved!!).apply {
+            getJSONObject("session").put("privateView", JSONObject().put(epoch, JSONObject().put("rows", JSONArray())
+                .put("until", 0).put("review", JSONObject().put("snapshot", JSONObject().put("body", "Private text")))))
+        }.toString()
+        assertTrue("Local copy" in saved!! && "Private text" in saved!!)
+        client().dropTransfers()
+        assertFalse("Local copy" in saved!! || "Private text" in saved!!)
+        calls.clear()
+        val state = client().restore()
+        assertFalse(state.hasQueue)
+        assertEquals(owner, state.ownerId)
+        assertTrue(calls.isEmpty())
+        // Only identifiers remain, so a later transfer meets the same cloud accounts.
+        assertTrue(JSONObject(saved!!).has("aliases"))
+        assertEquals(task, client().preview().review.single().id)
+    }
+
     @Test fun balanceWarningRequiresExplicitConfirmationAfterRestart() = runBlocking {
         store.home()
         val expense = id()

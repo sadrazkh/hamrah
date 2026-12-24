@@ -144,21 +144,30 @@ class GuestBackupTest {
                 val store = GuestStore(db)
                 store.home()
                 val webFile = File(dir, "web.hmrb").readBytes()
-                assertEquals("HMRB6", webFile.copyOfRange(0, 5).decodeToString())
+                // Both files follow the exchange table in docs/57-portable-backup.md. web/live/backup.ts writes and reads the other side.
+                assertEquals("HMRB7", webFile.copyOfRange(0, 5).decodeToString())
                 val received = unseal(webFile, secret)
                 RestorePlan.parse(received).install(db)
                 val home = store.home()
-                assertEquals(3, db.guest().dues().size)
-                assertEquals(2, home.dues.size)
-                assertEquals(db.guest().entries().single { it.kind == "purchase" && !it.income }.id, home.dues.single { it.number == 1 }.paymentId)
-                assertEquals(3, home.dues.single { it.paymentId == null }.number)
-                assertEquals(2500000L, home.purchases.single().amountIrr)
-                assertEquals(6000000L, home.incomes.single().amountIrr)
+                // The record that web deleted and the payment behind slot 3 are gone. Slot 3 is open again.
+                val rent = home.purchases.single()
+                assertEquals(Amendment("اجارهٔ آذر", "2026-12-18", "other", "wallet", 2500000), rent.amendment)
+                assertTrue(store.settlesDue(rent.id))
+                val salary = home.incomes.single()
+                assertEquals(Amendment("حقوق", "2026-12-17", "other", "bank", 6000000), salary.amendment)
+                val dues = db.guest().dues().associateBy { it.number }
+                assertEquals(setOf(1, 2, 3), dues.keys)
+                assertTrue(dues.getValue(2).cancelled)
+                assertNull(dues.getValue(3).paymentId)
                 assertEquals("10:15", home.tasks.single().time)
-                assertEquals(Outcome.SAVED, store.correct(home.incomes.single(), 7000000,
-                    home.policy("bank").version, false))
-                assertEquals(Outcome.SAVED, store.correct(home.purchases.single(), 2500001,
-                    home.policy("wallet").version, true))
+                suspend fun change(row: SavedExpense, next: Amendment?) = assertEquals(Outcome.SAVED, store.correct(row, next,
+                    listOf("wallet", "bank").associateWith { store.home().policy(it).version }, true))
+                change(salary, salary.amendment.copy(amountIrr = 7000000))
+                change(rent, rent.amendment.copy(amountIrr = 2500001))
+                assertEquals(Outcome.SAVED, store.settle(dues.getValue(3), "2026-12-18", "wallet",
+                    store.home().policy("wallet").version, true))
+                change(store.home().purchases.single { it.amountIrr == 2499999L }, null)
+                assertEquals(dues.getValue(3), db.guest().dues().single { it.number == 3 })
                 val archive = db.archive()
                 val project = archive.getJSONArray("projects").getJSONObject(0)
                 assertEquals(received.getJSONArray("projects").toString(), archive.getJSONArray("projects").toString())
@@ -174,8 +183,9 @@ class GuestBackupTest {
                 assertEquals("paused", focus.getString("state"))
                 assertEquals(120000L, focus.getLong("activeMs"))
                 val encoded = seal(archive, secret)
+                assertEquals("HMRB7", encoded.copyOfRange(0, 5).decodeToString())
                 File(dir, "android.hmrb").writeBytes(encoded)
-                assertEquals(16, db.guest().postings().size)
+                assertEquals(28, db.guest().postings().size)
                 val bad = JSONObject(archive.toString())
                 val rows = bad.getJSONArray("entries")
                 for (i in 0 until rows.length()) {

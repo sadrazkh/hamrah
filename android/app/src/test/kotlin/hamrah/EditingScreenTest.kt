@@ -13,6 +13,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
 import hamrah.composition.GuestModel
 import hamrah.storage.*
+import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -109,6 +110,7 @@ class EditingScreenTest {
         deleteTask()
         correctMoney()
         everyRowIsReadable()
+        deleteMoney()
         eraseEverything()
     }
 
@@ -253,6 +255,23 @@ class EditingScreenTest {
         press("خریدها")
     }
 
+    private fun deleteMoney() {
+        press("اصلاح درآمد · حقوق")
+        type("مبلغ", "۱")
+        press("حذف درآمد")
+        // The question names the saved record, not the half-typed one, and Back returns to the form.
+        find("این درآمد حذف شود؟")
+        assertTrue(visible().any { it.label() == "حقوق" } && visible().any { "۷۰٬۰۰۰ تومان" in it.label() })
+        requireNotNull(dialog()).onBackPressed()
+        assertEquals("۱", content("مبلغ"))
+        press("حذف درآمد")
+        find("این درآمد حذف شود؟")
+        press("حذف درآمد")
+        closed()
+        assertTrue(model.home!!.incomes.isEmpty())
+        find("درآمد حذف شد")
+    }
+
     private fun eraseEverything() {
         press("پاک کردن همهٔ داده‌های مهمان")
         press("ادامه")
@@ -262,6 +281,17 @@ class EditingScreenTest {
         closed()
         assertEquals(2, model.home!!.purchases.size)
         val space = runBlocking { model.backupDb.guest().workspace() }
+        press("پاک کردن همهٔ داده‌های مهمان")
+        press("ادامه")
+        press("می‌دانم که داده‌ها برنمی‌گردد")
+        until("an enabled button") { SemanticsProperties.Disabled !in find("برای همیشه پاک کن").config }
+        // The file of the cloud account cannot be read, so nobody knows whether it still holds a copy.
+        val cloud = File(controller.get().noBackupFilesDir, "cloud-v1.bin").apply { writeText("x") }
+        press("برای همیشه پاک کن")
+        find("پاک کردن کامل نشد. دوباره انجامش بده.")
+        closed()
+        assertEquals("The screen shows nothing that is already gone", emptyList<SavedExpense>(), model.home!!.purchases)
+        assertTrue(cloud.delete())
         press("پاک کردن همهٔ داده‌های مهمان")
         press("ادامه")
         press("می‌دانم که داده‌ها برنمی‌گردد")

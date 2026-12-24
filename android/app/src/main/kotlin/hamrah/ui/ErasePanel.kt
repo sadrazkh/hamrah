@@ -63,8 +63,9 @@ internal fun ErasePanel(vm: GuestModel) {
                 Text(t("کارها، خریدها، درآمدها، سررسیدها، پروژه‌ها، نوشته‌ها، عادت‌ها، پیش‌نویس‌ها، تنظیم حساب‌ها، یادآوری‌ها و نسخهٔ ایمنی پاک می‌شود.",
                     "This erases tasks, purchases, income, payment schedules, projects, writings, habits, drafts, account rules, reminders and the safety copy."))
                 if (scheduled) Text(t("پشتیبان خودکار هم متوقف می‌شود.", "Automatic backups stop too."))
-                Text(t("حساب کاربری، داده‌های ابری، انتقال نیمه‌کاره به حساب و فایل‌های پشتیبانی که ذخیره کرده‌ای می‌ماند.",
-                    "Your account, cloud data, an unfinished transfer to the account and backup files that you saved stay."))
+                Text(t("اگر انتقالی به حساب ابری نیمه‌کاره باشد، کنار گذاشته می‌شود.", "An unfinished transfer to a cloud account is dropped."))
+                Text(t("حساب کاربری، داده‌های ابری و فایل‌های پشتیبانی که ذخیره کرده‌ای می‌ماند.",
+                    "Your account, cloud data and backup files that you saved stay."))
                 Text(t("اگر شاید بعداً لازمشان داشته باشی، اول یک فایل پشتیبان بساز.", "If you may need the data later, create a backup file first."))
             } else {
                 Text(t("پس از این کار راهی برای برگرداندن از داخل برنامه نیست.", "The app cannot bring the data back after this."))

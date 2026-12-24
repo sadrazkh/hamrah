@@ -63,7 +63,7 @@ Decide the speech pack and budget from device evidence, supported banks, notific
 | D-029 | Installments, checks and rent due dates create reminders and drafts only. Confirm actual payments. |
 | D-030 | Attach paid entitlements to the user across devices and Telegram. |
 | D-031 | New accounts warn for unknown or negative balances and accept a confirmed override. |
-| D-032 | Apply expense corrections to the original business date. Preserve the actual correction time. |
+| D-032 | Apply expense corrections to the original business date. Preserve the actual correction time. A person may change the business date in a reviewed correction. |
 | D-033 | Use one project per module with feature folders and architecture tests. |
 | D-034 | Use one DbContext per module and a shared connection and transaction per multi-module command. |
 | D-035 | Use ASP.NET Core MVC controllers, filters and model binding. |

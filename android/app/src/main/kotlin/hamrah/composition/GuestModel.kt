@@ -28,6 +28,7 @@ import hamrah.planning.Plan
 import java.time.ZonedDateTime
 import java.time.ZoneId
 import hamrah.protection.reloadGuestAlerts
+import hamrah.sync.CloudError
 import hamrah.ui.WritingDesk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -101,17 +102,31 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
     /** Puts [plan] in place of everything in the guest space. The caller has shown what goes and asked twice. */
     internal suspend fun replace(plan: RestorePlan) {
         check(!desk.changed && editor == null)
-        withContext(Dispatchers.IO + NonCancellable) { safety.replace(getApplication(), db, plan) }
+        withContext(NonCancellable) {
+            val other = withContext(Dispatchers.IO) { safety.replace(getApplication(), db, plan) }
+            // The replacement is already stored. A transfer that could not be removed still refuses to continue.
+            if (other) try { account.dropTransfers() } catch (_: CloudError) { }
+        }
         desk.clear()
         home = store.home()
     }
 
     internal suspend fun erase() {
-        withContext(Dispatchers.IO + NonCancellable) { getApplication<Application>().eraseGuest(db, safety) }
-        desk.clear()
-        message = ""
-        editor = null
-        home = store.home()
+        withContext(NonCancellable) {
+            val space = db.guest().workspace()?.id
+            try {
+                withContext(Dispatchers.IO) { getApplication<Application>().eraseGuest(db, safety) }
+                account.dropTransfers()
+            } finally {
+                // A late step can fail after the records are gone. If they are still there, typed text stays too.
+                if (space == null || db.guest().workspace()?.id != space) {
+                    desk.clear()
+                    message = ""
+                    editor = null
+                }
+                home = store.home()
+            }
+        }
     }
 
     fun propose() {
@@ -182,6 +197,11 @@ class GuestModel(app: Application) : AndroidViewModel(app) {
 
     fun correct(previous: SavedExpense, next: Amendment, versions: Map<String, Long>, acknowledged: Boolean, done: () -> Unit) =
         change(R.string.money_corrected, done) { store.correct(previous, next, versions, acknowledged) }
+
+    fun delete(row: SavedExpense, versions: Map<String, Long>, acknowledged: Boolean, done: () -> Unit) =
+        change(if (row.income) R.string.income_deleted else R.string.purchase_deleted, done) {
+            store.correct(row, null, versions, acknowledged)
+        }
 
     suspend fun settlesDue(entry: SavedExpense) = store.settlesDue(entry.id)
 

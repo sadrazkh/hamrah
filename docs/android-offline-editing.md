@@ -49,9 +49,17 @@ The day of a purchase or income can be chosen while recording it and while recor
 - A warning shows the final values and the account in question before the second confirmation. A block prevents saving. The review binds the policy version of both accounts, and both versions advance when the account changes.
 - A scheduled payment stays linked to the original purchase through every correction. The form says so. The plan keeps its own title and amount.
 - A corrected record stays on the device during a cloud transfer and is counted there. A plan with a corrected or unselected payment is refused before the preview is sent, with a message that names both ways out.
-- A guest cannot delete a posted purchase or income. This remains open.
 
-[MoneyCorrectionTest](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) covers postings, both account rules, refused fields, a scheduled payment, the transfer refusal and the backup versions.
+[MoneyCorrectionTest](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) covers postings, both account rules, refused fields, a scheduled payment, the transfer refusal, deletions and the backup versions.
+
+## Delete a purchase or an income
+
+The correction form also has a delete button. One question names the saved title, amount, account and day. Text typed in the form is not part of it and is still there after Back.
+
+- The transaction posts one reversal of the current entry and nothing else, as the [version 7 rule](57-portable-backup.md#deleted-records) describes. The record leaves the lists, totals and balances. Its history stays in the ledger and in backups. There is no undo.
+- Deleting an expense never asks the account rule. Deleting an income takes its current amount out of its account, so an unknown or negative balance shows in the question and a blocking rule prevents it. Both need the current policy version and advance it.
+- If the record paid a scheduled due, in any corrected form, only that slot opens again with its own day and amount. The question says so. It can be paid again.
+- A deleted record is not offered for a cloud transfer and is not counted as left behind. A copy that an earlier transfer already created stays in the cloud account and has to be handled there.
 
 ## Replace or erase the guest data
 
@@ -62,11 +70,13 @@ A restore into an empty guest space works as before. If the space already holds 
 - The copy is one file, `safety-v1.bin`, in the app folder that Android excludes from its own backup. It is encrypted with a separate Android Keystore key and holds the same records as a portable backup, so open drafts are not in it. Bringing it back is another replacement and keeps the newer data as the next copy. The person can also delete it.
 - A replacement with another space ID stops the scheduled export, because its permission names the earlier space. A file from the same space keeps the schedule.
 - Erase has two dialogs. The first names what goes and what stays and suggests a backup file. The second needs a mark and its own button. It deletes all rows of every guest table, the safety copy, the scheduled export with its password and the guest reminder setting. The language, display settings and speech packs stay.
-- The signed-in account, its replica, queued cloud changes and an unfinished transfer live in another file and are not touched. An unfinished transfer refuses to continue after a replacement and can be cancelled on the cloud page.
+- The signed-in account, its replica and queued cloud changes live in another file and are not touched.
+- That file also keeps an unfinished transfer with the titles and amounts of guest records, and a note prepared for transfer with its whole text. After an erase, or a replacement with another space ID, [CloudClient](../android/app/src/main/kotlin/hamrah/sync/CloudClient.kt) removes both for every account without a request. A running request finishes first. The preview on the server expires by itself, and records that had already arrived stay in the account. Only the identifiers of accounts and categories remain, so a later transfer meets the same ones. A replacement with the same space ID keeps the transfer, which then asks for a new review.
+- If that file cannot be read or written, erase reports that it did not finish and can run again. The screen already shows the empty space. A replacement is stored by then and reports success. The leftover transfer cannot continue, and the cloud page can cancel it.
 - Both actions wait while a writing has unsaved text.
 - Deleted rows are not overwritten in storage. Do not present erase as forensic deletion.
 
-[SafetyCopyTest](../android/app/src/test/kotlin/hamrah/SafetyCopyTest.kt) covers the exchange in both directions, a full storage, the schedule and an empty database after erase. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) walks through both erase dialogs. Android Keystore needs a check on a device.
+[SafetyCopyTest](../android/app/src/test/kotlin/hamrah/SafetyCopyTest.kt) covers the exchange in both directions, a full storage, the schedule and an empty database after erase. [CloudClientTest](../android/app/src/test/kotlin/hamrah/CloudClientTest.kt) covers the removed transfer. [EditingScreenTest](../android/app/src/test/kotlin/hamrah/EditingScreenTest.kt) walks through both erase dialogs. Android Keystore needs a check on a device.
 
 ## Screen readers and touch
 

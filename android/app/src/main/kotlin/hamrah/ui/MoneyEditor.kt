@@ -62,8 +62,14 @@ internal fun MoneyEditor(vm: GuestModel, home: Home, entry: SavedExpense, today:
     val payer = home.policy(if (entry.income) entry.wallet else wallet)
     val check = next?.let { entry.guard(it, payer) } ?: Check.OK
     val versions = listOf(entry.wallet, wallet).associateWith { home.policy(it).version }
-    var warning by remember(next, versions) { mutableStateOf(false) }
     val settled by produceState(false, entry.id) { value = vm.settlesDue(entry) }
+    // Deleting is about the saved record. Typed changes wait in the form in case the person comes back.
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    if (deleting) {
+        MoneyRemoval(vm, home, entry, settled, { deleting = false }, close)
+        return
+    }
+    var warning by remember(next, versions) { mutableStateOf(false) }
     EditDialog(
         title = correction(entry, fa), edits = listOf(title, typed, unit, wallet, category, day),
         saved = listOf(entry.title, firstAmount, firstUnit, entry.wallet, entry.category, entry.businessDate),
@@ -107,5 +113,45 @@ internal fun MoneyEditor(vm: GuestModel, home: Home, entry: SavedExpense, today:
         if (settled) Text(if (fa) "این خرید پرداخت یک سررسید است. سررسید پرداخت‌شده می‌ماند و مبلغ برنامه تغییر نمی‌کند."
             else "This purchase paid a scheduled payment. The payment stays recorded and the plan keeps its amount.")
         Text(stringResource(R.string.correction_note), color = Muted)
+        TextButton({ vm.quiet(); deleting = true }, enabled = enabled,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(deletion(entry, fa)) }
+    }
+}
+
+private fun deletion(entry: SavedExpense, fa: Boolean) = when {
+    fa -> if (entry.income) "حذف درآمد" else "حذف خرید"
+    else -> if (entry.income) "Delete income" else "Delete purchase"
+}
+
+@Composable
+private fun MoneyRemoval(vm: GuestModel, home: Home, entry: SavedExpense, settled: Boolean, back: () -> Unit, close: () -> Unit) {
+    val fa = vm.persian
+    fun t(farsi: String, english: String) = if (fa) farsi else english
+    val policy = home.policy(entry.wallet)
+    val check = entry.guard(null, policy)
+    EditDialog(
+        title = if (entry.income) t("این درآمد حذف شود؟", "Delete this income?") else t("این خرید حذف شود؟", "Delete this purchase?"),
+        edits = entry, saved = entry, fa = fa, problem = formProblem(vm.notice), enabled = !vm.busy, close = close, back = back,
+        confirm = {
+            Button({ vm.delete(entry, mapOf(entry.wallet to policy.version), check != Check.OK, close) }, enabled = !vm.busy && check != Check.BLOCKED,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(deletion(entry, fa)) }
+        }
+    ) {
+        Text(entry.title, fontWeight = FontWeight.Bold)
+        Text(price(entry.amountIrr.toBigInteger(), fa), color = Pine, fontSize = 21.sp)
+        Text(moneyDetails(entry.amendment, entry.income, fa), color = Muted)
+        Text(t("از فهرست و گزارش‌ها برداشته می‌شود و سابقهٔ آن در دفتر می‌ماند.",
+            "It leaves your lists and reports. Its history stays in the ledger."))
+        if (settled) Text(t("سررسید آن دوباره باز می‌شود.", "Its scheduled payment opens again."))
+        val account = stringResource(walletName(entry.wallet)) + " · "
+        when (check) {
+            Check.OK -> Unit
+            Check.UNKNOWN -> Text(account + t("ماندهٔ اولیه وارد نشده است و مانده همچنان نامشخص می‌ماند.",
+                "The opening balance is missing, so the balance stays unknown."))
+            Check.NEGATIVE -> Text(account + t("با حذف این درآمد ماندهٔ حساب منفی می‌شود.",
+                "Without this income the balance falls below zero."), color = MaterialTheme.colorScheme.error)
+            Check.BLOCKED -> Text(account + t("تنظیم این حساب اجازهٔ حذف این درآمد را نمی‌دهد.",
+                "The rule of this account does not allow deleting this income."), color = MaterialTheme.colorScheme.error)
+        }
     }
 }
