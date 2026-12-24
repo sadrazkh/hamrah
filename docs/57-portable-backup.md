@@ -65,11 +65,24 @@ A guest can correct the title, business date, category and wallet of a posted pu
 - A slot that the record had paid opens again in the same transaction and loses its `paymentId`. Reject a paid slot whose payment is deleted.
 - Released readers demand both rows for every parent, so a deletion needs version 7 even when no field was corrected.
 
+### Exchange file
+
+The connected runner sends one synthetic ledger from web to Android and back. Both files use version 7.
+
+| Chain in the web file | Fields | Android then |
+|---|---|---|
+| Purchase that pays slot 1, corrected | Rent, 2026-12-17, bank, 2499999, corrected to another title, 2026-12-18, wallet, 2500000 | Corrects the amount to 2500001 |
+| Income | Salary, 2026-12-17, bank, 6000000 | Corrects the amount to 7000000 |
+| Deleted purchase | 2026-12-17, wallet, food, 1000000 | Never shows it |
+| Deleted payment of slot 3 | Rent, 2026-12-18, wallet, 2499999 | Finds slot 3 open, pays it from the wallet and deletes that payment |
+
+The web file has 8 entries and the Android file 14. In both, slot 1 is paid, slot 2 cancelled and slot 3 open. The localized titles are in the tests.
+
 ## Verification and rollback
 
 - [Web unit tests](../web/tests/backup.test.ts), [offline browser test](../web/e2e/backup.spec.ts) and [Android tests](../android/app/src/test/kotlin/hamrah/GuestBackupTest.kt) cover tampering, invalid credentials, malformed correction chains, nonempty destinations and reopening.
-- The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects 2,500,000 IRR to 2,500,001 IRR, exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
-- The exchange file also contains an income in version 6. The [web](../web/tests/income.test.ts) and [Android](../android/app/src/test/kotlin/hamrah/IncomeTest.kt) income tests cover the header, mixed correction chains, both upgrades and the restored balance.
+- The [connected runner](../deploy/verify-connected.sh) writes a synthetic web file, restores in Android using a Persian password, corrects and deletes records as in the [exchange table](#exchange-file), exports with a new salt and IV, then verifies [web interoperability](../web/live/backup.ts). Both directions passed locally under Robolectric and Node Web Crypto with the earlier version 6 content. For the version 7 content, the Android side passed against a synthetic file from a separate script. The run with both real clients is pending. The browser test also exercises a separate clean profile. Actual Android file-provider behavior is pending.
+- The [web](../web/tests/income.test.ts) and [Android](../android/app/src/test/kotlin/hamrah/IncomeTest.kt) income tests cover the header, mixed correction chains, both upgrades and the restored balance.
 - The exchange also verifies archived projects, linked tasks, manual history in insertion order, a leap-day deadline and an exact target above the JavaScript safe integer range. The version 4 coverage verifies open, cancelled and paid slots around two corrections, plus a hidden habit, check-in dates separated by a missed day and a paused focus checkpoint in both directions. The original archive formats remain covered by the local backup suites.
 - The [Android correction tests](../android/app/src/test/kotlin/hamrah/MoneyCorrectionTest.kt) cover version 7: the header choice, wrong headers, changed reversals, deleted records, a corrected or deleted scheduled payment and the restored balance of both accounts.
 - Retain Android Room schema 7 and version 2 of the web guest database. There is no server dependency. Rolling back to a build with an older database version leaves the guest data unreadable until the newer build returns, but it does not change the data. A rollback build must therefore keep both versions and may only hide the income entry points. It may disable new exports while keeping all seven archive versions readable and retaining previously downloaded files and installed data.
