@@ -2,9 +2,15 @@
 
 Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
-## Checkpoint `v0.2.0-alpha.3`
+## Checkpoint `v0.2.0-alpha.4`
 
-Everything below is on `main` since `v0.2.0-alpha.2`. Each line names the document that holds the contract.
+New since `v0.2.0-alpha.3`:
+
+- Persian and English “in three days” and “in two weeks”, and an income from “my boss gave 5 million tomans”, on web, Android and server. “2.5 hours from now” no longer reads as five hours. See [Assistant](docs/46-assistant.md#days-clock-times-and-direction).
+- Income in the private Telegram chat, posted only after approval. No migration. It needs `Telegram__ConfirmationsEnabled`. See [Telegram](docs/92-telegram.md#income-in-the-private-chat).
+- Complete notices for the offline speech library. See [Dictation](docs/84-voice.md#licenses-and-rollback).
+
+Since `v0.2.0-alpha.2`. Each line names the document that holds the contract.
 
 | Area | Now on `main` | Contract |
 | --- | --- | --- |
@@ -15,12 +21,6 @@ Everything below is on `main` since `v0.2.0-alpha.2`. Each line names the docume
 | Speech | Optional Persian pack that runs on the phone. Hosted transcription with a key on web, Android and Telegram, off by default. | [Dictation](docs/84-voice.md), [operator guide](deploy/speech/README.md) |
 | Account | Password change, one-time recovery code, device list, sessions that survive a lost reply | [Username access](docs/69-username.md) |
 | Delivery | Stable tester key and default server from repository settings, readiness checks, one grants file | [Deployment](deploy/README.md), [prereleases](docs/66-prerelease.md) |
-
-**After the tag**, on `main` and in no release yet:
-
-- Persian and English “in three days” and “in two weeks”, and an income from “my boss gave 5 million tomans”, on web, Android and server. “2.5 hours from now” no longer reads as five hours. See [Assistant](docs/46-assistant.md#days-clock-times-and-direction).
-- Income in the private Telegram chat, posted only after approval. No migration. It needs `Telegram__ConfirmationsEnabled`. See [Telegram](docs/92-telegram.md#income-in-the-private-chat).
-- Complete notices for the offline speech library. See [Dictation](docs/84-voice.md#licenses-and-rollback).
 
 **Verified** by unit, browser, PostgreSQL and connected suites in CI, and by an offline walk through the app on Android 8 and 10 emulators.
 
