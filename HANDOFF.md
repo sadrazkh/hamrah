@@ -16,6 +16,12 @@ Everything below is on `main` since `v0.2.0-alpha.2`. Each line names the docume
 | Account | Password change, one-time recovery code, device list, sessions that survive a lost reply | [Username access](docs/69-username.md) |
 | Delivery | Stable tester key and default server from repository settings, readiness checks, one grants file | [Deployment](deploy/README.md), [prereleases](docs/66-prerelease.md) |
 
+**After the tag**, on `main` and in no release yet:
+
+- Persian and English “in three days” and “in two weeks”, and an income from “my boss gave 5 million tomans”, on web, Android and server. “2.5 hours from now” no longer reads as five hours. See [Assistant](docs/46-assistant.md#days-clock-times-and-direction).
+- Income in the private Telegram chat, posted only after approval. No migration. It needs `Telegram__ConfirmationsEnabled`. See [Telegram](docs/92-telegram.md#income-in-the-private-chat).
+- Complete notices for the offline speech library. See [Dictation](docs/84-voice.md#licenses-and-rollback).
+
 **Verified** by unit, browser, PostgreSQL and connected suites in CI, and by an offline walk through the app on Android 8 and 10 emulators.
 
 **Not verified**: a physical phone, microphone and notification delivery, speech accuracy and speed, a real Telegram bot, a real transcription provider, a public deployment and a restore of a real server backup.

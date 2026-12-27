@@ -3,6 +3,8 @@ package hamrah.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -101,12 +103,22 @@ internal fun SpeechPackPanel(packs: SpeechPacks, state: PackState?, expanded: Bo
         }
         TextButton(onClick = { licence = !licence }) { Text("مجوزها") }
         if (licence) {
-            val text by produceState("") {
+            // Over 6,000 lines. Only the visible blocks are laid out, or opening them would freeze a slow phone.
+            val blocks by produceState(emptyList<String>()) {
                 value = withContext(Dispatchers.IO) {
-                    context.assets.open("licenses/speech.txt").bufferedReader().use { it.readText() }
+                    listOf("speech.txt", "onnxruntime.txt").flatMap { name ->
+                        context.assets.open("licenses/$name").bufferedReader().useLines { lines ->
+                            lines.chunked(40) { it.joinToString("\n") }.toList()
+                        }
+                    }
                 }
             }
-            Text(text, fontSize = 11.sp, lineHeight = 15.sp, style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr))
+            LazyColumn(Modifier.fillMaxWidth().height(320.dp)) {
+                items(blocks) {
+                    Text(it, fontSize = 11.sp, lineHeight = 15.sp,
+                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr))
+                }
+            }
         }
     }
 }

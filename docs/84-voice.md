@@ -105,7 +105,7 @@ For the pack, also check on the target Redmi Note 9 and one other phone: native 
 
 ## Licenses and rollback
 
-The app ships the [notices](../android/app/src/main/assets/licenses/speech.txt) with the NOTICE of the model and the license texts, and the dialog shows them. The library statically links ONNX Runtime, which has a long notice list of its own. Add that complete file before a store release.
+The app ships the [notices](../android/app/src/main/assets/licenses/speech.txt) with the NOTICE of the model and the license texts, and the dialog shows them. The library statically links ONNX Runtime 1.28.2, whose complete [notice file](../android/app/src/main/assets/licenses/onnxruntime.txt) ships too. The versions come from the build files of the pinned sherpa-onnx release and from the strings in the arm64 library. [NoticeTest](../android/app/src/test/kotlin/hamrah/NoticeTest.kt) fails when the library version changes, so that both files are reviewed again. This is an engineering inventory, not legal advice.
 
 The AAR is not on Maven Central. [settings.gradle](../android/settings.gradle) reads that one module from the GitHub release, and [verification-metadata.xml](../android/gradle/verification-metadata.xml) makes the build fail if its checksum differs. Update both together.
 
