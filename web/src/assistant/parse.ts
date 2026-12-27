@@ -32,7 +32,7 @@ const moved = words([
   'واریز\\S*|انتقال\\S*|حواله\\S*|برداشت\\S*|کارت[\\s\\u200c]*به[\\s\\u200c]*کارت|به\\s+(?:حساب|کارت)\\S*',
   'وام\\S*|قرض\\S*|بدهی\\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\\s\\u200c]*انداز\\S*|پس\\s+(?:داد|گرفت|فرستاد)\\S*|فروخت\\S*|برگشت\\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\\S*\\s+(?:[\\s\\S]*\\s)?(?:گرفتم|گرفتیم)',
   'می[\\s\\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)',
-  'داد(?:ی|ید|ند|ن)?|(?:تومان|تومن|ریال|پول)\\s+(?:(?:را|رو)\\s+|(?:به|برای|از)\\s+\\S+\\s+)?(?:گرفت|فرستاد|رسید|ریخت)\\S*',
+  'داد(?:ی|ید|ند|ن)?|پرداخت\\s+کرد(?:ن|ند)?|(?:تومان|تومن|ریال|پول)\\s+(?:(?:را|رو)\\s+|(?:به|برای|از)\\s+\\S+\\s+)?(?:گرفت|فرستاد|رسید|ریخت)\\S*',
   '(?:got|get|was|were|been)\\s+paid|paid\\s+(?:me|us)|received|earned|refund(?:ed)?|deposit(?:ed)?|sold|income',
   'transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|gave\\s+(?:me|us)|got\\s+[0-9][\\s\\S]*\\s+from',
 ].join('|'))
@@ -41,7 +41,8 @@ const income = words('حقوق(?:م|ت|ش|مان|مون)?|دستمزد\\S*|پا�
 const wage = '(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)'
 const my = '\\u200c?(?:ا?م|مو|مان|مون|مونو)'
 // An unclear amount stays in words, so "twenty or thirty thousand toman" must count as money too.
-const counted = '(?:[0-9][0-9,]*(?:\\s*(?:هزار|میلیون))?(?:\\s*(?:تومان|تومن|ریال))?|\\S+\\s+(?:تومان|تومن|ریال)|پول)'
+const sum = '[0-9][0-9,]*(?:\\s*(?:هزار|میلیون))?(?:\\s*(?:تومان|تومن|ریال))?|\\S+\\s+(?:تومان|تومن|ریال)'
+const counted = `(?:${sum}|پول)`
 const taken = '(?:گرفتم|گرفتیم|رسید)'
 const wired = '(?:واریز|حواله|پرداخت|انتقال|کارت[\\s\\u200c]*به[\\s\\u200c]*کارت)\\s+(?:کرد(?:ن|ند)?|شد)'
 const wages = words(`${wage}(?:${my})?|salary|wages?|bonus`)
@@ -54,6 +55,10 @@ const poured = words(`ریخت(?:ن|ند)?|(?:${counted}\\s+(?:(?:را|رو)\\s+
 const unaddressed = words('(?:واریز|حواله)\\s+کرد(?:ن|ند)?|واریز\\s+شد|ریخت(?:ن|ند)?|پس\\s+داد(?:ن|ند)?|نشست')
 const receiver = words('(?:به|برای|واسه)\\s+\\S+|(?:تو|توی|رو|روی)\\s+(?:حساب|کارت)\\S*|(?:برا|به|واس)(?:ش|شون|شان|ت|تون|تان)')
 const billed = words('(?:قسط|قبض|شهریه|اجاره|کرایه|شارژ|مالیات|بیمه|قیمت|نرخ|دلار|یورو|سکه|طلا|بورس|سهام)\\S*')
+/** "My boss gave 5 million" names a payer and an amount and nothing else, so the writer received it. */
+const gave = new RegExp(`^(\\S+(?:\\s+\\S+){0,2})\\s+(?:${sum})\\s+(?:(?:را|رو)\\s+)?(?:داد|پرداخت\\s+کرد)(?:ن|ند)?[.!]?$`)
+/** An object, a question, a bank or somebody's place before the amount changes who paid whom. */
+const notPayer = words('را|رو|کی|چی|چه|کدوم|کدام|بانک\\S*|من|ما|خودم|خودمون|جای|جام|بجای|عوض')
 /** Card to card holds the words "to card", so it is read as a deposit before the receiver is looked for. */
 const cardToCard = /کارت[\s\u200c]*به[\s\u200c]*کارت/g
 // "He paid what he owed me" is money received. "He gave me a loan" is not.
@@ -66,6 +71,7 @@ const owned = words(`به\\s+${bank}|` + '(?:برای|واسه|به)\\s+(?:خو�
 const lent = words('وام\\S*|قرض\\S*|بدهی\\S*|طلب\\S*|نسیه|امانت\\S*|پس[\\s\\u200c]*انداز\\S*|پس\\s+(?:داد|فرستاد)\\S*|اگه|اگر|وقتی|ماهانه|ماهیانه')
 const received = words([
   'فروخت(?:م|یم)|sold', `برا(?:م|مون|مان)\\s(?:[\\s\\S]*\\s)?${wired}`, 'دریافت\\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\\s+کرد(?:م|یم)',
+  'پول(?:م|مو|مون|مونو|مان)\\s+(?:(?:را|رو)\\s+)?داد(?:ن|ند)?|(?:حقوق|دستمزد|پاداش|عیدی|یارانه)(?:\\s+این\\s+ماه)?\\s+(?:را|رو)\\s+(?:داد|ریخت|واریز\\s+کرد)(?:ن|ند)?',
   'پول\\S*\\s+(?:\\S+\\s+)?(?:(?:را|رو)\\s+)?(?:گرفتم|گرفتیم)|پول\\S*\\s+(?:\\S+\\s+)?(?:\\S+\\s+)?(?:اومد|آمد|رسید)',
   // "Got 50 thousand from Ali" is money. "Got bread for 50 thousand" is a purchase, so nothing may stand before it.
   `^(?:من\\s+)?(?:از\\s+\\S+\\s+${counted}|${counted}\\s+(?:(?:را|رو)\\s+)?از\\s+\\S+|${counted}\\s+بابت\\s[\\s\\S]*)\\s+(?:(?:را|رو|هدیه|کادو|اجاره|کرایه|خسارت)\\s+)?${taken}`,
@@ -141,7 +147,11 @@ function isIncome(source: string, when: When) {
   const priced = cash.test(source)
   if (owed || (priced && forMe.test(text) && poured.test(text))) return true
   const plain = deposits(text)
-  if (priced && unaddressed.test(plain) && !receiver.test(plain) && !billed.test(plain)) return true
+  if (priced && !receiver.test(plain) && !billed.test(plain)) {
+    if (unaddressed.test(plain)) return true
+    const payer = gave.exec(without(plain, when.days))?.[1]
+    if (payer && !notPayer.test(payer) && !forMe.test(plain)) return true
+  }
   return received.test(without(text, when.days).trim()) && (priced || !needsAmount.test(text)) ||
     (wages.test(text) && landed.test(text)) || (toMe.test(text) && given.test(text) && (priced || wages.test(text)))
 }

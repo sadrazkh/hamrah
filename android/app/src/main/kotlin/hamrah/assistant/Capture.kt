@@ -58,7 +58,7 @@ private val moved = words(listOf(
     """واریز\S*|انتقال\S*|حواله\S*|برداشت\S*|کارت[\s\u200c]*به[\s\u200c]*کارت|به\s+(?:حساب|کارت)\S*""",
     """وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*|برگشت\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\S*\s+(?:[\s\S]*\s)?(?:گرفتم|گرفتیم)""",
     """می[\s\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)""",
-    """داد(?:ی|ید|ند|ن)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*""",
+    """داد(?:ی|ید|ند|ن)?|پرداخت\s+کرد(?:ن|ند)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*""",
     """(?:got|get|was|were|been)\s+paid|paid\s+(?:me|us)|received|earned|refund(?:ed)?|deposit(?:ed)?|sold|income""",
     """transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|gave\s+(?:me|us)|got\s+[0-9][\s\S]*\s+from""",
 ).joinToString("|"))
@@ -67,7 +67,8 @@ private val income = words("""حقوق(?:م|ت|ش|مان|مون)?|دستمزد\S
 private const val WAGE = "(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)"
 private const val MY = """\u200c?(?:ا?م|مو|مان|مون|مونو)"""
 // An unclear amount stays in words, so "twenty or thirty thousand toman" must count as money too.
-private const val COUNTED = """(?:[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|\S+\s+(?:تومان|تومن|ریال)|پول)"""
+private const val SUM = """[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|\S+\s+(?:تومان|تومن|ریال)"""
+private const val COUNTED = "(?:$SUM|پول)"
 private const val WIRED = """(?:واریز|حواله|پرداخت|انتقال|کارت[\s\u200c]*به[\s\u200c]*کارت)\s+(?:کرد(?:ن|ند)?|شد)"""
 private val wages = words("$WAGE(?:$MY)?|salary|wages?|bonus")
 private val landed = words("""گرفتم|گرفتیم|رسید|اومد|آمد|نشست|شد|داشتم|داشتیم|(?:was|were|got)\s+(?:paid|deposited)|came|arrived|received|got""")
@@ -79,6 +80,10 @@ private val poured = words("""ریخت(?:ن|ند)?|(?:$COUNTED\s+(?:(?:را|رو
 private val unaddressed = words("""(?:واریز|حواله)\s+کرد(?:ن|ند)?|واریز\s+شد|ریخت(?:ن|ند)?|پس\s+داد(?:ن|ند)?|نشست""")
 private val receiver = words("""(?:به|برای|واسه)\s+\S+|(?:تو|توی|رو|روی)\s+(?:حساب|کارت)\S*|(?:برا|به|واس)(?:ش|شون|شان|ت|تون|تان)""")
 private val billed = words("""(?:قسط|قبض|شهریه|اجاره|کرایه|شارژ|مالیات|بیمه|قیمت|نرخ|دلار|یورو|سکه|طلا|بورس|سهام)\S*""")
+/** "My boss gave 5 million" names a payer and an amount and nothing else, so the writer received it. */
+private val gave = Regex("""^(\S+(?:\s+\S+){0,2})\s+(?:$SUM)\s+(?:(?:را|رو)\s+)?(?:داد|پرداخت\s+کرد)(?:ن|ند)?[.!]?$""")
+/** An object, a question, a bank or somebody's place before the amount changes who paid whom. */
+private val notPayer = words("""را|رو|کی|چی|چه|کدوم|کدام|بانک\S*|من|ما|خودم|خودمون|جای|جام|بجای|عوض""")
 /** Card to card holds the words "to card", so it is read as a deposit before the receiver is looked for. */
 private val cardToCard = Regex("""کارت[\s\u200c]*به[\s\u200c]*کارت""")
 // "He paid what he owed me" is money received. "He gave me a loan" is not.
@@ -94,6 +99,8 @@ private val condition = words("اگه|اگر|وقتی|if|when|once|unless")
 private val received = words(listOf(
     """فروخت(?:م|یم)|sold""", """برا(?:م|مون|مان)\s(?:[\s\S]*\s)?$WIRED""",
     """دریافت\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\s+کرد(?:م|یم)""",
+    """پول(?:م|مو|مون|مونو|مان)\s+(?:(?:را|رو)\s+)?داد(?:ن|ند)?|""" +
+        """(?:حقوق|دستمزد|پاداش|عیدی|یارانه)(?:\s+این\s+ماه)?\s+(?:را|رو)\s+(?:داد|ریخت|واریز\s+کرد)(?:ن|ند)?""",
     """پول\S*\s+(?:\S+\s+)?(?:(?:را|رو)\s+)?(?:گرفتم|گرفتیم)|پول\S*\s+(?:\S+\s+)?(?:\S+\s+)?(?:اومد|آمد|رسید)""",
     // "Got 50 thousand from Ali" is money. "Got bread for 50 thousand" is a purchase, so nothing may stand before it.
     """^(?:من\s+)?(?:از\s+\S+\s+$COUNTED|$COUNTED\s+(?:(?:را|رو)\s+)?از\s+\S+|$COUNTED\s+بابت\s[\s\S]*)\s+""" +
@@ -124,7 +131,11 @@ private fun isIncome(source: String, w: When): Boolean {
     val priced = cash.containsMatchIn(source)
     if (owed || priced && forMe.containsMatchIn(text) && poured.containsMatchIn(text)) return true
     val plain = deposits(text)
-    if (priced && unaddressed.containsMatchIn(plain) && !receiver.containsMatchIn(plain) && !billed.containsMatchIn(plain)) return true
+    if (priced && !receiver.containsMatchIn(plain) && !billed.containsMatchIn(plain)) {
+        if (unaddressed.containsMatchIn(plain)) return true
+        val payer = gave.find(without(plain, w.days))?.groupValues?.get(1)
+        if (payer != null && !notPayer.containsMatchIn(payer) && !forMe.containsMatchIn(plain)) return true
+    }
     val wage = wages.containsMatchIn(text)
     return received.containsMatchIn(without(text, w.days).trim()) && (priced || !needsAmount.containsMatchIn(text)) ||
         wage && landed.containsMatchIn(text) ||

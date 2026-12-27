@@ -74,8 +74,12 @@ private val count = "[0-9]{1,3}|یه|${cardinals.joinToString("|")}"
 /** Groups: hours, half an hour, and a half, and a quarter, more minutes, minutes, a quarter, then the English ones. */
 private val ahead = words("""(?:(?:تا|برای|واسه|حدود)\s+)*(?:(?:($count)|(نیم))\s+ساعت(?:\s+و\s+(?:(نیم)|(ربع))|\s+(?:و\s+)?($count)\s+دقیقه)?|""" +
     """($count)\s+دقیقه|(?:(?:یک|یه)\s+)?(ربع))\s+دیگ[هر]|in\s+(?:(half\s+an\s+hour)|(an?|[0-9]{1,3})\s+(minute|hour)s?)""")
-/** "A day and two hours from now" or "in an hour and a half" says more than these rules read. */
-private val cutBefore = Regex("""(?:[0-9]|(?:^|\s)(?:و|یا|تا|$count))\s*$""")
+/** "A day and two hours from now", "2-3 hours" or "in an hour and a half" says more than these rules read. */
+private val cutBefore = Regex("""(?:[0-9]\s*[-–—/٫:.,]?|(?:^|\s)(?:و|یا|تا|$count))\s*$""")
+/** "At 10 three days from now" is a clock and a day. */
+private val clockBefore = Regex("""(?:ساعت|at)\s*[0-9]{1,2}(?::[0-9]{2})?\s*$""", RegexOption.IGNORE_CASE)
+/** "Three more days are left" is not a date. */
+private val remaining = words("مونده|مانده|باقی|وقت|فرصت|مهلت")
 private val cutAfter = Regex("""^\s*(?:و|یا|and|or)\s""", RegexOption.IGNORE_CASE)
 private fun minutesAhead(groups: List<String>): Long {
     val (hours, half, halfMore, quarterMore, more) = groups.drop(1)
@@ -106,7 +110,21 @@ private fun dayWords(expression: String) = Regex(
     RegexOption.IGNORE_CASE)
 private fun offset(expression: String, days: Long, night: Boolean = false) =
     dayWords(expression) to { _: List<String> -> DayRef.Offset(days, night) as DayRef }
-private val rules: List<Pair<Regex, (List<String>) -> DayRef>> = listOf(
+private val spokenDays = """(?:بیست|سی)\s+و\s+(?:${cardinals.take(9).joinToString("|")})|""" +
+    (cardinals - setOf("یک", "نه")).joinToString("|") + "|سی"
+private const val SEVERAL = "[2-9]|[1-9][0-9]{1,2}"
+private fun away(expression: String, days: Long) = dayWords(expression) to { (before, after): List<String> ->
+    val number = before.ifEmpty { after }
+    DayRef.Offset(days * if (number.lowercase() in setOf("a", "an")) 1 else spokenNumber(number), false) as DayRef
+}
+/** "Three days from now". "یه روز دیگه" means some other day, and "نه" before "روز" can mean no, so both need review. */
+private val later = listOf(
+    away("($SEVERAL|$spokenDays)${GAP}روز${EZAFE}دیگ[هر]", 1),
+    away("([1-9][0-9]{0,2}|یک|یه|$spokenDays)${GAP}هفته${EZAFE}دیگ[هر]", 7),
+    away("""in\s+($SEVERAL)\s+days|($SEVERAL)\s+days\s+from\s+now""", 1),
+    away("""in\s+(an?|[1-9][0-9]{0,2})\s+weeks?|(an?|[1-9][0-9]{0,2})\s+weeks?\s+from\s+now""", 7),
+)
+private val rules: List<Pair<Regex, (List<String>) -> DayRef>> = later + listOf(
     dayWords("""([0-9]{1,2}|(?:(?:بیست|سی)\s+و\s+)?(?:${cardinals.joinToString("|")}|سو|سی|اول))(?:${GAP}ام|م)?\s+""" +
         """(${jalaliMonths.joinToString("|")})(?:${GAP}ماه)?(?:\s+(?:سال\s+)?(1[34][0-9]{2}))?""") to
         { (number, month, year) -> DayRef.Dated(true, spokenNumber(number), jalaliMonths.indexOf(month) + 1, year.toIntOrNull()) },
@@ -197,7 +215,9 @@ internal fun readWhen(text: String): When {
         spare += match.range
         rest = rest.replaceRange(match.range, " ".repeat(match.value.length))
     }
-    var unreadable = repeated.containsMatchIn(rest) || unsupported.containsMatchIn(rest) || soon.size > 1 ||
+    val named = later.fold(rest) { left, (pattern) -> left.replace(pattern, " ") }
+    var unreadable = repeated.containsMatchIn(rest) || unsupported.containsMatchIn(named) || soon.size > 1 ||
+        named != rest && remaining.containsMatchIn(rest) ||
         following.find(text)?.let { it.groupValues[1].isEmpty() } == true ||
         soon.any { cutBefore.containsMatchIn(text.substring(0, it.range.first)) || cutAfter.containsMatchIn(text.substring(it.range.last + 1)) }
     for ((pattern, read) in rules) for (match in pattern.findAll(rest).toList()) {
@@ -213,6 +233,11 @@ internal fun readWhen(text: String): When {
         if (after.isNotEmpty()) { parts += after.trim(); spare += to until to + after.length }
         if (ref is DayRef.Offset && ref.night) parts += "شب"
         if (aim.containsMatchIn(body)) aimed = true
+        if (later.any { it.first === pattern }) {
+            val left = text.substring(0, match.range.first)
+            if (cutBefore.containsMatchIn(left) && !clockBefore.containsMatchIn(left) ||
+                cutAfter.containsMatchIn(text.substring(match.range.last + 1))) unreadable = true
+        }
         // "شب جمعه" is the eve of Friday to some people and Friday night to others.
         if (open.isNotEmpty() || ref is DayRef.Weekday && night.containsMatchIn(before) ||
             ref is DayRef.Dated && ref.year != null && amountWord.containsMatchIn(rest.substring(match.range.last + 1))) unreadable = true

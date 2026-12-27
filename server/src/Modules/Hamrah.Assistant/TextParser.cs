@@ -42,7 +42,7 @@ public static class TextParser
         @"واریز\S*|انتقال\S*|حواله\S*|برداشت\S*|کارت[\s\u200c]*به[\s\u200c]*کارت|به\s+(?:حساب|کارت)\S*",
         @"وام\S*|قرض\S*|بدهی\S*|طلب(?:م|ش|مان|مون)?|نسیه|پس[\s\u200c]*انداز\S*|پس\s+(?:داد|گرفت|فرستاد)\S*|فروخت\S*|برگشت\S*|اومد|آمد|ریخت(?:ن|ند)?|(?:اجاره|کرایه|خسارت)\S*\s+(?:[\s\S]*\s)?(?:گرفتم|گرفتیم)",
         @"می[\s\u200c]*(?:ده|دهد|دن|دهند|گیرم|گیریم|رسه|رسد)",
-        @"داد(?:ی|ید|ند|ن)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*",
+        @"داد(?:ی|ید|ند|ن)?|پرداخت\s+کرد(?:ن|ند)?|(?:تومان|تومن|ریال|پول)\s+(?:(?:را|رو)\s+|(?:به|برای|از)\s+\S+\s+)?(?:گرفت|فرستاد|رسید|ریخت)\S*",
         @"(?:got|get|was|were|been)\s+paid|paid\s+(?:me|us)|received|earned|refund(?:ed)?|deposit(?:ed)?|sold|income",
         @"transfer(?:red)?|withdrew|wired|sent|saved|loans?|borrowed|lent|owed?|debt|repaid|gave\s+(?:me|us)|got\s+[0-9][\s\S]*\s+from");
     private static readonly Regex Income = TextDates.Words(
@@ -51,7 +51,8 @@ public static class TextParser
     private const string Wage = "(?:حقوق|دستمزد|پاداش|عیدی|یارانه|مستمری|سود|درآمد|جایزه|فروش)";
     private const string My = @"\u200c?(?:ا?م|مو|مان|مون|مونو)";
     // An unclear amount stays in words, so "twenty or thirty thousand toman" must count as money too.
-    private const string Counted = @"(?:[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|\S+\s+(?:تومان|تومن|ریال)|پول)";
+    private const string Sum = @"[0-9][0-9,]*(?:\s*(?:هزار|میلیون))?(?:\s*(?:تومان|تومن|ریال))?|\S+\s+(?:تومان|تومن|ریال)";
+    private const string Counted = "(?:" + Sum + "|پول)";
     private const string Wired = @"(?:واریز|حواله|پرداخت|انتقال|کارت[\s\u200c]*به[\s\u200c]*کارت)\s+(?:کرد(?:ن|ند)?|شد)";
     private static readonly Regex Wages = TextDates.Words(Wage + "(?:" + My + ")?|salary|wages?|bonus");
     private static readonly Regex Landed = TextDates.Words(
@@ -69,6 +70,12 @@ public static class TextParser
         @"(?:به|برای|واسه)\s+\S+|(?:تو|توی|رو|روی)\s+(?:حساب|کارت)\S*|(?:برا|به|واس)(?:ش|شون|شان|ت|تون|تان)");
     private static readonly Regex Billed = TextDates.Words(
         @"(?:قسط|قبض|شهریه|اجاره|کرایه|شارژ|مالیات|بیمه|قیمت|نرخ|دلار|یورو|سکه|طلا|بورس|سهام)\S*");
+    /// <summary>"My boss gave 5 million" names a payer and an amount and nothing else, so the writer received it.</summary>
+    private static readonly Regex Gave = Pattern(@"^(\S+(?:\s+\S+){0,2})\s+(?:" + Sum +
+        @")\s+(?:(?:را|رو)\s+)?(?:داد|پرداخت\s+کرد)(?:ن|ند)?[.!]?$");
+    /// <summary>An object, a question, a bank or somebody's place before the amount changes who paid whom.</summary>
+    private static readonly Regex NotPayer = TextDates.Words(
+        @"را|رو|کی|چی|چه|کدوم|کدام|بانک\S*|من|ما|خودم|خودمون|جای|جام|بجای|عوض");
     // Card to card holds the words "to card", so it is read as a deposit before the receiver is looked for.
     private static readonly Regex CardToCard = Pattern(@"کارت[\s\u200c]*به[\s\u200c]*کارت");
     // "He paid what he owed me" is money received. "He gave me a loan" is not.
@@ -87,6 +94,8 @@ public static class TextParser
     private static readonly Regex Received = TextDates.Words(
         "فروخت(?:م|یم)|sold", @"برا(?:م|مون|مان)\s(?:[\s\S]*\s)?" + Wired,
         @"دریافت\s+کرد(?:م|یم)|درآورد(?:م|یم)|(?:کار|سود)\s+کرد(?:م|یم)",
+        @"پول(?:م|مو|مون|مونو|مان)\s+(?:(?:را|رو)\s+)?داد(?:ن|ند)?",
+        @"(?:حقوق|دستمزد|پاداش|عیدی|یارانه)(?:\s+این\s+ماه)?\s+(?:را|رو)\s+(?:داد|ریخت|واریز\s+کرد)(?:ن|ند)?",
         @"پول\S*\s+(?:\S+\s+)?(?:(?:را|رو)\s+)?(?:گرفتم|گرفتیم)|پول\S*\s+(?:\S+\s+)?(?:\S+\s+)?(?:اومد|آمد|رسید)",
         // "Got 50 thousand from Ali" is money. "Got bread for 50 thousand" is a purchase, so nothing may stand before it.
         @"^(?:من\s+)?(?:از\s+\S+\s+" + Counted + "|" + Counted + @"\s+(?:(?:را|رو)\s+)?از\s+\S+|" + Counted +
@@ -105,24 +114,20 @@ public static class TextParser
     private static readonly Regex Question = Pattern("[?؟]");
     private static readonly Regex Happened = TextDates.Words("کردم|کردیم|زدم|زدیم|رفتم|رفتیم|گرفتم|گرفتیم|دیدم|دیدیم|داشتم|داشتیم|" +
         "بودم|بودیم|خوردم|خوردیم|گفتم|گفتیم|called|met|had|went|spoke|talked");
+    /// <summary>Such a clause changes the meaning of the clauses beside it.</summary>
+    private static readonly Regex Condition = TextDates.Words("اگه|اگر|وقتی|if|when|once|unless");
+    private static readonly Regex Rial = Pattern(@"ریال|rial");
     private static readonly Regex RemindMe = Pattern(@"\bremind me to\b");
     private static readonly Regex Spaces = Pattern(@"\s+");
     private static readonly Regex Phone = Pattern(@"^با (.+?) (?:تماس بگیرم|زنگ بزنم)$");
 
     public static IReadOnlyList<Suggestion> Parse(string text, DateTimeOffset capturedAt, string timeZone, string locale)
     {
-        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000 || text.Contains('\0') ||
-            locale is not ("fa-IR" or "en") || string.IsNullOrWhiteSpace(timeZone) ||
-            !TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone) || !zone.HasIanaId) return [];
-        var local = TimeZoneInfo.ConvertTime(capturedAt, zone).DateTime;
+        if (Open(text, capturedAt, timeZone, locale) is not var (zone, local)) return [];
         var today = DateOnly.FromDateTime(local);
-        if (today.Year is < 1900 or > 2200) return [];
-
         var result = new List<Suggestion>(2);
-        foreach (var clause in Separator.Split(Joiner.Replace(Normalize(text), "\n$1")))
+        foreach (var part in Clauses(text))
         {
-            var part = Normalize(SpokenNumbers.Rewrite(clause.Trim(), typed: true));
-            if (part.Length == 0) continue;
             var when = TextDates.Read(part);
             // Never drop a clause or turn a reminder to pay into a completed purchase. The connected review does not show
             // the message, so unlike the guest clients this cannot propose a part of it and point at the rest.
@@ -144,6 +149,57 @@ public static class TextParser
         return result;
     }
 
+    private static (TimeZoneInfo Zone, DateTime Local)? Open(string text, DateTimeOffset at, string timeZone, string locale)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000 || text.Contains('\0') ||
+            locale is not ("fa-IR" or "en") || string.IsNullOrWhiteSpace(timeZone) ||
+            !TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone) || !zone.HasIanaId) return null;
+        var local = TimeZoneInfo.ConvertTime(at, zone).DateTime;
+        return local.Year is < 1900 or > 2200 ? null : (zone, local);
+    }
+
+    private static IEnumerable<string> Clauses(string text) =>
+        Separator.Split(Joiner.Replace(Normalize(text), "\n$1"))
+            .Select(clause => Normalize(SpokenNumbers.Rewrite(clause.Trim(), typed: true))).Where(part => part.Length > 0);
+
+    /// <summary>Whole rials of an amount that a person types as a correction, or null without an explicit unit.</summary>
+    public static string? Amount(string text) =>
+        Parse("Spent " + text, DateTimeOffset.UnixEpoch, "Asia/Tehran", "en") is [{ Intent: "RecordExpense" } found]
+            ? found.Payload.GetValueOrDefault("amount") : null;
+
+    /// <summary>
+    /// The first income of a message, for a channel that asks the person itself. Parse never returns one, because its
+    /// drafts reach clients that would show it as an expense. A null day means the day of the capture.
+    /// </summary>
+    public static (string Title, DateOnly? Day, string? Amount, string[] Others)? ReadIncome(string text,
+        DateTimeOffset capturedAt, string timeZone, string locale)
+    {
+        if (Open(text, capturedAt, timeZone, locale) is not var (_, local)) return null;
+        var today = DateOnly.FromDateTime(local);
+        (string Title, DateOnly? Day, string? Amount)? found = null;
+        List<string> rest = [];
+        foreach (var part in Clauses(text))
+        {
+            var when = TextDates.Read(part);
+            var day = IsIncome(part, when) ? TextDates.ResolveDay(when, today, past: true) : null;
+            if (day is not { Year: >= 1900 } date)
+            {
+                // A condition or a lone "every month" can change the meaning of the income beside it.
+                if (Condition.IsMatch(part) || (when.Unreadable && Spaces.Split(part).Length < 4)) return null;
+                rest.Add(part);
+            }
+            else if (found != null) rest.Add(part);
+            else
+            {
+                var amount = Purchase(when.WithoutDays).Payload.GetValueOrDefault("amount");
+                // People leave out "thousand". Below 1,000 tomans the person has to say which amount was meant.
+                if (amount is { Length: < 5 } && !Rial.IsMatch(part)) amount = null;
+                found = (when.WithoutDays.TrimEnd('.', '!'), date == today ? null : date, amount);
+            }
+        }
+        return found is var (title, on, irr) ? (title, on, irr, [.. rest]) : null;
+    }
+
     private static string Normalize(string text) => string.Create(text.Length, text, static (buffer, source) =>
     {
         for (int i = 0; i < source.Length; i++)
@@ -163,7 +219,12 @@ public static class TextParser
         var priced = Cash.IsMatch(source);
         if (Claim.IsMatch(source) || (priced && ForMe.IsMatch(text) && Poured.IsMatch(text))) return true;
         var plain = CardToCard.Replace(text, "واریز");
-        if (priced && Unaddressed.IsMatch(plain) && !Receiver.IsMatch(plain) && !Billed.IsMatch(plain)) return true;
+        if (priced && !Receiver.IsMatch(plain) && !Billed.IsMatch(plain))
+        {
+            if (Unaddressed.IsMatch(plain)) return true;
+            var payer = Gave.Match(when.WithoutDays);
+            if (payer.Success && !NotPayer.IsMatch(payer.Groups[1].Value) && !ForMe.IsMatch(plain)) return true;
+        }
         var wage = Wages.IsMatch(text);
         return (Received.IsMatch(when.WithoutDays.Trim()) && (priced || !NeedsAmount.IsMatch(text))) ||
             (wage && Landed.IsMatch(text)) || (ToMe.IsMatch(text) && Given.IsMatch(text) && (priced || wage));

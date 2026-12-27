@@ -77,8 +77,12 @@ const count = `[0-9]{1,3}|یه|${cardinals.join('|')}`
 const ahead = new RegExp(`${start}(?:(?:تا|برای|واسه|حدود)\\s+)*(?:(?:(${count})|(نیم))\\s+ساعت(?:\\s+و\\s+(?:(نیم)|(ربع))|` +
   `\\s+(?:و\\s+)?(${count})\\s+دقیقه)?|(${count})\\s+دقیقه|(?:(?:یک|یه)\\s+)?(ربع))\\s+دیگ[هر]${end}|` +
   `${start}in\\s+(?:(half\\s+an\\s+hour)|(an?|[0-9]{1,3})\\s+(minute|hour)s?)${end}`, 'giu')
-/** "A day and two hours from now" or "in an hour and a half" says more than these rules read. */
-const cutBefore = new RegExp(`(?:[0-9]|(?:^|\\s)(?:و|یا|تا|${count}))\\s*$`)
+/** "A day and two hours from now", "2-3 hours" or "in an hour and a half" says more than these rules read. */
+const cutBefore = new RegExp(`(?:[0-9]\\s*[-–—/٫:.,]?|(?:^|\\s)(?:و|یا|تا|${count}))\\s*$`)
+/** "At 10 three days from now" is a clock and a day. */
+const clockBefore = /(?:ساعت|at)\s*[0-9]{1,2}(?::[0-9]{2})?\s*$/i
+/** "Three more days are left" is not a date. */
+const remaining = words('مونده|مانده|باقی|وقت|فرصت|مهلت')
 const cutAfter = /^\s*(?:و|یا|and|or)\s/i
 
 // "Friday after lunch" is a normal day. "The Friday after" is not, because it can mean two dates.
@@ -95,7 +99,19 @@ const lead = '(?:(?:برای|واسه|تا|در|روز|تاریخ|این|on|by|f
 const dayWords = (expression: string) => new RegExp(
   `${start}(${part}[\\s\\u200c]+)?((?:از|from|since|starting)\\s+)?(${lead}(?:${expression}))([\\s\\u200c]+${part})?${end}`, 'giu')
 const offset = (days: number, night = false) => (): Ref => ({ kind: 'offset', days, night })
+const spokenDays = `(?:بیست|سی)\\s+و\\s+(?:${cardinals.slice(0, 9).join('|')})|${cardinals.filter((n) => n !== 'یک' && n !== 'نه').join('|')}|سی`
+const several = '[2-9]|[1-9][0-9]{1,2}'
+const away = (days: number) => ([before, after]: string[]): Ref =>
+  ({ kind: 'offset', days: days * (/^an?$/i.test(before ?? after) ? 1 : spokenNumber(before ?? after)), night: false })
+/** "Three days from now". "یه روز دیگه" means some other day, and "نه" before "روز" can mean no, so both need review. */
+const later: [RegExp, (groups: string[]) => Ref][] = [
+  [dayWords(`(${several}|${spokenDays})${gap}روز${ezafe}دیگ[هر]`), away(1)],
+  [dayWords(`([1-9][0-9]{0,2}|یک|یه|${spokenDays})${gap}هفته${ezafe}دیگ[هر]`), away(7)],
+  [dayWords(`in\\s+(${several})\\s+days|(${several})\\s+days\\s+from\\s+now`), away(1)],
+  [dayWords('in\\s+(an?|[1-9][0-9]{0,2})\\s+weeks?|(an?|[1-9][0-9]{0,2})\\s+weeks?\\s+from\\s+now'), away(7)],
+]
 const rules: [RegExp, (groups: string[]) => Ref][] = [
+  ...later,
   [dayWords(`([0-9]{1,2}|(?:(?:بیست|سی)\\s+و\\s+)?(?:${cardinals.join('|')}|سو|سی|اول))(?:${gap}ام|م)?\\s+` +
     `(${jalaliMonths.join('|')})(?:${gap}ماه)?(?:\\s+(?:سال\\s+)?(1[34][0-9]{2}))?`),
   ([number, month, year]) => ({ kind: 'date', jalali: true, day: spokenNumber(number),
@@ -196,7 +212,9 @@ export function readWhen(text: string): When {
     rest = rest.slice(0, from) + ' '.repeat(to - from) + rest.slice(to)
     if (cutBefore.test(text.slice(0, from)) || cutAfter.test(text.slice(to))) after = NaN
   }
-  let unreadable = repeated.test(rest) || unsupported.test(rest) || (!!next && !next[2]) || soon.length > 1 || Number.isNaN(after)
+  const named = later.reduce((left, [pattern]) => left.replace(pattern, ' '), rest)
+  let unreadable = repeated.test(rest) || unsupported.test(named) || (named !== rest && remaining.test(rest)) ||
+    (!!next && !next[2]) || soon.length > 1 || Number.isNaN(after)
   for (const [pattern, ref] of rules)
     for (const match of rest.matchAll(pattern)) {
       const [whole, boundary, before = '', open, body] = match
@@ -210,6 +228,10 @@ export function readWhen(text: string): When {
       if (after) parts.push(after.trim()), spare.push([to, to + after.length])
       if (found.kind === 'offset' && found.night) parts.push('شب')
       if (/(?:برای|واسه|تا|for|by)\s/i.test(body)) aimed = true
+      if (later.some(([known]) => known === pattern)) {
+        const [left, right] = [text.slice(0, match.index + boundary.length), text.slice(match.index + whole.length)]
+        if ((cutBefore.test(left) && !clockBefore.test(left)) || cutAfter.test(right)) unreadable = true
+      }
       // "شب جمعه" is the eve of Friday to some people and Friday night to others.
       if (open || (found.kind === 'weekday' && /شب|night/i.test(before)) ||
         (found.kind === 'date' && found.year && amountWord.test(rest.slice(match.index + whole.length)))) unreadable = true

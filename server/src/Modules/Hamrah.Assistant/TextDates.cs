@@ -74,8 +74,12 @@ internal static class TextDates
         $@"(?:(?:تا|برای|واسه|حدود)\s+)*(?:(?:({Count})|(نیم))\s+ساعت(?:\s+و\s+(?:(نیم)|(ربع))|\s+(?:و\s+)?({Count})\s+دقیقه)?|" +
         $@"({Count})\s+دقیقه|(?:(?:یک|یه)\s+)?(ربع))\s+دیگ[هر]",
         @"in\s+(?:(half\s+an\s+hour)|(an?|[0-9]{1,3})\s+(minute|hour)s?)");
-    // "A day and two hours from now" or "in an hour and a half" says more than these rules read.
-    private static readonly Regex CutBefore = Pattern($@"(?:[0-9]|(?:^|\s)(?:و|یا|تا|{Count}))\s*$");
+    // "A day and two hours from now", "2-3 hours" or "in an hour and a half" says more than these rules read.
+    private static readonly Regex CutBefore = Pattern($@"(?:[0-9]\s*[-–—/٫:.,]?|(?:^|\s)(?:و|یا|تا|{Count}))\s*$");
+    // "At 10 three days from now" is a clock and a day.
+    private static readonly Regex ClockBefore = Pattern(@"(?:ساعت|at)\s*[0-9]{1,2}(?::[0-9]{2})?\s*$");
+    // "Three more days are left" is not a date.
+    private static readonly Regex Remaining = Words("مونده|مانده|باقی|وقت|فرصت|مهلت");
     private static readonly Regex CutAfter = Pattern(@"^\s*(?:و|یا|and|or)\s");
     private static int MinutesAhead(Match match)
     {
@@ -104,8 +108,27 @@ internal static class TextDates
         $@"\b({Part}[\s\u200c]+)?((?:از|from|since|starting)\s+)?({Lead}(?:{expression}))([\s\u200c]+{Part})?\b");
     private static (Regex, Func<string[], Ref>) Day(string expression, int days, bool night = false) =>
         (DayWords(expression), _ => new Offset(days, night));
+    private static readonly string SpokenDays = $@"(?:بیست|سی)\s+و\s+(?:{string.Join('|', Cardinals.Take(9))})|" +
+        string.Join('|', Cardinals.Except(["یک", "نه"])) + "|سی";
+    private const string Several = "[2-9]|[1-9][0-9]{1,2}";
+    private static (Regex, Func<string[], Ref>) Away(string expression, int days) => (DayWords(expression), g =>
+    {
+        var number = g[0].Length > 0 ? g[0] : g[1];
+        return new Offset(days * (number.ToLowerInvariant() is "a" or "an" ? 1 : SpokenNumber(number)), false);
+    });
+    /// <summary>
+    /// "Three days from now". "یه روز دیگه" means some other day, and "نه" before "روز" can mean no, so both need review.
+    /// </summary>
+    private static readonly (Regex Pattern, Func<string[], Ref> Read)[] Later =
+    [
+        Away($"({Several}|{SpokenDays}){Gap}روز{Ezafe}دیگ[هر]", 1),
+        Away($"([1-9][0-9]{{0,2}}|یک|یه|{SpokenDays}){Gap}هفته{Ezafe}دیگ[هر]", 7),
+        Away($@"in\s+({Several})\s+days|({Several})\s+days\s+from\s+now", 1),
+        Away(@"in\s+(an?|[1-9][0-9]{0,2})\s+weeks?|(an?|[1-9][0-9]{0,2})\s+weeks?\s+from\s+now", 7),
+    ];
     private static readonly (Regex Pattern, Func<string[], Ref> Read)[] Rules =
     [
+        .. Later,
         (DayWords($@"([0-9]{{1,2}}|(?:(?:بیست|سی)\s+و\s+)?(?:{string.Join('|', Cardinals)}|سو|سی|اول))(?:{Gap}ام|م)?\s+" +
             $@"({string.Join('|', JalaliMonths)})(?:{Gap}ماه)?(?:\s+(?:سال\s+)?(1[34][0-9]{{2}}))?"),
             g => new Dated(true, SpokenNumber(g[0]), Array.IndexOf(JalaliMonths, g[1]) + 1, Year(g[2]))),
@@ -209,7 +232,9 @@ internal static class TextDates
             spare.Add((match.Index, match.Index + match.Length));
             rest = rest[..match.Index] + new string(' ', match.Length) + rest[(match.Index + match.Length)..];
         }
-        var unreadable = Repeated.IsMatch(rest) || Unsupported.IsMatch(rest) || (next.Success && !next.Groups[1].Success) ||
+        var named = Later.Aggregate(rest, (left, rule) => rule.Pattern.Replace(left, " "));
+        var unreadable = Repeated.IsMatch(rest) || Unsupported.IsMatch(named) || (named != rest && Remaining.IsMatch(rest)) ||
+            (next.Success && !next.Groups[1].Success) ||
             soon.Length > 1 || soon.Any(m => CutBefore.IsMatch(text[..m.Index]) || CutAfter.IsMatch(text[(m.Index + m.Length)..]));
         foreach (var (pattern, read) in Rules)
             foreach (Match match in pattern.Matches(rest))
@@ -226,6 +251,9 @@ internal static class TextDates
                 if (found is Offset { Night: true }) parts.Add("شب");
                 aimed |= Aim.IsMatch(body);
                 var stop = match.Index + match.Length;
+                if (Later.Any(rule => rule.Pattern == pattern))
+                    unreadable |= (CutBefore.IsMatch(text[..match.Index]) && !ClockBefore.IsMatch(text[..match.Index])) ||
+                        CutAfter.IsMatch(text[stop..]);
                 // "شب جمعه" is the eve of Friday to some people and Friday night to others.
                 unreadable |= open.Length > 0 || (found is Weekday && Night.IsMatch(before)) ||
                     (found is Dated { Year: not null } && AmountWord.IsMatch(rest[stop..]));
