@@ -48,7 +48,8 @@ public interface IFinance
     Task<bool> HasAccounts(Guid workspace, CancellationToken ct);
     Task<Effect> Import(Scope scope, Command command, bool category, CancellationToken ct);
     Task<Effect> Savings(Scope scope, Command command, GoalReference? goal, CancellationToken ct);
-    Task<MoneyChoices> Choices(Guid workspace, CancellationToken ct);
+    // Cash and bank accounts with the expense or the income categories.
+    Task<MoneyChoices> Choices(Guid workspace, CancellationToken ct, string category = "expense");
     Task<Effect> Apply(Scope scope, Command command, bool reviewed, CancellationToken ct);
 }
 

@@ -47,7 +47,7 @@ public sealed partial class Replication
                         new TelegramDraftCard(Guid.NewGuid(), c.Id, c.Version, c.Value!.Value.GetProperty("intent").GetString()!,
                             session.Now.AddMinutes(10), workspace, session.Owner.Member, scope.Epoch, confirmations)).ToArray();
                     if (next.Length is < 1 or > 2) throw ApiFault.Invalid;
-                    links.StoreDraftCards(next);
+                    links.StoreDraftCards([.. cards.Where(c => c.IsIncome), .. next]);
                     result = new { count = next.Length };
                     break;
                 }

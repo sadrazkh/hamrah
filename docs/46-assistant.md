@@ -80,18 +80,20 @@ The server ([TextDates](../server/src/Modules/Hamrah.Assistant/TextDates.cs)), w
 
 - “In an hour”, “in half an hour”, “in 20 minutes”, “in two and a half hours” and “in an hour and 20 minutes” are added to the capture time. The result is converted to the named zone, so it can fall on the next date. Seconds are dropped.
 - This is a task. A completed purchase or an income with such a time needs review.
-- A second day or clock in the clause, two such times, an estimate such as “two or three hours” and longer forms such as “a day and two hours” need review. Days, weeks and months from now need review too.
+- A second day or clock in the clause, two such times, an estimate such as “two or three hours” and longer forms such as “a day and two hours” need review. So does a number that these rules read only in part, such as “2.5 hours” or “2-3 hours”.
+- “In three days” and “in two weeks” name a day, like a date. They combine with a clock or a part of the day, on either side. A task goes to that day. A completed purchase or an income needs review.
+- Persian “in one day” in words means “some other day”, and the word for nine also means “no”, so “in nine days” in words can mean “no, another day”. Both need review. “9 days” in digits and “in a week” are clear. An estimate, a range, “three days and two hours”, “three days are left”, months, and “three days later”, which does not say later than what, need review.
 
 **Direction**
 
-- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. So is money that somebody returned, a debt that somebody paid to the person, and a deposit by somebody else that names no receiver. A deposit for an installment, bill, rent or price is not. The web and Android clients read it on the device, for guests and for signed-in users. The server does not draft it yet and returns `draft.rephrase`. See [income](#income).
+- Money that has arrived is an income: a salary, bonus, subsidy or prize that was paid, something the person sold or earned, money that someone gave or sent to the person or to the person's account, and money received from a named person. So is money that somebody returned, a debt that somebody paid to the person, and a deposit by somebody else that names no receiver. A sentence with only a payer, an amount and “gave” or “paid”, such as “my boss gave 5 million tomans”, is an income too. An object, a purpose, a receiver, a question or a bank in that sentence changes who paid whom, so it needs review. A deposit for an installment, bill, rent or price is not an income. The web and Android clients read it on the device, for guests and for signed-in users. The server reads it only for the [private Telegram chat](#telegram). `CaptureText` never drafts it and returns `draft.rephrase`. See [income](#income).
 - “Got” alone is not enough, because the same Persian verb means “bought”. “Got 50 thousand from Ali” is an income. “Got bread for 50 thousand” needs review.
 - Money that the person sent to somebody else, by deposit, card or transfer, is an expense. A bank as the receiver means an own account, unless its name is also a first name.
 - Transfers between the person's own accounts, transfers without a receiver, withdrawals, new loans, repaid debts, savings, refunds and discounts are neither an expense nor an income. Expected, conditional, negated or monthly income and questions are not records either. All of them need review.
 - A negated purchase or a payment by another person is not an expense.
 - An income and an expense in one message, or two of either, need review.
 - An intention with an amount is a task. The amount stays in the title.
-- Repetition needs review, as do relative periods such as next week or three days later, numeric dates, a day of the month without its month, and months of other calendars. The message never becomes a single task for today.
+- Repetition needs review, as do relative periods such as next week, numeric dates, a day of the month without its month, and months of other calendars. The message never becomes a single task for today.
 
 ```text
 Capture: Thursday 2026-12-24 14:00, Asia/Tehran
@@ -100,14 +102,18 @@ Capture: Thursday 2026-12-24 14:00, Asia/Tehran
 ساعت ۱۲ شب ...                     -> task 2026-12-25 00:00
 فردا ساعت ۱۲ شب ...                -> review
 شنبه ساعت ۱۰ ...                   -> task 2026-12-26 10:00
-حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR on web and Android, review on the server
+حقوقم ۳۰ میلیون تومان واریز شد     -> income 2026-12-24, 300000000 IRR on web, Android and Telegram
 شنبه حقوقم واریز می‌شه             -> task 2026-12-26
 هر روز ساعت ۸ یادآوری کن ورزش      -> review
-مامان یک میلیون تومن برام ریخت     -> income 10000000 IRR on web and Android, review on the server
+مامان یک میلیون تومن برام ریخت     -> income 10000000 IRR on web, Android and Telegram
+صاحبکارم ۵ میلیون تومن داد        -> income 50000000 IRR on web, Android and Telegram
+علی برای ناهار ۲ میلیون تومن داد   -> review
 برای علی یک میلیون تومن ریختم      -> expense 10000000 IRR
 ۲ میلیون و ۳۰۰ هزار تومن گوشی خریدم -> expense 23000000 IRR
 پس‌فردا صبح ساعت هفت و نیم ورزش     -> task 2026-12-26 07:30
 نیم ساعت دیگه دارو بخورم           -> task 2026-12-24 14:30
+سه روز دیگه ساعت ۱۰ جلسه دارم      -> task 2026-12-27 10:00
+دو سه روز دیگه ...                 -> review
 کرایه تاکسی ۸۰ تومن شد             -> expense, the guest review asks for 80 or 80 thousand tomans
 ```
 
@@ -141,7 +147,11 @@ The connected assistant on [web](../web/src/assistant/income.ts) and [Android](.
 - Dictated and transcribed text goes into the same box and takes the same path. It adds no upload and no consent.
 - The web client uses this path only if the server lists `RecordIncome` in its capabilities. Otherwise it sends the text as before.
 
-Telegram and the Mini App do not record income. For any text that is not read, Telegram asks for a task or an expense and says that received money is recorded in the Hamrah app. The Mini App asks the person to rephrase.
+### Telegram
+
+With private confirmations on, the bot reads an income on the Hamrah server and shows it as a card. The card is the only place where it exists until the person approves it, so no draft row replicates and no client can show it as an expense. Approval posts the ordinary `RecordIncome` command. [Private income](92-telegram.md#income-in-the-private-chat) describes the commands.
+
+With confirmations off, the card could not be finished anywhere. The bot then says that received money is recorded in the Hamrah app. The Mini App does not record income and asks the person to rephrase.
 
 ### Server drafts
 

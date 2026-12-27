@@ -39,6 +39,11 @@ public sealed partial class Replication
                 text = transcript ?? text;
             }
             var at = DateTimeOffset.FromUnixTimeSeconds(sent);
+            if (action == null && confirmations && assistant.ReadIncome(text, at, owner.Zone, owner.Locale) is { } received)
+            {
+                reply = await OfferIncome(links, scope, owner, cards, received, at, en, token);
+                return;
+            }
             var operation = Guid.CreateVersion7();
             Command command;
             if (action == null)
@@ -63,6 +68,11 @@ public sealed partial class Replication
                     ? x.Choices?.Any(o => o.Token == handle) == true : x.Token == handle);
                 if (card == null || at >= card.Expires) return;
                 if (review && !card.CanConfirm) return;
+                if (card.IsIncome)
+                {
+                    reply = await IncomeCard(links, scope, cards, card, action, at, en, token);
+                    return;
+                }
                 if (action[0] is "/review" or "/both" or "/options")
                 {
                     reply = await ReviewCard(links, scope, cards, card, action[0], en, token);
@@ -82,7 +92,10 @@ public sealed partial class Replication
                 reply = effect.Error == "draft.changed"
                     ? (en ? "Draft changed. Open Hamrah to review it." : "پیش‌نویس تغییر کرده است. آن را در همراه بررسی کنید.")
                     : effect.Error == "draft.rephrase"
-                    ? (en ? "I could not read that. Send a task or an expense with its amount and unit. Record money you received in the Hamrah app."
+                    ? confirmations
+                        ? (en ? "I could not read that. Send a task, an expense or money you received, with its amount and unit."
+                            : "متوجه نشدم. کار، هزینه یا پولی را که دریافت کرده‌اید با مبلغ و واحد بنویسید.")
+                    : (en ? "I could not read that. Send a task or an expense with its amount and unit. Record money you received in the Hamrah app."
                         : "متوجه نشدم. کار یا هزینه را با مبلغ و واحد بنویسید. پولی را که دریافت کرده‌اید در برنامهٔ همراه ثبت کنید.")
                     : (en ? "Please rephrase with an explicit value." : "لطفاً دوباره با مقدار مشخص بنویسید.");
                 if (effect.Error == "draft.changed") links.StoreDraftCards(cards);
@@ -96,7 +109,8 @@ public sealed partial class Replication
             }
             var lines = new List<string>();
             var next = new List<TelegramDraftCard>();
-            if (action != null) next.AddRange(cards);
+            // A pending income exists nowhere else, so another message leaves it in place.
+            next.AddRange(action != null ? cards : cards.Where(c => c.IsIncome));
             foreach (var change in effect.Changes.Where(c => c.Kind == "draft_item"))
             {
                 var value = change.Value!.Value;
@@ -108,7 +122,7 @@ public sealed partial class Replication
                     (confirmations ? $"\n/review {card.Token:N}" +
                         (card.Intent == "RecordExpense" ? $"\n/options {card.Token:N}" : "") : ""));
             }
-            if (confirmations && next.Count == 2) lines.Add($"/both {next[^1].Token:N}");
+            if (confirmations && next.Count(c => !c.IsIncome) == 2) lines.Add($"/both {next[^1].Token:N}");
             links.StoreDraftCards([.. next]);
             reply = string.Join("\n\n", lines);
         }, ct);

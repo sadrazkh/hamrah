@@ -73,7 +73,8 @@ internal sealed partial class Accounts : ITelegram
 
     public void StoreDraftCards(TelegramDraftCard[] cards)
     {
-        if (draftPair == null || db.Database.CurrentTransaction == null || cards.Length > 2)
+        // Two drafts of one message and one income.
+        if (draftPair == null || db.Database.CurrentTransaction == null || cards.Length > 3)
             throw new InvalidOperationException("Draft access required.");
         draftPair.DraftCards = cards.Length == 0 ? null : JsonSerializer.Serialize(cards);
     }

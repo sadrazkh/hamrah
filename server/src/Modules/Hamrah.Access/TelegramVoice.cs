@@ -198,6 +198,12 @@ internal sealed class TelegramRetention(AccessDb db, TimeProvider clock) : ITele
         // Two days is past the counted civil day in every time zone.
         var idle = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-2);
         await db.Set<TelegramVoice>().Where(v => v.State == null && v.Day < idle).ExecuteDeleteAsync(ct);
+        // An income card holds its text and amount, so expired cards do not wait for the next message.
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE access.telegram_pair SET draft_cards = NULL WHERE draft_cards IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM jsonb_array_elements(draft_cards::jsonb) AS card
+                WHERE (card->>'Expires')::timestamptz > {now})
+            """, ct);
         // Abandoned enrollment offers. A returning sender already replaces a row after five minutes under the subject
         // lock, so waiting ten keeps the replay fence and never competes with that. Bound rows have an owner and stay.
         var abandoned = now.AddMinutes(-10);

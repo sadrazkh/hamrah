@@ -82,6 +82,12 @@ internal sealed partial class Drafts(AssistantDb db, TimeProvider clock) : IAssi
     private static DateTimeOffset Noon(DateOnly day, string zone) =>
         new(TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(new TimeOnly(12, 0)), TimeZoneInfo.FindSystemTimeZoneById(zone)));
 
+    public IncomeText? ReadIncome(string text, DateTimeOffset at, string zone, string locale) =>
+        TextParser.ReadIncome(text, at, zone, locale) is { } found
+            ? new(found.Title, found.Day is { } day ? Noon(day, zone) : at, found.Amount, found.Others) : null;
+
+    public string? ReadAmount(string text) => TextParser.Amount(text);
+
     private async Task<Effect> CaptureInput(Guid workspace, string channel, Command cmd, MoneyChoices choices,
         CancellationToken ct)
     {
@@ -145,10 +151,7 @@ internal sealed partial class Drafts(AssistantDb db, TimeProvider clock) : IAssi
             {
                 if (mode == "freeText")
                 {
-                    var parsed = TextParser.Parse("Spent " + value, DateTimeOffset.UnixEpoch, "Asia/Tehran", "en");
-                    if (parsed is not [{ Intent: "RecordExpense" } suggestion] ||
-                        !suggestion.Payload.TryGetValue("amount", out var amount)) throw new UnknownField();
-                    value = amount;
+                    value = TextParser.Amount(value) ?? throw new UnknownField();
                 }
                 if (!long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ||
                     n <= 0 || n.ToString(CultureInfo.InvariantCulture) != value) throw new UnknownField();

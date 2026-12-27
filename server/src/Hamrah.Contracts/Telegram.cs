@@ -5,7 +5,16 @@ public sealed record TelegramConsent(string Subject, string Password, bool Enabl
 public sealed record TelegramOwner(Guid Workspace, Guid Member, string Zone, string Locale);
 public sealed record TelegramDraftCard(Guid Token, Guid Item, string Version, string Intent, DateTimeOffset Expires,
     Guid Workspace = default, Guid Member = default, Guid Epoch = default, bool CanConfirm = false,
-    TelegramReview? Review = null, TelegramChoice[]? Choices = null, MiniReview? Embedded = null);
+    TelegramReview? Review = null, TelegramChoice[]? Choices = null, MiniReview? Embedded = null,
+    TelegramIncome? Income = null)
+{
+    // Item is then the future ledger entry, so approving twice can never post twice. Income is null once it is posted.
+    public bool IsIncome => Intent == "RecordIncome";
+}
+// Money received exists only on its card until the owner approves it, because clients in use label every draft of money
+// as an expense.
+public sealed record TelegramIncome(string Title, DateTimeOffset OccurredAt, string Zone, string? Amount,
+    Guid? Account = null, Guid? Category = null);
 public sealed record MiniReview(Guid Session, Command Command, Command? Retry = null);
 public sealed record MiniCardSession(Guid Session, TelegramOwner Owner, DateTimeOffset Now, TelegramDraftCard[] Cards);
 public interface IMiniRequest { Guid WorkspaceId { get; } }
