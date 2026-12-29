@@ -5,13 +5,14 @@ cd "$(dirname "$0")"
 log="${RUNNER_TEMP:-/tmp}/gradle.log"
 # A download can fail for a moment. Only that is tried again, never a compile error or a failed test.
 offline='was not found in any of the following sources|Could not (resolve|GET|HEAD|download) '
-for attempt in 1 2 3; do
+# The pause grows, because an outage can outlast a short one.
+for attempt in 1 2 3 4 5; do
   rm -rf app/build/test-results
   ./gradlew --no-daemon "$@" 2>&1 | tee "$log"
   code=${PIPESTATUS[0]}
-  if [[ $code == 0 || $attempt == 3 || -d app/build/test-results ]] || ! grep -qE "$offline" "$log"; then break; fi
+  if [[ $code == 0 || $attempt == 5 || -d app/build/test-results ]] || ! grep -qE "$offline" "$log"; then break; fi
   echo "::warning title=Gradle::A download failed. Trying again."
-  sleep "${RETRY_SECONDS:-30}"
+  sleep "$((${RETRY_SECONDS:-30} * attempt))"
 done
 if [[ $code != 0 ]]; then
   python3 - "$log" <<'PY'
