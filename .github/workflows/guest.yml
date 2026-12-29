@@ -142,11 +142,20 @@ jobs:
             export HAMRAH_TESTER_KEYSTORE="$RUNNER_TEMP/tester.keystore"
           fi
           ./gradlew --no-daemon :app:assembleDebug
-      - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+      - name: Check the signer and version of the tagged package
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        env:
+          # Public certificate digest of the owner's tester key. See docs/66-prerelease.md.
+          TESTER_SIGNER: 3cb3cf5dd2964d8e2c51e3870e82481e0fd4b9ec142405867d1791b177f5f356
         run: |
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk=app/build/outputs/apk/debug/app-debug.apk
-          "$tools/apksigner" verify --print-certs "$apk"
+          certs="$("$tools/apksigner" verify --print-certs "$apk")"
+          printf '%s\n' "$certs"
+          if ! grep -qF "certificate SHA-256 digest: $TESTER_SIGNER" <<< "$certs"; then
+            echo "::error::The APK is not signed with the owner's tester key. Check the HAMRAH_TESTER_* secrets."
+            exit 1
+          fi
           "$tools/aapt" dump badging "$apk" | grep -F "versionName='${GITHUB_REF_NAME#v}'" >/dev/null
       - if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
         uses: actions/upload-artifact@v4
@@ -253,7 +262,7 @@ jobs:
           cat > ../notes.md <<EOF
           نسخهٔ آزمایشی همراه برای تست با داده‌های ساختگی است.
 
-          - اندروید با امضای آزمایشی ساخته شده است. پیش از تغییر نصب از داده‌ها پشتیبان بگیرید. امضای نسخه‌های آزمایشی ممکن است متفاوت باشد.
+          - از v0.2.0-alpha.5 به بعد امضای اندروید ثابت است و نسخهٔ جدید مستقیم روی قبلی نصب می‌شود. نسخه‌های قدیمی‌تر امضای دیگری دارند. برای آن‌ها اول پشتیبان بگیرید، بعد برنامه را حذف و نسخهٔ جدید را نصب کنید.
           - بستهٔ وب آمادهٔ میزبانی است. بستهٔ هاربورا ورودی ساخت سرور و وب است و استقرار با مالک سرور است.
           - در ارتقای سرور اول پشتیبان بگیرید، بعد مهاجرت و فایل مجوزها را اجرا کنید و سپس کلاینت‌ها را به‌روز کنید.
           - فایل سورس شامل مستندات فنی است. برای بررسی سلامت چهار فایل از SHA256SUMS.txt استفاده کنید.

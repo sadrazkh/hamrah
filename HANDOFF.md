@@ -2,9 +2,11 @@
 
 Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
-## Checkpoint `v0.2.0-alpha.4`
+## Checkpoint `v0.2.0-alpha.5`
 
-New since `v0.2.0-alpha.3`:
+New since `v0.2.0-alpha.4`: only the Android signature. Tags are signed with the owner's stable tester key, and a tag run stops before publication on any other signer. The app, the server and the migrations are the same. See [prereleases](docs/66-prerelease.md#stable-tester-key-and-default-server).
+
+New in `v0.2.0-alpha.4`:
 
 - Persian and English “in three days” and “in two weeks”, and an income from “my boss gave 5 million tomans”, on web, Android and server. “2.5 hours from now” no longer reads as five hours. See [Assistant](docs/46-assistant.md#days-clock-times-and-direction).
 - Income in the private Telegram chat, posted only after approval. No migration. It needs `Telegram__ConfirmationsEnabled`. See [Telegram](docs/92-telegram.md#income-in-the-private-chat).
@@ -30,7 +32,7 @@ Since `v0.2.0-alpha.2`. Each line names the document that holds the contract.
 
 **Rollback**: keep Android Room 7 and web guest database 2. An older client refuses a backup with an unknown header before it asks for the password.
 
-**Owner inputs**: an HTTPS server, the tester key secrets, and only if wanted a Telegram bot and a transcription key. Without the key every prerelease has another signature, and an installed app must be removed before an update.
+**Owner inputs**: an HTTPS server, and only if wanted a Telegram bot and a transcription key. An app from `v0.2.0-alpha.4` or older has another signature and must be removed once, after an encrypted backup.
 
 ## Staging preparation
 
