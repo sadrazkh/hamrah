@@ -2,11 +2,11 @@
 
 Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical references](docs/AGENTS.md) for the chosen slice. The [weighted estimate](docs/45-progress.md) is 66 delivered and 34 outstanding. Planning work earns no feature credit. Verify the current checkout and CI before relying on this snapshot.
 
-## Checkpoint `v0.2.0-alpha.5`
+## Checkpoint `v0.2.0-alpha.6`
 
-New since `v0.2.0-alpha.4`: only the Android signature. Tags are signed with the owner's stable tester key, and a tag run stops before publication on any other signer. The app, the server and the migrations are the same. See [prereleases](docs/66-prerelease.md#stable-tester-key-and-default-server).
+New since `v0.2.0-alpha.5`: Persian speech becomes text offline directly after the installation. The model is inside the APK, which grows to about 83 MB, and the dialog no longer offers an Android recognizer without Persian. The cloud text assistant has the same button. CI runs the real engine and model on two emulators, but not the arm64 library. The server and the migrations are the same. See [Dictation](docs/84-voice.md).
 
-**After the tag**, on `main` and in no release yet: Persian speech becomes text offline directly after the installation. The model is inside the APK, which grows to about 83 MB, and the dialog no longer offers an Android recognizer without Persian. The cloud text assistant has the same button. CI runs the real engine and model on two emulators. See [Dictation](docs/84-voice.md).
+New in `v0.2.0-alpha.5`: only the Android signature. Tags are signed with the owner's stable tester key, and a tag run stops before publication on any other signer. The app, the server and the migrations are the same. See [prereleases](docs/66-prerelease.md#stable-tester-key-and-default-server).
 
 New in `v0.2.0-alpha.4`:
 
