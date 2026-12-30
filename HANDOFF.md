@@ -6,6 +6,8 @@ Read [AGENTS.md](AGENTS.md), then [NEXT_TASKS.md](NEXT_TASKS.md). Use [technical
 
 New since `v0.2.0-alpha.4`: only the Android signature. Tags are signed with the owner's stable tester key, and a tag run stops before publication on any other signer. The app, the server and the migrations are the same. See [prereleases](docs/66-prerelease.md#stable-tester-key-and-default-server).
 
+**After the tag**, on `main` and in no release yet: Persian speech becomes text offline directly after the installation. The model is inside the APK, which grows to about 83 MB, and the dialog no longer offers an Android recognizer without Persian. The cloud text assistant has the same button. CI runs the real engine and model on two emulators. See [Dictation](docs/84-voice.md).
+
 New in `v0.2.0-alpha.4`:
 
 - Persian and English “in three days” and “in two weeks”, and an income from “my boss gave 5 million tomans”, on web, Android and server. “2.5 hours from now” no longer reads as five hours. See [Assistant](docs/46-assistant.md#days-clock-times-and-direction).
@@ -20,7 +22,7 @@ Since `v0.2.0-alpha.2`. Each line names the document that holds the contract.
 | Text to records | Persian phrases with dates, times and spoken amounts on web, Android and server. Received money becomes an income for guests and, on web and Android, in a cloud account. An unclear amount is never guessed. | [Assistant](docs/46-assistant.md), [shared phrases](tests/fixtures/persian-phrases-extended.json) |
 | Guest editing without a network | Edit, move and delete tasks. Correct or delete purchases and incomes through reversals. Type Persian dates. Replace or erase guest data after two confirmations. | [Android](docs/android-offline-editing.md), [web](docs/web-guest-editing.md), [backup version 7](docs/57-portable-backup.md) |
 | Schedules | Monthly plans on the Persian or Gregorian calendar | [Payment review](docs/81-payment-review.md) |
-| Speech | Optional Persian pack that runs on the phone. Hosted transcription with a key on web, Android and Telegram, off by default. | [Dictation](docs/84-voice.md), [operator guide](deploy/speech/README.md) |
+| Speech | Persian speech on the phone. Hosted transcription with a key on web, Android and Telegram, off by default. | [Dictation](docs/84-voice.md), [operator guide](deploy/speech/README.md) |
 | Account | Password change, one-time recovery code, device list, sessions that survive a lost reply | [Username access](docs/69-username.md) |
 | Delivery | Stable tester key and default server from repository settings, readiness checks, one grants file | [Deployment](deploy/README.md), [prereleases](docs/66-prerelease.md) |
 

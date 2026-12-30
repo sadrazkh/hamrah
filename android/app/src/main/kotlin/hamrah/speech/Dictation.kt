@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import java.io.Closeable
-import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CompletableDeferred
@@ -60,11 +59,11 @@ internal enum class DictationStep { PREPARING, LISTENING, FINISHING }
  * Records until [stop] completes or the limit passes, and returns the final text. Audio stays in memory and is cleared
  * after use. Cancelling the caller closes the microphone and discards everything heard.
  */
-internal suspend fun dictate(engine: SpeechEngine, folder: File, stop: CompletableDeferred<Unit>,
+internal suspend fun dictate(engine: SpeechEngine, place: PackPlace, stop: CompletableDeferred<Unit>,
                              microphone: () -> Microphone = ::PhoneMicrophone, limit: Long = LISTENING_LIMIT,
                              update: (DictationStep, String) -> Unit): String {
     update(DictationStep.PREPARING, "")
-    return engine.use(folder) { stream ->
+    return engine.use(place) { stream ->
         coroutineScope {
             // Recording continues while a slow phone decodes. The time limit bounds this queue to about 2 MB.
             val blocks = Channel<FloatArray>(Channel.UNLIMITED)

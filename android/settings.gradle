@@ -34,6 +34,18 @@ dependencyResolutionManagement {
             }
             filter { includeModule('com.k2fsa', 'sherpa-onnx-static-link-onnxruntime') }
         }
+        // The Persian speech model. The revision is a part of the address and the checksums are pinned as well.
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = 'speechModel'
+                    url = 'https://huggingface.co/Nimruz/Nava-Nano-v1/resolve'
+                    patternLayout { artifact '[revision]/q8/[module].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup('nimruz.nava-nano') }
+        }
     }
 }
 rootProject.name = 'Hamrah'

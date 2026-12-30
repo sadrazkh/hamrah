@@ -4,6 +4,7 @@ docs/*.md -text diff
 android/gradlew text eol=lf
 android/gradlew.bat text eol=crlf
 *.jar binary
+*.wav binary
 *.sh text eol=lf
 *.kt text eol=lf
 *.ts text eol=lf

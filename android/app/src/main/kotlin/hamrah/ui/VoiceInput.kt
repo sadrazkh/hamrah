@@ -24,7 +24,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import hamrah.assistant.spokenNumbers
 import hamrah.speech.*
-import java.io.File
 import kotlinx.coroutines.*
 
 internal fun dictationRequest(fa: Boolean) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -59,11 +58,14 @@ internal fun VoiceInput(fa: Boolean, existing: String, enabled: Boolean, access:
     val pack = packs?.state?.collectAsState()?.value
     val verdict = (pack as? PackState.Installed)?.verdict
     val offline = verdict == Verdict.GOOD || verdict == Verdict.SLOW
-    val system = remember(context) {
+    val onDevice = remember(context) {
         Build.VERSION.SDK_INT >= 31 && runCatching {
             SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
         }.getOrDefault(false)
     }
+    // Phones usually have such a service without Persian. Recording with it would only end in an error, so it is the
+    // last resort for a phone that cannot run the pack.
+    val system = onDevice && (packs == null || verdict == Verdict.BROKEN)
     val available = offline || system
     val failed = if (offline) "گفتاری تشخیص داده نشد. نزدیک‌تر به گوشی صحبت کنید یا تایپ کنید."
         else t("گفتار تشخیص داده نشد. بستهٔ زبان آفلاین را بررسی کنید یا تایپ کنید.",
@@ -108,14 +110,14 @@ internal fun VoiceInput(fa: Boolean, existing: String, enabled: Boolean, access:
         delay(30000)
         if (session === active) { stop(); status = failed }
     }
-    fun recordOffline(packs: SpeechPacks, folder: File) {
+    fun recordOffline(packs: SpeechPacks, place: PackPlace) {
         val finish = CompletableDeferred<Unit>()
         end = finish
         step = DictationStep.PREPARING
         lateinit var job: Job
         job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                val text = dictate(packs.engine, folder, finish, access.microphone) { now, partial ->
+                val text = dictate(packs.engine, place, finish, access.microphone) { now, partial ->
                     step = if (finish.isCompleted) DictationStep.FINISHING else now
                     heard = partial
                 }
@@ -124,7 +126,7 @@ internal fun VoiceInput(fa: Boolean, existing: String, enabled: Boolean, access:
                 throw e
             } catch (e: Throwable) {
                 if (engineFailure(e)) {
-                    packs.broken()
+                    packs.broken(e)
                     status = "موتور آفلاین روی این گوشی اجرا نشد. می‌توانید تایپ کنید."
                 } else if (e is Exception) {
                     status = if (e is SecurityException) denied
@@ -139,15 +141,15 @@ internal fun VoiceInput(fa: Boolean, existing: String, enabled: Boolean, access:
         job.start()
     }
     fun record() {
-        val folder = if (offline) packs?.usable() else null
-        if (active != null || dictation != null || folder == null && !system ||
+        val place = if (offline) packs?.usable() else null
+        if (active != null || dictation != null || place == null && !system ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         if (context.checkSelfPermission(microphone) != PackageManager.PERMISSION_GRANTED) {
             permission.launch(microphone)
             return
         }
         status = ""
-        if (packs != null && folder != null) return recordOffline(packs, folder)
+        if (packs != null && place != null) return recordOffline(packs, place)
         if (Build.VERSION.SDK_INT < 31) return
         try {
             val session = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -195,6 +197,8 @@ internal fun VoiceInput(fa: Boolean, existing: String, enabled: Boolean, access:
                     status.isNotEmpty() -> status
                     offline -> "گفتار فارسی فقط روی همین گوشی و بدون اینترنت به متن تبدیل می‌شود. " +
                         "همراه صوت را ذخیره یا ارسال نمی‌کند."
+                    packs != null && (pack == null || (pack as? PackState.Working)?.work == PackWork.TEST) -> "یک لحظه صبر کنید…"
+                    !available && pack is PackState.Installed -> "گفتار فارسی الان در دسترس نیست. متن را تایپ کنید."
                     !available && packs != null -> "برای تبدیل گفتار فارسی، بستهٔ آفلاین را نصب کنید یا متن را تایپ کنید."
                     !available -> t("تشخیص آفلاین روی این دستگاه در دسترس نیست. متن را تایپ کنید.",
                         "On-device speech is unavailable. Type your message instead.")

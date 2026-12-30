@@ -66,6 +66,8 @@ internal fun LazyListScope.cloudAssistant(vm: AccountModel, session: CloudState,
             }) { Text(if (fa) "ارسال برای پیش‌نمایش" else "Send for preview") }
             income?.let { FinanceDialog(vm, session, fa, null, null, it) { income = null } }
             if (!presentation.hideTools) key(scope, fa) {
+                // Speech on the phone needs no connection. The text then waits in the box.
+                VoiceInput(fa, text, !vm.busy) { vm.compose(composer, it) }
                 OnlineVoice(vm, session, fa, enabled, text) { vm.compose(composer, it) }
                 key(composer, text, session.revision, enabled) {
                     ModelSuggestion(vm, session, fa, enabled, text) { vm.compose(composer, it) }

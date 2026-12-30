@@ -4,7 +4,7 @@ These components keep their own licenses. The Hamrah rights notice does not
 apply to them.
 
 ========================================================================
-1. Nava Nano v1, Q8 bundle (optional download, not part of the APK)
+1. Nava Nano v1, Q8 bundle (model files in the APK)
    https://huggingface.co/Nimruz/Nava-Nano-v1
    Revision ec74c9f56dedba177ec3e685ac945868b60c88d6
    Apache License 2.0. The files are used without changes. NOTICE text:

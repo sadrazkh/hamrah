@@ -121,15 +121,17 @@ class VoiceDialogTest {
         }
 
         // Nothing is installed and nothing is downloaded by opening the dialog.
+        // The Android recognizer of this phone is not offered, because such services rarely know Persian.
         press("گفتار به متن")
-        press("گفتار آفلاین فارسی (آزمایشی)")
         see("مدل Nava Nano با مجوز Apache 2.0")
+        assertFalse(labels().any { it == "ضبط" })
         see("pack.invalid")
         press("مجوزها")
         see("Copyright 2026 Nimruz")
         press("مجوزها")
         packs.import { ByteArrayInputStream(zipOf(synthetic.toList())) }
-        see("بستهٔ گفتار فارسی نصب است")
+        see("گفتار فارسی")
+        await("Record") { labels().any { it == "ضبط" } }
 
         // Live text, then a preview with digits. The typed text changes only after Insert.
         press("ضبط")
@@ -173,9 +175,10 @@ class VoiceDialogTest {
             PackState.Missing(400_000, PackError.METERED) to "اینترنت فعلی حجمی است",
             PackState.Missing(0, PackError.SPACE) to "فضای خالی کافی نیست",
             PackState.Working(PackWork.DOWNLOAD, 500_000) to "توقف دریافت",
-            PackState.Working(PackWork.TEST, 0) to "در حال آزمون سرعت",
+            PackState.Working(PackWork.TEST, 0) to "در حال آماده‌سازی گفتار فارسی",
             PackState.Installed(Verdict.SLOW, 170) to "حدود ۱۷ ثانیه پردازش",
-            PackState.Installed(Verdict.UNTESTED, 0) to "آزمون بسته",
+            PackState.Installed(Verdict.UNTESTED, 0) to "آزمایش دوباره",
+            PackState.Installed(Verdict.BROKEN, 0, "UnsatisfiedLinkError: synthetic") to "UnsatisfiedLinkError: synthetic",
         )) {
             panel = state
             see(expected)

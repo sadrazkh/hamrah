@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageInfo
+import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -45,16 +47,16 @@ internal enum class PackWork { DOWNLOAD, IMPORT, TEST }
 internal sealed interface PackState {
     data class Missing(val saved: Long, val error: PackError? = null) : PackState
     data class Working(val work: PackWork, val done: Long) : PackState
-    /** [percent] is decoding time relative to the length of the speech. */
-    data class Installed(val verdict: Verdict, val percent: Int) : PackState
+    /** [percent] is decoding time relative to the length of the speech. [detail] is the cause of a failure. */
+    data class Installed(val verdict: Verdict, val percent: Int, val detail: String? = null) : PackState
 }
 
 /** Above this the text cannot keep up with a speaker on this phone. */
 internal const val SLOW_PERCENT = 80
 
 /** Feeds quiet noise, which costs the same encoder time as speech, and measures only the decoding. */
-internal suspend fun measure(engine: SpeechEngine, folder: File, seconds: Int = 6, clock: () -> Long = System::nanoTime): Int =
-    engine.use(folder) { stream ->
+internal suspend fun measure(engine: SpeechEngine, place: PackPlace, seconds: Int = 6, clock: () -> Long = System::nanoTime): Int =
+    engine.use(place) { stream ->
         val random = Random(1)
         fun block() = FloatArray(BLOCK) { random.nextFloat() * 0.04f - 0.02f }
         // The first blocks also pay for one-time allocations.
@@ -69,13 +71,28 @@ internal suspend fun measure(engine: SpeechEngine, folder: File, seconds: Int = 
         (spent * SAMPLE_RATE / samples / 10_000_000L).toInt().coerceAtLeast(1)
     }
 
-/** One pack for the whole process. A download continues while the dialog is closed, but not after the process ends. */
+/** The model files inside the app, or null in a build without them. */
+internal fun packInside(assets: AssetManager, spec: PackSpec): PackPlace? {
+    val names = assets.list(PACK_ASSETS).orEmpty()
+    return PackPlace(PACK_ASSETS, assets).takeIf { spec.files.all { it.name in names } }
+}
+private const val PACK_ASSETS = "speech"
+
+/**
+ * One pack for the whole process. A release brings it [inside] the app, where nothing has to be installed. A build
+ * without it offers a download, which continues while the dialog is closed, but not after the process ends.
+ */
 internal class SpeechPacks(
     private val store: PackStore, private val source: PackSource, private val memory: SharedPreferences,
     val engine: SpeechEngine, private val scope: CoroutineScope, private val blocked: (Boolean) -> PackError?,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val selfTest: suspend (SpeechEngine, File) -> Int = { e, folder -> measure(e, folder) },
+    private val inside: PackPlace? = null,
+    /** Another app version can contain another engine, so its first use tests again. */
+    private val build: String = "",
+    private val selfTest: suspend (SpeechEngine, PackPlace) -> Int = { e, place -> measure(e, place) },
 ) {
+    private val id = store.spec.id + build
+    val builtIn = inside != null
     val size = store.spec.size
     val host = store.spec.host
     private val current = MutableStateFlow<PackState?>(null)
@@ -83,11 +100,20 @@ internal class SpeechPacks(
     val state: StateFlow<PackState?> = current
     private var job: Job? = null
 
-    init { run { } }
+    init {
+        run {
+            if (inside == null) return@run
+            // An earlier version downloaded the same files.
+            runCatching { store.remove() }
+            if ((read(null) as? PackState.Installed)?.verdict == Verdict.UNTESTED) test()
+        }
+    }
+
+    private fun place() = inside ?: store.folder?.let { PackPlace(it.path) }
 
     /** The installed files, only if the self-test showed that they work here. */
-    fun usable(): File? = (current.value as? PackState.Installed)
-        ?.takeIf { it.verdict == Verdict.GOOD || it.verdict == Verdict.SLOW }?.let { store.folder }
+    fun usable(): PackPlace? = (current.value as? PackState.Installed)
+        ?.takeIf { it.verdict == Verdict.GOOD || it.verdict == Verdict.SLOW }?.let { place() }
 
     fun download(metered: Boolean) {
         val saved = (current.value as? PackState.Missing)?.saved ?: return
@@ -123,6 +149,7 @@ internal class SpeechPacks(
     fun retest() = run(PackState.Working(PackWork.TEST, size)) { test() }
 
     fun remove() {
+        if (builtIn) return
         engine.release()
         run {
             store.remove()
@@ -131,7 +158,7 @@ internal class SpeechPacks(
     }
 
     /** The engine failed after an earlier success. The next recording uses the Android recognizer. */
-    fun broken() = run { save(Verdict.BROKEN, 0) }
+    fun broken(cause: Throwable) = run { save(Verdict.BROKEN, 0, cause) }
 
     /** Keeps the received bytes. */
     fun cancel() {
@@ -162,36 +189,40 @@ internal class SpeechPacks(
     }
 
     private fun read(error: PackError?): PackState {
-        if (store.folder == null) return PackState.Missing(store.saved, error)
+        if (place() == null) return PackState.Missing(store.saved, error)
+        val deaths = deaths()
         val verdict = when {
-            memory.getString("pack", null) != store.spec.id -> Verdict.UNTESTED
-            // The process died inside the native engine during the test.
-            memory.getBoolean("testing", false) -> Verdict.BROKEN
+            memory.getString("pack", null) != id || deaths == 1 -> Verdict.UNTESTED
+            deaths > 1 -> Verdict.BROKEN
             else -> runCatching { Verdict.valueOf(memory.getString("verdict", "")!!) }.getOrDefault(Verdict.UNTESTED)
         }
-        return PackState.Installed(verdict, memory.getInt("percent", 0))
+        return PackState.Installed(verdict, memory.getInt("percent", 0),
+            if (deaths > 1) "native crash" else memory.getString("detail", null))
     }
 
+    /** Tests of this version that never ended. A person can also close the app during one, so only the second one counts. */
+    private fun deaths() = if (memory.getString("pack", null) == id) memory.getInt("open", 0) else 0
+
     private suspend fun test() {
-        val folder = store.folder ?: return
+        val place = place() ?: return
         current.value = PackState.Working(PackWork.TEST, size)
-        // A native crash cannot be caught. This mark survives it, so the next start does not try again by itself.
-        memory.edit().clear().putString("pack", store.spec.id).putBoolean("testing", true).commit()
+        // A native crash cannot be caught. This mark survives it, so the app does not run into it at every start.
+        memory.edit().putString("pack", id).putInt("open", deaths() + 1).commit()
         try {
-            val percent = selfTest(engine, folder)
+            val percent = selfTest(engine, place)
             save(if (percent > SLOW_PERCENT) Verdict.SLOW else Verdict.GOOD, percent)
         } catch (e: CancellationException) {
             memory.edit().clear().commit()
             throw e
         } catch (e: Throwable) {
             if (!engineFailure(e) && e !is RuntimeException) throw e
-            save(Verdict.BROKEN, 0)
+            save(Verdict.BROKEN, 0, e)
         }
     }
 
-    private fun save(verdict: Verdict, percent: Int) {
-        memory.edit().clear().putString("pack", store.spec.id).putString("verdict", verdict.name)
-            .putInt("percent", percent).commit()
+    private fun save(verdict: Verdict, percent: Int, cause: Throwable? = null) {
+        memory.edit().clear().putString("pack", id).putString("verdict", verdict.name).putInt("percent", percent)
+            .putString("detail", cause?.let { "${it.javaClass.simpleName}: ${it.message}".take(200) }).commit()
     }
 
     companion object {
@@ -215,10 +246,15 @@ internal class SpeechPacks(
             })
             val store = PackStore(File(app.noBackupFilesDir, "speech"), NavaNano)
             return SpeechPacks(store, HttpPackSource(NavaNano), app.getSharedPreferences("speech", 0), engine,
-                CoroutineScope(SupervisorJob() + Dispatchers.Default), { metered -> networkBlock(app, metered) })
+                CoroutineScope(SupervisorJob() + Dispatchers.Default), { metered -> networkBlock(app, metered) },
+                inside = packInside(app.assets, NavaNano),
+                build = "@" + app.packageManager.getPackageInfo(app.packageName, 0).longVersionCodeCompat())
         }
     }
 }
+
+@Suppress("DEPRECATION")
+private fun PackageInfo.longVersionCodeCompat() = if (Build.VERSION.SDK_INT >= 28) longVersionCode else versionCode.toLong()
 
 /** What the voice dialog needs from the phone. Tests replace it. */
 internal class SpeechAccess(

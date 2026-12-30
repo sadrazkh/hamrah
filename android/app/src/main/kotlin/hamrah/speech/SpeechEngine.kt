@@ -1,12 +1,12 @@
 package hamrah.speech
 
+import android.content.res.AssetManager
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
 import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import java.io.Closeable
-import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -19,6 +19,9 @@ import kotlinx.coroutines.withContext
 internal const val SAMPLE_RATE = 16000
 internal const val BLOCK = 5120
 
+/** The four model files, in a folder on disk or, with [assets], inside the installed app. */
+internal data class PackPlace(val path: String, val assets: AssetManager? = null)
+
 internal interface SpeechModel : Closeable { fun stream(): SpeechStream }
 internal interface SpeechStream : Closeable {
     /** Adds samples between -1 and 1 and returns the text heard so far. */
@@ -28,9 +31,9 @@ internal interface SpeechStream : Closeable {
 }
 
 /** Native engine. The class initializer loads the library, so construction can fail with a LinkageError. */
-internal class SherpaModel(folder: File) : SpeechModel {
-    private val recognizer = folder.path.let { dir ->
-        OnlineRecognizer(config = OnlineRecognizerConfig(
+internal class SherpaModel(place: PackPlace) : SpeechModel {
+    private val recognizer = place.path.let { dir ->
+        OnlineRecognizer(assetManager = place.assets, config = OnlineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
             modelConfig = OnlineModelConfig(
                 transducer = OnlineTransducerModelConfig(encoder = "$dir/encoder.int8.onnx",
@@ -41,6 +44,9 @@ internal class SherpaModel(folder: File) : SpeechModel {
 
     override fun stream() = object : SpeechStream {
         private val stream = recognizer.createStream()
+
+        // People start to speak at once. Without a quiet moment in front, the model often misses the first word.
+        init { stream.acceptWaveform(FloatArray(SAMPLE_RATE / 2), SAMPLE_RATE) }
 
         private fun decode(): String {
             while (recognizer.isReady(stream)) recognizer.decode(stream)
@@ -71,16 +77,16 @@ internal fun engineFailure(e: Throwable) = e is LinkageError || e is OutOfMemory
  * Owns the one loaded model. Every native call runs on [worker], one session at a time. The model stays loaded between
  * sessions until [release].
  */
-internal class SpeechEngine(private val worker: CoroutineDispatcher, private val load: (File) -> SpeechModel = ::SherpaModel) {
+internal class SpeechEngine(private val worker: CoroutineDispatcher, private val load: (PackPlace) -> SpeechModel = ::SherpaModel) {
     private val session = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + worker)
     private var model: SpeechModel? = null
     @Volatile private var retired = false
 
-    suspend fun <T> use(folder: File, block: suspend (SpeechStream) -> T): T = session.withLock {
+    suspend fun <T> use(place: PackPlace, block: suspend (SpeechStream) -> T): T = session.withLock {
         retired = false
         try {
-            val stream = withContext(worker) { (model ?: load(folder).also { model = it }).stream() }
+            val stream = withContext(worker) { (model ?: load(place).also { model = it }).stream() }
             try { block(stream) } finally { withContext(NonCancellable + worker) { stream.close() } }
         } finally {
             if (retired) withContext(NonCancellable + worker) { unload() }

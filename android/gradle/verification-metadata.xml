@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Pins the one dependency that does not come from Google or Maven Central. The build fails if the file differs. -->
+<!-- Pins the files that do not come from Google or Maven Central. The build fails if one differs. -->
 <verification-metadata xmlns="https://schema.gradle.org/dependency-verification"
                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                        xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
@@ -7,13 +7,33 @@
         <verify-metadata>false</verify-metadata>
         <verify-signatures>false</verify-signatures>
         <trusted-artifacts>
-            <trust group="^(?!com[.]k2fsa$).*$" regex="true"/>
+            <trust group="^(?!(com[.]k2fsa|nimruz[.]nava-nano)$).*$" regex="true"/>
         </trusted-artifacts>
     </configuration>
     <components>
         <component group="com.k2fsa" name="sherpa-onnx-static-link-onnxruntime" version="2.0.4">
             <artifact name="sherpa-onnx-static-link-onnxruntime-2.0.4.aar">
                 <sha256 value="0a8a733aeec4da28f0a22375606ee1c7d8b9c7125babd707a9a0d4e3a3975087" origin="GitHub release v2.0.4"/>
+            </artifact>
+        </component>
+        <component group="nimruz.nava-nano" name="decoder.int8" version="ec74c9f56dedba177ec3e685ac945868b60c88d6">
+            <artifact name="decoder.int8-ec74c9f56dedba177ec3e685ac945868b60c88d6.onnx">
+                <sha256 value="437b56fea3046342df20362a6dfb42cc0b252651c92615d203b03d67142168e8" origin="Hugging Face Nimruz/Nava-Nano-v1"/>
+            </artifact>
+        </component>
+        <component group="nimruz.nava-nano" name="encoder.int8" version="ec74c9f56dedba177ec3e685ac945868b60c88d6">
+            <artifact name="encoder.int8-ec74c9f56dedba177ec3e685ac945868b60c88d6.onnx">
+                <sha256 value="bd3109e2884bc24ede4c106a85bdc092c3e9fd9b1283190de17d50f81d1cb356" origin="Hugging Face Nimruz/Nava-Nano-v1"/>
+            </artifact>
+        </component>
+        <component group="nimruz.nava-nano" name="joiner.int8" version="ec74c9f56dedba177ec3e685ac945868b60c88d6">
+            <artifact name="joiner.int8-ec74c9f56dedba177ec3e685ac945868b60c88d6.onnx">
+                <sha256 value="f13b0cb908e8beddf161ec9f97279459a5856ca218c911e08c3b00e72f504705" origin="Hugging Face Nimruz/Nava-Nano-v1"/>
+            </artifact>
+        </component>
+        <component group="nimruz.nava-nano" name="tokens" version="ec74c9f56dedba177ec3e685ac945868b60c88d6">
+            <artifact name="tokens-ec74c9f56dedba177ec3e685ac945868b60c88d6.txt">
+                <sha256 value="fb632348a1aea97e363b5d525b66edd6f712789fc232ab5b9c02b79514e48fb4" origin="Hugging Face Nimruz/Nava-Nano-v1"/>
             </artifact>
         </component>
     </components>

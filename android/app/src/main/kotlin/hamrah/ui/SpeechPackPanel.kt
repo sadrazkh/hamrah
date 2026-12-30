@@ -76,7 +76,7 @@ internal fun SpeechPackPanel(packs: SpeechPacks, state: PackState?, expanded: Bo
                 Text(when (state.work) {
                     PackWork.DOWNLOAD -> "در حال دریافت… ${megabytes(state.done)} از ${megabytes(packs.size)}"
                     PackWork.IMPORT -> "در حال بررسی فایل…"
-                    PackWork.TEST -> "در حال آزمون سرعت روی این گوشی…"
+                    PackWork.TEST -> "در حال آماده‌سازی گفتار فارسی برای اولین استفاده… چند ثانیه صبر کنید."
                 })
                 // No animation during the speed test. It would compete with the engine for the processor.
                 if (state.work != PackWork.TEST) {
@@ -86,18 +86,23 @@ internal fun SpeechPackPanel(packs: SpeechPacks, state: PackState?, expanded: Bo
             }
             is PackState.Installed -> {
                 Text(when (state.verdict) {
-                    Verdict.GOOD -> "بستهٔ گفتار فارسی نصب است و این گوشی همزمان با صحبت متن را آماده می‌کند. این امکان آزمایشی است."
-                    Verdict.SLOW -> "بسته نصب است، ولی این گوشی کند است. برای هر ۱۰ ثانیه گفتار حدود " +
+                    Verdict.GOOD -> "گفتار فارسی روی این گوشی آماده است و همزمان با صحبت متن را می‌نویسد. این امکان آزمایشی است."
+                    Verdict.SLOW -> "گفتار فارسی آماده است، ولی این گوشی کند است. برای هر ۱۰ ثانیه گفتار حدود " +
                         "${count((state.percent + 5) / 10)} ثانیه پردازش لازم است و متن دیرتر می‌رسد."
-                    Verdict.BROKEN -> "بسته نصب است، ولی روی این گوشی اجرا نشد. از تایپ یا تشخیص گفتار خود اندروید استفاده کنید."
-                    Verdict.UNTESTED -> "بسته نصب است. پیش از استفاده باید یک بار روی این گوشی آزمایش شود."
+                    Verdict.BROKEN -> "موتور گفتار روی این گوشی اجرا نشد. از تایپ یا تشخیص گفتار خود اندروید استفاده کنید."
+                    Verdict.UNTESTED -> "گفتار فارسی پیش از استفاده باید یک بار روی این گوشی آزمایش شود."
                 })
-                if (state.verdict == Verdict.BROKEN || state.verdict == Verdict.UNTESTED) {
-                    TextButton(onClick = packs::retest) { Text("آزمون بسته") }
+                state.detail?.let {
+                    Text(it, color = Muted, fontSize = 12.sp, style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr))
                 }
-                if (removing) Text("بسته حذف شود؟ برای استفادهٔ دوباره باید ${megabytes(packs.size)} دریافت کنید.")
-                TextButton(onClick = { if (removing) packs.remove() else removing = true }) {
-                    Text(if (removing) "بله، حذف شود" else "حذف بسته")
+                if (state.verdict == Verdict.BROKEN || state.verdict == Verdict.UNTESTED) {
+                    TextButton(onClick = packs::retest) { Text("آزمایش دوباره") }
+                }
+                if (!packs.builtIn) {
+                    if (removing) Text("بسته حذف شود؟ برای استفادهٔ دوباره باید ${megabytes(packs.size)} دریافت کنید.")
+                    TextButton(onClick = { if (removing) packs.remove() else removing = true }) {
+                        Text(if (removing) "بله، حذف شود" else "حذف بسته")
+                    }
                 }
             }
         }

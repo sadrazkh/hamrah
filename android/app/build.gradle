@@ -1,3 +1,5 @@
+import javax.inject.Inject
+
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
@@ -22,6 +24,9 @@ if (testerKey && !file(testerKey).isFile()) throw new GradleException('The teste
 if (defaultServer && !(defaultServer ==~ /https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?/)) {
     throw new GradleException('HAMRAH_DEFAULT_SERVER must be an HTTPS origin without a path.')
 }
+// Without the model the app offers it as a download. That keeps a development build small.
+def speechInside = providers.gradleProperty('speechModel').orNull != 'false'
+def emulatorSpeech = providers.gradleProperty('emulatorSpeech').orNull == 'true'
 android {
     namespace 'hamrah'
     compileSdk 35
@@ -46,6 +51,7 @@ android {
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.all {
+            systemProperty 'hamrah.speechModel', speechInside
             // Use an already downloaded SDK jar if running offline.
             if (System.getenv('HAMRAH_ROBOLECTRIC_SDK')) {
                 systemProperty 'robolectric.dependency.dir', System.getenv('HAMRAH_ROBOLECTRIC_SDK')
@@ -60,8 +66,9 @@ android {
             useLegacyPackaging = true
             // Offline speech needs arm64. An abiFilters rule would also drop the small Compose libraries of the other
             // processors, and such an APK cannot be installed on a 32-bit phone.
-            excludes += ['lib/armeabi-v7a/libsherpa-onnx-jni.so', 'lib/x86/libsherpa-onnx-jni.so',
-                'lib/x86/libonnxruntime.so', 'lib/x86_64/libsherpa-onnx-jni.so']
+            excludes += ['lib/armeabi-v7a/libsherpa-onnx-jni.so', 'lib/x86/libsherpa-onnx-jni.so', 'lib/x86/libonnxruntime.so']
+            // Only the emulator check in CI keeps the x86_64 library.
+            if (!emulatorSpeech) excludes += 'lib/x86_64/libsherpa-onnx-jni.so'
         }
     }
     sourceSets {
@@ -77,7 +84,8 @@ android {
         // Run the same Room scenarios with Robolectric and on a real device.
         test.java.srcDir 'src/androidTest/kotlin'
         androidTest.resources.srcDir '../../tests/fixtures'
-        androidTest.resources.include 'persian-phrases.json', 'persian-phrases-extended.json', 'monthly-dues.json'
+        androidTest.resources.include 'persian-phrases.json', 'persian-phrases-extended.json', 'monthly-dues.json',
+            'speech-purchase.wav', 'speech-meeting.wav'
         test.resources.srcDir '../../tests/fixtures'
         test.resources.srcDir '../../docs'
         test.resources.srcDir 'schemas'
@@ -105,7 +113,34 @@ if (rehearsalCode != null) {
 ksp {
     arg('room.schemaLocation', file('schemas').absolutePath)
 }
+
+// The Persian speech model is a part of the app, so that speech becomes text without a download. It is too large for
+// Git. gradle/verification-metadata.xml pins the checksum of each file.
+def speechRevision = 'ec74c9f56dedba177ec3e685ac945868b60c88d6'
+configurations { speechModel { canBeConsumed = false } }
+abstract class SpeechModelAssets extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY) abstract ConfigurableFileCollection getModel()
+    @OutputDirectory abstract DirectoryProperty getOutput()
+    @Inject abstract FileSystemOperations getFiles()
+    @TaskAction void copy() {
+        files.sync {
+            from model
+            into output.dir('speech')
+            rename { name -> name.replaceFirst(/-[0-9a-f]{40}(?=[.])/, '') }
+        }
+    }
+}
+if (speechInside) {
+    def speechAssets = tasks.register('speechModelAssets', SpeechModelAssets) { model.from(configurations.speechModel) }
+    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(speechAssets) { it.output }
+    }
+}
 dependencies {
+    ['encoder.int8@onnx', 'decoder.int8@onnx', 'joiner.int8@onnx', 'tokens@txt'].each {
+        def (name, type) = it.split('@')
+        speechModel "nimruz.nava-nano:$name:$speechRevision@$type"
+    }
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation platform('androidx.compose:compose-bom:2025.04.01')
     implementation 'androidx.activity:activity-compose:1.10.1'

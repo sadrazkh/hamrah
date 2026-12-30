@@ -59,7 +59,7 @@ adb install android/app/build/outputs/apk/debug/app-debug.apk
 adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 # Android 8 cannot always clear its log. Old lines only make a failure report longer.
 adb logcat -c || true
-timeout 600 adb shell am instrument -w -e class hamrah.PhoneTest,hamrah.PersianPhraseTest,hamrah.GuestStoreTest \
+timeout 600 adb shell am instrument -w -e class hamrah.PhoneTest,hamrah.PersianPhraseTest,hamrah.GuestStoreTest,hamrah.SpeechPhoneTest \
   app.hamrah.guest.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r' | tee "$result" || true
 # The runner exits with zero after a failed test, so only its closing line counts.
 if ! grep -qE '^OK \([1-9][0-9]* tests?\)' "$result"; then
